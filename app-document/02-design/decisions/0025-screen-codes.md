@@ -45,7 +45,24 @@ where the screen is, and with a hundred screens such short names collide.
    the menu keeps its code.
 5. The areas and groups have the same short codes in `menu_area` and `menu_group`. A group's code is unique in its area only.
    A test compares each screen's code with the group it is in when it is added, and checks the form.
-6. **Trade partners becomes `MST_CMP_PTN`**: master data, companies, partner. Ours, to be confirmed.
+6. **Trade partners becomes `MDM_CMP_PTN`**. Master data is `MDM` and not `MST`, which is a master B/L in `OCE_MST_OEM`.
+
+## First list of codes
+
+Ours, proposed because the owner left it to us. A name here is reserved, not planned: only what the [scope](../../01-business/scope.md) names
+is built.
+
+| Area | Group | Screens |
+| --- | --- | --- |
+| `OCE` Ocean | `MST` Master B/L | `OCE_MST_OEM` export, `OCE_MST_OIM` import |
+| | `HSE` House B/L | `OCE_HSE_OEH` export, `OCE_HSE_OIH` import |
+| `AIR` Air | `MST`, `HSE` | `AIR_MST_AEM`, `AIR_MST_AIM`, `AIR_HSE_AEH`, `AIR_HSE_AIH` |
+| `ACC` Accounting | `OPR` Operation | `ACC_OPR_INV` invoices, `ACC_OPR_PAY` payments |
+| `MDM` Master data | `CMP` Companies | `MDM_CMP_PTN` trade partners |
+| | `LOC` Places | `MDM_LOC_PRT` ports |
+| | `FIN` Money | `MDM_FIN_CUR` currencies, `MDM_FIN_EXR` exchange rates |
+| `ADM` Administration | `ORG` Organisation | `ADM_ORG_OFC` offices, `ADM_ORG_USR` users, `ADM_ORG_ROL` roles |
+| | `LOG` History | `ADM_LOG_ACT` actions of users |
 
 ## Rejected alternatives
 
@@ -60,4 +77,4 @@ where the screen is, and with a hundred screens such short names collide.
 - New migrations rename the program in both kinds of database, the catalog and each tenant's. An address with `PARTNER` answers 404;
   the product is not released.
 - The code is read by the addresses, the list of screens, packages, `X-Screen` and the tests. All change together, in one step.
-- Rights such as `partner:read` keep their names until roles are built, and then follow the code, as in `MST_CMP_PTN:read`.
+- Rights such as `partner:read` keep their names until roles are built, and then follow the code, as in `MDM_CMP_PTN:read`.
