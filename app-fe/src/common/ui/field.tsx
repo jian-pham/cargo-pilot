@@ -11,10 +11,15 @@ export function Field({ label, error, className, ...props }: ComponentProps<'inp
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="h-9 w-full rounded-md border border-line bg-white px-3 focus-visible:outline-2 focus-visible:outline-brand disabled:bg-surface aria-invalid:border-danger"
+        className="
+          h-9 w-full rounded-md border border-border bg-background px-3
+          focus-visible:outline-2 focus-visible:outline-ring
+          disabled:bg-sunken
+          aria-invalid:border-destructive
+        "
         {...props}
       />
-      {error && <p id={`${id}-error`} className="text-danger">{error}</p>}
+      {error && <p id={`${id}-error`} className="text-destructive">{error}</p>}
     </div>
   );
 }

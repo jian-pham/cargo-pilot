@@ -14,8 +14,12 @@ async function forward(request: Request) {
   const body = request.method === 'GET' ? undefined : await request.arrayBuffer();
   try {
     const answer = await fetch(backendUrl() + pathname + search, { method: request.method, headers, body, cache: 'no-store', redirect: 'manual' });
-    const type = answer.headers.get('content-type');
-    return new Response(answer.body, { status: answer.status, headers: type ? { 'content-type': type } : {} });
+    const kept = new Headers();
+    for (const name of ['content-type', 'x-trace-id']) {
+      const value = answer.headers.get(name);
+      if (value) kept.set(name, value);
+    }
+    return new Response(answer.body, { status: answer.status, headers: kept });
   } catch {
     return Response.json({ status: 502, code: 'unknown', detail: 'backend unreachable', fields: [] }, { status: 502 });
   }

@@ -1,7 +1,8 @@
 # 0010. Roles in the database, API rules in a file
 
 - **Date:** 2026-12-23
-- **Status:** Accepted: the owner asked for it, as in the first version (its `access-rules/*.yml`). Being built.
+- **Status:** Accepted: the owner asked for it, as in the first version (its `access-rules/*.yml`). The file and its
+  checks are built; roles that a tenant can change are not.
 
 ## Context
 

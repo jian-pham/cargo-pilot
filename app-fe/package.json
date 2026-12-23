@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0 .",
+    "lint:fix": "eslint --fix .",
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "node scripts/i18n-check.mjs",
     "boundaries:check": "node scripts/boundaries-check.mjs",
@@ -16,6 +17,7 @@
   "dependencies": {
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
+    "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "next": "^16.5.3",
@@ -33,6 +35,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
     "tailwindcss": "^4.3.5",
     "typescript": "5.9"
   }

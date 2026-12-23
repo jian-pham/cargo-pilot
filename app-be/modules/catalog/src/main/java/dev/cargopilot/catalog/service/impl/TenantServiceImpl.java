@@ -7,17 +7,20 @@ import dev.cargopilot.catalog.config.TenantConnection;
 import dev.cargopilot.catalog.config.TenantPool;
 import dev.cargopilot.catalog.config.TenantPools;
 import dev.cargopilot.catalog.constant.AuditAction;
+import dev.cargopilot.catalog.constant.CatalogError;
 import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.dto.NewTenant;
 import dev.cargopilot.catalog.dto.TenantStatus;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
+import dev.cargopilot.catalog.mapper.TenantMapper;
 import dev.cargopilot.catalog.repository.CustomerRepository;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
 import dev.cargopilot.catalog.service.TenantService;
-import dev.cargopilot.common.web.Problem;
+import dev.cargopilot.common.error.FieldError;
+import dev.cargopilot.common.error.Problem;
 import java.time.ZoneId;
 import java.util.Currency;
 import java.util.List;
@@ -53,18 +56,20 @@ class TenantServiceImpl implements TenantService {
     private final PasswordCipherService cipher;
     private final TenantPools pools;
     private final AuditTrail audit;
+    private final TenantMapper mapper;
     private final TransactionTemplate tx;
     // Without this, a slow activation could put a company back that was suspended in the meantime.
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     TenantServiceImpl(CustomerRepository customers, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipherService cipher,
-            TenantPools pools, AuditTrail audit, @Qualifier("catalog") PlatformTransactionManager transactions) {
+            TenantPools pools, AuditTrail audit, TenantMapper mapper, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.customers = customers;
         this.tenants = tenants;
         this.databases = databases;
         this.cipher = cipher;
         this.pools = pools;
         this.audit = audit;
+        this.mapper = mapper;
         this.tx = new TransactionTemplate(transactions);
         // Always its own: the pools may change only when the change is really stored.
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -81,7 +86,7 @@ class TenantServiceImpl implements TenantService {
             apply(connection, cipher.encrypt(connection.password()), database);
             databases.save(database);
             audit.add(AuditAction.REGISTER, request.code(), null, AuditTrail.Connection.of(database));
-            return TenantStatus.of(tenant);
+            return mapper.toStatus(tenant);
         });
     }
 
@@ -121,7 +126,7 @@ class TenantServiceImpl implements TenantService {
             var password = cipher.encrypt(connection.password());
             var state = tx.execute(status -> find(code).getTenant().getState());
             if (state == TenantState.CLOSED) {
-                throw Problem.rule("tenantClosed", "a closed company has no connection to change");
+                throw Problem.of(CatalogError.TENANT_STATE, "a closed company has no connection to change");
             }
             if (state != TenantState.ACTIVE) {
                 return store(code, connection, password);
@@ -132,7 +137,7 @@ class TenantServiceImpl implements TenantService {
             try {
                 pool = pools.open(TenantConnection.of(code, target));
             } catch (RuntimeException e) {
-                throw Problem.rule("connectionFailed", FailureReason.of(e));
+                throw Problem.of(CatalogError.CONNECTION_FAILED, FailureReason.of(e));
             }
             return serve(code, pool, () -> store(code, connection, password));
         });
@@ -156,7 +161,7 @@ class TenantServiceImpl implements TenantService {
             var before = AuditTrail.Connection.of(database);
             apply(connection, password, database);
             audit.add(AuditAction.CHANGE_CONNECTION, code, before, AuditTrail.Connection.of(database));
-            return TenantStatus.of(database.getTenant());
+            return mapper.toStatus(database.getTenant());
         });
     }
 
@@ -166,7 +171,7 @@ class TenantServiceImpl implements TenantService {
             var before = AuditTrail.State.of(tenant);
             change.accept(tenant);
             audit.add(action, code, before, AuditTrail.State.of(tenant));
-            return TenantStatus.of(tenant);
+            return mapper.toStatus(tenant);
         });
     }
 
@@ -187,13 +192,13 @@ class TenantServiceImpl implements TenantService {
 
     private static void require(boolean known, String field) {
         if (!known) {
-            throw Problem.field(field, "invalid");
+            throw Problem.field(field, FieldError.INVALID);
         }
     }
 
     private static void requireState(Tenant tenant, TenantState... allowed) {
         if (!List.of(allowed).contains(tenant.getState())) {
-            throw Problem.rule("tenantState", "not possible while the company is " + tenant.getState());
+            throw Problem.of(CatalogError.TENANT_STATE, "not possible while the company is " + tenant.getState());
         }
     }
 

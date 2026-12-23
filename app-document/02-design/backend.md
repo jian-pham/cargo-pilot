@@ -1,0 +1,83 @@
+# Backend
+
+- **Status:** Draft, waiting for the owner
+
+Where things are in a module, and how to add to one. Reasons are in the [decisions](decisions/), mainly
+[0015](decisions/0015-backend-module-layout.md). The frontend's side is in [Frontend](frontend.md).
+
+## A module
+
+```text
+modules/master/src/main/
+  java/dev/cargopilot/master/
+    api/            what other modules may use: PartnerLookup, PartnerRef
+    config/         beans and settings, among them the ModuleSchema
+    constant/       enums and constants, such as the module's error codes
+    controller/     HTTP only: paths and validation
+    dto/            request and response bodies, as records
+    entity/         JPA entities, each extends BaseEntity
+    mapper/         MapStruct, between entity and DTO
+    repository/     Spring Data JPA
+    service/        interfaces: what the module can do
+      impl/         the rules and the transactions
+  resources/
+    access-rules/master.yml             every API and who may call it
+    db/migration/master/                migrations
+    messages/en/, messages/vi/          texts for users
+```
+
+```mermaid
+flowchart LR
+    controller --> service["service (interface)"]
+    impl["service.impl"] -. implements .-> service
+    impl --> repository --> entity
+    impl --> mapper
+    other[Another module] --> api
+    impl -. implements .-> api
+```
+
+A test fails when a class is in another package, or when an arrow goes another way.
+
+## What to use from `common`
+
+| Need | Use | Not |
+| --- | --- | --- |
+| Success body | `Envelope.of(data)`, `Envelope.page(result)`, in the controller | An own wrapper |
+| A list | `PageQuery` in, `query.toPageable(sort)` to the repository, `PageResult.of(query, page, mapper)` out | Offsets by hand |
+| Limits of a list | `PageLimits` | Numbers |
+| A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
+| Two people editing | `Problem.checkVersion(sent, stored)` | |
+| Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language | Reading them from the body |
+| A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
+| A time in a request | `Instant` in the DTO; it arrives as epoch milliseconds | Text |
+| Text typed by a user | `TextCleaner` in the mapper's `uses` | `trim()` |
+
+## Add an API
+
+1. The method in the service interface and in its implementation. It is read-only unless it has `@Transactional`.
+2. DTOs, the mapper, and the method of the controller.
+3. A line in `access-rules/<module>.yml`. Without it the application does not start.
+4. A row in [API](api.md). Without it a test fails.
+5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.
+
+## Add a module
+
+The directory with the packages above, a line in `settings.gradle` and in `app/build.gradle`, and a `ModuleSchema` bean.
+
+## Time
+
+One moment, three places:
+
+| Where | Form |
+| --- | --- |
+| Database | `timestamptz`: PostgreSQL keeps it as a whole number in UTC, so comparing is comparing numbers |
+| Java | `Instant` |
+| Answer | `{ "epoch": 1784116800000, "local": "2026-07-15T08:00:00-04:00", "zone": "America/Toronto" }` |
+
+The zone is the one of the user's office. It is in the token, so a user who moves to another office sees the new clock after
+the token is renewed, at most 15 minutes later.
+
+## While developing
+
+`gradlew :app:bootRun --args=--spring.profiles.active=dev` starts it. DevTools restarts it when classes are compiled again. The
+log shows each step and statement with its duration ([ADR 0017](decisions/0017-logging.md)).

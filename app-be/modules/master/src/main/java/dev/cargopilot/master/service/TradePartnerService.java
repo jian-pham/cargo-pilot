@@ -1,0 +1,18 @@
+package dev.cargopilot.master.service;
+
+import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.master.dto.PartnerRequest;
+import dev.cargopilot.master.dto.PartnerResponse;
+
+/** What the screens may do with trade partners. Other modules use PartnerLookup instead. */
+public interface TradePartnerService {
+    PageResult<PartnerResponse> list(PageQuery query);
+
+    PartnerResponse get(long id);
+
+    PartnerResponse create(PartnerRequest body);
+
+    /** Refused when {@code body.version()} is no longer the version of the record. */
+    PartnerResponse update(long id, PartnerRequest body);
+}

@@ -3,7 +3,7 @@ import type { Partner } from './types';
 
 export const partnerListQuery = (get: Fetcher, q = '', page = 0) => ({
   queryKey: ['partners', 'list', q, page],
-  queryFn: () => get<Partner[]>(`/partners?${new URLSearchParams({ q, page: String(page) })}`),
+  queryFn: () => get<Partner[]>('/partners', { q, page }),
 });
 
 export const partnerQuery = (get: Fetcher, id: string) => ({

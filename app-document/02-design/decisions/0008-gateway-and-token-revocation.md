@@ -2,7 +2,8 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner asked for the gateway, key pairs, revocation and Redis. The answer when Redis is down (6) and
-  the token profile are proposals. The gateway is being built.
+  the token profile are proposals. The gateway is
+  built; the application does not yet publish keys, send `sid` or revoke, so the two are not joined.
 
 ## Context
 

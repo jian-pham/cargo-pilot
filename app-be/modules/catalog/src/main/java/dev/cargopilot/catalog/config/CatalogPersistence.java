@@ -25,9 +25,10 @@ class CatalogPersistence {
     private static final String CATALOG = "catalog";
     private static final int POOL_SIZE = 5;
 
-    @Bean(defaultCandidate = false)
+    // Closed by name: the bean others see is wrapped to log its SQL.
+    @Bean(defaultCandidate = false, destroyMethod = "close")
     @Qualifier(CATALOG)
-    HikariDataSource catalogDataSource(CatalogProperties properties, SchemaMigrations migrations) {
+    DataSource catalogDataSource(CatalogProperties properties, SchemaMigrations migrations) {
         var pool = new HikariDataSource();
         pool.setPoolName(CATALOG);
         pool.setJdbcUrl(properties.url());

@@ -1,3 +1,4 @@
+import axios from 'axios';
 import type { Envelope } from '../api/types';
 
 /**
@@ -39,15 +40,15 @@ export function readAccessToken(slot: number): string | null {
   return document.cookie.split('; ').find((c) => c.startsWith(`${accessCookie(slot)}=`))?.split('=')[1] ?? null;
 }
 
-const post = (path: string, body: unknown) =>
-  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+/** Without the client's interceptors: these calls carry no access token, and each reads the status itself. */
+const post = <T = unknown>(path: string, body: unknown) => axios.post<T>(path, body, { validateStatus: () => true });
 
 /** Returns the slot, or null when the credentials are refused. The same account keeps its slot. */
 export async function signIn(tenant: string, loginId: string, password: string): Promise<number | null> {
-  const answer = await post('/api/auth/login', { tenant, loginId, password });
+  const answer = await post<Envelope<TokenResponse>>('/api/auth/login', { tenant, loginId, password });
   if (answer.status === 401 || answer.status === 400) return null;
-  if (!answer.ok) throw new Error(`login answered ${answer.status}`);
-  const { data } = (await answer.json()) as Envelope<TokenResponse>;
+  if (answer.status !== 200) throw new Error(`login answered ${answer.status}`);
+  const { data } = answer.data;
   const others = listAccounts().filter((a) => a.tenant !== tenant || a.loginId !== loginId);
   const known = listAccounts().find((a) => a.tenant === tenant && a.loginId === loginId);
   let slot = known?.slot ?? 0;
@@ -69,14 +70,14 @@ export function refresh(slot: number, rejected: string | null): Promise<string |
       if (latest && latest !== rejected) return latest;
       const account = listAccounts().find((a) => a.slot === slot);
       if (!account?.refreshToken) return null;
-      const answer = await post('/api/auth/refresh', { tenant: account.tenant, refreshToken: account.refreshToken });
+      const answer = await post<Envelope<TokenResponse>>('/api/auth/refresh', { tenant: account.tenant, refreshToken: account.refreshToken });
       if (answer.status === 401) {
         update(slot, { refreshToken: null });
         setCookie(slot, '', 0);
         return null;
       }
-      if (!answer.ok) throw new Error(`refresh answered ${answer.status}`);
-      const { data } = (await answer.json()) as Envelope<TokenResponse>;
+      if (answer.status !== 200) throw new Error(`refresh answered ${answer.status}`);
+      const { data } = answer.data;
       update(slot, { refreshToken: data.refreshToken });
       setCookie(slot, data.accessToken, data.expiresIn);
       return data.accessToken;

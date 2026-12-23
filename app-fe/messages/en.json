@@ -9,11 +9,13 @@
     "addAccount": "Add another account", "closeTab": "Close {name}", "language": "Language", "tabLimit": "Close a tab first: at most {max} can be open.",
     "notFound": "This page does not exist.", "forbidden": "You do not have access to this screen."
   },
+  "theme": { "label": "Theme", "system": "Same as device", "light": "Light", "dark": "Dark" },
   "common": { "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "loading": "Loading…", "previous": "Previous", "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again" },
   "partner": { "code": "Code", "name": "Name", "taxId": "Tax ID", "address": "Address", "email": "Email", "active": "Active", "newTitle": "New partner" },
   "errors": {
     "badCredentials": "Company, login ID or password is wrong, or the login is locked.", "forbidden": "You do not have permission to do this.",
     "validation": "Some fields are invalid.", "conflict": "This conflicts with existing data, such as a code already in use.",
-    "staleVersion": "Someone else changed this record. Reload it and try again.", "notFound": "The record does not exist.", "unknown": "Something went wrong. Please try again."
-  }
+    "staleVersion": "Someone else changed this record. Reload it and try again.", "notFound": "The record does not exist.", "malformed": "A value could not be read. Check what you typed.", "unknown": "Something went wrong. Please try again."
+  },
+  "fieldErrors": { "NotBlank": "Required", "Size": "Too long.", "Email": "Not a valid email address.", "Pattern": "Contains a character that is not allowed.", "invalid": "Not valid." }
 }

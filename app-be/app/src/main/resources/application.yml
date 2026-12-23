@@ -26,6 +26,14 @@ management:
   health.db.enabled: false
   # Save must keep working while the broker is down, so the broker is not part of health.
   health.rabbit.enabled: false
+# The Swagger page (ADR 0018). The dev profile turns it on.
+springdoc:
+  api-docs.enabled: false
+  swagger-ui:
+    enabled: false
+    # The address of the backend alone leads to the page.
+    use-root-path: true
+  default-flat-param-object: true
 cargopilot:
   migration:
     locations: classpath:db/migration
@@ -52,9 +60,16 @@ cargopilot:
     access-ttl: 15m
     refresh-ttl: 8h
   outbox.poll-delay: 1000
+  # From here on a step or a statement is reported even when the flow is not logged.
+  logging:
+    slow-step: 1s
+    slow-sql: 500ms
 ---
 # Local development and demo: seed data with known passwords, key pair generated on first start.
 spring.config.activate.on-profile: dev
+springdoc:
+  api-docs.enabled: true
+  swagger-ui.enabled: true
 cargopilot:
   migration:
     locations: classpath:db/migration,classpath:db/migration-dev
@@ -75,6 +90,12 @@ cargopilot:
       tenants:
         acme: { database: cargopilot_acme, username: cargopilot_acme, password: acme-dev-password }
         globex: { database: cargopilot_globex, username: cargopilot_globex, password: globex-dev-password }
+logging:
+  pattern.correlation: "[%X{traceId:-},%X{spanId:-}] [%X{tenant:-}/%X{office:-}/%X{user:-}] "
+  level:
+    # Each step and each statement with its duration. Elsewhere: LOGGING_LEVEL_CARGOPILOT_FLOW=DEBUG, LOGGING_LEVEL_CARGOPILOT_SQL=DEBUG.
+    cargopilot.flow: DEBUG
+    cargopilot.sql: DEBUG
 ---
 # Everywhere else a log collector reads the lines, so each one is a JSON object.
 spring.config.activate.on-profile: "!dev"

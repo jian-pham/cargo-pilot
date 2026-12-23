@@ -17,7 +17,7 @@ import dev.cargopilot.catalog.repository.SubscriptionRepository;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
 import dev.cargopilot.catalog.service.TenantService;
-import dev.cargopilot.common.web.Problem;
+import dev.cargopilot.common.error.Problem;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.ConstraintViolationException;
 import java.net.InetAddress;
@@ -221,7 +221,7 @@ class TenantCatalogTest extends RunningApplication {
 
         var target = emptyDatabase("stark_moved");
         var wrong = new DatabaseConnection(target.host(), target.port(), target.databaseName(), target.username(), "wrong", 3);
-        assertThatThrownBy(() -> administration.changeConnection("stark", wrong)).isInstanceOf(Problem.class).hasMessageContaining("connectionFailed");
+        assertThatThrownBy(() -> administration.changeConnection("stark", wrong)).isInstanceOf(Problem.class).hasMessageContaining("authentication failed");
         assertThat(call("GET", "/api/partners?q=OLDPLACE", token, null).body().path("meta").path("total").asInt()).isEqualTo(1);
 
         administration.changeConnection("stark", target);

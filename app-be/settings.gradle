@@ -5,5 +5,6 @@ include 'platform', 'master'     // business modules: no dependency on each othe
 include 'catalog'                // the companies and their connections, in a database of its own
 include 'app'                    // runs all modules as one process
 include 'edi'                    // already a separate service
+include 'gateway'                // already a separate service: the only way in
 
 ['platform', 'master', 'catalog'].each { project(":$it").projectDir = file("modules/$it") }

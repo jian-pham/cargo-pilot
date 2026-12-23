@@ -1,0 +1,24 @@
+apply plugin: 'org.springframework.boot'
+
+// No dependency on common: it brings JPA and a data source.
+dependencies {
+    implementation platform('org.springframework.cloud:spring-cloud-dependencies:2026.0.1')
+    implementation 'org.springframework.cloud:spring-cloud-starter-gateway-server-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    // The token check only. The security starter would add a filter chain and response headers of its own.
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.testcontainers:testcontainers'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Texts for users are written once, in common.
+tasks.named('processResources') {
+    from('../common/src/main/resources') { include 'messages/*/common.properties' }
+}
+
+tasks.named('jar') { enabled = false }

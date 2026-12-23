@@ -1,8 +1,9 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Providers } from '@/common/api/Providers';
+import { parseTheme } from '@/common/ui/theme';
 import { Shell } from '@/shell/Shell';
 import { matchRoute, queriesFor } from '@/shell/routes';
 import { serverFetcher } from '@/common/api/server';
@@ -23,7 +24,7 @@ export default async function ShellLayout({ children, params }: { children: Reac
   return (
     <Providers>
       <HydrationBoundary state={dehydrate(client)}>
-        <Shell slot={Number(slot)}>{children}</Shell>
+        <Shell slot={Number(slot)} theme={parseTheme((await cookies()).get('theme')?.value)}>{children}</Shell>
       </HydrationBoundary>
     </Providers>
   );
