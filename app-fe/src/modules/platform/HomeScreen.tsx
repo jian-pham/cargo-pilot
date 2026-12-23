@@ -9,7 +9,7 @@ export function HomeScreen() {
   return (
     <>
       <h1 className="text-xl font-semibold">{t('welcome', { name: data?.data.displayName ?? '' })}</h1>
-      <p className="mt-2 text-muted">{t('pickScreen')}</p>
+      <p className="mt-2 text-muted-foreground">{t('pickScreen')}</p>
     </>
   );
 }

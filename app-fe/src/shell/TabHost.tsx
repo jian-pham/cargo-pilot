@@ -72,15 +72,18 @@ export function TabHost({ context, path }: { context: AppContext; path: string }
   const shown = tabs.length ? tabs : allowed ? [first] : [];
   return (
     <>
-      <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-line bg-surface">
+      <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-border bg-sunken">
         {shown.map((tab) => (
-          <div key={tab.key} className={cn('flex items-center border-r border-line', tab.path === path && 'bg-white font-medium')}>
-            <AppLink role="tab" aria-selected={tab.path === path} href={tab.path} className="whitespace-nowrap py-2 pl-3 pr-1">{title(tab)}</AppLink>
-            <button type="button" aria-label={t('closeTab', { name: title(tab) })} onClick={() => close(tab)} className="mr-1 rounded px-1.5 text-muted hover:bg-line">×</button>
+          <div key={tab.key} className={cn('flex items-center border-r border-border', tab.path === path && 'bg-background font-medium')}>
+            <AppLink role="tab" aria-selected={tab.path === path} href={tab.path} className="py-2 pr-1 pl-3 whitespace-nowrap">{title(tab)}</AppLink>
+            <button type="button" aria-label={t('closeTab', { name: title(tab) })} onClick={() => close(tab)} className="
+              mr-1 rounded-sm px-1.5 text-muted-foreground
+              hover:bg-accent
+            ">×</button>
           </div>
         ))}
       </div>
-      {limitHit && <p role="alert" className="border-b border-line p-3 text-danger">{t('tabLimit', { max: MAX_TABS })}</p>}
+      {limitHit && <p role="alert" className="border-b border-border p-3 text-destructive">{t('tabLimit', { max: MAX_TABS })}</p>}
       {route && !allowed && <p role="alert" className="p-6">{t('forbidden')}</p>}
       {shown.map((tab) => (
         <section key={tab.key} role="tabpanel" hidden={tab.path !== path} className="min-h-0 flex-1 overflow-auto p-6">

@@ -9,6 +9,7 @@
     "addAccount": "Thêm tài khoản khác", "closeTab": "Đóng {name}", "language": "Ngôn ngữ", "tabLimit": "Hãy đóng bớt tab: chỉ mở được tối đa {max} tab.",
     "notFound": "Trang này không tồn tại.", "forbidden": "Bạn không có quyền mở màn hình này."
   },
+  "theme": { "label": "Giao diện", "system": "Theo thiết bị", "light": "Sáng", "dark": "Tối" },
   "common": { "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "loading": "Đang tải…", "previous": "Trước", "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại" },
   "partner": { "code": "Mã", "name": "Tên", "taxId": "Mã số thuế", "address": "Địa chỉ", "email": "Email", "active": "Đang dùng", "newTitle": "Đối tác mới" },
   "errors": {

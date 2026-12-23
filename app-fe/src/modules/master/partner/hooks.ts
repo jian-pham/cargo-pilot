@@ -8,8 +8,11 @@ import type { Partner, PartnerInput } from './types';
 export const usePartnerList = (q: string, page: number) =>
   useQuery({ ...partnerListQuery(api.get, q, page), placeholderData: keepPreviousData });
 
-/** `new` is a record that does not exist yet, so nothing is loaded. */
-export const usePartner = (id: string) => useQuery({ ...partnerQuery(api.get, id), enabled: id !== 'new' });
+/**
+ * `new` is a record that does not exist yet, so nothing is loaded. A record is forgotten when its form closes:
+ * an edit must start from the version the backend holds now, not from one five minutes old.
+ */
+export const usePartner = (id: string) => useQuery({ ...partnerQuery(api.get, id), enabled: id !== 'new', gcTime: 0 });
 
 /** Creates when `id` is null, otherwise changes that record. */
 export function useSavePartner(id: number | null) {

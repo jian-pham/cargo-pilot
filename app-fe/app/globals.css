@@ -1,9 +1,75 @@
 @import 'tailwindcss';
+
+/* The names are shadcn/ui's, so its components need no change. Each colour holds its light and its dark value. */
 @theme {
-  --color-brand: oklch(0.48 0.13 245);
-  --color-line: oklch(0.9 0.01 250);
-  --color-muted: oklch(0.5 0.02 250);
-  --color-surface: oklch(0.975 0.005 250);
-  --color-danger: oklch(0.52 0.2 27);
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Surfaces, from the back to the front. */
+  --color-sunken: light-dark(#f7f8f9, #161a1d);
+  --color-background: light-dark(#ffffff, #1d2125);
+  --color-card: light-dark(#ffffff, #22272b);
+  --color-popover: light-dark(#ffffff, #282e33);
+
+  --color-foreground: light-dark(#172b4d, #c7d1db);
+  --color-card-foreground: var(--color-foreground);
+  --color-popover-foreground: var(--color-foreground);
+  --color-muted-foreground: light-dark(#44546f, #9fadbc);
+
+  --color-primary: light-dark(#0c66e4, #579dff);
+  --color-primary-hover: light-dark(#0055cc, #85b8ff);
+  --color-primary-foreground: light-dark(#ffffff, #1d2125);
+  /* Selected: the active menu entry, tab or row. */
+  --color-selected: light-dark(#e9f2ff, #1c2b41);
+  --color-selected-foreground: light-dark(#0c66e4, #579dff);
+
+  --color-secondary: light-dark(#f1f2f4, #2c333a);
+  --color-secondary-foreground: var(--color-foreground);
+  --color-muted: light-dark(#f1f2f4, #2c333a);
+  --color-accent: light-dark(#ebecf0, #323940);
+  --color-accent-foreground: var(--color-foreground);
+
+  /* `border` separates; `input` outlines a control, so it needs a contrast of 3 to 1. */
+  --color-border: light-dark(#dcdfe4, #38414a);
+  --color-input: light-dark(#8590a2, #738496);
+  --color-ring: light-dark(#388bff, #85b8ff);
+
+  /* Meaning. Each pair is a text colour on its own quiet background, as in a status label. */
+  --color-destructive: light-dark(#ae2e24, #fd9891);
+  --color-destructive-subtle: light-dark(#ffeceb, #42221f);
+  --color-success: light-dark(#216e4e, #7ee2b8);
+  --color-success-subtle: light-dark(#dcfff1, #1c3329);
+  --color-warning: light-dark(#974f0c, #fbc828);
+  --color-warning-subtle: light-dark(#fff7d6, #332e1b);
+  --color-info: light-dark(#0055cc, #85b8ff);
+  --color-info-subtle: light-dark(#e9f2ff, #1c2b41);
+
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.5rem;
+  --shadow-card: 0 1px 1px light-dark(#091e4240, #03040480), 0 0 1px light-dark(#091e424f, #03040480);
+  --shadow-popover: 0 8px 12px light-dark(#091e4226, #0304045c), 0 0 1px light-dark(#091e424f, #03040480);
+
+  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
-body { font-family: system-ui, sans-serif; font-size: 14px; }
+
+/* No data-theme follows the device. The server writes the attribute from a cookie, so the first paint is right. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  :root { color-scheme: light dark; }
+  [data-theme='light'] { color-scheme: light; }
+  [data-theme='dark'] { color-scheme: dark; }
+  * { border-color: var(--color-border); }
+  body { background: var(--color-background); color: var(--color-foreground); font-size: 14px; line-height: 20px; }
+}

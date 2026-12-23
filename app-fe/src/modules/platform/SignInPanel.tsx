@@ -44,12 +44,12 @@ export function SignInPanel({ redirect, add }: { redirect: string; add: boolean 
     return (
       <>
         <h1 className="mb-4 text-xl font-semibold">{t('chooseAccount')}</h1>
-        <ul className="mb-4 divide-y divide-line border-y border-line">
+        <ul className="mb-4 divide-y divide-border border-y border-border">
           {accounts.map((a) => (
             <li key={a.slot}>
-              <button type="button" className="w-full px-2 py-3 text-left hover:bg-surface" onClick={() => (a.refreshToken ? open(a.slot) : setForm(a))}>
+              <button type="button" className="w-full px-2 py-3 text-left hover:bg-sunken" onClick={() => (a.refreshToken ? open(a.slot) : setForm(a))}>
                 <span className="block font-medium">{a.displayName}</span>
-                <span className="text-muted">{a.tenant} / {a.loginId}{!a.refreshToken && ` · ${t('signedOut')}`}</span>
+                <span className="text-muted-foreground">{a.tenant} / {a.loginId}{!a.refreshToken && ` · ${t('signedOut')}`}</span>
               </button>
             </li>
           ))}
@@ -64,7 +64,7 @@ export function SignInPanel({ redirect, add }: { redirect: string; add: boolean 
       <Field label={t('tenant')} name="tenant" defaultValue={form.tenant} autoComplete="organization" required />
       <Field label={t('loginId')} name="loginId" defaultValue={form.loginId} autoComplete="username" required />
       <Field label={t('password')} name="password" type="password" autoComplete="current-password" required />
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
       <Button type="submit" disabled={busy}>{t('submit')}</Button>
     </form>
   );

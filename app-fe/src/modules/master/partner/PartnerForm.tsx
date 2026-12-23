@@ -20,8 +20,8 @@ export function PartnerForm({ id, tabKey, canWrite }: { id: string; tabKey: stri
   const isNew = id === 'new';
   const errorText = useErrorText();
   const { data, error } = usePartner(id);
-  if (error) return <p role="alert" className="text-danger">{errorText.message(error)}</p>;
-  if (!isNew && !data) return <p className="text-muted">{t('common.loading')}</p>;
+  if (error) return <p role="alert" className="text-destructive">{errorText.message(error)}</p>;
+  if (!isNew && !data) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   return <Editor partner={data?.data ?? null} tabKey={tabKey} canWrite={canWrite} />;
 }
 
@@ -84,7 +84,7 @@ function Editor({ partner, tabKey, canWrite }: { partner: Partner | null; tabKey
           )}
         </form.Field>
       </fieldset>
-      {save.isError && <p role="alert" className="text-danger">{errorText.message(save.error)}</p>}
+      {save.isError && <p role="alert" className="text-destructive">{errorText.message(save.error)}</p>}
       {save.isSuccess && <p role="status">{t('common.saved')}</p>}
       {canWrite && <Button type="submit" className="justify-self-start" disabled={save.isPending}>{t('common.save')}</Button>}
     </form>

@@ -25,6 +25,10 @@ flowchart LR
 
 A hook that writes also updates the cache. What happens on the screen afterwards stays in the component.
 
+An answer is reused for **five minutes**, in memory only. A reload or another account starts empty, so no business data stays
+on the device. A change made by somebody else can therefore appear five minutes late in a list. A record is the exception:
+it is forgotten when its form closes, so an edit always starts from the version the backend holds.
+
 ## Requests and responses
 
 The names and shapes are the backend's, in `src/common/api/types.ts`.
@@ -50,6 +54,37 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | `fields[].code`, such as `NotBlank`, `Size`, `Email`, `Pattern` | The text in `fieldErrors`, beside the field |
 | No answer | A read is tried twice more, then `errors.unknown`. A write is not repeated |
 
+## Theme
+
+The look follows Atlassian's products: a white work area, quiet grey surfaces, one blue for actions, thin borders, dense
+text of 14 px. The colours are our own set in the same spirit; no Atlassian font, logo or component is used.
+
+- **One list of colours**, in `app/globals.css`, under the names shadcn/ui expects. Each holds a light and a dark value with
+  `light-dark()`, so a component names a colour once and needs no dark version. The stock Tailwind palette is removed: a
+  class such as `bg-white` or `text-red-500` does not exist and fails the lint.
+- **Surfaces**, back to front: `sunken`, `background`, `card`, `popover`.
+- **Meaning**: `destructive`, `success`, `warning`, `info`, each with a `-subtle` background, for status labels.
+- **Light, dark, or as the device.** The choice is in the cookie `theme`, so the server draws the right one at once.
+- Text has a contrast of at least 4.5 to 1 and the outline of a control 3 to 1, in both.
+- ESLint sorts and wraps the class names and refuses unknown or conflicting ones; `pnpm run lint:fix` does the formatting.
+
+## Addresses
+
+**Planned**, asked for by the owner on 2026-12-23. Today: `/u/{n}/partners/5`, with the language in a cookie.
+
+```text
+/u/{n}/{lang}/{tab}      /u/0/vi/PARTNER_5
+```
+
+| Part | Meaning |
+| --- | --- |
+| `{n}` | The account in this browser, as Gmail does |
+| `{lang}` | `en` or `vi` |
+| `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record |
+
+A tab is known by its last part only, so changing the language keeps the open tabs. The access cookie is bound to `/u/{n}`
+and is not affected. Open question: the owner has not yet confirmed the form of `{tab}`.
+
 ## Components
 
 shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md)), in `src/common/ui`. **Planned**: today
@@ -66,5 +101,4 @@ The grid for freight is still open.
 ## Known defects
 
 - After an unknown path, the menu stays stuck on the "does not exist" text.
-- After a `staleVersion` refusal, reopening the record still cannot be saved until the page is reloaded.
 - Closing a tab or reloading loses unsaved text without a warning.

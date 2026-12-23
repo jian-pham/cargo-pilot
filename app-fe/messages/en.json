@@ -9,6 +9,7 @@
     "addAccount": "Add another account", "closeTab": "Close {name}", "language": "Language", "tabLimit": "Close a tab first: at most {max} can be open.",
     "notFound": "This page does not exist.", "forbidden": "You do not have access to this screen."
   },
+  "theme": { "label": "Theme", "system": "Same as device", "light": "Light", "dark": "Dark" },
   "common": { "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "loading": "Loading…", "previous": "Previous", "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again" },
   "partner": { "code": "Code", "name": "Name", "taxId": "Tax ID", "address": "Address", "email": "Email", "active": "Active", "newTitle": "New partner" },
   "errors": {
