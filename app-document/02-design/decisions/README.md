@@ -30,3 +30,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0021](0021-document-numbers.md) | Document numbers | No | No |
 | [0022](0022-weights-and-measures.md) | Weights and measures | No | No |
 | [0023](0023-saving-twice.md) | Saving twice makes one record | No | No |
+| [0024](0024-system-address.md) | System administrators have their own address | The address | No |

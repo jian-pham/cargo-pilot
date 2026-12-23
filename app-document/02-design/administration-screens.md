@@ -7,15 +7,15 @@
 
 The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). This file has only what a person sees.
 
-## Two frames in one application
+## Two applications
 
-- **`/system`** has its own menu, no tabs and one account. Its token is kept under names of its own, so the list of
-  accounts at `/login` never shows a system administrator.
+- **System administration has its own address**, with its own sign-in, rights, menu and screens ([ADR 0024](decisions/0024-system-address.md)).
+  No tabs and one account. Another address has another storage, so the list of accounts at `/login` never shows a system administrator.
 - **A tenant administrator has no separate place.** Their screens are programs like any other, in the same tabs.
 
 ## Level 1: system administrator
 
-| Path under `/system` | What is on it |
+| Path at the system address | What is on it |
 | --- | --- |
 | `/tenants` | List: code, name, customer, country, package, end date, state. Filter by state |
 | `/tenants/new` | Customer, company, connection with a test button, package and start date |
@@ -57,7 +57,7 @@ New refusals, each 409: `officeInUse`, `userLimitReached`, `connectionFailed`. A
 
 ## Tasks
 
-- [ ] 1. `/system` frame and sign-in
+- [ ] 1. The second build with its frame and sign-in
 - [ ] 2. Tenants, customers and packages, then the log and administrators
 - [ ] 3. The page that opens a link and chooses a password (users AC-1)
 - [ ] 4. `OFFICE` and `USER` (users AC-2 to AC-7), then `ROLE`
