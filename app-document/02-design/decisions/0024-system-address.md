@@ -1,37 +1,34 @@
 # 0024. System administrators have an address of their own
 
 - **Date:** 2026-12-23
-- **Status:** The owner decided on 2026-12-23 that system administration has its own address, rights and screens. How it is
-  done below (points 2 to 7, except 5) is proposed. Nothing here is built.
+- **Status:** The owner decided on 2026-12-23: a URL of its own, its own rights and screens, one account at a time, and no second
+  application. Points 2, 4 and 6 are how that is done and are proposed. The frontend is being built; the backend has no such call yet.
 
 ## Context
 
-The first design put system administration at `/system` inside the application that customers use. But its accounts are in the
-catalog, not in a tenant's database, and the work, the rights and the screens have nothing in common with forwarding. On one
-address the two would also share the browser's storage: a flaw in a customer's screen could then reach the token that opens every
-tenant.
+System administrators have their accounts in the catalog, not in a tenant's database. Their work, rights and screens have nothing
+in common with forwarding.
 
 ## Decision
 
-1. **Its own address**: `http://localhost:3001` on a developer's machine, `admin.<our domain>` later. Customers never see a link to it.
-2. **One code base, two builds.** `app-fe` is built once for customers and once for us. They share `src/common`: the same
-   components, forms and theme. The frame, menu and screens of the second are in `src/system`, which imports no module of the
-   tenants, and nothing imports it.
-3. **Each build holds only its own part.** The customers' build has no system screen, and `/system` answers 404 there.
-4. **Each server forwards only its own calls**: the system one `/api/system`, the customers' one everything else. The backend still
-   checks `aud` on each call; this is a second lock.
-5. **One account at a time**, as the owner decided: no list of accounts and no number in the address.
-6. **The refresh token stays with the server**, in an `HttpOnly` cookie, and the access token in memory. Stealing this account is worth
-   the most, and nothing here needs a readable token as [ADR 0003](0003-tokens-and-server-rendering.md) does.
-7. **Its rights are a list of its own** in the catalog. They are no programs or controls of a tenant and cannot be given by one.
+1. **`/system`** in the same application, with its own sign-in at `/system/login`, frame, menu and screens. No tenant's page links to it.
+2. **Its code is apart.** `app/system` has the pages and `src/system` the rest. That imports only `src/common`; no module or shell
+   imports it. `pnpm run check` refuses the opposite. Its code and texts load only on its own pages.
+3. **One account at a time**: no list of accounts and no number in the address.
+4. **The refresh token stays with the frontend's server**, in an `HttpOnly` cookie sent only to `/api/system/auth`, and the access token
+   in memory. Stealing this account is worth the most, and nothing here needs a readable token as
+   [ADR 0003](0003-tokens-and-server-rendering.md) does.
+5. **Its rights are a list of its own** in the catalog. They are no programs or controls of a tenant and cannot be given by one.
+6. **The backend separates the two** by the token's `aud`: a tenant's token is refused at `/api/system`, a system token everywhere else.
 
 ## Rejected alternatives
 
-- **`/system` in the customers' application.** Less to run, but the storage is shared and customers download our screens.
-- **A second frontend project.** The cleanest cut, but the shared components need a package of their own, or are copied and drift apart.
-- **One build that looks at the address.** One image, but it carries both parts and a wrong setting shows the wrong one.
+- **A second build at a second address** (port 3001). Started, then the owner found it more than is needed: one more container and
+  address to run. It would have kept the storage of the two apart.
+- **A second frontend project.** The shared components need a package of their own, or are copied and drift apart.
 
 ## Consequences
 
-One more container and one more address to protect. It can later be opened only to our own network without touching the
-customers' side. Links for a first password lead to the customers' address, so the backend must know it.
+Both sides share the browser's origin. A script injected into a tenant's page could make calls with the system cookie of a person
+who is signed in to both in one browser. It cannot read the refresh token, but can ask for an access token. So system administrators should use a browser
+profile of their own, and `/system` can be limited to our network at the gateway later.

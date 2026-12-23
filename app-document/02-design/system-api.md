@@ -61,7 +61,7 @@ The path has the code, which is unique and never changes.
 | POST | `/tenants/{code}/activate` | | 200 `Tenant`. When it fails: still `PREPARING`, with `stateReason` | 409 `tenantState`, `customerState` |
 | POST | `/tenants/{code}/suspend` | | 200 `Tenant` | 409 `tenantState` |
 | POST | `/tenants/{code}/subscriptions` | `{packageCode, startsOn, endsOn}` | 201 `Tenant`. One without an end is closed the day before | 409 `subscriptionOverlap` |
-| POST | `/tenants/{code}/first-administrator` | `{loginId, displayName, email}` | 201 `{link, expiresAt}`; `link` leads to the customers' address and is shown once | 409 `tenantState` when not active |
+| POST | `/tenants/{code}/first-administrator` | `{loginId, displayName, email}` | 201 `{link, expiresAt}`; `link` is shown once | 409 `tenantState` when not active |
 
 - `TenantRow`: `{code, name, customerName, country, packageName, endsOn, state}`. The last two of the package are null without one in force.
 - `Tenant`: `{code, name, customerCode, customerName, country, currency, timeZone, language, state, stateReason, connection, subscriptions, version}`.
@@ -88,5 +88,5 @@ The path has the code, which is unique and never changes.
   ends the sessions of that person at once.
 - `LogLine`: `{id, at: Moment, by, action, tenantCode, before, after}`. `before` and `after` are objects of plain values, or null.
   `tenantCode` is null for a change of a customer, package or administrator, which then stands in the values.
-- `link` for an administrator leads to `/password#<token>` at the system address. For a tenant's first administrator it leads to
-  `/password#<tenant>.<token>` at the customers' address, which calls the public `POST /api/auth/password-link` with `{tenant, token, password}`.
+- `link` for an administrator leads to `/system/password#<token>`. For a tenant's first administrator it leads to
+  `/password#<tenant>.<token>`, which calls the public `POST /api/auth/password-link` with `{tenant, token, password}`.

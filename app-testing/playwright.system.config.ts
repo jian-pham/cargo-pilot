@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * The application of system administrators. It needs only that application, started with BACKEND_URL=http://localhost:8099; the
- * calls are answered by mock/system.mjs, which is started here. The mock is one for all tests, so each test makes its own records.
+ * The pages of system administrators, until the backend has their calls. They need the frontend alone, on port 3001 and with
+ * BACKEND_URL=http://localhost:8099: mock/system.mjs answers there and is started here. The mock is one for all tests, so each test makes its own records.
  */
 export default defineConfig({
   testDir: './system',

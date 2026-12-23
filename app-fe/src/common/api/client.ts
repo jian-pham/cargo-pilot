@@ -4,7 +4,7 @@ import { createApi } from './http';
 
 const slotOfPage = () => parseAddress(location.pathname).account ?? 0;
 
-/** The client of the customers' application: the account is the one in the address (ADR 0003). */
+/** The client of every tenant screen: the account is the one in the address (ADR 0003). */
 export const api = createApi('/api', {
   token: async () => readAccessToken(slotOfPage()) ?? refresh(slotOfPage(), null),
   renew: (rejected) => refresh(slotOfPage(), rejected),

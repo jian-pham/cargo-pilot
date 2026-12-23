@@ -1,5 +1,5 @@
 // ADR 0005: common imports no module and no shell; a module imports another only through its `api`, and never the shell.
-// ADR 0024: the application of system administrators (src/system) imports only common, and nothing of the customers' side imports it.
+// ADR 0024: the pages of system administrators (src/system) import only common, and no module or shell imports them.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -2,7 +2,8 @@ import 'server-only';
 import { forward, problem } from '@/common/api/forward';
 
 const COOKIE = 'cp_system_refresh';
-const PATH = '/api/system/auth';
+export const SYSTEM_API = '/api/system/';
+const PATH = `${SYSTEM_API}auth`;
 
 const readCookie = (request: Request) => request.headers.get('cookie')?.split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 

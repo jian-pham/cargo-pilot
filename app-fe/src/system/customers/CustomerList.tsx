@@ -19,7 +19,7 @@ export function CustomerList() {
   const router = useRouter();
   const [search, change] = useListSearch();
   const columns: ListColumn<Customer>[] = [
-    { key: 'code', header: system('code'), cell: (c) => <PageLink href={`/customers/${c.id}`} className="
+    { key: 'code', header: system('code'), cell: (c) => <PageLink href={`/system/customers/${c.id}`} className="
       font-medium text-primary
       hover:underline
     ">{c.code}</PageLink> },
@@ -31,7 +31,7 @@ export function CustomerList() {
   return (
     <Page title={system('customers')}>
       <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-        <Button data-testid="action-new" onClick={() => router.push('/customers/new')}><PlusIcon aria-hidden />{common('new')}</Button>
+        <Button data-testid="action-new" onClick={() => router.push('/system/customers/new')}><PlusIcon aria-hidden />{common('new')}</Button>
       </SearchForm>
       <ListTable columns={columns} query={useCustomers(search)} rowKey={(c) => c.code} onPage={(page) => change({ page })}
         empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
@@ -17,10 +18,9 @@ import type { Customer } from './types';
 
 export function CustomerForm({ id }: { id: string }) {
   const errorText = useErrorText();
-  const common = useTranslations('common');
   const { data, error } = useCustomer(id);
   if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
-  if (id !== 'new' && !data) return <p className="text-muted-foreground">{common('loading')}</p>;
+  if (id !== 'new' && !data) return <Loading />;
   return <Editor customer={data?.data ?? null} />;
 }
 
@@ -39,7 +39,7 @@ function Editor({ customer }: { customer: Customer | null }) {
       try {
         const { data } = await save.mutateAsync({ ...value, contact: value.contact || null });
         if (formApi.state.values === value) formApi.reset(valuesOf(data));
-        if (!customer) router.replace(`/customers/${data.id}`);
+        if (!customer) router.replace(`/system/customers/${data.id}`);
       } catch { /* shown below the fields */ }
     },
   });
@@ -61,7 +61,7 @@ function Editor({ customer }: { customer: Customer | null }) {
           <div className="flex items-center gap-4">
             <form.SubmitButton>{common('save')}</form.SubmitButton>
             {customer && customer.tenants > 0 && (
-              <PageLink href={`/tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</PageLink>
+              <PageLink href={`/system/tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</PageLink>
             )}
           </div>
         </form.Frame>

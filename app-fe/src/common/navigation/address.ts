@@ -97,3 +97,6 @@ export function formatListSearch({ q, page }: ListSearch): string {
   if (page > 0) params.set('page', String(page + 1));
   return params.size ? `?${params}` : '';
 }
+
+/** Whether a path belongs to the pages of system administrators, which do not have the form above (ADR 0024). */
+export const isSystem = (path: string) => /^\/system(?![^/?])/.test(path);

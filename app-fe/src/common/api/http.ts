@@ -7,7 +7,7 @@ export class ApiFailure extends Error {
   }
 }
 
-/** Where a client gets its access token. Each of the two applications keeps it in its own way. */
+/** Where a client gets its access token. Tenants and system administrators each keep it in their own way. */
 export type Session = {
   token: () => Promise<string | null>;
   /** A new token instead of the one the backend refused, or null when the session is over. */

@@ -1,6 +1,5 @@
 node_modules/
 .next/
-.next-system/
 *.tsbuildinfo
 next-env.d.ts
 *.log

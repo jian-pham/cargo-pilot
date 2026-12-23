@@ -37,7 +37,7 @@ function renew(): Promise<string | null> {
 export async function signOut() {
   await post('/logout').catch(() => {});
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops everything that was shown
-  location.assign('/login');
+  location.assign('/system/login');
 }
 
 /** Every call of a system screen. Paths are below /api/system. */
@@ -47,7 +47,7 @@ export const systemApi = createApi('/api/system', {
   renew: async (rejected) => (access && access !== rejected ? access : renew()),
   leave: () => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops everything that was shown
-    location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
+    location.assign(`/system/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
     return new Promise(() => {});
   },
 });

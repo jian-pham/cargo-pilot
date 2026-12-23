@@ -7,11 +7,10 @@ import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { signIn } from './client';
 
-/** Only a page of this site, so a crafted link cannot send anyone elsewhere. */
+/** Only a page for system administrators, so a crafted link cannot send anyone elsewhere. */
 function pageOf(redirect: string) {
-  if (!redirect.startsWith('/') || !URL.canParse(redirect, location.origin)) return '/';
-  const url = new URL(redirect, location.origin);
-  return url.origin === location.origin && url.pathname !== '/login' && !url.pathname.startsWith('//') ? url.pathname + url.search : '/';
+  const url = URL.canParse(redirect, location.origin) ? new URL(redirect, location.origin) : null;
+  return url?.origin === location.origin && url.pathname.startsWith('/system/') && url.pathname !== '/system/login' ? url.pathname + url.search : '/system';
 }
 
 export function SystemSignIn({ redirect }: { redirect: string }) {

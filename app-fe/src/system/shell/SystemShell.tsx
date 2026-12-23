@@ -9,6 +9,7 @@ import { type ReactNode, useMemo } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { BrandMark } from '@/common/art/SignInArt';
 import { AccountAvatar } from '@/common/components/AccountAvatar';
+import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { PreferenceMenus } from '@/common/components/PreferenceMenus';
 import type { Theme } from '@/common/components/theme';
@@ -21,7 +22,7 @@ import {
 import { signOut, systemApi } from '../session/client';
 import { LeaveProvider, PageLink, useLeave } from './leave';
 
-/** The whole menu. Each entry is a folder of src/system and of app/(system). */
+/** The whole menu. Each entry is a folder of src/system and of app/system/(pages). */
 const MENU = ['tenants', 'customers', 'packages', 'administrators', 'log'] as const;
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
@@ -38,7 +39,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
   const path = usePathname();
   const { leave } = useLeave();
   const { data, error, refetch } = useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') });
-  // Each page is one place for unsaved text, as a tab is in the customers' application.
+  // Each page is one place for unsaved text, as a tab is for tenants.
   const place = useMemo(() => ({ key: path, active: true, popups: null }), [path]);
   const user = data?.data;
   return (
@@ -64,9 +65,10 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
       </header>
       <nav className="overflow-y-auto border-r border-border bg-sunken p-2">
         {MENU.map((name) => {
-          const selected = path === `/${name}` || path.startsWith(`/${name}/`);
+          const href = `/system/${name}`;
+          const selected = path === href || path.startsWith(`${href}/`);
           return (
-            <PageLink key={name} href={`/${name}`} data-testid={`menu-${name}`} aria-current={selected ? (path === `/${name}` ? 'page' : true) : undefined}
+            <PageLink key={name} href={href} data-testid={`menu-${name}`} aria-current={selected ? (path === href ? 'page' : true) : undefined}
               className={cn(`
                 mb-0.5 block rounded-md px-3 py-1.5
                 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
@@ -83,7 +85,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
       <main className="min-h-0 min-w-0 overflow-auto p-6">
         {user ? <TabContext value={place}>{children}</TabContext>
           : error ? <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>
-            : <p className="text-muted-foreground">{common('loading')}</p>}
+            : <Loading />}
       </main>
       <Toaster />
     </div>

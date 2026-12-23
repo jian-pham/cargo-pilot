@@ -19,8 +19,8 @@ function keysOf(value, path, key) {
 }
 
 /**
- * File name to keys, or to null when it cannot be read. src/i18n.ts loads messages/{locale}/*.json; the application of system
- * administrators also loads messages/{locale}/system/*.json (src/system/i18n.ts). Nothing else is loaded.
+ * File name to keys, or to null when it cannot be read. src/i18n.ts loads messages/{locale}/*.json, and on the pages of system
+ * administrators messages/{locale}/system/*.json too. Nothing else is loaded.
  */
 function load(locale, folder = '', files = new Map()) {
   for (const entry of readdirSync(new URL(`${locale}/${folder}`, root), { withFileTypes: true })) {

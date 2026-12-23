@@ -1,21 +1,22 @@
 # Screens for administration: design
 
-- **Status:** Draft. The owner asked on 2026-12-23 to build level 1. Level 2 waits for the approval of its business files.
+- **Status:** Level 1 was approved by the owner on 2026-12-23 and is being built. The screens of level 2 are a draft; their business
+  files are approved.
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md),
   [users and offices](../01-business/users-and-offices.md), [roles](../01-business/roles-and-permissions.md)
-- **Module:** frontend `catalog` for level 1, `platform` for level 2
+- **Module:** frontend `src/system` for level 1, `platform` for level 2
 
 The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). This file has only what a person sees.
 
-## Two applications
+## Two places
 
-- **System administration has its own address**, with its own sign-in, rights, menu and screens ([ADR 0024](decisions/0024-system-address.md)).
-  No tabs and one account. Another address has another storage, so the list of accounts at `/login` never shows a system administrator.
+- **System administration is at `/system`**, with its own sign-in, rights, menu and screens ([ADR 0024](decisions/0024-system-address.md)).
+  No tabs and one account. The list of accounts at `/login` never shows a system administrator.
 - **A tenant administrator has no separate place.** Their screens are programs like any other, in the same tabs.
 
 ## Level 1: system administrator
 
-| Path at the system address | What is on it |
+| Path below `/system` | What is on it |
 | --- | --- |
 | `/tenants` | List: code, name, customer, country, package, end date, state. Filter by state |
 | `/tenants/new` | Customer, company, connection with a test button, package and start date |
@@ -57,7 +58,7 @@ New refusals, each 409: `officeInUse`, `userLimitReached`, `connectionFailed`. A
 
 ## Tasks
 
-- [ ] 1. The second build with its frame and sign-in
+- [ ] 1. The frame and sign-in
 - [ ] 2. Tenants, customers and packages, then the log and administrators
 - [ ] 3. The page that opens a link and chooses a password (users AC-1)
 - [ ] 4. `OFFICE` and `USER` (users AC-2 to AC-7), then `ROLE`
