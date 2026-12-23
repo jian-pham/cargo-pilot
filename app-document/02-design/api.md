@@ -14,7 +14,8 @@ or names another access than the `access-rules` files.
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
 
-Outside this list only `GET /actuator/health` answers. Anything else is refused.
+Outside this list only `GET /actuator/health` answers, and in development the Swagger page at `/`
+([ADR 0018](decisions/0018-openapi-per-module.md)). Anything else is refused.
 
 ## Bodies
 

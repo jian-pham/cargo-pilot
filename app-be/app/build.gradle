@@ -5,6 +5,9 @@ dependencies {
     implementation project(':platform')
     implementation project(':master')
 
+    // The Swagger page, for development only (ADR 0018). Here because only the application sees every module.
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
+
     // Restarts the application when classes change. Not part of the packaged application.
     developmentOnly platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
     developmentOnly 'org.springframework.boot:spring-boot-devtools'

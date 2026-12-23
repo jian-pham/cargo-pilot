@@ -26,6 +26,14 @@ management:
   health.db.enabled: false
   # Save must keep working while the broker is down, so the broker is not part of health.
   health.rabbit.enabled: false
+# The Swagger page (ADR 0018). The dev profile turns it on.
+springdoc:
+  api-docs.enabled: false
+  swagger-ui:
+    enabled: false
+    # The address of the backend alone leads to the page.
+    use-root-path: true
+  default-flat-param-object: true
 cargopilot:
   datasource:
     username: ${DB_USER:cargopilot}
@@ -50,6 +58,9 @@ cargopilot:
 ---
 # Local development and demo: seed data with known passwords, key pair generated on first start.
 spring.config.activate.on-profile: dev
+springdoc:
+  api-docs.enabled: true
+  swagger-ui.enabled: true
 cargopilot:
   datasource.migration-locations: classpath:db/migration,classpath:db/migration-dev
   datasource.migrate-out-of-order: true

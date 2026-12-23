@@ -384,4 +384,23 @@ class SkeletonTest {
         assertThat(beyond.status()).isEqualTo(200);
         assertThat(beyond.body().path("meta").path("total").asInt()).isEqualTo(1);
     }
+
+    @Test
+    void theBackendsAddressLeadsToOneDocumentPerModule() throws Exception {
+        try (var browser = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()) {
+            var page = browser.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/")).build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(page.statusCode()).isEqualTo(200);
+            assertThat(page.uri().getPath()).isEqualTo("/swagger-ui/index.html");
+            assertThat(page.body()).contains("swagger-ui");
+        }
+
+        var modules = call("GET", "/v3/api-docs/swagger-config", null, null).body().path("urls").findValuesAsString("name");
+        assertThat(modules).containsExactlyInAnyOrder("master", "platform");
+        assertThat(call("GET", "/v3/api-docs/master", null, null).body().path("paths").propertyNames())
+                .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}");
+        var context = call("GET", "/v3/api-docs/platform", null, null).body().path("paths").path("/api/context").path("get");
+        assertThat(context.isObject()).isTrue();
+        assertThat(context.path("parameters").isEmpty()).isTrue();
+        assertThat(call("GET", "/api/partners", null, null).status()).isEqualTo(401);
+    }
 }
