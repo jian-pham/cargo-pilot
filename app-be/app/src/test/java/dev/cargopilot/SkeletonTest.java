@@ -1,12 +1,18 @@
 package dev.cargopilot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.cargopilot.common.tenancy.TenantContext;
+import dev.cargopilot.master.api.PartnerLookup;
+import dev.cargopilot.master.api.PartnerRef;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +52,9 @@ class SkeletonTest {
 
     @Autowired
     JsonMapper json;
+
+    @Autowired
+    PartnerLookup partnerLookup;
 
     final HttpClient http = HttpClient.newHttpClient();
 
@@ -97,6 +106,25 @@ class SkeletonTest {
     }
 
     @Test
+    void anotherModuleLooksUpPartnersOfTheCurrentCompanyOnly() throws Exception {
+        String acme = token("acme", "admin");
+        long inactive = call("POST", "/api/partners", acme, "{\"code\":\"LOOKUP\",\"name\":\"Closed\",\"active\":false,\"version\":0}")
+                .body().path("data").path("id").asLong();
+        // Both companies have the seeded partner, under the same id.
+        long seeded = call("GET", "/api/partners?q=SEALINE", acme, null).body().path("data").get(0).path("id").asLong();
+
+        assertThat(TenantContext.call("acme", () -> partnerLookup.findAll(List.of(inactive, seeded, -1L)))).containsOnly(
+                Map.entry(inactive, new PartnerRef(inactive, "LOOKUP", "Closed", false)),
+                Map.entry(seeded, new PartnerRef(seeded, "SEALINE", "Sealine Carrier (cargopilot_acme)", true)));
+        assertThat(TenantContext.call("globex", () -> partnerLookup.findAll(List.of(inactive, seeded)))).containsOnly(
+                Map.entry(seeded, new PartnerRef(seeded, "SEALINE", "Sealine Carrier (cargopilot_globex)", true)));
+        assertThat(TenantContext.call("globex", () -> partnerLookup.find(inactive))).isEmpty();
+        assertThat(TenantContext.call("acme", () -> partnerLookup.find(inactive))).map(PartnerRef::active).contains(false);
+        assertThat(TenantContext.call("acme", () -> partnerLookup.findAll(List.of()))).isEmpty();
+        assertThatThrownBy(() -> partnerLookup.find(seeded)).hasStackTraceContaining("Cannot determine target DataSource");
+    }
+
+    @Test
     void refusesMissingPermissionBadFieldsDuplicatesAndStaleVersions() throws Exception {
         String ok = "{\"code\":\"RULES\",\"name\":\"x\",\"active\":true,\"version\":0}";
         assertThat(call("POST", "/api/partners", token("acme", "viewer"), ok).status()).isEqualTo(403);
@@ -108,6 +136,7 @@ class SkeletonTest {
         assertThat(call("POST", "/api/partners", admin, ok).body().path("code").asString()).isEqualTo("conflict");
         String change = ok.replace("\"x\"", "\"y\"");
         assertThat(call("PUT", "/api/partners/" + id, admin, change).status()).isEqualTo(200);
+        assertThat(call("PUT", "/api/partners/" + id, token("acme", "viewer"), change).status()).isEqualTo(403);
         assertThat(call("PUT", "/api/partners/" + id, admin, change).body().path("code").asString()).isEqualTo("staleVersion");
     }
 
