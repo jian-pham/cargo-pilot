@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ProgramCodesTest extends RunningApplication {
     @Test
     void theCatalogSellsEveryProgramOfTheAccessRules() throws Exception {
-        var sold = call("GET", "/api/system/programs", systemToken("root"), null).body().path("data").findValuesAsString("code");
+        var sold = call("GET", "/api/system/programs", systemToken("sysadmin"), null).body().path("data").findValuesAsString("code");
         var named = AccessRules.load().rules().stream().filter(AccessRule::belongsToProgram).map(AccessRule::program).distinct().toList();
         assertThat(named).isNotEmpty();
         assertThat(sold).containsAll(named);

@@ -11,7 +11,9 @@ public enum CatalogError implements ErrorCode {
     /** The database could not be opened. The value of its text is a {@link ConnectionFailure}. */
     CONNECTION_FAILED(409, "connectionFailed"),
     /** The company already has a package on one of these days. */
-    SUBSCRIPTION_OVERLAP(409, "subscriptionOverlap");
+    SUBSCRIPTION_OVERLAP(409, "subscriptionOverlap"),
+    OWN_ACCOUNT(409, "ownAccount"),
+    LAST_ADMINISTRATOR(409, "lastAdministrator");
 
     private final int status;
     private final String code;

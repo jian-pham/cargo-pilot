@@ -4,8 +4,10 @@ import dev.cargopilot.common.error.ErrorCode;
 
 /** Refusals that only this module gives. */
 public enum PlatformError implements ErrorCode {
-    BAD_CREDENTIALS(401, "badCredentials"),
-    BAD_REFRESH_TOKEN(401, "badRefreshToken");
+    /** The company has an active administrator, who adds the others. We only help that one back in. */
+    ADMINISTRATOR_EXISTS(409, "administratorExists"),
+    /** The login belongs to somebody without the role ADMIN, or to somebody inactive. */
+    NOT_ADMINISTRATOR(409, "notAdministrator");
 
     private final int status;
     private final String code;

@@ -2,10 +2,16 @@ package dev.cargopilot.platform.service;
 
 import dev.cargopilot.platform.dto.TokenResponse;
 
-/** Decides who may sign in and stay signed in. SessionService issues and revokes what follows from it. */
+/** Signing in, staying signed in and signing out, for the users of the current company. The rules are in SignIn. */
 public interface AuthService {
     /** An unknown company answers exactly like a wrong password. */
     void checkTenant(String tenant);
+
+    /** The same for a link: an unknown company answers like an unknown link. */
+    void checkTenantOfLink(String tenant);
+
+    /** Spends a link. */
+    void choosePassword(String link, String password);
 
     TokenResponse login(String loginId, String password);
 

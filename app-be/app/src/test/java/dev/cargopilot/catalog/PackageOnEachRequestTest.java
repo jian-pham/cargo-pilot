@@ -19,7 +19,7 @@ class PackageOnEachRequestTest extends RunningApplication {
 
     @BeforeEach
     void signIn() throws Exception {
-        system = systemToken("root");
+        system = systemToken("sysadmin");
     }
 
     private JsonNode done(String method, String path, String body) throws Exception {

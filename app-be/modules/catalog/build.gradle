@@ -1,3 +1,5 @@
 dependencies {
     implementation project(':common')
+    // Signs the tokens of system administrators, and sets up the first office and administrator of a company.
+    implementation project(':platform')
 }

@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.error.ErrorController;
+import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
@@ -158,7 +159,8 @@ class ModuleBoundariesTest {
         classes().that().areAnnotatedWith(RestController.class).and().areNotAssignableTo(ErrorController.class).should().resideInAPackage(ROOT + "*.controller").check(classes);
         classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(ROOT + "*.service.impl").andShould().haveSimpleNameEndingWith("ServiceImpl").check(classes);
         classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage(ROOT + "*.entity").check(classes);
-        classes().that().areAssignableTo(Repository.class).should().resideInAPackage(ROOT + "*.repository").check(classes);
+        // Queries that repositories of several modules inherit are no repository of their own.
+        classes().that().areAssignableTo(Repository.class).and().areNotAnnotatedWith(NoRepositoryBean.class).should().resideInAPackage(ROOT + "*.repository").check(classes);
     }
 
     /** The layout every module has, so that whoever knows one module finds their way in all of them. */

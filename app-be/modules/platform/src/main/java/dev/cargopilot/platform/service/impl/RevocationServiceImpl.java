@@ -2,8 +2,8 @@ package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.platform.api.RevocationService;
 import dev.cargopilot.platform.config.TokenProperties;
-import dev.cargopilot.platform.service.RevocationService;
 import java.util.Collection;
 import java.util.UUID;
 import org.slf4j.Logger;

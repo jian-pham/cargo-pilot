@@ -32,7 +32,10 @@ flowchart LR
      - { method: PUT,  path: "/api/partners/{id}", access: ["partner:write"], program: PARTNER }
      - { method: POST, path: "/api/auth/login",    access: public }
      - { method: GET,  path: "/api/context",       access: signed-in, program: none }
+     - { method: GET,  path: "/api/system/context", access: system }
    ```
+
+   `system` is a token of a system administrator. The others but `public` need one of a tenant's user.
 
 3. A list of codes means any one of them is enough. `{id}` stands for one value. Wildcards are refused.
 4. **The file names permissions, never roles.** Tenants invent their own roles, so a role in the file would mean nothing

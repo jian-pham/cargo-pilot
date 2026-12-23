@@ -8,6 +8,7 @@ or names another access than the `access-rules` files.
 | POST | `/api/auth/login` | public | `{tenant, loginId, password}` | 200, tokens | 401 `badCredentials` |
 | POST | `/api/auth/refresh` | public | `{tenant, refreshToken}` | 200, new tokens | 401 `badRefreshToken` |
 | POST | `/api/auth/logout` | public | `{tenant, refreshToken}` | 204, the session is over at once | 503 `unavailable` |
+| POST | `/api/auth/password-link` | public | `{tenant, token, password}`, the parts of a link, and at least 12 characters and at most 72 bytes | 204, every session of that user is over | 401 `badLink`, 503 `unavailable` |
 | POST | `/api/auth/logout-everywhere` | signed-in | | 204, every session of the caller is over | 503 `unavailable` |
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
@@ -16,6 +17,15 @@ or names another access than the `access-rules` files.
 | GET | `/api/partners/{id}` | `partner:read` | | 200 | 404 `notFound` |
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
+| POST | `/api/system/auth/login` | public | `{loginId, password}` | 200, tokens | 401 `badCredentials` |
+| POST | `/api/system/auth/refresh` | public | `{refreshToken}` | 200, new tokens | 401 `badRefreshToken` |
+| POST | `/api/system/auth/logout` | public | `{refreshToken}` | 204, the session is over at once | 503 `unavailable` |
+| POST | `/api/system/auth/password` | public | `{token, password}`, the token of a link, and at least 12 characters and at most 72 bytes | 204, every session of that person is over | 401 `badLink`, 503 `unavailable` |
+| POST | `/api/system/tenants/{code}/first-administrator` | system | `{loginId, displayName, email}` | 201 `{link, expiresAt}`, every session of that user is over | 404 `notFound`, 409 `tenantState`, `administratorExists`, `notAdministrator`, 503 `unavailable` |
+| GET | `/api/system/administrators` | system | `?q=&page=0&size=50` | 200, one page of `{id, loginId, displayName, active, version}` | |
+| POST | `/api/system/administrators` | system | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
+| PUT | `/api/system/administrators/{id}` | system | `{displayName, active, version}` | 200, the administrator | 404 `notFound`, 409 `ownAccount`, `lastAdministrator`, `staleVersion`, 503 `unavailable` |
+| POST | `/api/system/administrators/{id}/password-link` | system | | 201 `{link, expiresAt}`, every session of that person is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/api/system/context` | system | | 200 `{loginId, displayName}` | |
 | GET | `/api/system/customers` | system | `?q=&page=0&size=50` | 200, one page of `Customer` | |
 | GET | `/api/system/customers/{id}` | system | | 200 `Customer` | 404 `notFound` |

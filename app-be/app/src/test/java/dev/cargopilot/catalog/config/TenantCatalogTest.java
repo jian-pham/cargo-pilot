@@ -238,6 +238,135 @@ class TenantCatalogTest extends RunningApplication {
         assertThat(cipher.decrypt(row)).isEqualTo(connection.password());
     }
 
+    private static String inside(String database, String query) throws SQLException {
+        try (var connection = TestDatabases.connect(database, DB.getUsername(), DB.getPassword()); var statement = connection.createStatement()) {
+            if (!statement.execute(query)) {
+                return null;
+            }
+            statement.getResultSet().next();
+            return statement.getResultSet().getString(1);
+        }
+    }
+
+    private static final String FIRST_OFFICE = "select string_agg(name || ' ' || time_zone, ', ') from platform.office where code = 'MAIN'";
+
+    /** AC-11: the failure comes after the office was made. Then what the company changed itself is kept. */
+    @Test
+    void anActivationThatIsRepeatedLeavesOneFirstOffice() throws Exception {
+        register("duff", TestDatabases.empty("duff"));
+        // The catalog cannot store that it worked, which is the last step.
+        var jdbc = JdbcClient.create(catalog);
+        jdbc.sql("""
+                create function catalog.stop_duff() returns trigger language plpgsql as $$ begin raise exception 'stopped halfway'; end $$""").update();
+        jdbc.sql("create trigger stop_duff before update on catalog.tenant for each row when (new.code = 'duff') execute function catalog.stop_duff()").update();
+        try {
+            assertThatThrownBy(() -> administration.activate("duff")).hasMessageContaining("stopped halfway");
+        } finally {
+            jdbc.sql("drop trigger stop_duff on catalog.tenant").update();
+            jdbc.sql("drop function catalog.stop_duff()").update();
+        }
+        assertThat(tenants.findByCode("duff").orElseThrow().getState()).isEqualTo(TenantState.PREPARING);
+        assertThat(inside("duff", FIRST_OFFICE)).as("the failure was halfway").isEqualTo("Main office America/Mexico_City");
+        assertThat(tryLogin("duff", "admin", "cargopilot").status()).isEqualTo(401);
+
+        activate("duff");
+        assertThat(inside("duff", FIRST_OFFICE)).isEqualTo("Main office America/Mexico_City");
+        // As a screen for offices would.
+        inside("duff", "update platform.office set name = 'Monterrey', time_zone = 'America/Monterrey', version = version + 1 where code = 'MAIN'");
+        administration.suspend("duff");
+        activate("duff");
+        assertThat(inside("duff", FIRST_OFFICE)).isEqualTo("Monterrey America/Monterrey");
+    }
+
+    @Test
+    void aFirstOfficeThatCannotBeMadeStopsTheActivation() throws Exception {
+        register("acmebrick", TestDatabases.empty("acmebrick"));
+        activate("acmebrick");
+        administration.suspend("acmebrick");
+        inside("acmebrick", "update platform.office set version = 0, time_zone = 'UTC' where code = 'MAIN'");
+        inside("acmebrick", "alter table platform.office add constraint no_mexico check (time_zone <> 'America/Mexico_City')");
+        var refused = administration.activate("acmebrick");
+        assertThat(refused.state()).isEqualTo(TenantState.SUSPENDED);
+        assertThat(reason("acmebrick")).isEqualTo(ConnectionFailure.OTHER);
+        assertThat(Files.readString(LOG)).contains("no_mexico");
+        assertThat(tryLogin("acmebrick", "admin", "cargopilot").status()).isEqualTo(401);
+    }
+
+    private Reply invite(String tenant, String login) throws Exception {
+        return call("POST", "/api/system/tenants/" + tenant + "/first-administrator", systemToken("sysadmin"),
+                "{\"loginId\":\"%s\",\"displayName\":\"Fay First\",\"email\":\"fay@example.com\"}".formatted(login));
+    }
+
+    private Reply choose(String tenant, String token, String password) throws Exception {
+        return call("POST", "/api/auth/password-link", null, "{\"tenant\":\"%s\",\"token\":\"%s\",\"password\":\"%s\"}".formatted(tenant, token, password));
+    }
+
+    private static String tokenOf(Reply answer, String tenant) {
+        assertThat(answer.status()).isEqualTo(201);
+        String start = "http://localhost:3000/password#" + tenant + ".";
+        String link = answer.body().path("data").path("link").asString();
+        assertThat(link).startsWith(start);
+        return link.substring(start.length());
+    }
+
+    /** AC-10. The development seed adds users to every company, so they are taken out of the way first. */
+    @Test
+    void theFirstAdministratorChoosesAPasswordAndTheCompanyHasOneOffice() throws Exception {
+        register("tyrell", TestDatabases.empty("tyrell"));
+        assertThat(invite("tyrell", "fay").body().path("code").asString()).isEqualTo("tenantState");
+        activate("tyrell");
+        inside("tyrell", "delete from platform.app_user");
+        inside("tyrell", "delete from platform.office where code <> 'MAIN'");
+
+        String token = tokenOf(invite("tyrell", "fay"), "tyrell");
+        assertThat(tryLogin("tyrell", "fay", "a good password").status()).isEqualTo(401);
+        assertThat(choose("acme", token, "a good password").body().path("code").asString()).isEqualTo("badLink");
+        assertThat(choose("nobody", token, "a good password").body().path("code").asString()).isEqualTo("badLink");
+        var tooShort = choose("tyrell", token, "elevenchars").body().path("fields").get(0);
+        assertThat(tooShort.path("name").asString() + " " + tooShort.path("code").asString()).isEqualTo("password tooShort");
+        assertThat(choose("tyrell", token, "a good password").status()).isEqualTo(204);
+        assertThat(choose("tyrell", token, "another password").body().path("code").asString()).isEqualTo("badLink");
+
+        var session = tryLogin("tyrell", "fay", "a good password");
+        assertThat(session.status()).isEqualTo(200);
+        var context = call("GET", "/api/context", session.body().path("data").path("accessToken").asString(), null).body().path("data");
+        assertThat(context.path("office").toString()).isEqualTo("{\"code\":\"MAIN\",\"name\":\"Main office\",\"timeZone\":\"America/Mexico_City\"}");
+        assertThat(context.path("permissions").toString()).contains("user:write");
+        assertThat(inside("tyrell", "select count(*) from platform.office")).isEqualTo("1");
+        assertThat(inside("tyrell", "select login_id || ' ' || role_code || ' ' || email || ' ' || created_by from platform.app_user"))
+                .isEqualTo("fay ADMIN fay@example.com sysadmin");
+        assertThat(audit.findByTenantCodeOrderById("tyrell")).extracting(AuditLog::getAction)
+                .containsExactly(AuditAction.REGISTER, AuditAction.ACTIVATE, AuditAction.FIRST_ADMINISTRATOR_LINK);
+        assertThat(audit.findByTenantCodeOrderById("tyrell").getLast()).satisfies(row -> {
+            assertThat(row.getCreatedBy()).isEqualTo("sysadmin");
+            assertThat(row.getAfterValue()).isEqualTo("{\"loginId\":\"fay\"}");
+        });
+        String log = Files.readString(LOG);
+        assertThat(log.contains(token) || log.contains("a good password")).isFalse();
+    }
+
+    @Test
+    void anAdministratorWhoLostThePasswordGetsANewLinkAndNobodyElseDoes() throws Exception {
+        register("oscorp", TestDatabases.empty("oscorp"));
+        activate("oscorp");
+        String before = login("oscorp", "admin").path("refreshToken").asString();
+        // A user without the role, a second administrator, and a company that does not exist.
+        assertThat(invite("oscorp", "viewer").body().path("code").asString()).isEqualTo("notAdministrator");
+        assertThat(invite("oscorp", "another").body().path("code").asString()).isEqualTo("administratorExists");
+        assertThat(invite("nobody", "admin").status()).isEqualTo(404);
+        assertThat(inside("oscorp", "select count(*) from platform.app_user where link_hash is not null or login_id = 'another'")).isEqualTo("0");
+
+        String token = tokenOf(invite("oscorp", "admin"), "oscorp");
+        assertThat(call("POST", "/api/auth/refresh", null, "{\"tenant\":\"oscorp\",\"refreshToken\":\"" + before + "\"}").status()).isEqualTo(401);
+        assertThat(choose("oscorp", token, "a new password").status()).isEqualTo(204);
+        assertThat(tryLogin("oscorp", "admin", "cargopilot").status()).isEqualTo(401);
+        assertThat(tryLogin("oscorp", "admin", "a new password").status()).isEqualTo(200);
+        assertThat(inside("oscorp", "select display_name from platform.app_user where login_id = 'admin'")).isEqualTo("Administrator");
+        // The refused attempts changed nothing, so they are not in the log.
+        assertThat(audit.findByTenantCodeOrderById("oscorp")).extracting(AuditLog::getAction)
+                .containsExactly(AuditAction.REGISTER, AuditAction.ACTIVATE, AuditAction.FIRST_ADMINISTRATOR_LINK);
+    }
+
     @Test
     void oneCompanysUserCannotOpenAnothersDatabase() throws Exception {
         TestDatabases.connect("cargopilot_acme", "cargopilot_acme", "acme-dev-password").close();
@@ -296,7 +425,7 @@ class TenantCatalogTest extends RunningApplication {
     void entitiesOfTheCatalogAndOfTheCompaniesNeverMeet() {
         var ours = catalogEntities.getMetamodel().getEntities();
         var theirs = companyEntities.getMetamodel().getEntities();
-        assertThat(ours).hasSize(8).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
+        assertThat(ours).hasSize(9).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
         assertThat(theirs).isNotEmpty().allSatisfy(e -> assertThat(e.getJavaType().getName()).doesNotStartWith("dev.cargopilot.catalog."));
     }
 

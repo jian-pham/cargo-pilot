@@ -16,7 +16,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | Feature | Business | Design | Development | Testing |
 | --- | --- | --- | --- | --- |
 | Trade partners | Built before this process, no file | [Schema](02-design/schema.md), [API](02-design/api.md) | Done | Done |
-| [Customers, tenants, subscriptions](01-business/tenants-and-subscriptions.md) | Approved | [Level 1 approved](02-design/three-levels.md), [screens](02-design/administration-screens.md), [decision](02-design/decisions/0009-tenant-catalog.md) | Building. Built: the database layer, the system calls for customers, packages and tenants, the check of the package | Backend tests of AC-1 to 8 |
+| [Customers, tenants, subscriptions](01-business/tenants-and-subscriptions.md) | Approved | [Level 1 approved](02-design/three-levels.md), [screens](02-design/administration-screens.md), [decision](02-design/decisions/0009-tenant-catalog.md) | Building: calls and screens. Built: the backend, without the most users of a package | Backend tests of all but AC-9 |
 | [Users and offices](01-business/users-and-offices.md) | Approved | [Draft](02-design/three-levels.md), [screens](02-design/administration-screens.md) | Office and its clock only | |
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | | |
 | [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | | |

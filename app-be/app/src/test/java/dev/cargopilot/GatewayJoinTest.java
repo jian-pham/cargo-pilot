@@ -201,6 +201,32 @@ class GatewayJoinTest extends RunningApplication {
     }
 
     @Test
+    void aNewLinkOrMakingInactiveEndsTheSessionOfASystemAdministratorAtTheGateway() throws Exception {
+        String root = systemToken("sysadmin");
+        var made = through("POST", "/api/system/administrators", root, "{\"loginId\":\"gate\",\"displayName\":\"Gate\"}").body().path("data");
+        String path = "/api/system/administrators/" + made.path("administrator").path("id").asLong();
+        String link = made.path("link").asString();
+        String password = "{\"token\":\"%s\",\"password\":\"a good password\"}".formatted(link.substring(link.indexOf('#') + 1));
+        assertThat(through("POST", "/api/system/auth/password", null, password).status()).isEqualTo(204);
+
+        String first = systemSession();
+        assertThat(through("GET", "/api/system/context", first, null).status()).isEqualTo(200);
+        assertThat(through("POST", path + "/password-link", root, null).status()).isEqualTo(201);
+        assertThat(through("GET", "/api/system/context", first, null).status()).isEqualTo(401);
+
+        String second = systemSession();
+        int version = through("GET", "/api/system/administrators?q=gate", second, null).body().path("data").get(0).path("version").asInt();
+        assertThat(through("PUT", path, root, "{\"displayName\":\"Gate\",\"active\":false,\"version\":" + version + "}").status()).isEqualTo(200);
+        assertThat(through("GET", "/api/system/context", second, null).status()).isEqualTo(401);
+    }
+
+    private String systemSession() throws Exception {
+        var answer = through("POST", "/api/system/auth/login", null, "{\"loginId\":\"gate\",\"password\":\"a good password\"}");
+        assertThat(answer.status()).isEqualTo(200);
+        return access(answer.body().path("data"));
+    }
+
+    @Test
     void tokensOfAReplacedKeyWorkUntilTheyExpireAndForeignOnesNever() throws Exception {
         var retired = new RSAKey.Builder((RSAPublicKey) RETIRED_KEY.getPublic()).privateKey(RETIRED_KEY.getPrivate()).keyIDFromThumbprint().build();
         var good = SignedJWT.parse(token("acme", "admin"));

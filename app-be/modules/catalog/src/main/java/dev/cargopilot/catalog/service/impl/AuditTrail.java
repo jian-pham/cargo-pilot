@@ -7,6 +7,7 @@ import dev.cargopilot.catalog.entity.Customer;
 import dev.cargopilot.catalog.entity.Program;
 import dev.cargopilot.catalog.entity.Subscription;
 import dev.cargopilot.catalog.entity.SubscriptionPackage;
+import dev.cargopilot.catalog.entity.SystemAccount;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
@@ -74,6 +75,14 @@ class AuditTrail {
                     p.getPrograms().stream().map(Program::getCode).sorted().collect(Collectors.joining(", ")));
         }
     }
+
+    record Administrator(String loginId, String displayName, boolean active) {
+        static Administrator of(SystemAccount account) {
+            return new Administrator(account.getLoginId(), account.getDisplayName(), account.isActive());
+        }
+    }
+
+    record FirstAdministrator(String loginId) {}
 
     private final AuditLogRepository log;
     private final JsonMapper json;

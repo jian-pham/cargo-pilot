@@ -27,7 +27,7 @@ class SystemCallsTest extends RunningApplication {
 
     @BeforeEach
     void signIn() throws Exception {
-        system = systemToken("root");
+        system = systemToken("sysadmin");
     }
 
     private Reply system(String method, String path, String body) throws Exception {
@@ -72,6 +72,14 @@ class SystemCallsTest extends RunningApplication {
     private void open(String code, String customer) throws Exception {
         ok(201, "POST", "/tenants", mexican(code, customer, TestDatabases.empty(code.replace('-', '_'))));
         assertThat(ok(200, "POST", "/tenants/" + code + "/activate", null).path("state").asString()).isEqualTo("ACTIVE");
+    }
+
+    private static String firstOffice(String database) throws Exception {
+        try (var connection = TestDatabases.connect(database, DB.getUsername(), DB.getPassword());
+                var row = connection.createStatement().executeQuery("select string_agg(time_zone, ', ') from platform.office where code = 'MAIN'")) {
+            row.next();
+            return row.getString(1);
+        }
     }
 
     private int partners(String token) throws Exception {
@@ -132,7 +140,7 @@ class SystemCallsTest extends RunningApplication {
         assertThat(ok(200, "GET", "/packages?q=start", null).get(0)).isEqualTo(changed);
     }
 
-    /** AC-1. The first office is made by the module platform. */
+    /** AC-1 */
     @Test
     void aCustomersTwoCompaniesHaveTheirOwnDatabaseAndCurrency() throws Exception {
         customer("TWOFOLD");
@@ -147,6 +155,9 @@ class SystemCallsTest extends RunningApplication {
                 "language", "state", "stateReason", "connection", "subscriptions", "version");
         assertThat(canada.path("currency").asString()).isEqualTo("CAD");
         assertThat(canada.path("connection").path("databaseName").asString()).isEqualTo("twofold_ca");
+
+        assertThat(firstOffice("twofold_ca")).isEqualTo("America/Toronto");
+        assertThat(firstOffice("twofold_mx")).isEqualTo("America/Mexico_City");
 
         String token = token("twofold-ca", "admin");
         assertThat(call("POST", "/api/partners", token, "{\"code\":\"ONLYCA\",\"name\":\"x\",\"active\":true,\"version\":0}").status()).isEqualTo(201);
@@ -220,7 +231,14 @@ class SystemCallsTest extends RunningApplication {
         assertThat(ok(200, "GET", "/tenants/grouped-a", null).path("state").asString()).isEqualTo("SUSPENDED");
         assertThat(ok(200, "GET", "/tenants/grouped-new", null).path("state").asString()).isEqualTo("PREPARING");
         refused(409, "customerState", "POST", path + "/suspend", null);
+        var suspended = ok(200, "GET", "/tenants/grouped-a", null);
+        var lines = ok(200, "GET", "/log?tenant=grouped-a", null);
         refused(409, "customerState", "POST", "/tenants/grouped-a/activate", null);
+        assertThat(ok(200, "GET", "/tenants/grouped-a", null)).as("the refusal changed nothing").isEqualTo(suspended);
+        assertThat(ok(200, "GET", "/log?tenant=grouped-a", null)).isEqualTo(lines);
+        // One that was never opened: its database stays untouched, as this address does not exist.
+        refused(409, "customerState", "POST", "/tenants/grouped-new/activate", null);
+        assertThat(ok(200, "GET", "/tenants/grouped-new", null).path("stateReason").isNull()).isTrue();
         refused(409, "customerState", "POST", "/tenants", mexican("grouped-more", "GROUPED", nowhere("grouped_more")));
 
         assertThat(ok(200, "POST", path + "/activate", null).path("state").asString()).isEqualTo("ACTIVE");
