@@ -98,5 +98,19 @@ export function formatListSearch({ q, page }: ListSearch): string {
   return params.size ? `?${params}` : '';
 }
 
+/** The filters of a list that has more than a search box. Each name is also the one in the address, and '' means no filter. */
+export function parseFilters<K extends string>(search: string, names: readonly K[]): { page: number } & Record<K, string> {
+  const params = new URLSearchParams(search);
+  const read = (name: string) => (params.get(name) ?? '').replaceAll('\0', '').trim().slice(0, 100);
+  return { ...(Object.fromEntries(names.map((name) => [name, read(name)])) as Record<K, string>), page: parseListSearch(search).page };
+}
+
+/** Empty for the first page of everything. */
+export function formatFilters({ page, ...filters }: { page: number } & Record<string, string | number>): string {
+  const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '').map(([name, value]) => [name, String(value)]));
+  if (page > 0) params.set('page', String(page + 1));
+  return params.size ? `?${params}` : '';
+}
+
 /** Whether a path belongs to the pages of system administrators, which do not have the form above (ADR 0024). */
 export const isSystem = (path: string) => /^\/system(?![^/?])/.test(path);

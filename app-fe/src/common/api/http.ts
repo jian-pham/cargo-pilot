@@ -14,6 +14,8 @@ export type Session = {
   renew: (rejected: string) => Promise<string | null>;
   /** Leaves the page, so the caller never gets an answer. */
   leave: () => Promise<never>;
+  /** The code of the screen that calls, for the history. A client without screens leaves it out. */
+  screen?: () => string | null;
 };
 
 type Config = InternalAxiosRequestConfig & { renewed?: boolean };
@@ -30,6 +32,8 @@ export function createApi(baseURL: string, session: Session) {
     if (!token) return session.leave();
     config.headers.set('Authorization', `Bearer ${token}`);
     config.headers.set('Accept-Language', document.documentElement.lang);
+    const screen = session.screen?.();
+    if (screen) config.headers.set('X-Screen', screen);
     return config;
   });
 
