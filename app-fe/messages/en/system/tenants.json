@@ -1,0 +1,19 @@
+{
+  "new": "New tenant", "customer": "Customer", "country": "Country", "currency": "Currency", "timeZone": "Time zone",
+  "package": "Package", "startsOn": "Starts on", "endsOn": "Ends on", "endsOnOptional": "Ends on (may stay empty)",
+  "noEnd": "Until further notice", "noPackage": "None today", "anyState": "Any state", "empty": "No tenants yet.",
+  "noMatch": "No tenant matches.", "ofCustomer": "Customer {code}", "clearCustomer": "Show the tenants of all customers",
+  "company": "Company", "codeForever": "Code (never changes)", "connection": "Database", "subscription": "Subscription",
+  "databaseFirst": "The database and its user must exist already. They are not created here.",
+  "host": "Server", "port": "Port", "databaseName": "Database name", "username": "User", "password": "Password",
+  "poolSize": "Most connections (1–50)", "test": "Test connection", "testing": "Testing…", "testWorked": "The connection works.",
+  "change": "Change", "changeConnection": "Change the connection", "passwordAgain": "The saved password is never shown. Type it again.",
+  "subscriptions": "Subscriptions", "addSubscription": "Add subscription",
+  "subscriptionText": "If the present subscription has no end, it closes the day before the new one starts.", "noSubscription": "No subscription.",
+  "activate": "Activate", "activating": "Activating…", "suspend": "Suspend", "suspendTitle": "Suspend this tenant?",
+  "suspendText": "Nobody of “{name}” can work until it is activated again. No data is deleted.",
+  "stateReason": "The last activation failed: {reason}", "seeLog": "See its log", "firstAdministrator": "First administrator",
+  "firstAdministratorText": "Names the person who sets up the offices and users of this tenant.", "loginId": "Login ID",
+  "email": "Email", "makeLink": "Make the link", "link": "Link to choose a password",
+  "linkText": "Pass this link on now: it is shown only once. It works for 24 hours.", "copy": "Copy", "copied": "Copied"
+}

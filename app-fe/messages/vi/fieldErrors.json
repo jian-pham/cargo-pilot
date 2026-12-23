@@ -1,3 +1,4 @@
 {
-  "NotBlank": "Bắt buộc", "invalid": "Không hợp lệ.", "date": "Không phải ngày. Hãy gõ như 23/12/2026."
+  "NotBlank": "Bắt buộc", "invalid": "Không hợp lệ.", "date": "Không phải ngày. Hãy gõ như 23/12/2026.",
+  "tenantCode": "Bắt đầu bằng chữ a-z, sau đó chỉ gồm a-z, 0-9 và -.", "endBeforeStart": "Ngày kết thúc trước ngày bắt đầu."
 }

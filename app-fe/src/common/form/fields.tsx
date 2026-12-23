@@ -20,6 +20,20 @@ export function TextInput({ label, className, upperCase = false, ...props }: Omi
   );
 }
 
+/** A whole number, or null while the box is empty. Anything that is no digit is not taken. */
+export function NumberInput({ label, className, ...props }: Omit<ComponentProps<typeof Input>, Own | 'type'> & Common) {
+  const { field, error, control } = useLabelled<number | null>();
+  return (
+    <Labelled label={label} className={className} error={error} id={control.id}>
+      <Input {...control} name={field.name} inputMode="numeric" autoComplete="off" maxLength={9} value={field.state.value ?? ''} onBlur={field.handleBlur}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '');
+          field.handleChange(digits ? Number(digits) : null);
+        }} {...props} />
+    </Labelled>
+  );
+}
+
 export function TextAreaInput({ label, className, ...props }: Omit<ComponentProps<typeof Textarea>, Own> & Common) {
   const { field, error, control } = useLabelled<string>();
   return (

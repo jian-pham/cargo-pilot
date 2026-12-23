@@ -6,7 +6,7 @@ import { Button } from '@/common/ui/button';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
 import { useReportUnsaved } from '../navigation/unsaved';
-import { CheckInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
+import { CheckInput, NumberInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
 
 function ReportUnsaved({ changed }: { changed: boolean }) {
   useReportUnsaved(changed);
@@ -44,10 +44,10 @@ const SelectInput = dynamic(() => import('./SelectInput').then((m) => m.SelectIn
 const ComboInput = dynamic(() => import('./ComboInput').then((m) => m.ComboInput), { loading });
 const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), { loading });
 
-/** Every form of the app is made with this. A new kind of input is added here, once. */
-export const { useAppForm } = createFormHook({
+/** Every form of the app is made with this. A new kind of input is added here, once. `withFieldGroup` makes fields that several forms share. */
+export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, SwitchInput },
+  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, SwitchInput },
   formComponents: { Frame, SubmitButton },
 });

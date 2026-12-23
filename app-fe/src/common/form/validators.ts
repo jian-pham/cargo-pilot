@@ -6,3 +6,7 @@ export const required = ({ value }: { value: string }) => (value.trim() ? undefi
 /** Every DateInput needs one of these: what was typed may be no date. */
 export const date = ({ value }: { value: string }) => (!value || toDay(value) ? undefined : 'date');
 export const requiredDate = ({ value }: { value: string }) => required({ value }) ?? date({ value });
+
+/** For a NumberInput that must be filled in. */
+export const between = (min: number, max: number) => ({ value }: { value: number | null }) =>
+  (value === null ? 'NotBlank' : value >= min && value <= max ? undefined : 'invalid');

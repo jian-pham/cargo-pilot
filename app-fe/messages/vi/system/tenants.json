@@ -1,0 +1,19 @@
+{
+  "new": "Công ty mới", "customer": "Khách hàng", "country": "Quốc gia", "currency": "Tiền tệ", "timeZone": "Múi giờ",
+  "package": "Gói", "startsOn": "Từ ngày", "endsOn": "Đến ngày", "endsOnOptional": "Đến ngày (có thể để trống)",
+  "noEnd": "Không thời hạn", "noPackage": "Hiện không có", "anyState": "Mọi trạng thái", "empty": "Chưa có công ty.",
+  "noMatch": "Không có công ty phù hợp.", "ofCustomer": "Khách hàng {code}", "clearCustomer": "Xem công ty của mọi khách hàng",
+  "company": "Công ty", "codeForever": "Mã (không đổi được)", "connection": "Cơ sở dữ liệu", "subscription": "Gói sử dụng",
+  "databaseFirst": "Cơ sở dữ liệu và người dùng của nó phải có sẵn. Màn hình này không tạo chúng.",
+  "host": "Máy chủ", "port": "Cổng", "databaseName": "Tên cơ sở dữ liệu", "username": "Người dùng", "password": "Mật khẩu",
+  "poolSize": "Số kết nối tối đa (1–50)", "test": "Thử kết nối", "testing": "Đang thử…", "testWorked": "Kết nối được.",
+  "change": "Thay đổi", "changeConnection": "Thay đổi kết nối", "passwordAgain": "Mật khẩu đã lưu không bao giờ được hiển thị. Hãy nhập lại.",
+  "subscriptions": "Các gói đã đăng ký", "addSubscription": "Thêm gói",
+  "subscriptionText": "Nếu gói hiện tại không có thời hạn, nó kết thúc một ngày trước khi gói mới bắt đầu.", "noSubscription": "Chưa có gói nào.",
+  "activate": "Kích hoạt", "activating": "Đang kích hoạt…", "suspend": "Tạm ngưng", "suspendTitle": "Tạm ngưng công ty này?",
+  "suspendText": "Không ai ở “{name}” làm việc được cho đến khi kích hoạt lại. Dữ liệu không bị xóa.",
+  "stateReason": "Lần kích hoạt gần nhất thất bại: {reason}", "seeLog": "Xem nhật ký", "firstAdministrator": "Quản trị viên đầu tiên",
+  "firstAdministratorText": "Chỉ định người sẽ thiết lập văn phòng và người dùng của công ty này.", "loginId": "Tên đăng nhập",
+  "email": "Email", "makeLink": "Tạo liên kết", "link": "Liên kết chọn mật khẩu",
+  "linkText": "Hãy chuyển liên kết này ngay: nó chỉ hiện một lần. Liên kết có hiệu lực 24 giờ.", "copy": "Sao chép", "copied": "Đã sao chép"
+}
