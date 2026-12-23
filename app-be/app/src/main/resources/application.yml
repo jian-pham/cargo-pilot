@@ -18,6 +18,9 @@ server:
   port: 8080
   shutdown: graceful
 management:
+  # Every request is traced. Traces leave the process only when management.opentelemetry.tracing.export.otlp.endpoint is set.
+  tracing.sampling.probability: 1.0
+  otlp.metrics.export.enabled: false
   endpoints.web.exposure.include: health
   # The stock check has no tenant to look at; TenantsHealthIndicator replaces it.
   health.db.enabled: false
@@ -47,3 +50,7 @@ cargopilot:
   datasource.migration-locations: classpath:db/migration,classpath:db/migration-dev
   datasource.migrate-out-of-order: true
   jwt.generate-keys: true
+---
+# Everywhere else a log collector reads the lines, so each one is a JSON object.
+spring.config.activate.on-profile: "!dev"
+logging.structured.format.console: ecs

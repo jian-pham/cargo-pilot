@@ -148,4 +148,22 @@ class SkeletonTest {
                 .param(id).query(String.class).single());
         assertThat(who).isEqualTo("admin/ops/true");
     }
+
+    @Test
+    void impossibleValuesAreTheCallersFault() throws Exception {
+        String admin = token("acme", "admin");
+        for (String path : new String[] {"/api/partners/abc", "/api/partners/99999999999999999999", "/api/partners?q=%00"}) {
+            assertThat(call("GET", path, admin, null).status()).as(path).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void theAnswerNamesTheTraceItWasGiven() throws Exception {
+        String trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/partners"))
+                .header("traceparent", "00-" + trace + "-00f067aa0ba902b7-01").build();
+        var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("X-Trace-Id")).contains(trace);
+    }
 }

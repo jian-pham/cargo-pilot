@@ -3,6 +3,7 @@ package dev.cargopilot.common.security;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantProperties;
 import dev.cargopilot.common.web.ApiError;
+import dev.cargopilot.common.web.RequestLogFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -74,8 +75,10 @@ class SecurityConfig {
                 chain.doFilter(req, res);
                 return;
             }
+            String tenant = token.getToken().getClaimAsString("tenant");
+            RequestLogFilter.identify(tenant, token.getName());
             try {
-                TenantContext.call(token.getToken().getClaimAsString("tenant"), () -> {
+                TenantContext.call(tenant, () -> {
                     try {
                         chain.doFilter(req, res);
                     } catch (IOException e) {
