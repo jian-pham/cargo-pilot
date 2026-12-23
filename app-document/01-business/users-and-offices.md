@@ -20,7 +20,8 @@ Resetting a forgotten password by e-mail, single sign-on, and importing users fr
 
 ## States and rules
 
-1. A user belongs to exactly one office, and reads every time on its clock ([ADR 0014](../02-design/decisions/0014-time-and-office-time-zone.md)).
+1. A user belongs to exactly one office, and reads every time on its clock
+   ([ADR 0014](../02-design/decisions/0014-time-and-office-time-zone.md)).
 2. A tenant starts with one office and one administrator, made when it is [activated](tenants-and-subscriptions.md). There can
    be several administrators: each is a user with the role `ADMIN`.
 3. A new user gets a temporary password, shown once to the administrator. It opens only the page that changes it.
