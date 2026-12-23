@@ -1,14 +1,24 @@
 package dev.cargopilot.catalog.service.impl;
 
 import dev.cargopilot.catalog.constant.AuditAction;
+import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.entity.AuditLog;
+import dev.cargopilot.catalog.entity.Customer;
+import dev.cargopilot.catalog.entity.Program;
+import dev.cargopilot.catalog.entity.Subscription;
+import dev.cargopilot.catalog.entity.SubscriptionPackage;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
+import java.time.LocalDate;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Writes what a system administrator did, in the transaction that does it. The base entity records who and when. */
+/**
+ * Writes what a system administrator did, in the transaction that does it. The base entity records who and when. The
+ * values are flat, each a text, a number or a boolean, so that any screen can show them. None is ever a password.
+ */
 @Component
 class AuditTrail {
     /** The key id stands for the password: it is enough to see that the password was entered again. */
@@ -18,9 +28,50 @@ class AuditTrail {
         }
     }
 
+    /** @param result OK, or the name of the reason */
+    record Test(String host, int port, String databaseName, String username, String result) {
+        static Test of(DatabaseConnection c, String result) {
+            return new Test(c.host(), c.port(), c.databaseName(), c.username(), result);
+        }
+    }
+
     record State(String state, String reason) {
         static State of(Tenant tenant) {
-            return new State(tenant.getState().name(), tenant.getStateReason());
+            return new State(tenant.getState().name(), tenant.getStateReason() == null ? null : tenant.getStateReason().name());
+        }
+    }
+
+    record Registration(String name, String customerCode, String country, String currency, String timeZone, String language,
+            String packageCode, LocalDate startsOn, LocalDate endsOn, String host, int port, String databaseName, String username, String keyId, int poolSize) {
+        static Registration of(Tenant t, Subscription s, TenantDatabase d) {
+            return new Registration(t.getName(), t.getCustomer().getCode(), t.getCountry(), t.getCurrency(), t.getTimeZone(), t.getLanguage(),
+                    s.getSubscribed().getCode(), s.getStartsOn(), s.getEndsOn(),
+                    d.getHost(), d.getPort(), d.getDatabaseName(), d.getUsername(), d.getPassword().keyId(), d.getPoolSize());
+        }
+    }
+
+    record TenantFacts(String name, String language) {
+        static TenantFacts of(Tenant tenant) {
+            return new TenantFacts(tenant.getName(), tenant.getLanguage());
+        }
+    }
+
+    record Period(String packageCode, LocalDate startsOn, LocalDate endsOn) {
+        static Period of(Subscription subscription) {
+            return new Period(subscription.getSubscribed().getCode(), subscription.getStartsOn(), subscription.getEndsOn());
+        }
+    }
+
+    record CustomerFacts(String code, String name, String contact, String state) {
+        static CustomerFacts of(Customer c) {
+            return new CustomerFacts(c.getCode(), c.getName(), c.getContact(), c.getState().name());
+        }
+    }
+
+    record PackageFacts(String code, String name, int maxUsers, String programs) {
+        static PackageFacts of(SubscriptionPackage p) {
+            return new PackageFacts(p.getCode(), p.getName(), p.getMaxUsers(),
+                    p.getPrograms().stream().map(Program::getCode).sorted().collect(Collectors.joining(", ")));
         }
     }
 
@@ -32,6 +83,7 @@ class AuditTrail {
         this.json = json;
     }
 
+    /** @param tenant null when no registered company is concerned */
     void add(AuditAction action, String tenant, Object before, Object after) {
         log.save(new AuditLog(action, tenant, text(before), text(after)));
     }

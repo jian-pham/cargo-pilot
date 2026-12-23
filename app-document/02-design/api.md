@@ -17,6 +17,27 @@ or names another access than the `access-rules` files.
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
 | GET | `/api/system/context` | system | | 200 `{loginId, displayName}` | |
+| GET | `/api/system/customers` | system | `?q=&page=0&size=50` | 200, one page of `Customer` | |
+| GET | `/api/system/customers/{id}` | system | | 200 `Customer` | 404 `notFound` |
+| POST | `/api/system/customers` | system | `{code, name, contact}` | 201 `Customer` | 409 `conflict` |
+| PUT | `/api/system/customers/{id}` | system | `{name, contact, version}` | 200 `Customer` | 404 `notFound`, 409 `staleVersion` |
+| POST | `/api/system/customers/{id}/suspend` | system | | 200 `Customer`. Its active tenants are suspended with it | 404 `notFound`, 409 `customerState` |
+| POST | `/api/system/customers/{id}/activate` | system | | 200 `Customer`. Its tenants stay suspended | 404 `notFound`, 409 `customerState` |
+| GET | `/api/system/programs` | system | | 200 `[{code, name}]` | |
+| GET | `/api/system/packages` | system | `?q=&page=0&size=50` | 200, one page of `Package` | |
+| GET | `/api/system/packages/{id}` | system | | 200 `Package` | 404 `notFound` |
+| POST | `/api/system/packages` | system | `{code, name, maxUsers, programs}` | 201 `Package` | 409 `conflict` |
+| PUT | `/api/system/packages/{id}` | system | `{name, maxUsers, programs, version}` | 200 `Package`. In force from the next request | 404 `notFound`, 409 `staleVersion` |
+| GET | `/api/system/tenants` | system | `?q=&page=0&size=50&state=&customer=`, the code of a customer | 200, one page of `TenantRow` | |
+| GET | `/api/system/tenants/{code}` | system | | 200 `Tenant` | 404 `notFound` |
+| POST | `/api/system/tenants` | system | `{code, name, customerCode, country, currency, timeZone, language, connection, packageCode, startsOn, endsOn}` | 201 `Tenant`, `PREPARING` | 409 `conflict`, `customerState` |
+| PUT | `/api/system/tenants/{code}` | system | `{name, language, version}` | 200 `Tenant` | 404 `notFound`, 409 `staleVersion` |
+| POST | `/api/system/tenants/connection-test` | system | `Connection` | 204 | 409 `connectionFailed` |
+| PUT | `/api/system/tenants/{code}/connection` | system | `Connection` | 200 `Tenant`. An active one moves only when the new database works | 404 `notFound`, 409 `connectionFailed`, `tenantState`, `conflict` |
+| POST | `/api/system/tenants/{code}/activate` | system | | 200 `Tenant`. When the database cannot be used the state stays, with `stateReason` | 404 `notFound`, 409 `tenantState`, `customerState` |
+| POST | `/api/system/tenants/{code}/suspend` | system | | 200 `Tenant` | 404 `notFound`, 409 `tenantState` |
+| POST | `/api/system/tenants/{code}/subscriptions` | system | `{packageCode, startsOn, endsOn}` | 201 `Tenant` | 404 `notFound`, 409 `subscriptionOverlap`, `tenantState` |
+| GET | `/api/system/log` | system | `?q=&page=0&size=50&tenant=`, the code of a tenant | 200, one page of `LogLine`, the newest first | |
 
 The access `system` needs the token of a system administrator (`aud` `cargopilot-system`), which opens nothing else. Every other
 access but `public` needs the token of a tenant's user. A token of the other kind answers 401 `unauthenticated`.
@@ -35,6 +56,24 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
   language of `Accept-Language` (`en`, `vi`). Programs read `code`. `detail` is English, for developers.
 - A time in a request: epoch milliseconds. In an answer: `{ "epoch": 1766480400000, "local": "2025-12-23T04:00:00-05:00", "zone": "America/Toronto", "offset": "-05:00" }`
   ([ADR 0014](decisions/0014-time-and-office-time-zone.md)).
+
+## Bodies of the system calls
+
+| Name | Fields |
+| --- | --- |
+| `Customer` | `{id, code, name, contact, state, tenants, version}`. `tenants` counts them, in any state |
+| `Package` | `{id, code, name, maxUsers, programs, tenants, version}`. `programs` are codes; `tenants` counts those that have it today |
+| `TenantRow` | `{code, name, customerName, country, packageName, endsOn, state}`. `packageName` and `endsOn` are null without a subscription in force today |
+| `Tenant` | `{code, name, customerCode, customerName, country, currency, timeZone, language, state, stateReason, connection, subscriptions, version}`. `subscriptions` are `{id, packageCode, packageName, startsOn, endsOn}`, the newest first |
+| `Connection` | `{host, port, databaseName, username, password, poolSize}`. An answer never has `password` |
+| `LogLine` | `{id, at, by, action, tenantCode, before, after}`. `before` and `after` are flat objects, or null |
+
+- A tenant cannot have the code `new`. `timeZone` is a name such as `Asia/Ho_Chi_Minh`; an offset is refused.
+- "Today" is the date in the time zone of the tenant.
+- A subscription closes an open-ended one the day before it starts, when that one began earlier. Any other overlap is refused.
+- Why a database cannot be used is one of five reasons, in the language of the caller, in `message` and in `stateReason`. What the driver
+  said is in the log of the server only.
+- The database of a tenant and its user must exist: no call creates them.
 
 ## General refusals
 
@@ -57,6 +96,7 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 | `context` | Called on every page load | A changed token, one of another company, one that expired |
 | `partners` list | The heaviest read: `%text%` has no index. Try a large tenant and the last page | Text that is SQL, `size` above 200 |
 | `partners/{id}` | | The number of a record of another company: 404, never its data |
+| `tenants/connection-test`, `tenants/{code}/connection` | Each opens a connection to an address the caller names | Using it to look for servers: the reason is one of five, each test is in the log |
 | `partners` write | Two users on one record | Calling without the button, as a user who may only read; sending `id` or `createdBy` |
 
 No load or penetration test has been run yet.

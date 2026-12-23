@@ -26,6 +26,23 @@ public class Customer extends BaseEntity {
         this.contact = contact;
     }
 
+    public void rename(String name, String contact) {
+        this.name = name;
+        this.contact = contact;
+    }
+
+    public void suspend() {
+        state = CustomerState.SUSPENDED;
+    }
+
+    public void activate() {
+        state = CustomerState.ACTIVE;
+    }
+
+    public boolean isActive() {
+        return state == CustomerState.ACTIVE;
+    }
+
     public String getCode() {
         return code;
     }
