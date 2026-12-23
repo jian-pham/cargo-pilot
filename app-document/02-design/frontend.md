@@ -73,7 +73,10 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 **Planned**, asked for by the owner on 2026-12-23. Today: `/u/{n}/partners/5`, with the language in a cookie.
 
 ```text
-/u/{n}/{lang}/{tab}      /u/0/vi/PARTNER_5
+/u/{n}/{lang}/{tab}?{search}
+
+/u/0/vi/PARTNER_5
+/u/0/vi/PARTNER?q=blue&page=2
 ```
 
 | Part | Meaning |
@@ -81,8 +84,10 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 | `{n}` | The account in this browser, as Gmail does |
 | `{lang}` | `en` or `vi` |
 | `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record |
+| `{search}` | What a list is showing: `q`, `page`, and later its filters. A user can edit, bookmark and send it |
 
-A tab is known by its last part only, so changing the language keeps the open tabs. The access cookie is bound to `/u/{n}`
+A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search.
+Pages count from 1 in the address and from 0 in the API. An invalid value is ignored, never an error. The access cookie is bound to `/u/{n}`
 and is not affected. Open question: the owner has not yet confirmed the form of `{tab}`.
 
 ## Components
