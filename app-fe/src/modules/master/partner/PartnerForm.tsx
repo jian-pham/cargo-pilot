@@ -35,13 +35,13 @@ const valuesOf = (partner: Partner | null) => ({
   address: partner?.address ?? '', email: partner?.email ?? '', active: partner?.active ?? true,
 });
 
-export function PartnerForm({ id, search, tabKey, canWrite }: ScreenProps) {
+export function PartnerForm({ id, search, tabKey, can }: ScreenProps) {
   const isNew = id === 'new';
   const errorText = useErrorText();
   const { data, error } = usePartner(id);
   if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
   if (!isNew && !data) return <Loading />;
-  return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={canWrite} />;
+  return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={can('partner:write')} />;
 }
 
 function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; nth: number; tabKey: string; canWrite: boolean }) {

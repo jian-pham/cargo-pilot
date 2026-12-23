@@ -14,12 +14,14 @@
     "staleVersion": "changed by somebody else", "forbidden": "no permission", "badCredentials": "wrong sign-in or locked",
     "badLink": "link used or too old", "validation": "invalid fields", "malformed": "unreadable value", "conflict": "conflicts with other data",
     "notFound": "record does not exist", "notInPackage": "not in the package", "subscriptionReadOnly": "subscription ended",
-    "subscriptionEnded": "subscription ended", "internal": "error in the system", "unavailable": "system not available"
+    "subscriptionEnded": "subscription ended", "roleIsSystem": "this role cannot be changed", "roleInUse": "role in use", "lastAdministrator": "last administrator",
+    "notYoursToGive": "gives a right they do not have", "userLimitReached": "no user left in the package", "userInactive": "user not active",
+    "internal": "error in the system", "unavailable": "system not available"
   },
   "entities": { "TradePartner": "Trade partner", "AppUser": "User", "Role": "Role", "Office": "Office" },
   "fields": {
-    "AppUser": { "loginId": "Login ID", "displayName": "Name", "email": "Email", "active": "Active", "roleCode": "Role", "officeCode": "Office" },
-    "Role": { "code": "Code", "name": "Name", "permissions": "Rights" },
+    "AppUser": { "loginId": "Login ID", "displayName": "Name", "email": "Email", "active": "Active", "roles": "Roles", "officeCode": "Office", "language": "Language" },
+    "Role": { "code": "Code", "name": "Name", "permissions": "Rights", "system": "Cannot be changed" },
     "Office": { "code": "Code", "name": "Name", "timeZone": "Time zone" }
   }
 }

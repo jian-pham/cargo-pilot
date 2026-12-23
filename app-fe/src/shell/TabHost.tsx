@@ -10,7 +10,7 @@ import { useNavigate } from '@/common/navigation/links';
 import { TabContext } from '@/common/navigation/tab-context';
 import { MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import { isUnsaved } from '@/common/navigation/unsaved';
-import type { AppContext } from '@/modules/platform/types';
+import type { AppContext, Program } from '@/modules/platform/types';
 import { matchRoute } from './routes';
 import { TabStrip } from './TabStrip';
 
@@ -36,7 +36,8 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
   const [asking, setAsking] = useState<Asking | null>(null);
   const client = useQueryClient();
   const route = matchRoute(path);
-  const allowed = route !== null && (route.screen.program === null || route.screen.open || context.programs.some((p) => p.code === route.screen.program));
+  const programOf = (code: string | null) => context.programs.find((p) => p.code === code);
+  const allowed = route !== null && (route.screen.program === null || !!route.screen.open || !!programOf(route.screen.program));
 
   // The saved list is read after hydration: the server cannot know it.
   useEffect(() => {
@@ -79,7 +80,7 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
 
   function title(tab: Tab) {
     const screen = matchRoute(tab.path)?.screen;
-    return tab.title ?? (screen?.title ? t(screen.title) : context.programs.find((p) => p.code === screen?.program)?.name ?? (idOf(tab) || t('home')));
+    return tab.title ?? (screen?.title ? t(screen.title) : programOf(screen?.program ?? null)?.name ?? (idOf(tab) || t('home')));
   }
 
   function close(keys: string[]) {
@@ -120,7 +121,7 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
       {route && !allowed && <div className="p-6"><Notice tone="error">{t('forbidden')}</Notice></div>}
       {shown.map((tab) => (
         <TabPanel key={tab.key} tabKey={tab.key} active={isHere(tab)}>
-          <TabScreen tab={tab} search={isHere(tab) ? search : tab.search} permissions={context.permissions} />
+          <TabScreen tab={tab} search={isHere(tab) ? search : tab.search} programs={context.programs} />
         </TabPanel>
       ))}
       <ConfirmDialog
@@ -150,10 +151,12 @@ function TabPanel({ tabKey, active, children }: { tabKey: string; active: boolea
   );
 }
 
-function TabScreen({ tab, search, permissions }: { tab: Tab; search: string; permissions: string[] }) {
+function TabScreen({ tab, search, programs }: { tab: Tab; search: string; programs: Program[] }) {
   const route = matchRoute(tab.path);
-  if (!route) return null;
+  const program = programs.find(({ code }) => code === route?.screen.program);
+  // A right can be taken away while the tab is open.
+  if (!route || (route.screen.program !== null && !route.screen.open && !program)) return null;
   // The same component for PARTNER_new and PARTNER_5, so saving a new record does not mount the form again.
-  const { component: Component, write } = route.screen;
-  return <Component id={route.id} search={search} tabKey={tab.key} canWrite={write !== undefined && permissions.includes(write)} />;
+  const { component: Component } = route.screen;
+  return <Component id={route.id} search={search} tabKey={tab.key} can={(control) => program?.controls.some(({ code }) => code === control) ?? false} />;
 }

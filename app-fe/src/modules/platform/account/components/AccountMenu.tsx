@@ -44,7 +44,7 @@ export function AccountMenu({ slot, theme, user }: { slot: number; theme: Theme;
         <DropdownMenuGroup>
           <DropdownMenuLabel className="py-2 text-foreground"><AccountItem account={user} /></DropdownMenuLabel>
           <DropdownMenuLabel className="grid gap-1 pt-0 pb-2 font-normal" data-testid="account-place">
-            <span className="flex items-center gap-2"><Building2Icon aria-hidden className="size-4" />{t('company', { name: user.tenant })}</span>
+            <span className="flex items-center gap-2"><Building2Icon aria-hidden className="size-4" />{t('company', { name: user.tenantName })}</span>
             <span className="flex items-center gap-2"><MapPinIcon aria-hidden className="size-4" />{t('office', { name: user.office.name })}</span>
           </DropdownMenuLabel>
           <DropdownMenuItem data-testid="action-profile" render={<AppLink href="PROFILE" />}><SettingsIcon aria-hidden />{t('profile')}</DropdownMenuItem>

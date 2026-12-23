@@ -12,7 +12,7 @@ export function HomeScreen() {
     <Card className="mx-auto max-w-4xl">
       <CardContent className="flex items-center justify-between gap-8 p-6">
         <div>
-          <p className="text-muted-foreground">{data?.data.tenant}</p>
+          <p className="text-muted-foreground">{data?.data.tenantName}</p>
           <h1 className="mt-1 text-2xl font-semibold">{t('welcome', { name: data?.data.displayName ?? '' })}</h1>
           <p className="mt-2 text-muted-foreground">{t('pickScreen')}</p>
         </div>

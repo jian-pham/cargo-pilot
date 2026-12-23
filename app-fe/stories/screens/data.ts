@@ -15,10 +15,11 @@ export const PARTNERS = [
 const FIRST = PARTNERS[1]!;
 
 export const CONTEXT: AppContext = {
-  tenant: 'DEMO', loginId: 'anna', displayName: 'Anna Berg', office: { code: 'SGN', name: 'Ho Chi Minh City', timeZone: 'Asia/Ho_Chi_Minh' }, permissions: ['partner:write'],
-  programs: [{ code: 'PARTNER', name: 'Partners', area: { code: 'MASTER', name: 'Master data' }, group: { code: 'MASTER_PARTY', name: 'Parties' } }],
+  tenant: 'DEMO', tenantName: 'Demo Freight', loginId: 'anna', displayName: 'Anna Berg', office: { code: 'SGN', name: 'Ho Chi Minh City', timeZone: 'Asia/Ho_Chi_Minh' },
+  programs: [{ code: 'PARTNER', name: 'Partners', area: { code: 'MASTER', name: 'Master data' }, group: { code: 'MASTER_PARTY', name: 'Parties' },
+    controls: [{ code: 'partner:read', name: 'Open' }, { code: 'partner:write', name: 'Save' }] }],
 };
-export const READER: AppContext = { ...CONTEXT, permissions: [] };
+export const READER: AppContext = { ...CONTEXT, programs: CONTEXT.programs.map((program) => ({ ...program, controls: program.controls.slice(0, 1) })) };
 
 export const ok = (data: unknown, meta: unknown = null) => ({ body: { data, meta } });
 export const refusal = (status: number, code: string, message: string, fields: { name: string; code: string; message: string }[] = []) =>

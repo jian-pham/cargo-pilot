@@ -7,14 +7,12 @@ import { partnerListQuery, partnerQuery } from './partner/queries';
 export const masterScreens: Screen[] = [
   {
     program: 'PARTNER',
-    write: 'partner:write',
     queries: (get, _, search) => [partnerListQuery(get, parseListSearch(search))],
     component: PartnerList,
   },
   {
     program: 'PARTNER',
     record: true,
-    write: 'partner:write',
     queries: (get, id) => (id === 'new' ? [] : [partnerQuery(get, id)]),
     component: PartnerForm,
   },

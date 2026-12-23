@@ -19,7 +19,7 @@ const area = { code: 'TRIAL', name: 'Trial' };
 /** Their place in the menu, which the backend does not know. */
 export const trialPrograms: Program[] = process.env.NEXT_PUBLIC_TRIAL === 'on'
   ? [
-    { code: 'COMPONENTS', name: 'All components', area, group: { code: 'TRIAL_FORMS', name: 'Forms' } },
-    { code: 'FREIGHT_TRIAL', name: 'Freight lines', area, group: { code: 'TRIAL_GRID', name: 'Grid' } },
+    { code: 'COMPONENTS', name: 'All components', area, group: { code: 'TRIAL_FORMS', name: 'Forms' }, controls: [] },
+    { code: 'FREIGHT_TRIAL', name: 'Freight lines', area, group: { code: 'TRIAL_GRID', name: 'Grid' }, controls: [] },
   ]
   : [];

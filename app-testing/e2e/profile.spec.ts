@@ -5,7 +5,7 @@ test('the account menu says company and office, and leads to the profile', async
   await page.goto('/login');
   await signIn(page, 'acme', 'admin');
   await page.getByTestId('account-menu').click();
-  await expect(page.getByTestId('account-place')).toContainText('Company: acme');
+  await expect(page.getByTestId('account-place')).toContainText('Company: Acme Forwarding');
   await expect(page.getByTestId('account-place')).toContainText('Office: Ho Chi Minh City');
   await page.getByTestId('action-profile').click();
   await expect(page).toHaveURL('/u/0/en/PROFILE');

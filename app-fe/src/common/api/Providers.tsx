@@ -1,20 +1,27 @@
 'use client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { ApiFailure } from './http';
 
 const CACHE = 5 * 60_000;
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          // A refusal will not change by asking again; a network failure might.
-          // An answer is reused for five minutes, in memory only: a reload or another account starts empty.
-          queries: { staleTime: CACHE, gcTime: CACHE, retry: (count, error) => !(error instanceof ApiFailure) && count < 2 },
-        },
-      }),
-  );
+  const [client] = useState(() => {
+    // A right can be taken away in the middle of work. The shell then learns what the user may still do, and hides the rest.
+    const learn = (error: unknown) => {
+      if (error instanceof ApiFailure && error.error.status === 403) void made.invalidateQueries({ queryKey: ['context'] });
+    };
+    const made: QueryClient = new QueryClient({
+      // A context that is refused itself would ask for ever.
+      queryCache: new QueryCache({ onError: (error, { queryKey }) => { if (queryKey[0] !== 'context') learn(error); } }),
+      mutationCache: new MutationCache({ onError: learn }),
+      defaultOptions: {
+        // A refusal will not change by asking again; a network failure might.
+        // An answer is reused for five minutes, in memory only: a reload or another account starts empty.
+        queries: { staleTime: CACHE, gcTime: CACHE, retry: (count, error) => !(error instanceof ApiFailure) && count < 2 },
+      },
+    });
+    return made;
+  });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

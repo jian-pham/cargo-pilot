@@ -14,12 +14,14 @@
     "staleVersion": "người khác đã sửa", "forbidden": "không có quyền", "badCredentials": "sai thông tin hoặc bị khóa",
     "badLink": "liên kết đã dùng hoặc quá cũ", "validation": "có ô không hợp lệ", "malformed": "giá trị không đọc được", "conflict": "trùng với dữ liệu khác",
     "notFound": "bản ghi không tồn tại", "notInPackage": "không có trong gói", "subscriptionReadOnly": "gói đã hết hạn",
-    "subscriptionEnded": "gói đã hết hạn", "internal": "lỗi hệ thống", "unavailable": "hệ thống không sẵn sàng"
+    "subscriptionEnded": "gói đã hết hạn", "roleIsSystem": "vai trò này không được sửa", "roleInUse": "vai trò đang được dùng", "lastAdministrator": "quản trị viên cuối cùng",
+    "notYoursToGive": "cấp quyền mà mình không có", "userLimitReached": "gói đã hết số người dùng", "userInactive": "người dùng đã ngừng",
+    "internal": "lỗi hệ thống", "unavailable": "hệ thống không sẵn sàng"
   },
   "entities": { "TradePartner": "Đối tác", "AppUser": "Người dùng", "Role": "Vai trò", "Office": "Văn phòng" },
   "fields": {
-    "AppUser": { "loginId": "Tên đăng nhập", "displayName": "Tên", "email": "Email", "active": "Đang dùng", "roleCode": "Vai trò", "officeCode": "Văn phòng" },
-    "Role": { "code": "Mã", "name": "Tên", "permissions": "Quyền" },
+    "AppUser": { "loginId": "Tên đăng nhập", "displayName": "Tên", "email": "Email", "active": "Đang dùng", "roles": "Vai trò", "officeCode": "Văn phòng", "language": "Ngôn ngữ" },
+    "Role": { "code": "Mã", "name": "Tên", "permissions": "Quyền", "system": "Không được sửa" },
     "Office": { "code": "Mã", "name": "Tên", "timeZone": "Múi giờ" }
   }
 }

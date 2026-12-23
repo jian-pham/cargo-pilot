@@ -18,7 +18,7 @@ export function Profile() {
         <DetailList items={[
           { label: t('profile.name'), value: user.displayName },
           { label: t('login.loginId'), value: user.loginId },
-          { label: t('login.tenant'), value: user.tenant },
+          { label: t('login.tenant'), value: `${user.tenantName} (${user.tenant})` },
           { label: t('profile.office'), value: `${user.office.code} · ${user.office.name}` },
           { label: t('profile.timeZone'), value: user.office.timeZone },
         ]} />

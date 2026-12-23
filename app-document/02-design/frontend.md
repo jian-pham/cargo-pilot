@@ -52,7 +52,7 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | Answer | What the user gets |
 | --- | --- |
 | 401 | The token is renewed once and the call repeated. If that fails, the sign-in page |
-| A refusal | The backend's `message` |
+| A refusal | The backend's `message`. After a 403 the shell also asks for `/api/context` again: a right was taken away |
 | A refusal of a field | The backend's `message` of that field, beside it |
 | No answer | A read is tried twice more, then our own `errors.noAnswer`. A write is not repeated |
 | An answer that is not the backend's, such as a proxy's | `errors.unknown` |
@@ -133,6 +133,7 @@ An address without account or language is redirected to the complete one, with i
 | --- | --- |
 | `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |
 | `screens.ts` of a module | Names the program's code, and says if the screen is the list or the record |
+| `can` of a screen | Whether the user has a control, as `can('partner:write')`. Draw only the buttons it allows |
 | A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
 
 ## Components

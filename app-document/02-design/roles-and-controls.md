@@ -65,4 +65,6 @@ A change therefore works from the next request.
 - [x] 3. Calls for roles and controls, with the rules of who may give what (AC-1, AC-7, AC-8)
 - [x] 4. Calls for users (users AC-1, AC-3, AC-6 to AC-8)
 - [x] 5. Limit by package (AC-4)
-- [ ] 6. Screens
+- [x] 6. Screens draw the controls of `GET /api/context` (AC-5, AC-9). `can` of `ScreenProps` answers for one. A refusal with 403 asks
+  for the context again, so a button goes when its right does
+- [ ] 7. Screens of roles and users, after their part of [the design](administration-screens.md) is approved
