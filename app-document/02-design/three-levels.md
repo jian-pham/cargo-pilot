@@ -1,7 +1,7 @@
 # Three levels of people: design
 
-- **Status:** Draft, waiting for the owner. The owner described the three levels on 2026-12-23. How they are done below is a
-  proposal, except what is marked built.
+- **Status:** Level 1 approved by the owner on 2026-12-23, being built. Levels 2 and 3 are a draft: their business files are not
+  approved.
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md),
   [users and offices](../01-business/users-and-offices.md), [roles and permissions](../01-business/roles-and-permissions.md)
 - **Screens:** [Screens for administration](administration-screens.md)
@@ -29,7 +29,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Is | Us, who sell the service | A user with the role `ADMIN` | Anybody else in the tenant |
 | Account in | Catalog, `system_account` | Tenant's database, `app_user` | Tenant's database, `app_user` |
-| Signs in at | An address of its own ([ADR 0024](decisions/0024-system-address.md)), with a login and password | `/login`, with company, login and password | The same |
+| Signs in at | `/system`, a URL of its own in the same application, with a login and password | `/login`, with company, login and password | The same |
 | Token for (`aud`) | `cargopilot-system`, names no tenant | `cargopilot-api`, names the tenant | The same |
 | Manages | Customers, tenants, connections, packages, subscriptions, other system administrators | Users, offices, roles and their controls | Nothing for others |
 | Never | Sees a tenant's shipments or invoices | Goes beyond the package, or sees another tenant | Gives rights |

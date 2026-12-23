@@ -1,7 +1,6 @@
 # Customers, tenants and subscriptions
 
-- **Status:** Draft. The owner asked to start the catalog on 2026-12-23; its questions were answered the same day, the file is not approved, so the
-  recommended answers are used until they are.
+- **Status:** Approved (2026-12-23)
 
 ## Goal
 
