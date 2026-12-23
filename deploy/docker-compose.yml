@@ -15,6 +15,9 @@ services:
       DB_HOST: db:5432
       BROKER_HOST: broker
       REDIS_HOST: redis
+    # The keys of tokens and of the tenants' database passwords. Without them a tenant added on a screen cannot be opened after
+    # the container is made again.
+    volumes: ["app-keys:/app/config"]
     # For the Swagger page. Everything else goes through the gateway, which alone knows the revoked sessions.
     ports: ["127.0.0.1:8082:8080"]
     depends_on:
@@ -51,5 +54,6 @@ services:
     depends_on:
       gateway: { condition: service_healthy }
 volumes:
+  app-keys:
   pg-data:
   redis-data:
