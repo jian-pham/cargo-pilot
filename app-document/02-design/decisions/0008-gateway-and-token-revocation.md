@@ -1,8 +1,8 @@
 # 0008. A gateway, key pairs, and tokens that can be revoked
 
 - **Date:** 2026-12-23
-- **Status:** The owner asked for the gateway, key pairs, revocation and Redis. The answer when Redis is down (6) and
-  the token profile are proposals. Built, except
+- **Status:** The owner asked for the gateway, key pairs, revocation and Redis. They agreed to the answer
+  when Redis is down (6). The token profile is a proposal. Built, except
   that permissions are still in the token (3). See [As built](#as-built).
 
 ## Context

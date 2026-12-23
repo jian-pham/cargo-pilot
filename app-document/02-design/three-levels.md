@@ -1,7 +1,7 @@
 # Three levels of people: design
 
-- **Status:** Level 1 approved by the owner on 2026-12-23, being built. Levels 2 and 3 are a draft: their business files are not
-  approved.
+- **Status:** Level 1 approved by the owner on 2026-12-23, being built. Levels 2 and 3 are a draft, waiting for the
+  owner; their business files are approved.
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md),
   [users and offices](../01-business/users-and-offices.md), [roles and permissions](../01-business/roles-and-permissions.md)
 - **Screens:** [Screens for administration](administration-screens.md)
