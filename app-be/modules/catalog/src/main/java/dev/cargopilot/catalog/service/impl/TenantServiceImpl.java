@@ -21,6 +21,7 @@ import dev.cargopilot.catalog.repository.TenantRepository;
 import dev.cargopilot.catalog.service.TenantService;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.platform.api.TenantSetupService;
 import java.time.ZoneId;
 import java.util.Currency;
 import java.util.List;
@@ -55,6 +56,7 @@ class TenantServiceImpl implements TenantService {
     private final TenantDatabaseRepository databases;
     private final PasswordCipherService cipher;
     private final TenantPools pools;
+    private final TenantSetupService setup;
     private final AuditTrail audit;
     private final TenantMapper mapper;
     private final TransactionTemplate tx;
@@ -62,12 +64,13 @@ class TenantServiceImpl implements TenantService {
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     TenantServiceImpl(CustomerRepository customers, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipherService cipher,
-            TenantPools pools, AuditTrail audit, TenantMapper mapper, @Qualifier("catalog") PlatformTransactionManager transactions) {
+            TenantPools pools, TenantSetupService setup, AuditTrail audit, TenantMapper mapper, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.customers = customers;
         this.tenants = tenants;
         this.databases = databases;
         this.cipher = cipher;
         this.pools = pools;
+        this.setup = setup;
         this.audit = audit;
         this.mapper = mapper;
         this.tx = new TransactionTemplate(transactions);
@@ -93,14 +96,14 @@ class TenantServiceImpl implements TenantService {
     @Override
     public TenantStatus activate(String code) {
         return alone(code, () -> {
-            var connection = tx.execute(status -> {
-                var database = find(code);
-                requireState(database.getTenant(), TenantState.PREPARING, TenantState.SUSPENDED);
-                return TenantConnection.of(database);
+            var database = tx.execute(status -> {
+                var found = find(code);
+                requireState(found.getTenant(), TenantState.PREPARING, TenantState.SUSPENDED);
+                return found;
             });
             TenantPool pool;
             try {
-                pool = pools.open(connection);
+                pool = open(TenantConnection.of(database), database.getTenant());
             } catch (RuntimeException e) {
                 return change(AuditAction.ACTIVATION_FAILED, code, tenant -> tenant.activationFailed(FailureReason.of(e)));
             }
@@ -124,23 +127,28 @@ class TenantServiceImpl implements TenantService {
     public TenantStatus changeConnection(String code, DatabaseConnection connection) {
         return alone(code, () -> {
             var password = cipher.encrypt(connection.password());
-            var state = tx.execute(status -> find(code).getTenant().getState());
-            if (state == TenantState.CLOSED) {
+            var tenant = tx.execute(status -> find(code).getTenant());
+            if (tenant.getState() == TenantState.CLOSED) {
                 throw Problem.of(CatalogError.TENANT_STATE, "a closed company has no connection to change");
             }
-            if (state != TenantState.ACTIVE) {
+            if (tenant.getState() != TenantState.ACTIVE) {
                 return store(code, connection, password);
             }
             var target = new TenantDatabase(null);
             apply(connection, password, target);
             TenantPool pool;
             try {
-                pool = pools.open(TenantConnection.of(code, target));
+                pool = open(TenantConnection.of(code, target), tenant);
             } catch (RuntimeException e) {
                 throw Problem.of(CatalogError.CONNECTION_FAILED, FailureReason.of(e));
             }
             return serve(code, pool, () -> store(code, connection, password));
         });
+    }
+
+    /** The company becomes active, or moves, only after its first office is right: the two are in different databases. */
+    private TenantPool open(TenantConnection connection, Tenant tenant) {
+        return pools.open(connection, () -> setup.prepareFirstOffice(ZoneId.of(tenant.getTimeZone())));
     }
 
     private TenantStatus serve(String code, TenantPool pool, Supplier<TenantStatus> store) {

@@ -31,6 +31,8 @@ class AuditTrail {
         }
     }
 
+    record FirstAdministrator(String loginId) {}
+
     private final AuditLogRepository log;
     private final JsonMapper json;
 

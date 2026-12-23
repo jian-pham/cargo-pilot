@@ -35,6 +35,20 @@ class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public void checkTenantOfLink(String tenant) {
+        if (!tenants.isActive(tenant)) {
+            throw SignIn.badLink();
+        }
+    }
+
+    /** All or nothing: when the old sessions cannot be ended, the link still works. */
+    @Override
+    @Transactional
+    public void choosePassword(String link, String password) {
+        signIn.choosePassword(link, password);
+    }
+
+    @Override
     @Transactional(noRollbackFor = Problem.class)
     public TokenResponse login(String loginId, String password) {
         return answer(signIn.open(loginId, password));

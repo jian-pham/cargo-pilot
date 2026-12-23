@@ -20,6 +20,7 @@ The application does not start without these. There is no default, on purpose.
 | `CATALOG_KEY_DIRECTORY` | Where the pairs are. Default `config/tenant-db-keys`. Losing the private file means entering every password again |
 | `JWT_KEY_ID` | The key pair that signs access tokens |
 | `JWT_KEY_DIRECTORY` | Where the pairs are. Default `config/jwt` |
+| `PUBLIC_URL` | The address where people open the frontend, such as `https://app.example`. Links to choose a password lead there |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Of the application and the gateway, and the same for both. Default `localhost`, 6379, none |
 
 The gateway needs `BACKEND_URL`, the application's address; the web server's `BACKEND_URL` is the gateway's. Without `JWKS_URL`
@@ -33,7 +34,7 @@ the gateway fetches the public keys from `BACKEND_URL`. Only the gateway's port 
 - [ ] A signing key pair kept outside the container: now a new container makes a new pair and signs everyone out
 - [ ] A way to add the first company: the catalog has no API yet (ADR 0009)
 - [ ] The database key pair kept outside the container as well, and backed up apart from the databases
-- [ ] First administrator account: users come only from the development seed
+- [ ] First system administrator: only the development seed has one ([proposal](../02-design/three-levels.md#open-questions))
 - [ ] Daily database backup, with a restore that was tried
 - [ ] Images tagged by commit, so going back is starting the previous tag. Migrations only add, so old code still runs
 - [ ] Logs and an alert when health fails

@@ -40,6 +40,7 @@ cargopilot.gateway:
     - /api/auth/login
     - /api/auth/refresh
     - /api/auth/logout
+    - /api/auth/password-link
     - /api/system/auth/login
     - /api/system/auth/refresh
     - /api/system/auth/logout

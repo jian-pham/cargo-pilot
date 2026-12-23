@@ -7,6 +7,12 @@ public interface AuthService {
     /** An unknown company answers exactly like a wrong password. */
     void checkTenant(String tenant);
 
+    /** The same for a link: an unknown company answers like an unknown link. */
+    void checkTenantOfLink(String tenant);
+
+    /** Spends a link. */
+    void choosePassword(String link, String password);
+
     TokenResponse login(String loginId, String password);
 
     TokenResponse refresh(String refreshToken);

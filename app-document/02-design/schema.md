@@ -36,7 +36,8 @@ its own connection pool, persistence unit and migration history.
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
 | `program`, `package`, `package_program` | What can be sold, and in which package |
 | `subscription` | A tenant's package for a period. The database refuses two that overlap |
-| `system_account` | System administrators. Empty: their sign-in is not built |
+| `system_account` | System administrators, with the hash of the link that may choose their password |
+| `system_refresh_token` | Their sessions, as `refresh_token` in a company's database |
 | `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package or administrator |
 
 ```mermaid
@@ -47,9 +48,11 @@ erDiagram
     package ||--o{ subscription : "is sold as"
     package ||--o{ package_program : lists
     program ||--o{ package_program : "is in"
+    system_account ||--o{ system_refresh_token : holds
 ```
 
 Nothing enforces packages and subscriptions yet.
 
-`migration-dev` adds demo users, offices and partners, and in the catalog one customer with `acme` and `globex`. It runs only
+`migration-dev` adds demo users, offices and partners, and in the catalog one customer with `acme` and `globex`, and the system
+administrator `sysadmin`. It runs only
 in the `dev` profile. The two connections are written by the application at each start, encrypted with that machine's key.

@@ -6,6 +6,7 @@ rules:
   - { method: POST, path: "/api/system/auth/logout", access: public }
   - { method: POST, path: "/api/system/auth/password", access: public }
   - { method: GET, path: "/api/system/context", access: system }
+  - { method: POST, path: "/api/system/tenants/{code}/first-administrator", access: system }
   - { method: GET, path: "/api/system/administrators", access: system }
   - { method: POST, path: "/api/system/administrators", access: system }
   - { method: PUT, path: "/api/system/administrators/{id}", access: system }

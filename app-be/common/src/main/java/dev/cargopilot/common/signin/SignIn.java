@@ -137,7 +137,7 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
         }
         var account = accounts.findByLinkForUpdate(hash(link))
                 .filter(found -> found.isActive() && found.getLinkExpiresAt().isAfter(Instant.now()))
-                .orElseThrow(() -> Problem.of(SignInError.BAD_LINK, "the link is unknown, used, replaced or expired"));
+                .orElseThrow(SignIn::badLink);
         endAll(account);
         account.choosePassword(passwords.encode(password));
     }
@@ -175,6 +175,10 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    public static Problem badLink() {
+        return Problem.of(SignInError.BAD_LINK, "the link is unknown, used, replaced or expired");
     }
 
     private static Problem badCredentials() {

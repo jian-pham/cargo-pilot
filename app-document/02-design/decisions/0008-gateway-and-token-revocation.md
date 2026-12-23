@@ -68,6 +68,8 @@ What was decided while joining the application and the gateway. The owner has no
 - The addresses are `/.well-known/jwks.json`, `POST /api/auth/logout-everywhere` and `DELETE /api/users/{loginId}/sessions`.
   The last needs `user:write`, which `ADMIN` got. The name is from the draft of the roles. The login id names the user, because
   no call tells an administrator any other id yet.
+- **A token for `cargopilot-system` opens `/api/system/` and nothing else.** The gateway decides by the path, the application by
+  the `access` of the API ([ADR 0010](0010-access-rules.md)). It names no tenant, office or permission. The wrong kind answers 401.
 - `client_id` is `cargopilot-web`, the only program that signs people in.
 - The token still has `office`, `zoneinfo` and `permissions` besides the claims below.
 - **When Redis cannot be written, signing out answers 503.** The session is revoked in PostgreSQL all the same, so it cannot be

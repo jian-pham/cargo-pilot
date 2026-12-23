@@ -47,7 +47,7 @@ A test fails when a class is in another package, or when an arrow goes another w
 | Limits of a list | `PageLimits` | Numbers |
 | A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
 | Two people editing | `Problem.checkVersion(sent, stored)` | |
-| Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language | Reading them from the body |
+| Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language. A system administrator has no tenant, office or permissions | Reading them from the body |
 | A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
 | A time in a request | `Instant` in the DTO; it arrives as epoch milliseconds | Text |
 | Text typed by a user | `TextCleaner` in the mapper's `uses` | `trim()` |

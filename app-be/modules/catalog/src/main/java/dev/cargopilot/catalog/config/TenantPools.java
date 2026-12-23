@@ -3,6 +3,7 @@ package dev.cargopilot.catalog.config;
 import com.zaxxer.hikari.HikariDataSource;
 import dev.cargopilot.catalog.service.PasswordCipherService;
 import dev.cargopilot.common.tenancy.SchemaMigrations;
+import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import jakarta.annotation.PreDestroy;
@@ -32,11 +33,15 @@ public class TenantPools implements TenantRegistry {
     private static final Logger log = LoggerFactory.getLogger(TenantPools.class);
 
     private final Map<String, TenantPool> pools = new ConcurrentHashMap<>();
+    /** The database that this thread prepares and that nobody else may reach yet. */
+    private final ThreadLocal<Preparing> preparing = new ThreadLocal<>();
     // One thread for each database: one that hangs must not hold up the others, nor the scheduler.
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
     private final PoolProperties properties;
     private final PasswordCipherService cipher;
     private final SchemaMigrations migrations;
+
+    private record Preparing(String tenant, TenantPool pool) {}
 
     TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations) {
         this.properties = properties;
@@ -61,7 +66,8 @@ public class TenantPools implements TenantRegistry {
 
     @Override
     public Connection connect(String tenant) {
-        var pool = pools.get(tenant);
+        var mine = preparing.get();
+        var pool = mine != null && mine.tenant().equals(tenant) ? mine.pool() : pools.get(tenant);
         if (pool == null) {
             throw new TenantUnavailableException(tenant, null);
         }
@@ -84,11 +90,24 @@ public class TenantPools implements TenantRegistry {
         }
     }
 
-    /** Opens and migrates a database without serving it yet. Fails with the reason, and then leaves nothing open. */
-    public TenantPool open(TenantConnection connection) {
+    /**
+     * Opens and migrates a database without serving it yet. Fails with the reason, and then leaves nothing open.
+     *
+     * @param setup runs last, for this company and in this database; for everybody else nothing has changed yet
+     */
+    public TenantPool open(TenantConnection connection, Runnable setup) {
         var pool = poolFor(connection);
         try {
             pool.prepare();
+            preparing.set(new Preparing(connection.tenant(), pool));
+            try {
+                TenantContext.call(connection.tenant(), () -> {
+                    setup.run();
+                    return null;
+                });
+            } finally {
+                preparing.remove();
+            }
             return pool;
         } catch (RuntimeException e) {
             pool.close();

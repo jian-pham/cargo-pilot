@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface AppUserRepository extends AccountRepository<AppUser> {
+    boolean existsByRoleCodeAndActiveTrue(String roleCode);
+
     @Override
     @Modifying
     @Query(nativeQuery = true, value = """

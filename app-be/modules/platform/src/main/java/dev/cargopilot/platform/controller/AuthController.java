@@ -4,6 +4,7 @@ import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.LoginRequest;
+import dev.cargopilot.platform.dto.PasswordLinkRequest;
 import dev.cargopilot.platform.dto.RefreshRequest;
 import dev.cargopilot.platform.dto.TokenResponse;
 import dev.cargopilot.platform.service.AuthService;
@@ -42,6 +43,16 @@ class AuthController {
         auth.checkTenant(body.tenant());
         TenantContext.call(body.tenant(), () -> {
             auth.logout(body.refreshToken());
+            return null;
+        });
+    }
+
+    @PostMapping("/password-link")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void choosePassword(@Valid @RequestBody PasswordLinkRequest body) {
+        auth.checkTenantOfLink(body.tenant());
+        TenantContext.call(body.tenant(), () -> {
+            auth.choosePassword(body.token(), body.password());
             return null;
         });
     }

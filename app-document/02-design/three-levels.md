@@ -66,20 +66,41 @@ Level 1, all under `/api/system`. A tenant's token is refused there, and a syste
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/api/system/auth/login`, `/refresh`, `/logout` | Sign-in of system administrators |
+| POST | `/api/system/auth/login`, `/refresh`, `/logout`, `/password` | Sign-in of system administrators, and using their link |
+| GET, POST, PUT | `/api/system/administrators` | System administrators, and a new link for one |
 | GET, POST, PUT | `/api/system/customers` | Customers |
 | GET, POST, PUT | `/api/system/tenants` | Tenants. No answer has a database password |
 | POST | `/api/system/tenants/{id}/activate`, `/suspend` | State |
-| POST | `/api/system/tenants/{id}/first-administrator` | The link of step 3 |
+| POST | `/api/system/tenants/{code}/first-administrator` | The link of step 3, also after a lost password |
 | GET, POST, PUT | `/api/system/packages` | Packages and their programs |
 | POST | `/api/system/tenants/{id}/subscriptions` | Give a package from a date |
 
 Level 2: users and roles in [Roles and controls](roles-and-controls.md), and GET, POST, PUT `/api/offices`. The calls that make
 and use a link are with the [screens](administration-screens.md).
 
+## Accounts, sessions and links
+
+The rules are the same for a tenant's users and for system administrators, and are written once, in `common.signin`. Each module
+keeps its own tables and makes a `SignIn` for them.
+
+- Five wrong passwords lock a login for 15 minutes. Every refusal reads `badCredentials`, also a locked or inactive account.
+- A refresh token works once. Using it again ends the session, for the thief and the owner.
+- A link carries a random token, of which only the hash is stored. It works once, for 24 hours, and a new one replaces it.
+  Making one ends the person's sessions, and so does using it. The old password works until then, so a link made by mistake locks nobody out.
+- A chosen password has at least 12 characters and at most 72 bytes, because BCrypt reads no more.
+- A link leads to `/system/password#<token>` or `/password#<tenant>.<token>`, at the address in `PUBLIC_URL`.
+- When Redis cannot be told that sessions are over, making a link, using it, or making somebody inactive changes nothing and
+  answers 503.
+- **A link for a tenant** adds an administrator only while the tenant has no active one. After that it helps an active `ADMIN` back
+  in and is refused for anybody else. The catalog logs it. The tenant sees nothing yet but the changed user, because its own log
+  ([History](history.md)) is not built.
+
 ## Between modules
 
 - `catalog` asks `platform`, through its `api`, to set up the first office and administrator in the new database.
+- That happens before the tenant is served: only the thread that activates it can reach the new database. A migration makes the
+  office `MAIN` with UTC, and activating gives it the tenant's time zone unless somebody has changed the office since.
+- `platform` alone signs tokens, so `catalog` asks it for those of system administrators too.
 - `platform` needs the programs and the limit of users of the package. Asking `catalog` would close a circle, which the build
   refuses. `common` declares the question, as it does for companies (ADR 0009), and `catalog` answers it.
 - The screens for offices, users and roles belong to every tenant and to no package, so question 2 does not apply to them.
@@ -100,14 +121,30 @@ and use a link are with the [screens](administration-screens.md).
 | --- | --- |
 | Sign-in of levels 2 and 3, one role and one office for each user | Built |
 | Catalog tables, registering, activating and suspending a tenant | Built, without calls or screens |
+| Sign-in and management of system administrators, the two kinds of token | Built, without screens |
+| First office and first administrator of a tenant | Built, without screens |
 | Everything else in this file | Not built |
 
 ## Tasks
 
 - [ ] 1. Join the catalog to the application (tenants AC-1, AC-7, AC-8)
-- [ ] 2. Sign-in of system administrators and the two values of `aud` (tenants AC-6)
+- [x] 2. Sign-in of system administrators and the two values of `aud` (tenants AC-6)
 - [ ] 3. System calls for customers, tenants, packages and subscriptions (tenants AC-3, AC-4)
 - [ ] 4. Check of state and package on each request (tenants AC-2, AC-5)
-- [ ] 5. First administrator by link
+- [x] 5. First administrator by link, without its screen (tenants AC-10, AC-11)
 - [ ] 6. Users, offices, roles and controls: the tasks of [Roles and controls](roles-and-controls.md)
 - [ ] 7. Screens of level 1, then of level 2
+
+## Open questions
+
+Nothing of this is built. The owner decides.
+
+1. **How is the first system administrator of a real environment made?** Development has `sysadmin`. Proposal: the application is
+   started once with a command, `--create-administrator=<login>`. It adds the account and prints a link on the operator's own
+   screen, not in the log, and ends without serving anybody. It refuses while an active administrator exists.
+   - Whoever can run it can already read the catalog's password, so it opens nothing new, and no default password exists.
+   - Rejected: a password in an environment variable stays there and is known to many. A first visitor who names themselves
+     administrator is a race that a stranger can win. Writing the row by hand needs a hash made elsewhere and leaves no log.
+2. **What if the last administrator loses the password?** The same command could make a new link for an account that exists,
+   and log it.
+3. **A second factor** for system administrators.

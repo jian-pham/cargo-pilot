@@ -9,6 +9,9 @@ import java.time.ZoneId;
 @Entity
 @Table(schema = "platform")
 public class Office extends BaseEntity {
+    /** The code of the one every company starts with. */
+    public static final String FIRST = "MAIN";
+
     private String code;
     private String name;
 
@@ -21,6 +24,15 @@ public class Office extends BaseEntity {
 
     public String getName() {
         return name;
+    }
+
+    /** Nobody changed it since a migration made it. */
+    public boolean isUntouched() {
+        return getVersion() == 0;
+    }
+
+    public void setTimeZone(ZoneId timeZone) {
+        this.timeZone = timeZone;
     }
 
     public ZoneId getTimeZone() {
