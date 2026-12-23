@@ -15,7 +15,9 @@ import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -25,6 +27,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 @Configuration
 class TokenConfig {
+    static final String AUDIENCE = "cargopilot-api";
+    static final String SYSTEM_AUDIENCE = "cargopilot-system";
+
     /** Keys are fetched at the first token, not at startup, and again when a token names a key that is not known. */
     @Bean
     JwtDecoder jwtDecoder(GatewayProperties properties) throws MalformedURLException {
@@ -47,10 +52,18 @@ class TokenConfig {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 expiry,
                 new JwtIssuerValidator("cargopilot"),
-                new JwtClaimValidator<List<String>>("aud", aud -> aud != null && aud.contains("cargopilot-api")),
-                present("tenant"),
+                jwt -> isOfOneKind(jwt) ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "the audience or the company is wrong", null)),
                 present("sid")));
         return decoder;
+    }
+
+    /** A company's user names a company, a system administrator none. Which calls each may make is in AccessFilter. */
+    private static boolean isOfOneKind(Jwt jwt) {
+        if (List.of(SYSTEM_AUDIENCE).equals(jwt.getAudience())) {
+            return !jwt.hasClaim("tenant");
+        }
+        return List.of(AUDIENCE).equals(jwt.getAudience()) && jwt.getClaim("tenant") instanceof String tenant && !tenant.isBlank();
     }
 
     private static OAuth2TokenValidator<Jwt> present(String claim) {

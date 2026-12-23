@@ -7,6 +7,9 @@ import org.springframework.http.HttpMethod;
 record AccessRule(HttpMethod method, String path, List<String> access) {
     private static final String PUBLIC = "public";
     private static final String SIGNED_IN = "signed-in";
+    private static final String SYSTEM = "system";
+    /** The gateway tells the two kinds of token apart by this path, so the rules must agree with it. */
+    private static final String SYSTEM_PATH = "/api/system/";
 
     AccessRule {
         if (method == null || path == null || access == null || access.isEmpty()) {
@@ -16,14 +19,22 @@ record AccessRule(HttpMethod method, String path, List<String> access) {
             throw new IllegalStateException("an access rule names one API, never a pattern: " + method + " " + path);
         }
         // Anything else is a mistake that would silently refuse everybody.
-        boolean word = access.size() == 1 && (access.contains(PUBLIC) || access.contains(SIGNED_IN));
+        boolean word = access.size() == 1 && (access.contains(PUBLIC) || access.contains(SIGNED_IN) || access.contains(SYSTEM));
         if (!word && !access.stream().allMatch(code -> code.matches("[a-z][a-z-]*:[a-z][a-z-]*"))) {
-            throw new IllegalStateException("access must be public, signed-in or permissions such as partner:read: " + method + " " + path + " " + access);
+            throw new IllegalStateException("access must be public, signed-in, system or permissions such as partner:read: " + method + " " + path + " " + access);
+        }
+        if (!access.contains(PUBLIC) && access.contains(SYSTEM) != path.startsWith(SYSTEM_PATH)) {
+            throw new IllegalStateException("access: system belongs to the paths under " + SYSTEM_PATH + " and to no other: " + method + " " + path);
         }
     }
 
     boolean isPublic() {
         return access.contains(PUBLIC);
+    }
+
+    /** For system administrators, whose tokens open nothing else. Every other rule but public is for the users of a tenant. */
+    boolean isSystem() {
+        return access.contains(SYSTEM);
     }
 
     boolean isSignedIn() {

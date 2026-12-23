@@ -16,6 +16,10 @@ or names another access than the `access-rules` files.
 | GET | `/api/partners/{id}` | `partner:read` | | 200 | 404 `notFound` |
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
+| GET | `/api/system/context` | system | | 200 `{loginId, displayName}` | |
+
+The access `system` needs the token of a system administrator (`aud` `cargopilot-system`), which opens nothing else. Every other
+access but `public` needs the token of a tenant's user. A token of the other kind answers 401 `unauthenticated`.
 
 Callers reach the list through the gateway, which passes on `/api` only and refuses a revoked session with 401
 `unauthenticated` ([ADR 0008](decisions/0008-gateway-and-token-revocation.md)). It adds 502 and 504 `unavailable`, when the

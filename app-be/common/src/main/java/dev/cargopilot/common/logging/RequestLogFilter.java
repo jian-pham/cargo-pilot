@@ -24,10 +24,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class RequestLogFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(RequestLogFilter.class);
 
-    /** Called once the token is checked: from here on every line of this request names the company, the office and the user. */
+    /** Called once the token is checked: from here on every line of this request names the company, the office and the user. A system administrator has only the last. */
     public static void identify(String tenant, String office, String user) {
-        MDC.put(LogFields.TENANT, tenant);
-        MDC.put(LogFields.OFFICE, office);
+        if (tenant != null) {
+            MDC.put(LogFields.TENANT, tenant);
+            MDC.put(LogFields.OFFICE, office);
+        }
         MDC.put(LogFields.USER, user);
     }
 

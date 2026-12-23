@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 /**
  * Who is calling, for which company, from which office, in which language. A controller asks for it as a parameter. Everything but
  * the language comes from the signed token, so a caller cannot claim to be someone else.
+ * For a system administrator, tenant and office are null, the zone is UTC and there are no permissions.
  */
 public record RequestContext(String tenant, String loginId, String displayName, String office, ZoneId zone,
         List<String> permissions, Locale locale) {

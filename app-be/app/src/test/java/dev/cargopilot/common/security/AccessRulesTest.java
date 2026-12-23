@@ -22,13 +22,15 @@ class AccessRulesTest {
         assertThat(read.get(0).access()).containsExactly("x:read", "y:read");
         assertThat(read.get(0).key()).isEqualTo("GET /a/{}");
         assertThat(read.get(1).isPublic()).isTrue();
+        assertThat(rules("method: GET, path: /api/system/a, access: system").rules().getFirst().isSystem()).isTrue();
     }
 
     @Test
     void refusesPatternsRolesAndGaps() {
         for (String line : new String[] {
             "method: GET, path: \"/api/**\", access: public", "method: GET, path: /a, access: ADMIN",
-            "method: GET, path: /a, access: [public, \"x:read\"]", "method: GET, path: /a", "path: /a, access: public"}) {
+            "method: GET, path: /a, access: [public, \"x:read\"]", "method: GET, path: /a, access: system",
+            "method: GET, path: /api/system/a, access: signed-in", "method: GET, path: /api/system/a, access: [\"x:read\"]", "method: GET, path: /a", "path: /a, access: public"}) {
             assertThatThrownBy(() -> rules(line)).as(line).isInstanceOf(Exception.class);
         }
     }

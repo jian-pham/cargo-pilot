@@ -1,0 +1,3 @@
+# Every API of this module, one by one (ADR 0010). access: public, or system for the token of a system administrator.
+rules:
+  - { method: GET, path: "/api/system/context", access: system }

@@ -3,9 +3,6 @@ package dev.cargopilot;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nimbusds.jose.JOSEObjectType;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -230,10 +227,32 @@ class GatewayJoinTest extends RunningApplication {
         }
     }
 
-    private static String sign(RSAKey key, JWTClaimsSet claims) throws Exception {
-        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(), claims);
-        jwt.sign(new RSASSASigner(key));
-        return jwt.serialize();
+    /** AC-6: by way of the gateway, and straight to the application as well. */
+    @Test
+    void eachKindOfTokenIsRefusedOnTheCallsOfTheOther() throws Exception {
+        String system = systemToken("root");
+        String user = token("acme", "admin");
+        var retired = new RSAKey.Builder((RSAPublicKey) RETIRED_KEY.getPublic()).privateKey(RETIRED_KEY.getPrivate()).keyIDFromThumbprint().build();
+        String withCompany = sign(retired, new JWTClaimsSet.Builder(SignedJWT.parse(system).getJWTClaimsSet()).claim("tenant", "acme").build());
+        String forBoth = sign(retired, new JWTClaimsSet.Builder(SignedJWT.parse(user).getJWTClaimsSet()).audience(List.of("cargopilot-api", "cargopilot-system")).build());
+        for (int at : new int[] {port, gatewayPort}) {
+            var served = callAt(at, "GET", "/api/system/context", system, null);
+            assertThat(served.status()).isEqualTo(200);
+            assertThat(served.body().path("data").toString()).isEqualTo("{\"loginId\":\"root\",\"displayName\":\"root name\"}");
+            assertThat(callAt(at, "GET", "/api/context", user, null).status()).isEqualTo(200);
+            for (String path : new String[] {"/api/context", "/api/partners"}) {
+                assertThat(callAt(at, "GET", path, system, null).status()).as(path).isEqualTo(401);
+            }
+            assertThat(callAt(at, "DELETE", "/api/users/viewer/sessions", system, null).status()).isEqualTo(401);
+            var refused = callAt(at, "GET", "/api/system/context", user, null);
+            assertThat(refused.status()).isEqualTo(401);
+            assertThat(refused.body().path("code").asString()).isEqualTo("unauthenticated");
+            assertThat(callAt(at, "GET", "/api/system/context", null, null).status()).isEqualTo(401);
+            for (String mixed : new String[] {withCompany, forBoth}) {
+                assertThat(callAt(at, "GET", "/api/system/context", mixed, null).status()).isEqualTo(401);
+                assertThat(callAt(at, "GET", "/api/context", mixed, null).status()).isEqualTo(401);
+            }
+        }
     }
 
     /** Never a success while the access token still works; but the renewal is stopped, and signing out again completes it. */
