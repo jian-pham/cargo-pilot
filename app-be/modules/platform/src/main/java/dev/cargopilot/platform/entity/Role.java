@@ -10,16 +10,23 @@ import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Others refer to a role by its code, not by its id. */
+/** What a company lets a group of its people do. */
 @Entity
 @Table(schema = "platform")
 public class Role extends BaseEntity {
     /** The code of the role that manages the company itself. Every company has it. */
     public static final String ADMINISTRATOR = "ADMIN";
 
+    @Column(updatable = false)
     private String code;
+
     private String name;
 
+    /** Has every control, and nobody changes it. Only a migration makes one. */
+    @Column(updatable = false)
+    private boolean system;
+
+    /** Codes of controls. Empty for a role of the system, which needs no list. */
     @ElementCollection
     @CollectionTable(schema = "platform", name = "role_permission",
             joinColumns = @JoinColumn(name = "role_code", referencedColumnName = "code"))
@@ -32,6 +39,10 @@ public class Role extends BaseEntity {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isSystem() {
+        return system;
     }
 
     public Set<String> getPermissions() {

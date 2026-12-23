@@ -9,6 +9,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import dev.cargopilot.common.tenancy.TenantContext;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -23,10 +24,12 @@ import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -109,6 +112,9 @@ public abstract class RunningApplication {
     @Autowired
     protected JsonMapper json;
 
+    @Autowired
+    private JdbcClient database;
+
     protected final HttpClient http = HttpClient.newHttpClient();
 
     protected Reply call(String method, String path, String token, String body) throws Exception {
@@ -140,6 +146,38 @@ public abstract class RunningApplication {
     protected static String systemToken(String loginId) throws Exception {
         var claims = new JWTClaimsSet.Builder().issuer("cargopilot").audience("cargopilot-system").subject(loginId).jwtID(UUID.randomUUID().toString())
                 .claim("client_id", "cargopilot-web").claim("sid", UUID.randomUUID().toString()).claim("name", loginId + " name")
+                .issueTime(new Date()).expirationTime(Date.from(Instant.now().plusSeconds(900))).build();
+        return sign(new RSAKey.Builder((RSAPublicKey) RETIRED_KEY.getPublic()).privateKey(RETIRED_KEY.getPrivate()).keyIDFromThumbprint().build(), claims);
+    }
+
+    /**
+     * A user of the company with exactly these rights, in an office with this clock, and a token for them. Calling it again
+     * changes that user. The token itself names no office and no rights that count.
+     */
+    protected String userWith(String tenant, String loginId, String zone, String... permissions) throws Exception {
+        TenantContext.call(tenant, () -> {
+            String office = "T" + Integer.toHexString(zone.hashCode());
+            database.sql("insert into platform.office (code, name, time_zone) values (?, 'x', ?) on conflict do nothing").params(office, zone).update();
+            database.sql("""
+                    insert into platform.app_user (login_id, display_name, office_code) values (?, ?, ?)
+                    on conflict (login_id) do update set office_code = excluded.office_code""").params(loginId, loginId + " name", office).update();
+            database.sql("insert into platform.role (code, name) values (?, 'x') on conflict do nothing").param(loginId).update();
+            database.sql("delete from platform.role_permission where role_code = ?").param(loginId).update();
+            for (String permission : permissions) {
+                database.sql("insert into platform.role_permission values (?, ?)").params(loginId, permission).update();
+            }
+            return database.sql("""
+                    insert into platform.user_role (user_id, role_id) select u.id, r.id from platform.app_user u, platform.role r
+                    where u.login_id = :login and r.code = :login on conflict do nothing""").param("login", loginId).update();
+        });
+        return tokenFor(tenant, loginId, "claimed:right");
+    }
+
+    /** Signed here, for a user who may not exist. */
+    protected static String tokenFor(String tenant, String loginId, String... claimed) throws Exception {
+        var claims = new JWTClaimsSet.Builder().issuer("cargopilot").audience("cargopilot-api").subject(loginId).jwtID(UUID.randomUUID().toString())
+                .claim("client_id", "cargopilot-web").claim("sid", UUID.randomUUID().toString()).claim("name", loginId + " name").claim("tenant", tenant)
+                .claim("office", "OLD").claim("zoneinfo", "UTC").claim("permissions", List.of(claimed))
                 .issueTime(new Date()).expirationTime(Date.from(Instant.now().plusSeconds(900))).build();
         return sign(new RSAKey.Builder((RSAPublicKey) RETIRED_KEY.getPublic()).privateKey(RETIRED_KEY.getPrivate()).keyIDFromThumbprint().build(), claims);
     }

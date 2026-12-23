@@ -9,8 +9,9 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /**
- * Who is calling, for which company, from which office, in which language. A controller asks for it as a parameter. Everything but
- * the language comes from the signed token, so a caller cannot claim to be someone else.
+ * Who is calling, for which company, from which office, in which language. A controller asks for it as a parameter. Who
+ * it is comes from the signed token, so a caller cannot claim to be someone else. Office, zone and permissions are those that the
+ * company's database had when the request came. The permissions are limited to what the company has bought.
  * For a system administrator, tenant and office are null, the zone is UTC and there are no permissions.
  */
 public record RequestContext(String tenant, String loginId, String displayName, String office, ZoneId zone,

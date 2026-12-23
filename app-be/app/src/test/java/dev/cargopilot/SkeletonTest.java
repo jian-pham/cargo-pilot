@@ -117,11 +117,11 @@ class SkeletonTest extends RunningApplication {
 
     @Test
     void everyBusinessTableRecordsWhoAndWhen() {
-        // role_permission is a list inside role, outbox_event is transport; neither is an object of its own.
+        // role_permission is a list inside role and user_role one inside app_user, outbox_event is transport; none is an object of its own.
         var missing = TenantContext.call("acme", () -> jdbc.sql("""
                 select t.table_schema || '.' || t.table_name || '.' || c.name
                 from information_schema.tables t cross join (values ('id'), ('version'), ('created_by'), ('created_at'), ('updated_by'), ('updated_at')) c(name)
-                where t.table_schema in ('platform', 'master') and t.table_name not in ('role_permission', 'flyway_schema_history')
+                where t.table_schema in ('platform', 'master') and t.table_name not in ('role_permission', 'user_role', 'flyway_schema_history')
                   and not exists (select 1 from information_schema.columns k where k.table_schema = t.table_schema
                     and k.table_name = t.table_name and k.column_name = c.name and k.is_nullable = 'NO')""").query(String.class).list());
         assertThat(missing).isEmpty();
@@ -229,7 +229,7 @@ class SkeletonTest extends RunningApplication {
                 .anyMatch(line -> line.matches(".*service TradePartnerServiceImpl.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*controller TradePartnerController.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*failed sql \\d+ms state 23505: insert.*"))
-                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 2 sql \\d+ms"))
+                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 3 sql \\d+ms"))
                 .anyMatch(line -> line.matches(".*POST /api/partners 409 .* at TradePartnerRepository.saveAndFlush"));
         assertThat(log.getOut()).doesNotContain("Private Name").doesNotContain(admin);
     }

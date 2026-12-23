@@ -6,7 +6,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | Schema | Tables |
 | --- | --- |
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
-| `platform` | `office`, `app_user`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control` |
+| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control` |
 | `master` | `trade_partner` |
 
 ```mermaid
@@ -14,7 +14,8 @@ erDiagram
     role ||--o{ role_permission : grants
     program |o--o{ program_control : "can be allowed on"
     program_control ||--o{ role_permission : "is granted by"
-    role ||--o{ app_user : has
+    role ||--o{ user_role : "is given by"
+    app_user ||--o{ user_role : has
     office ||--o{ app_user : "sets the clock of"
     app_user ||--o{ refresh_token : holds
     menu_area ||--o{ menu_group : holds
@@ -30,6 +31,9 @@ erDiagram
 
 `program_control` is what can be allowed on a screen, with its names. Its code is the permission itself, such as `partner:write`. A
 migration that adds a screen adds its controls too, and one that adds the screen of an older right sets `program_code` on it.
+
+A role with `system`, which is `ADMIN`, has every control and no rows in `role_permission`. `app_user.role_code` is empty and not used:
+only an old migration of the sample data still writes it, and a later one moves it to `user_role`.
 
 ## The catalog
 

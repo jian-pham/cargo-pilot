@@ -19,6 +19,7 @@ import dev.cargopilot.platform.repository.OfficeRepository;
 import dev.cargopilot.platform.repository.RoleRepository;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,9 +51,9 @@ class TenantSetupServiceImpl implements TenantSetupService {
     @Override
     public AdministratorLink inviteAdministrator(String loginId, String displayName, String email) {
         // One at a time, or two calls could each add a first administrator.
-        roles.findForUpdate(Role.ADMINISTRATOR).orElseThrow();
-        var user = users.findByLoginId(loginId).orElseGet(() -> add(loginId, displayName, email));
-        if (!user.isActive() || !user.getRoleCode().equals(Role.ADMINISTRATOR)) {
+        var administrators = roles.findForUpdate(Role.ADMINISTRATOR).orElseThrow();
+        var user = users.findByLoginId(loginId).orElseGet(() -> add(loginId, displayName, email, administrators));
+        if (!user.isActive() || !user.isAdministrator()) {
             throw Problem.of(PlatformError.NOT_ADMINISTRATOR, loginId + " is not an active administrator");
         }
         // The company must see that somebody from outside can now sign in as this user.
@@ -61,10 +62,10 @@ class TenantSetupServiceImpl implements TenantSetupService {
         return new AdministratorLink(links.ofTenant(TenantContext.current(), signIn.makeLink(user, until)), until);
     }
 
-    private AppUser add(String loginId, String displayName, String email) {
-        if (users.existsByRoleCodeAndActiveTrue(Role.ADMINISTRATOR)) {
+    private AppUser add(String loginId, String displayName, String email, Role administrators) {
+        if (users.existsByRolesCodeAndActiveTrue(Role.ADMINISTRATOR)) {
             throw Problem.of(PlatformError.ADMINISTRATOR_EXISTS, "the company has an active administrator");
         }
-        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Role.ADMINISTRATOR, Office.FIRST));
+        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Office.FIRST, List.of(administrators)));
     }
 }

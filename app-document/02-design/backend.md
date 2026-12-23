@@ -79,8 +79,8 @@ One moment, with its hour, minute, second and millisecond, in three places:
 | Java | `Instant` |
 | Answer | `{ "epoch": 1784116800123, "local": "2026-07-15T08:00:00.123-04:00", "zone": "America/Toronto", "offset": "-04:00" }` |
 
-The zone is the one of the user's office. It is in the token, so a user who moves to another office sees the new clock after
-the token is renewed, at most 15 minutes later.
+The zone is the one of the user's office. It is read with the rights of the user on every request, so a user who moves to another
+office sees the new clock at the next one.
 
 Before adding a time field, decide which kind it is ([ADR 0014](decisions/0014-time-and-office-time-zone.md)):
 

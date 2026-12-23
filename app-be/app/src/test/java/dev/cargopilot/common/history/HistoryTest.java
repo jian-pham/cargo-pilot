@@ -3,8 +3,6 @@ package dev.cargopilot.common.history;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jwt.JWTClaimsSet;
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.common.security.CalledApis;
 import dev.cargopilot.common.tenancy.TenantContext;
@@ -15,10 +13,8 @@ import jakarta.persistence.EntityManager;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -100,13 +96,9 @@ class HistoryTest extends RunningApplication {
         return in(tenant, () -> jdbc.sql("select coalesce(max(id), 0) from common.activity_log").query(Long.class).single());
     }
 
-    /** A token of a user who does not exist, for a reader in another office or with another right. */
-    private static String tokenOf(String tenant, String zone, String... permissions) throws Exception {
-        var claims = new JWTClaimsSet.Builder().issuer("cargopilot").audience("cargopilot-api").subject("reader").jwtID(UUID.randomUUID().toString())
-                .claim("client_id", "cargopilot-web").claim("sid", UUID.randomUUID().toString()).claim("name", "Reader").claim("tenant", tenant)
-                .claim("office", "MAIN").claim("zoneinfo", zone).claim("permissions", List.of(permissions))
-                .issueTime(new Date()).expirationTime(Date.from(Instant.now().plusSeconds(900))).build();
-        return sign(new RSAKey.Builder((RSAPublicKey) RETIRED_KEY.getPublic()).privateKey(RETIRED_KEY.getPrivate()).keyIDFromThumbprint().build(), claims);
+    /** For a reader in another office or with other rights. There is one reader, so the last call decides what they may do. */
+    private String tokenOf(String tenant, String zone, String... permissions) throws Exception {
+        return userWith(tenant, "reader", zone, permissions);
     }
 
     /** AC-1, AC-4 */
@@ -220,7 +212,9 @@ class HistoryTest extends RunningApplication {
     @Test
     void ac6NoSecretIsInTheHistory() throws Exception {
         // Somebody of their own, because other tests sign in with the others.
-        in("globex", () -> jdbc.sql("insert into platform.app_user (login_id, display_name, role_code) values ('his-user', 'x', 'ADMIN')").update());
+        in("globex", () -> jdbc.sql("""
+                with added as (insert into platform.app_user (login_id, display_name) values ('his-user', 'x') returning id)
+                insert into platform.user_role (user_id, role_id) select added.id, r.id from added, platform.role r where r.code = 'ADMIN'""").update());
         String made = call("POST", "/api/system/tenants/globex/first-administrator", systemToken("root"), "{\"loginId\":\"his-user\",\"displayName\":\"x\",\"email\":\"x@y.example\"}")
                 .body().path("data").path("link").asString();
         String secret = made.substring(made.indexOf('.', made.indexOf('#')) + 1);

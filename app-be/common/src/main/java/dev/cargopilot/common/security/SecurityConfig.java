@@ -9,18 +9,12 @@ import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import dev.cargopilot.common.error.ApiErrors;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.history.Callers;
-import dev.cargopilot.common.logging.RequestLogFilter;
-import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantRegistry;
 import jakarta.servlet.DispatcherType;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authorization.AuthorityAuthorizationManager;
@@ -29,7 +23,6 @@ import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
@@ -40,24 +33,18 @@ import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
-import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/** Checks access tokens. Needs the public keys only, so a module split into its own service takes this along unchanged. */
+/** Checks access tokens, for which the public keys are enough, and who may call what. TenantFilter asks the company in between. */
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules, PackageCheck packages, Callers callers) throws Exception {
-        var authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName(TokenClaims.PERMISSIONS);
-        authorities.setAuthorityPrefix("");
-        var converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
+    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules, PackageCheck packages, Callers callers,
+            ObjectProvider<PermissionLookup> users, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver failures) throws Exception {
         return http
                 // Callers prove themselves with a header, never a cookie, so there is nothing to forge.
                 .csrf(csrf -> csrf.disable())
@@ -89,10 +76,11 @@ class SecurityConfig {
                     }
                 }))
                 .oauth2ResourceServer(o -> o
-                        .jwt(j -> j.jwtAuthenticationConverter(converter))
+                        // The token gives no rights, whatever it says.
+                        .jwt(j -> j.jwtAuthenticationConverter(jwt -> new JwtAuthenticationToken(jwt, List.of())))
                         .authenticationEntryPoint((req, res, e) ->
                                 errors.write(req, res, CommonError.UNAUTHENTICATED, "a valid access token is required")))
-                .addFilterAfter(new TenantFilter(callers), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new TenantFilter(callers, users, packages, errors, failures), BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
@@ -115,52 +103,6 @@ class SecurityConfig {
             packages.require(((JwtAuthenticationToken) authentication.get()).getToken().getClaimAsString(TokenClaims.TENANT), rule);
             return new AuthorizationDecision(true);
         };
-    }
-
-    /** The signed token is the only source of the company: a caller cannot name another one. A system administrator has none. */
-    private static class TenantFilter extends OncePerRequestFilter {
-        private final Callers callers;
-
-        TenantFilter(Callers callers) {
-            this.callers = callers;
-        }
-
-        @Override
-        protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-                throws ServletException, IOException {
-            if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token)) {
-                chain.doFilter(req, res);
-                return;
-            }
-            String tenant = token.getToken().getClaimAsString(TokenClaims.TENANT);
-            RequestLogFilter.identify(tenant, token.getToken().getClaimAsString(TokenClaims.OFFICE), token.getName());
-            try {
-                TenantContext.call(tenant, () -> {
-                    callers.identify(token.getToken(), req);
-                    try {
-                        chain.doFilter(req, res);
-                    } catch (IOException e) {
-                        throw new UncheckedIOException(e);
-                    } catch (ServletException e) {
-                        throw new WrappedServletException(e);
-                    }
-                    return null;
-                });
-            } catch (UncheckedIOException e) {
-                throw e.getCause();
-            } catch (WrappedServletException e) {
-                throw e.cause;
-            }
-        }
-    }
-
-    private static class WrappedServletException extends RuntimeException {
-        private final ServletException cause;
-
-        WrappedServletException(ServletException cause) {
-            super(cause);
-            this.cause = cause;
-        }
     }
 
     /** The gateway checks the same and the revocation as well (ADR 0008). Checked again here, so that a way around it opens nothing. */

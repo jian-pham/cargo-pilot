@@ -149,7 +149,7 @@ class GatewayJoinTest extends RunningApplication {
         assertThat(token.getHeader().getType()).isEqualTo(new JOSEObjectType("at+jwt"));
         var claims = token.getJWTClaimsSet();
         assertThat(claims.getClaims().keySet()).containsExactlyInAnyOrder("iss", "aud", "sub", "client_id", "iat", "exp", "jti", "tenant", "sid", "name",
-                "office", "zoneinfo", "permissions");
+                "office", "zoneinfo");
         assertThat(claims.getIssuer()).isEqualTo("cargopilot");
         assertThat(claims.getAudience()).containsExactly("cargopilot-api");
         assertThat(claims.getClaim("client_id")).isEqualTo("cargopilot-web");

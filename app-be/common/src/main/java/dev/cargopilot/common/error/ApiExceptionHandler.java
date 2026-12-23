@@ -166,10 +166,14 @@ class ApiExceptionHandler {
 
     /**
      * The connection broke while the request was using it. The rollback then fails as well, on the pool's closed
-     * connection, and replaces the first failure with one that has no SQLSTATE, only this message.
+     * connection, and replaces the first failure with one that has no SQLSTATE, only this message. Without a transaction there is
+     * also no wrapper of Spring around a connection that nobody could get.
      */
     private static boolean isConnectionLost(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TenantUnavailableException) {
+                return true;
+            }
             // SQLSTATE 08: the network broke it. 57P: the server ended it.
             if (cause instanceof SQLException sql
                     && (String.valueOf(sql.getSQLState()).matches("08.*|57P.*") || "Connection is closed".equals(sql.getMessage()))) {
