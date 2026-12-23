@@ -1,0 +1,47 @@
+spring:
+  application.name: cargopilot-app
+  threads.virtual.enabled: true
+  jpa:
+    open-in-view: false
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate.ddl-auto: none
+    properties:
+      # No tenant exists at startup, so Hibernate must not open a connection then.
+      hibernate.boot.allow_jdbc_metadata_access: false
+      hibernate.jdbc.time_zone: UTC
+  rabbitmq:
+    host: ${BROKER_HOST:localhost}
+    username: ${BROKER_USER:cargopilot}
+    password: ${BROKER_PASSWORD:cargopilot}
+    publisher-confirm-type: correlated
+server:
+  port: 8080
+  shutdown: graceful
+management:
+  endpoints.web.exposure.include: health
+  # The stock check has no tenant to look at; TenantsHealthIndicator replaces it.
+  health.db.enabled: false
+  # Save must keep working while the broker is down, so the broker is not part of health.
+  health.rabbit.enabled: false
+cargopilot:
+  datasource:
+    username: ${DB_USER:cargopilot}
+    password: ${DB_PASSWORD:cargopilot}
+    pool-size: ${DB_POOL_SIZE:15}
+    migration-locations: classpath:db/migration
+    tenants:
+      acme: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_acme
+      globex: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_globex
+  jwt:
+    key-directory: ${JWT_KEY_DIRECTORY:config/jwt}
+    generate-keys: false
+  token:
+    access-ttl: 15m
+    refresh-ttl: 8h
+  outbox.poll-delay: 1000
+---
+# Local development and demo: seed data with known passwords, key pair generated on first start.
+spring.config.activate.on-profile: dev
+cargopilot:
+  datasource.migration-locations: classpath:db/migration,classpath:db/migration-dev
+  jwt.generate-keys: true

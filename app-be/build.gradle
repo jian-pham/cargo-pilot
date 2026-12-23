@@ -1,0 +1,30 @@
+plugins {
+    id 'org.springframework.boot' version '4.2.1' apply false
+}
+
+subprojects {
+    apply plugin: 'java-library'
+
+    group = 'dev.cargopilot'
+    version = '0.1.0'
+
+    java {
+        toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    }
+
+    repositories { mavenCentral() }
+
+    dependencies {
+        api platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-parameters'
+    }
+
+    tasks.named('test') {
+        useJUnitPlatform()
+        testLogging { events 'failed'; exceptionFormat = 'full' }
+    }
+}

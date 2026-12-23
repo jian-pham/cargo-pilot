@@ -1,0 +1,32 @@
+# Development with AI
+
+The owner decides what is right. AI drafts, builds and checks. Code is written from approved documents only.
+
+| Step | Who | Result |
+| --- | --- | --- |
+| 1. Business | AI drafts from [the template](../01-business/_template.md), owner answers the open questions | **Owner approves** |
+| 2. Design | AI drafts from [the template](../02-design/_template.md), split into tasks | **Owner approves** |
+| 3. Build | AI, one task at a time: a failing test for the criterion, then the code | A commit that passes the hook |
+| 4. Review | A **new** AI session that sees the documents and the diff, not the building conversation | Findings fixed or answered |
+| 5. Accept | Owner tries it on the running app | `Status: Built` |
+
+## Rules
+
+- When building shows a document is wrong, stop, change the document, and ask. They never disagree silently.
+- "Done" comes with evidence: the command that ran and its result. What was not checked is said.
+- A technical choice that is hard to undo gets a [decision](../02-design/decisions/).
+- A bug fix, a wording change or a refactor needs no documents: a test or a clear commit message is enough.
+
+## Commands
+
+Needs Docker, JDK 21, and Node 24 or later.
+
+| Task | Command |
+| --- | --- |
+| Turn on the git hooks, once per clone | `git config core.hooksPath .githooks` |
+| Database and broker only | `cd app-be && docker compose up -d --wait` |
+| Backend | `cd app-be && ./gradlew :app:bootRun --args=--spring.profiles.active=dev` |
+| EDI service | `cd app-be && ./gradlew :edi:bootRun` |
+| Frontend | `cd app-fe && pnpm install && pnpm run dev` |
+
+Ports: web 3000, backend 8080, EDI 8081 (local runs only), PostgreSQL 5432, RabbitMQ 5672 and 15672.

@@ -1,0 +1,19 @@
+# Testing
+
+Each acceptance criterion has at least one test with its number in the name. Use the cheapest level that can prove it.
+
+| Level | Proves | Command | Runs |
+| --- | --- | --- | --- |
+| Backend, real PostgreSQL | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
+| Frontend checks | Types, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
+| E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
+| Load, stack running | Response times | `cd app-testing && pnpm run load:smoke`, or `pnpm run load` | By hand |
+
+`bash scripts/check.sh` runs the first two together. The hook runs only the parts a commit touches.
+
+E2E and load tests leave `E2E-` and `K6-` partners behind. Delete the data and reseed to remove them.
+
+## Not covered
+
+- The way from the outbox to the EDI service was checked by hand only.
+- No accessibility, security or browser tests beyond Chromium.

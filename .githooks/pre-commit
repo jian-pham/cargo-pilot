@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Enable once per clone: git config core.hooksPath .githooks
+set -u
+if git diff --cached --raw --no-renames | grep -q '^:[0-9]* 160000 '; then
+  echo "Refused: a nested git repository is staged. Git would store a pointer and none of its files." >&2
+  exit 1
+fi
+staged=$(git diff --cached --name-only --diff-filter=d)
+bad=$(grep -iE '(^|/)(\.env(\..+)?|x-external[^/]*|caris[^/]*|opus[^/]*)(/|$)|\.(pem|key|p12|jks|bundle)$' <<<"$staged")
+if [ -n "$bad" ]; then
+  printf 'Refused: secrets, company code or private notes are staged:\n%s\n' "$bad" >&2
+  exit 1
+fi
+changed=$(git diff --cached --name-only)
+parts=()
+grep -q '^app-be/' <<<"$changed" && parts+=(backend)
+grep -q '^app-fe/' <<<"$changed" && parts+=(frontend)
+[ ${#parts[@]} -eq 0 ] || scripts/check.sh "${parts[@]}"

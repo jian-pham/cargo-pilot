@@ -1,0 +1,96 @@
+import type { Envelope } from './types';
+
+/**
+ * Accounts signed in on this browser, one per slot, chosen by the URL: /u/{slot}/... (ADR 0003).
+ *
+ * localStorage holds the list and the refresh tokens. The short-lived access token sits in a cookie that
+ * scripts can read, scoped to /u/{slot}, so the Next server can render the first page with data and the
+ * browser can put it in the Authorization header. The backend never reads the cookie.
+ */
+export type Account = { slot: number; tenant: string; loginId: string; displayName: string; refreshToken: string | null };
+type TokenResponse = { accessToken: string; expiresIn: number; refreshToken: string; displayName: string };
+
+const KEY = 'cargo-pilot.accounts';
+export const MAX_ACCOUNTS = 10;
+export const accessCookie = (slot: number) => `cp_access_${slot}`;
+
+export function listAccounts(): Account[] {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Account[];
+  } catch {
+    return [];
+  }
+}
+
+function store(accounts: Account[]) {
+  localStorage.setItem(KEY, JSON.stringify(accounts.sort((a, b) => a.slot - b.slot)));
+}
+
+function update(slot: number, change: Partial<Account>) {
+  store(listAccounts().map((a) => (a.slot === slot ? { ...a, ...change } : a)));
+}
+
+function setCookie(slot: number, token: string, maxAge: number) {
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${accessCookie(slot)}=${token}; Path=/u/${slot}; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+}
+
+export function readAccessToken(slot: number): string | null {
+  return document.cookie.split('; ').find((c) => c.startsWith(`${accessCookie(slot)}=`))?.split('=')[1] ?? null;
+}
+
+const post = (path: string, body: unknown) =>
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+/** Returns the slot, or null when the credentials are refused. The same account keeps its slot. */
+export async function signIn(tenant: string, loginId: string, password: string): Promise<number | null> {
+  const answer = await post('/api/auth/login', { tenant, loginId, password });
+  if (answer.status === 401 || answer.status === 400) return null;
+  if (!answer.ok) throw new Error(`login answered ${answer.status}`);
+  const { data } = (await answer.json()) as Envelope<TokenResponse>;
+  const others = listAccounts().filter((a) => a.tenant !== tenant || a.loginId !== loginId);
+  const known = listAccounts().find((a) => a.tenant === tenant && a.loginId === loginId);
+  let slot = known?.slot ?? 0;
+  if (!known) while (others.some((a) => a.slot === slot)) slot++;
+  if (slot >= MAX_ACCOUNTS) throw new Error('too many accounts');
+  store([...others, { slot, tenant, loginId, displayName: data.displayName, refreshToken: data.refreshToken }]);
+  setCookie(slot, data.accessToken, data.expiresIn);
+  return slot;
+}
+
+const running = new Map<number, Promise<string | null>>();
+
+/** One refresh at a time per account, across browser tabs too: spending a refresh token twice revokes it. */
+export function refresh(slot: number, rejected: string | null): Promise<string | null> {
+  const current = running.get(slot);
+  if (current) return current;
+  const renew = async () => navigator.locks.request(`cargo-pilot.refresh.${slot}`, async () => {
+      const latest = readAccessToken(slot);
+      if (latest && latest !== rejected) return latest;
+      const account = listAccounts().find((a) => a.slot === slot);
+      if (!account?.refreshToken) return null;
+      const answer = await post('/api/auth/refresh', { tenant: account.tenant, refreshToken: account.refreshToken });
+      if (answer.status === 401) {
+        update(slot, { refreshToken: null });
+        setCookie(slot, '', 0);
+        return null;
+      }
+      if (!answer.ok) throw new Error(`refresh answered ${answer.status}`);
+      const { data } = (await answer.json()) as Envelope<TokenResponse>;
+      update(slot, { refreshToken: data.refreshToken });
+      setCookie(slot, data.accessToken, data.expiresIn);
+      return data.accessToken;
+    });
+  const started = renew().finally(() => running.delete(slot));
+  running.set(slot, started);
+  return started;
+}
+
+/** As Google: only all accounts at once. They stay in the chooser, signed out. */
+export async function signOutAll() {
+  await Promise.allSettled(
+    listAccounts().filter((a) => a.refreshToken).map((a) => post('/api/auth/logout', { tenant: a.tenant, refreshToken: a.refreshToken })),
+  );
+  for (const a of listAccounts()) setCookie(a.slot, '', 0);
+  store(listAccounts().map((a) => ({ ...a, refreshToken: null })));
+}

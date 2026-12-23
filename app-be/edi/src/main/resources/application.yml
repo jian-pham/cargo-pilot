@@ -1,0 +1,17 @@
+spring:
+  application.name: cargopilot-edi
+  rabbitmq:
+    host: ${BROKER_HOST:localhost}
+    username: ${BROKER_USER:cargopilot}
+    password: ${BROKER_PASSWORD:cargopilot}
+    listener.simple:
+      # A failed message goes to the dead-letter queue after the retries, never back in a loop.
+      default-requeue-rejected: false
+      retry:
+        enabled: true
+        max-retries: 3
+        initial-interval: 1s
+        multiplier: 3
+server.port: 8081
+management.endpoints.web.exposure.include: health
+cargopilot.edi.output-directory: ${EDI_OUTPUT_DIRECTORY:edi-out}

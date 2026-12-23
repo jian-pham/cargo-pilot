@@ -1,0 +1,32 @@
+# Infrastructure for local development. The whole stack: ../app-document/05-deployment/docker-compose.yml
+name: cargo-pilot
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cargopilot
+      POSTGRES_PASSWORD: cargopilot
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U cargopilot -d cargopilot_globex -c 'select 1'"]
+      interval: 3s
+      retries: 20
+  broker:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: cargopilot
+      RABBITMQ_DEFAULT_PASS: cargopilot
+      # Two scheduler threads instead of one per core.
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    healthcheck:
+      # Not rabbitmq-diagnostics: it starts an Erlang VM each time and kept several cores busy.
+      test: ["CMD", "nc", "-z", "localhost", "5672"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 2s
+volumes:
+  pg-data:

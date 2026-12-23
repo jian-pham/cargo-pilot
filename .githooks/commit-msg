@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# The owner is the only author: removes the credit lines that AI tools add, and refuses an AI as the author.
+set -eu
+ai='claude|anthropic|copilot|codex|openai|chatgpt|cursor|gemini|google-labs-jules|devin-ai|windsurf|codeium|aider|amazon q'
+if grep -qiE "$ai" <<<"$(git var GIT_AUTHOR_IDENT) $(git var GIT_COMMITTER_IDENT)"; then
+  echo "Refused: the author or committer is an AI tool. Check git config user.name and user.email." >&2
+  exit 1
+fi
+clean=$(grep -viE "^[[:space:]]*(co-authored-by|signed-off-by|assisted-by|generated-by):.*($ai)|generated (with|by) .*($ai)|^[[:space:]]*claude-session:" "$1" || true)
+printf '%s\n' "$clean" >"$1"

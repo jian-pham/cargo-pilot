@@ -1,0 +1,48 @@
+{
+  // Java: BE là Gradle multi-module, trỏ import vào đúng thư mục.
+  "java.import.gradle.enabled": true,
+  "java.import.gradle.wrapper.enabled": true,
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.format.settings.profile": "GoogleStyle",
+
+  // Blueprint 03: schema do Flyway quản, Hibernate chỉ validate.
+  // Nhắc để không ai bật ddl-auto: update.
+  "files.associations": {
+    "*.sql": "sql",
+    "application*.yml": "spring-boot-properties-yaml"
+  },
+
+  "[java]": { "editor.defaultFormatter": "redhat.java" },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
+  "eslint.workingDirectories": [
+    { "directory": "app-fe", "changeProcessCWD": true }
+  ],
+
+  // Tailwind chỉ bật trong FE.
+  "tailwindCSS.includeLanguages": { "typescriptreact": "javascript" },
+  "tailwindCSS.experimental.configFile": "app-fe/tailwind.config.ts",
+
+  "playwright.env": { "E2E_BASE_URL": "http://localhost:3000" },
+
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/.gradle": true,
+    "**/build": true,
+    "**/playwright-report": true,
+    "**/test-results": true
+  },
+  "files.exclude": {
+    "**/.gradle": true,
+    // Class files the Java extension compiles for itself; gitignored, never read by Gradle.
+    "app-be/*/bin": true,
+    "**/*.tsbuildinfo": true
+  },
+  "java.compile.nullAnalysis.mode": "automatic"
+}

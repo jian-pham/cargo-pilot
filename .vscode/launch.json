@@ -1,0 +1,63 @@
+﻿{
+  // BE is a single Spring Boot process, FE is a Next server.
+  // Docker compose is NOT started from here: run the "docker: infra up" task once
+  // (see tasks.json), then use the compounds below.
+  //
+  // The run configs use node-terminal (plain `gradlew` / `pnpm` in a terminal) so they do not
+  // depend on the Java extension having imported the Gradle project first. Use
+  // "BE - Spring Boot (Java debugger)" only when a breakpoint is needed.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node-terminal",
+      "name": "BE - Spring Boot",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-be",
+      "command": ".\\gradlew.bat :app:bootRun --args=--spring.profiles.active=dev",
+      "presentation": { "group": "1-run", "order": 1 }
+    },
+    {
+      "type": "node-terminal",
+      "name": "FE - Next dev",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-fe",
+      "command": "pnpm run dev",
+      "presentation": { "group": "1-run", "order": 2 }
+    },
+    {
+      "type": "java",
+      "name": "BE - Spring Boot (Java debugger)",
+      "request": "launch",
+      "mainClass": "dev.cargopilot.CargoPilotApplication",
+      "projectName": "app",
+      "presentation": { "group": "2-debug", "order": 1 }
+    },
+    {
+      "type": "chrome",
+      "name": "FE - client code (Chrome)",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}/app-fe",
+      "sourceMapPathOverrides": {
+        "webpack://_N_E/./*": "${workspaceFolder}/app-fe/*",
+        "webpack://_N_E/*": "${workspaceFolder}/app-fe/*"
+      },
+      "presentation": { "group": "2-debug", "order": 2 }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "FE + BE",
+      "configurations": ["BE - Spring Boot", "FE - Next dev"],
+      "stopAll": true,
+      "presentation": { "group": "0-compound", "order": 1 }
+    },
+    {
+      "name": "FE + BE",
+      "configurations": ["BE - Spring Boot", "FE - Next dev"],
+      "stopAll": true,
+      "presentation": { "group": "0-compound", "order": 2 }
+    }
+  ]
+}
+

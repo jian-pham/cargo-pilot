@@ -1,0 +1,8 @@
+.gradle/
+build/
+bin/
+out/
+.idea/
+*.log
+app/config/jwt/
+edi-out/

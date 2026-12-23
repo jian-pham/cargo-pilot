@@ -1,0 +1,15 @@
+{
+  "name": "cargo-pilot-testing",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "e2e": "playwright test",
+    "load:smoke": "node load/run.mjs smoke",
+    "load": "node load/run.mjs load"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8"
+  }
+}

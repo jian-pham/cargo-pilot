@@ -1,0 +1,19 @@
+{
+  "app": { "name": "Cargo Pilot" },
+  "login": {
+    "title": "Đăng nhập", "tenant": "Công ty", "loginId": "Tên đăng nhập", "password": "Mật khẩu", "submit": "Đăng nhập",
+    "chooseAccount": "Chọn tài khoản", "signedOut": "Đã đăng xuất", "useAnother": "Dùng tài khoản khác"
+  },
+  "shell": {
+    "home": "Trang chủ", "welcome": "Xin chào, {name}", "pickScreen": "Chọn một màn hình trong menu để bắt đầu.", "signOutAll": "Đăng xuất mọi tài khoản",
+    "addAccount": "Thêm tài khoản khác", "closeTab": "Đóng {name}", "language": "Ngôn ngữ", "tabLimit": "Hãy đóng bớt tab: chỉ mở được tối đa {max} tab.",
+    "notFound": "Trang này không tồn tại.", "forbidden": "Bạn không có quyền mở màn hình này."
+  },
+  "common": { "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "loading": "Đang tải…", "previous": "Trước", "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại" },
+  "partner": { "code": "Mã", "name": "Tên", "taxId": "Mã số thuế", "address": "Địa chỉ", "email": "Email", "active": "Đang dùng", "newTitle": "Đối tác mới" },
+  "errors": {
+    "badCredentials": "Sai công ty, tên đăng nhập hoặc mật khẩu, hoặc tài khoản đang bị khoá.", "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+    "validation": "Một số ô chưa hợp lệ.", "conflict": "Trùng hoặc xung đột với dữ liệu đã có, ví dụ mã đã được dùng.",
+    "staleVersion": "Người khác vừa sửa bản ghi này. Hãy tải lại rồi thử lại.", "notFound": "Bản ghi không tồn tại.", "unknown": "Có lỗi xảy ra. Vui lòng thử lại."
+  }
+}

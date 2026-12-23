@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+scripts/backup.sh || echo "WARNING: the backup failed; this commit has no copy." >&2

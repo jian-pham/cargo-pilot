@@ -1,0 +1,124 @@
+package dev.cargopilot;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The rules every later screen relies on, over real HTTP and a real PostgreSQL. The broker is absent on purpose. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("dev")
+class SkeletonTest {
+    static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17-alpine")
+            .withUsername("cargopilot").withPassword("cargopilot")
+            .withCopyFileToContainer(MountableFile.forHostPath("../docker/init-databases.sql"), "/docker-entrypoint-initdb.d/init.sql");
+
+    @TempDir
+    static Path keys;
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        DB.start();
+        registry.add("DB_HOST", () -> DB.getHost() + ":" + DB.getMappedPort(5432));
+        registry.add("BROKER_HOST", () -> "broker.invalid");
+        registry.add("cargopilot.jwt.key-directory", keys::toString);
+    }
+
+    record Reply(int status, JsonNode body) {}
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    JsonMapper json;
+
+    final HttpClient http = HttpClient.newHttpClient();
+
+    Reply call(String method, String path, String token, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return new Reply(response.statusCode(), json.readTree(response.body().isEmpty() ? "null" : response.body()));
+    }
+
+    JsonNode login(String tenant, String user) throws Exception {
+        var reply = call("POST", "/api/auth/login", null, "{\"tenant\":\"%s\",\"loginId\":\"%s\",\"password\":\"cargopilot\"}".formatted(tenant, user));
+        assertThat(reply.status()).isEqualTo(200);
+        return reply.body().path("data");
+    }
+
+    String token(String tenant, String user) throws Exception {
+        return login(tenant, user).path("accessToken").asString();
+    }
+
+    @Test
+    void refusesAnonymousAndWrongPasswords() throws Exception {
+        assertThat(call("GET", "/api/partners", null, null).status()).isEqualTo(401);
+        for (String tenant : new String[] {"acme", "nobody"}) {
+            var reply = call("POST", "/api/auth/login", null, "{\"tenant\":\"" + tenant + "\",\"loginId\":\"viewer\",\"password\":\"wrong\"}");
+            assertThat(reply.status()).isEqualTo(401);
+            assertThat(reply.body().path("code").asString()).isEqualTo("badCredentials");
+        }
+    }
+
+    @Test
+    void contextNamesTheScreensInTheCallersLanguage() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/context"))
+                .header("Authorization", "Bearer " + token("acme", "viewer")).header("Accept-Language", "vi").build();
+        var data = json.readTree(http.send(request, HttpResponse.BodyHandlers.ofString()).body()).path("data");
+        assertThat(data.path("programs").get(0).path("name").asString()).isEqualTo("Đối tác");
+        assertThat(data.path("permissions").toString()).isEqualTo("[\"partner:read\"]");
+    }
+
+    @Test
+    void oneCompanyNeverSeesAnothersData() throws Exception {
+        String acme = token("acme", "admin");
+        assertThat(call("POST", "/api/partners", acme, "{\"code\":\"ONLYACME\",\"name\":\"x\",\"active\":true,\"version\":0}").status()).isEqualTo(201);
+        assertThat(call("GET", "/api/partners?q=ONLYACME", acme, null).body().path("meta").path("total").asInt()).isEqualTo(1);
+        assertThat(call("GET", "/api/partners?q=ONLYACME", token("globex", "admin"), null).body().path("meta").path("total").asInt()).isZero();
+    }
+
+    @Test
+    void refusesMissingPermissionBadFieldsDuplicatesAndStaleVersions() throws Exception {
+        String ok = "{\"code\":\"RULES\",\"name\":\"x\",\"active\":true,\"version\":0}";
+        assertThat(call("POST", "/api/partners", token("acme", "viewer"), ok).status()).isEqualTo(403);
+        String admin = token("acme", "admin");
+        var invalid = call("POST", "/api/partners", admin, "{\"code\":\"\",\"name\":\"x\",\"active\":true,\"version\":0}");
+        assertThat(invalid.status()).isEqualTo(400);
+        assertThat(invalid.body().path("fields").get(0).path("name").asString()).isEqualTo("code");
+        long id = call("POST", "/api/partners", admin, ok).body().path("data").path("id").asLong();
+        assertThat(call("POST", "/api/partners", admin, ok).body().path("code").asString()).isEqualTo("conflict");
+        String change = ok.replace("\"x\"", "\"y\"");
+        assertThat(call("PUT", "/api/partners/" + id, admin, change).status()).isEqualTo(200);
+        assertThat(call("PUT", "/api/partners/" + id, admin, change).body().path("code").asString()).isEqualTo("staleVersion");
+    }
+
+    @Test
+    void aSpentRefreshTokenRevokesItsFamily() throws Exception {
+        String first = login("acme", "ops").path("refreshToken").asString();
+        String body = "{\"tenant\":\"acme\",\"refreshToken\":\"%s\"}";
+        var second = call("POST", "/api/auth/refresh", null, body.formatted(first));
+        assertThat(second.status()).isEqualTo(200);
+        assertThat(call("POST", "/api/auth/refresh", null, body.formatted(first)).status()).isEqualTo(401);
+        String stolen = second.body().path("data").path("refreshToken").asString();
+        assertThat(call("POST", "/api/auth/refresh", null, body.formatted(stolen)).status()).isEqualTo(401);
+    }
+}

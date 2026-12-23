@@ -1,0 +1,8 @@
+rootProject.name = 'cargo-pilot-be'
+
+include 'common'                 // shared library, knows no module
+include 'platform', 'master'     // business modules: no dependency on each other
+include 'app'                    // runs all modules as one process
+include 'edi'                    // already a separate service
+
+['platform', 'master'].each { project(":$it").projectDir = file("modules/$it") }
