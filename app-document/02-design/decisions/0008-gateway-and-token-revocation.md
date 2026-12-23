@@ -17,8 +17,11 @@ it expires, up to 15 minutes (ADR 0003), and the key cannot be replaced without 
    configuration: when a module leaves, its route changes and its callers do not. It holds no business rule.
 2. **Keys.** Only `platform` holds the private key. It publishes the public keys at a JWKS address, each with a `kid`. To
    replace a key, publish the new one beside the old, sign with the new one, and remove the old one after 15 minutes.
-3. **Checked twice.** The gateway checks signature, expiry and revocation. The application checks signature, expiry and
-   permissions again, and never trusts a user name sent in a header.
+3. **Checked twice.** The gateway checks signature, expiry and revocation. The application checks signature and expiry
+   again, then the permissions, and never trusts a user name sent in a header.
+   **Permissions leave the token.** The application reads them from the tenant's database and keeps them in memory until
+   a role or package changes. A change then works at once, and the token stays small: it travels in a cookie, which a
+   browser limits to about 4 KB, and a user of a full system has hundreds of permissions.
 4. **Revocation is by session.** One sign-in is one session: the refresh token family that exists today. Its id goes into
    the access token as `sid`. Revoking a session marks it in PostgreSQL, which stops refreshing, and writes
    `revoked:{sid}` to Redis for the life of an access token, which stops the tokens already issued.
@@ -31,14 +34,14 @@ it expires, up to 15 minutes (ADR 0003), and the key cannot be replaced without 
 | A spent refresh token is used again | That session |
 | The user signs out everywhere | All of the user's sessions |
 | An administrator revokes a user | All of the user's sessions |
-| A user is blocked, or their password or role changes | All of the user's sessions, once those functions exist |
+| A user is blocked, or their password changes | All of the user's sessions, once those functions exist |
 
 ## Which JWT profile
 
 Two standards carry the name, and they answer different questions:
 
 - **RFC 9068, the shape of an access token: adopted.** The header has `typ: at+jwt` and a `kid`. The claims are `iss`,
-  `aud`, `sub`, `client_id`, `iat`, `exp`, `jti`, and our own `tenant`, `sid`, `name` and `permissions`. Any library can
+  `aud`, `sub`, `client_id`, `iat`, `exp`, `jti`, and our own `tenant`, `sid` and `name`. Any library can
   check such a token, and moving to an identity server later does not change the services.
 - **RFC 7523, a caller that proves itself with a JWT it signed: not for people.** It fits a program that owns a key pair,
   such as a partner's system calling us. It is added with the first such caller. A person has no key to sign with.
@@ -64,4 +67,4 @@ For several companies:
 ## Consequences
 
 Two more processes to run, the gateway and Redis, and either one stops the product when it is down. A request makes one
-more hop and one Redis read. A role change needs a new sign-in. Limiting sign-in attempts by address is not included.
+more hop and one Redis read. Limiting sign-in attempts by address is not included.

@@ -17,6 +17,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | --- | --- | --- | --- | --- |
 | Trade partners | Built before this process, no file | [Schema](02-design/schema.md), [API](02-design/api.md) | Done | Done |
 | [Customers, tenants, subscriptions](01-business/tenants-and-subscriptions.md) | **Draft, waiting for the owner** | [Decision proposed](02-design/decisions/0009-tenant-catalog.md) | | |
+| [Roles and permissions](01-business/roles-and-permissions.md) | **Draft, waiting for the owner** | | | |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 
