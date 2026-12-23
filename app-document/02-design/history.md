@@ -34,7 +34,7 @@ Both in schema `common`, only ever added to, so they have no `updated_by` or `ve
 | `action` | `CREATE`, `UPDATE`, `DELETE` | `SIGN_IN`, `SAVE`, `CONFIRM`, `PRINT`, ... |
 | `changes` `jsonb` | `{"phone": ["905 555 0100", "905 555 0199"]}` | |
 | `status`, `error_code`, `duration_ms` | | yes |
-| `client_ip` | | sign-ins only, if approved |
+| `client_ip` | | sign-ins only |
 
 - Who, screen and API are in both on purpose. A change must be complete without a row that is written later.
 - `trace_id` joins the two, and joins both to the logs.
@@ -93,7 +93,7 @@ which fields need another right, and turns the id of a partner into a name. A ti
 - **It grows without end.** Every save adds two rows. Measure with k6 before and after; months are dropped, not deleted by row.
 - **An action can be missing** when the application stops between the answer and its row. A change cannot.
 - **A field renamed later** no longer matches old rows. The migration that renames it must rename it in `changes` too.
-- **Personal data** is copied into old values, and outlives a correction. See open question 5.
+- **Personal data** is copied into old values, and outlives a correction. To be decided before the first real customer.
 
 ## Tasks
 

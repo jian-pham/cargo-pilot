@@ -1,7 +1,7 @@
 # History: who did what, and what changed
 
 - **Status:** Draft. The owner asked on 2026-12-23 for the actions of users, each change from the old value to the new one, the
-  screen, the API and the time. The rest is a proposal until the owner approves it.
+  screen, the API and the time, and agreed the same day to the answers at the end. The file as a whole is not approved yet.
 
 ## Goal
 
@@ -74,14 +74,12 @@ Changes of a record need the right to open that record. The screen of actions ne
 - **AC-10** Given a call made without our screens, then it is recorded with its API and an empty screen.
 - **AC-11** Given two tenants, then neither sees the other's history.
 
-## Open questions
+## Answered by the owner on 2026-12-23
 
-1. Is opening a record written down too? **Recommended: no.** It is by far the most frequent action. Add it for one screen when
-   there is a reason, such as prices.
-2. How long is it kept? **Recommended: changes as long as the record, actions for 12 months.** The owner should check what the
-   accounting rules of each country ask for.
-3. Must it stand as proof against us or a tenant's own database administrator? **Recommended: not in this version.** Nobody can
-   change it in the application, but somebody with the database's password can.
-4. Is the network address of the user kept? **Recommended: for sign-ins only.** It is personal data, and useful only there.
-5. May a person ask for their data to be removed from old values? **Recommended: decide before the first real customer**, with
-   somebody who knows the law of that country.
+1. Opening a record is not written down. It can be added for one screen when there is a reason, such as prices.
+2. Changes are kept as long as the record, actions for 12 months. To check with an accountant: what the rules of each country
+   ask for.
+3. The history need not stand as proof in this version. Nobody can change it in the application, but somebody with the
+   database's password can.
+4. The network address is kept for sign-ins only.
+5. Removing a person's data from old values is decided before the first real customer, with somebody who knows the law there.

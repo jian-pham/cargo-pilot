@@ -15,6 +15,9 @@ or which library sits under shadcn/ui. With one feature, each component built it
 2. **The Next server keeps `fetch`**, for rendering and for forwarding `/api`: it streams, and Next builds on it.
 3. **Components call hooks, never `api`.** Each feature has a `hooks.ts` made with TanStack Query.
 4. **shadcn/ui on Base UI**, added one component at a time when a screen needs it.
+5. **lucide-react** is the only icon set, chosen by the owner. shadcn/ui components are written with it, and only the icons that are
+   used reach the browser. Logos and drawings are our own, in `src/common/art`. ESLint refuses an `svg` anywhere else.
+6. **Inter** is the typeface, through `next/font`. The sizes and weights are a short fixed list in `app/globals.css`.
 
 The shapes and the files are described in [Frontend](../frontend.md).
 
@@ -25,6 +28,9 @@ The shapes and the files are described in [Frontend](../frontend.md).
 - **shadcn/ui on Radix.** Still supported, and one published comparison measures it as smaller. New shadcn/ui projects
   start on Base UI since July 2026. We have not measured either in this application.
 - **Mantine or another packaged suite.** Rejected in ADR 0007: its own styling beside Tailwind.
+- **Icons drawn by hand, or a second set.** Line weights and sizes drift apart, and the same action gets two pictures.
+- **The device's own font.** Weighs nothing, but Windows, Mac and Linux then differ in width, and columns with them.
+- **Font files in the repository.** Builds without the internet, but installing packages needs it anyway.
 
 ## Consequences
 
