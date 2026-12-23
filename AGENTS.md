@@ -16,8 +16,9 @@ and state of each feature.
   another only through its `api` package. No SQL or foreign key crosses schemas. `common` holds no business rule.
 - A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
-- Paths inside the frontend have no account prefix; only `src/common/navigation/links.tsx` adds `/u/{n}` to them.
-- A new screen: a row in `platform.program` (migration), and an entry in its module's `screens.ts`. A new module also adds its list to
+- An address is `/u/{n}/{lang}/{tab}?{search}` (decision 0013). Only `src/common/navigation/address.ts` knows that form. Inside the
+  frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.
+- A new screen: a row in `platform.program` (migration), and an entry with the program's code in its module's `screens.ts`. A new module also adds its list to
   `src/shell/routes.ts`.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.

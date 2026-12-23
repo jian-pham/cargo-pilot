@@ -70,7 +70,7 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 
 ## Addresses
 
-**Planned**, asked for by the owner on 2026-12-23. Today: `/u/{n}/partners/5`, with the language in a cookie.
+**Built**, asked for by the owner on 2026-12-23. Reasons: [decision 0013](decisions/0013-addresses.md).
 
 ```text
 /u/{n}/{lang}/{tab}?{search}
@@ -82,13 +82,24 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 | Part | Meaning |
 | --- | --- |
 | `{n}` | The account in this browser, as Gmail does |
-| `{lang}` | `en` or `vi` |
+| `{lang}` | `en` or `vi`. It wins over the cookie, which remembers the last choice for the sign-in page |
 | `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record |
 | `{search}` | What a list is showing: `q`, `page`, and later its filters. A user can edit, bookmark and send it |
 
-A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search.
-Pages count from 1 in the address and from 0 in the API. An invalid value is ignored, never an error. The access cookie is bound to `/u/{n}`
-and is not affected. Open question: the owner has not yet confirmed the form of `{tab}`.
+A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search,
+also after a reload. The menu leads back to an open tab as it was left. Pages count from 1 in the address and from 0 in the API.
+An invalid value is ignored, never an error. An unknown `{tab}` answers 404. The access cookie is bound to `/u/{n}`.
+
+An address without account or language is redirected to the complete one, with its search: `/PARTNER?q=blue` becomes
+`/u/0/en/PARTNER?q=blue`. Home is `/u/0/en`.
+
+| Where | What it does |
+| --- | --- |
+| `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |
+| `screens.ts` of a module | Names the program's code, and says if the screen is the list or the record |
+| A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
+
+Open question: the owner has not yet confirmed the form of `{tab}`.
 
 ## Components
 
@@ -105,5 +116,4 @@ The grid for freight is still open.
 
 ## Known defects
 
-- After an unknown path, the menu stays stuck on the "does not exist" text.
 - Closing a tab or reloading loses unsaved text without a warning.
