@@ -66,5 +66,6 @@ A record belongs to its list, so the list stays marked while a record is open. N
 
 ## Adding to it
 
-A new screen names its group in the migration that adds the program. A new area or group is a row in its table, and a new area
+A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as
+`acc_opr_inv` ([ADR 0025](decisions/0025-screen-codes.md)). A new area or group is a row in its table, and a new area
 also gets an icon in `ICONS`.
