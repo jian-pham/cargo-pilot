@@ -1,0 +1,55 @@
+# 0014. Time is an epoch number, shown in the time zone of the user's office
+
+- **Date:** 2026-12-23
+- **Status:** The owner asked for epoch time and for the time zone of the user's office. The rest is a proposal, waiting
+  for the owner. Not built.
+
+## Context
+
+Each user belongs to one office, and offices are in different time zones: Toronto and Vancouver in one company. Two people
+must mean the same moment, and each must read it on their own office's clock, whatever the laptop is set to.
+
+What exists: the database stores moments as `timestamptz` and Java holds them as `Instant`, both in UTC, which is right.
+No API returns a time yet, no office exists yet, and the frontend has `Asia/Ho_Chi_Minh` written in its code.
+
+## Decision
+
+1. **Three kinds of time. A field is one of them and its name says which.**
+
+| Kind | Example | Database | API | Shown |
+| --- | --- | --- | --- | --- |
+| A moment, `...At` | Created, saved, sent | `timestamptz` | Number: epoch milliseconds, UTC | On the clock of the user's office |
+| A calendar date, `...Date` | Invoice date, due date | `date` | Text `2026-12-23` | As it is, never converted |
+| A time at a place | Departure from Shanghai | `timestamptz`, and the time zone of the place | Epoch milliseconds and the zone | On the clock of the place, zone named |
+
+2. **An office has a time zone**, mandatory, as an IANA name such as `America/Toronto`. An offset such as `-5` is refused: it
+   is wrong for half of the year where summer time exists.
+3. **The backend never formats a moment for a person.** `GET /api/context` returns the user's office with its time zone. The
+   server rendering and the browser both use it, so they agree. The time zone of the device is never used.
+4. **What a user types is read on the office's clock** and sent as epoch milliseconds. An hour that summer time skips is
+   refused; an hour that happens twice means the first one.
+5. **"Today", a day filter and a day's report start at midnight in the office.** The backend works out the limits from the
+   user's office. It takes the office from the user, never from the request.
+6. What leaves the company, such as a printed invoice or an EDI message, uses the office of the document, not of the reader.
+
+## Rejected alternatives
+
+- **ISO text with an offset.** Easier to read in a log. The owner chose numbers; both name the same moment.
+- **Epoch seconds.** JavaScript and Java both work in milliseconds, and mixing the two gives dates in 1970.
+- **Storing epoch numbers in the database.** `timestamptz` already is a moment in UTC, and can be read, compared and grouped
+  by day in SQL. Only the API uses the number.
+- **Sending calendar dates as epoch.** An invoice of the 23rd would become the 22nd for an office further west.
+- **The time zone of the company or of the device.** The first is wrong for a company with several offices, the second for
+  anybody who travels.
+
+## Consequences
+
+- The backend needs an `office` table with a time zone, `office_id` on the user, and the office in `/api/context`.
+- Jackson needs its own rule for `Instant`. Its general switch for numbers would also turn calendar dates into arrays.
+- When a user moves to another office, old records show on the new office's clock. The moments do not change.
+
+## Open questions
+
+1. Is departure and arrival shown on the clock of the port? **Recommended: yes**, as schedules and bills of lading do.
+2. Can a user belong to several offices? The owner said one. The roles proposal lets a role cover several; the clock then
+   still follows the user's own office.
