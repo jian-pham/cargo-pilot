@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './session';
+import { openScreen, signIn } from './session';
 
 const uniqueCode = () => `E2E-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -33,7 +33,7 @@ test('a new record keeps its tab, survives a reload, and unsaved text survives s
   const code = uniqueCode();
   await page.goto('/login');
   await signIn(page, 'acme', 'ops');
-  await page.getByRole('link', { name: 'Trade partners' }).first().click();
+  await openScreen(page, 'PARTNER');
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Required').first()).toBeVisible();
@@ -104,6 +104,7 @@ test('the interface and the menu follow the chosen language', async ({ page }) =
   await page.getByLabel('Tên đăng nhập').fill('viewer');
   await page.getByLabel('Mật khẩu').fill('cargopilot');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByRole('button', { name: 'Dữ liệu gốc' }).click();
   await expect(page.getByRole('link', { name: 'Đối tác' })).toBeVisible();
 });
 
@@ -113,7 +114,7 @@ test('the language in the address wins over the remembered one', async ({ page }
   // The cookie still says English; the address says Vietnamese.
   await expect(page).toHaveURL('/u/0/vi/PARTNER?q=blue');
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
-  await expect(page.getByRole('link', { name: 'Đối tác' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Đối tác' })).toBeVisible();
   const asked = page.waitForRequest((r) => r.url().includes('/api/partners?q=ocean'));
   await page.getByRole('searchbox').fill('ocean');
   await page.getByRole('searchbox').press('Enter');
@@ -208,7 +209,7 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
   await expect(page).toHaveURL('/u/0/en/PARTNER?q=blue');
   await expect(box).toHaveValue('blue');
   await page.getByRole('link', { name: 'Home' }).click();
-  await page.getByRole('link', { name: 'Trade partners' }).click();
+  await openScreen(page, 'PARTNER');
   await expect(page).toHaveURL('/u/0/en/PARTNER?q=blue');
   await expect(page.getByRole('tab')).toHaveCount(2);
 });
@@ -226,7 +227,7 @@ test('the menu works again after an unknown address', async ({ page }) => {
   await signIn(page, 'acme', 'viewer');
   const missing = page.getByText('This page does not exist.');
   await expect(missing).toBeVisible();
-  await page.getByRole('link', { name: 'Trade partners' }).click();
+  await openScreen(page, 'PARTNER');
   await expect(page).toHaveURL('/u/0/en/PARTNER');
   await expect(missing).toBeHidden();
   await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();

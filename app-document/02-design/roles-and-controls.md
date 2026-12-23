@@ -1,6 +1,6 @@
 # Roles and controls: design
 
-- **Status:** Draft. Its business file is not approved, so nothing here may be built yet.
+- **Status:** Approved (2026-12-23)
 - **Business:** [Roles and permissions](../01-business/roles-and-permissions.md)
 - **Module:** `platform`
 

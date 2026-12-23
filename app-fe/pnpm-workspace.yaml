@@ -1,4 +1,5 @@
-# Install scripts these packages ask to run. Both ship prebuilt binaries, so neither is needed.
+# Install scripts these packages ask to run. All ship prebuilt binaries, so none is needed.
 allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
+  esbuild: false

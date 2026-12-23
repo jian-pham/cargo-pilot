@@ -22,7 +22,7 @@ and state of each feature.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
 - An address is `/u/{n}/{lang}/{tab}?{search}` (decision 0013). Only `src/common/navigation/address.ts` knows that form. Inside the
   frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.
-- A new screen: a row in `platform.program` (migration), and an entry with the program's code in its module's `screens.ts`. A new module also adds its list to
+- A new screen: a row in `platform.program` with its `menu_group` (migration), and an entry with the program's code in its module's `screens.ts`. A new module also adds its list to
   `src/shell/routes.ts`.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.

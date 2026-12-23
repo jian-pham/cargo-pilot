@@ -1,7 +1,7 @@
 # 0023. Saving twice makes one record
 
 - **Date:** 2026-12-23
-- **Status:** Proposed, waiting for the owner. Nothing here is built.
+- **Status:** Accepted: the owner agreed on 2026-12-23, for every create. Nothing here is built.
 
 ## Context
 
@@ -40,6 +40,6 @@ An update is safe: the version is stale and it is refused. A **create** has no v
 
 - The existing create call, trade partner, changes too: screen, backend and tests.
 
-## Open questions
+## Answered by the owner on 2026-12-23
 
-1. Does it apply to every create or only to invoices? **Recommended: every create**, so there is one rule to know.
+1. It applies to every create, so there is one rule to know.

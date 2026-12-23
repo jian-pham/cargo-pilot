@@ -12,7 +12,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "node scripts/i18n-check.mjs",
     "boundaries:check": "node scripts/boundaries-check.mjs",
-    "check": "pnpm run i18n:check && pnpm run boundaries:check && pnpm run lint && pnpm run typecheck"
+    "check": "pnpm run i18n:check && pnpm run boundaries:check && pnpm run lint && pnpm run typecheck",
+    "storybook": "storybook dev -c .storybook/components -p 6007 --no-open",
+    "storybook:build": "storybook build -c .storybook/components -o storybook-static/components",
+    "storybook:screens": "storybook dev -c .storybook/screens -p 6008 --no-open",
+    "storybook:screens:build": "storybook build -c .storybook/screens -o storybook-static/screens"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -33,6 +37,9 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "^11.1.0",
+    "@storybook/addon-docs": "^11.1.0",
+    "@storybook/nextjs-vite": "^11.1.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -40,8 +47,10 @@
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.3",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
+    "storybook": "^11.1.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
-    "typescript": "5.9"
+    "typescript": "5.9",
+    "vite": "^8.4.5"
   }
 }

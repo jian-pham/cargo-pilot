@@ -51,6 +51,10 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Closing a tab, reloading, signing out, or changing account or language asks first when something is not saved. Every form reports itself through `Frame` | Built |
 | Two new records of one kind at once: `PARTNER_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 
+## Menu
+
+**Built.** A strip of icons that opens a tree of three levels: [Menu](menu.md).
+
 ## Accounts
 
 **Built.** A signed-out account can be removed from the list at `/login`. Whoever has ten accounts is told to do that.
@@ -66,6 +70,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Any other button | `action-<verb>`, such as `action-confirm` |
 | Tab | `tab-<address>`, such as `tab-PARTNER_5` |
 | Row of a list | `row-<id>` |
+| Icon of a menu area, and a screen in the menu | `area-<code>`, `menu-<code>` |
 
 - Tests look inside the active tab, because hidden tabs hold the same names.
 - Forms come first: each gets a test for saving, for a refused field, and for a user who may only read.

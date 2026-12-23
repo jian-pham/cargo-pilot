@@ -2,8 +2,10 @@ package dev.cargopilot.platform.mapper;
 
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.ContextResponse;
+import dev.cargopilot.platform.dto.MenuEntryResponse;
 import dev.cargopilot.platform.dto.ProgramResponse;
 import dev.cargopilot.platform.dto.OfficeResponse;
+import dev.cargopilot.platform.entity.MenuEntry;
 import dev.cargopilot.platform.entity.Office;
 import dev.cargopilot.platform.entity.Program;
 import java.util.List;
@@ -21,5 +23,10 @@ public interface ContextMapper {
     OfficeResponse toResponse(Office office);
 
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
+    @Mapping(target = "group", source = "menuGroup")
+    @Mapping(target = "area", source = "menuGroup.menuArea")
     ProgramResponse toResponse(Program program, @Context Locale locale);
+
+    @Mapping(target = "name", expression = "java(entry.nameIn(locale))")
+    MenuEntryResponse toResponse(MenuEntry entry, @Context Locale locale);
 }

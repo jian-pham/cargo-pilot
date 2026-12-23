@@ -25,6 +25,6 @@ class ContextServiceImpl implements ContextService {
     @Override
     public ContextResponse contextOf(RequestContext caller) {
         var office = offices.findByCode(caller.office()).orElseThrow();
-        return mapper.toResponse(caller, office, programs.findByPermissionInOrderBySortOrder(caller.permissions()), caller.locale());
+        return mapper.toResponse(caller, office, programs.findMenu(caller.permissions()), caller.locale());
     }
 }

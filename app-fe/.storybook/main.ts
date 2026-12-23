@@ -1,0 +1,22 @@
+import type { StorybookConfig } from '@storybook/nextjs-vite';
+import { fileURLToPath } from 'node:url';
+
+const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+
+/** What both Storybooks share. Each has a folder of its own here: `components` and `screens`. */
+export const shared = {
+  framework: { name: '@storybook/nextjs-vite', options: { nextConfigPath: path('../next.config.ts') } },
+  staticDirs: [path('../public')],
+  core: { disableTelemetry: true },
+  viteFinal: (config) => ({
+    ...config,
+    resolve: {
+      ...config.resolve,
+      // The same smaller grid as in next.config.ts (ADR 0012).
+      alias: [
+        ...(Array.isArray(config.resolve?.alias) ? config.resolve.alias : Object.entries(config.resolve?.alias ?? {}).map(([find, replacement]) => ({ find, replacement: String(replacement) }))),
+        { find: /^gridnova$/, replacement: path('../src/common/grid/gridnova-lite.ts') },
+      ],
+    },
+  }),
+} satisfies Partial<StorybookConfig>;

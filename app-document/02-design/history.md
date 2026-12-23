@@ -1,6 +1,6 @@
 # History: design
 
-- **Status:** Draft. Its business file is not approved, so nothing here may be built yet.
+- **Status:** Approved (2026-12-23)
 - **Business:** [History](../01-business/history.md)
 - **Module:** `common` records; each module shows the history of its own records; `platform` shows the actions
 - **Decision:** [ADR 0019](decisions/0019-history-of-changes.md)

@@ -12,7 +12,7 @@ or names another access than the `access-rules` files.
 | POST | `/api/auth/logout-everywhere` | signed-in | | 204, every session of the caller is over | 503 `unavailable` |
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
-| GET | `/api/context` | signed-in | | 200, user, office, time zone, permissions, menu | |
+| GET | `/api/context` | signed-in | | 200, user, office, time zone, permissions, and the screens in the order of the menu, each with its `area` and `group` | |
 | GET | `/api/partners` | `partner:read` | `?q=&page=0&size=50` | 200, one page | |
 | GET | `/api/partners/{id}` | `partner:read` | | 200 | 404 `notFound` |
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |

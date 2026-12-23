@@ -1,6 +1,6 @@
 # Users and offices of a tenant
 
-- **Status:** Draft. Everything here is a proposal until the owner approves it.
+- **Status:** Approved (2026-12-23)
 
 ## Goal
 

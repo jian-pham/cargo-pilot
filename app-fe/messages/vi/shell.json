@@ -1,4 +1,5 @@
 {
+  "menu": "Menu", "searchMenu": "Tìm trong menu",
   "home": "Trang chủ", "welcome": "Xin chào, {name}", "pickScreen": "Chọn một màn hình trong menu để bắt đầu.",
   "signOutAll": "Đăng xuất mọi tài khoản", "addAccount": "Thêm tài khoản khác", "closeTab": "Đóng {name}",
   "language": "Ngôn ngữ", "tabLimit": "Hãy đóng bớt tab: chỉ mở được tối đa {max} tab.",
