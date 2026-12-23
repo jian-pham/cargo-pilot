@@ -275,6 +275,21 @@ class SkeletonTest {
     }
 
     @Test
+    void textIsStoredWithoutSurroundingBlanks() throws Exception {
+        String admin = token("acme", "admin");
+        String body = "{\"code\":\"TRIM\",\"name\":\"  Blue  Sea \",\"taxId\":\"   \",\"address\":\"\",\"email\":null,\"active\":true,\"version\":0}";
+        var made = call("POST", "/api/partners", admin, body).body().path("data");
+        assertThat(made.path("name").asString()).isEqualTo("Blue  Sea");
+        assertThat(made.path("taxId").isNull() && made.path("address").isNull()).isTrue();
+        call("PUT", "/api/partners/" + made.path("id").asLong(), admin, body.replace("Blue  Sea", "Red").replace("\"   \"", "\" 42 \""));
+        var stored = TenantContext.call("acme", () -> jdbc.sql("select '[' || name || '][' || tax_id || ']' || (address is null) from master.trade_partner where code = 'TRIM'")
+                .query(String.class).single());
+        assertThat(stored).isEqualTo("[Red][42]true");
+        // Blanks count in a password.
+        assertThat(signIn("admin", " cargopilot ")).isEqualTo(401);
+    }
+
+    @Test
     void theListSearchTakesWildcardsLiterally() throws Exception {
         String admin = token("acme", "admin");
         String body = "{\"code\":\"WILD\",\"name\":\"50%_a\\\\b\",\"active\":true,\"version\":0}";

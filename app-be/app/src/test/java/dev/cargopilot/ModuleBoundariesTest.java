@@ -137,7 +137,7 @@ class ModuleBoundariesTest {
 
     @Test
     void nothingBelowTheControllersKnowsThem() {
-        noClasses().that().resideInAnyPackage(ROOT + "*.service..", ROOT + "*.repository..", ROOT + "*.entity..")
+        noClasses().that().resideInAnyPackage(ROOT + "*.service..", ROOT + "*.repository..", ROOT + "*.entity..", ROOT + "*.mapper..")
                 .should().dependOnClassesThat().resideInAPackage(ROOT + "*.controller..").check(classes);
     }
 
