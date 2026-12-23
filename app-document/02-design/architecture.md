@@ -108,5 +108,8 @@ Traces go to a collector only when its address is configured. None is chosen yet
 
 ## Not designed yet
 
-Calls that are safe to repeat, limits on the number of calls, files, money and rounding. Each is
-designed with the first feature that needs it.
+Limits on the number of calls, files, and tax. Each is designed with the first feature that needs it.
+
+Proposed and not built: money ([ADR 0020](decisions/0020-money-and-exchange-rates.md)), document numbers
+([0021](decisions/0021-document-numbers.md)), weights and measures ([0022](decisions/0022-weights-and-measures.md)), and saving twice
+([0023](decisions/0023-saving-twice.md)).

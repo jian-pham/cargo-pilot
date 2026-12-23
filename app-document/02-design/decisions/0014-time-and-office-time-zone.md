@@ -48,10 +48,13 @@ No API returned a time, no office existed, and the frontend has `Asia/Ho_Chi_Min
 
 - The backend needs an `office` table with a time zone, `office_id` on the user, and the office in `/api/context`.
 - Jackson needs its own rule for `Instant`. Its general switch for numbers would also turn calendar dates into arrays.
+- The table of ports needs a time zone for each port, as an IANA name, mandatory. Without it a departure has no clock.
+- A day is not always 24 hours. The end of a day is the next midnight in the zone, worked out by `ZonedDateTime`, not by adding.
 - When a user moves to another office, old records show on the new office's clock. The moments do not change.
 
 ## Open questions
 
 1. Is departure and arrival shown on the clock of the port? **Recommended: yes**, as schedules and bills of lading do.
+   [shipment.md](../../01-business/shipment.md) calls ETD and ETA dates. If the answer is yes, it must say date and time at the port.
 2. Can a user belong to several offices? The owner said one. The roles proposal lets a role cover several; the clock then
    still follows the user's own office.

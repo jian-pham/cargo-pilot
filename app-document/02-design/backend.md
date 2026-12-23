@@ -78,6 +78,15 @@ One moment, three places:
 The zone is the one of the user's office. It is in the token, so a user who moves to another office sees the new clock after
 the token is renewed, at most 15 minutes later.
 
+Before adding a time field, decide which kind it is ([ADR 0014](decisions/0014-time-and-office-time-zone.md)):
+
+| Field | Do this |
+| --- | --- |
+| Invoice date, due date | `LocalDate` and `date`, never epoch: epoch would move it to the day before in an office further west |
+| Departure, arrival | `Instant` and the time zone of the port |
+| "Today", a filter by day | From midnight to the next midnight in the user's office. Never add 24 hours: a day has 23 or 25 when clocks change |
+| A time on an invoice or in EDI | The clock of the document's office, not of the reader |
+
 ## While developing
 
 `gradlew :app:bootRun --args=--spring.profiles.active=dev` starts it. DevTools restarts it when classes are compiled again. The

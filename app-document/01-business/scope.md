@@ -20,6 +20,12 @@ Shipment rules are in [its file](shipment.md). These move to the freight and inv
 4. Each line is rounded to its currency (VND 0, USD 2), so the total equals the sum of the printed lines.
 5. An invoice is never edited: void it and make another. Its lines are a copy, so later changes do not alter it.
 
+## Open questions
+
+1. The invoice list shows the B/L number and the customer, which belong to other modules, and no SQL crosses schemas. **Recommended:
+   copy both into the invoice when it is made**, like its lines. The list can then search and sort by them, and an old invoice
+   keeps the name it was printed with.
+
 ## Out of scope
 
 Everything outside the slice until the slice works end to end: accounting ledgers, quotations, air freight, warehouses.
