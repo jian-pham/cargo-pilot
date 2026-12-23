@@ -1,0 +1,242 @@
+# Settings of the application, a screen and a popup: design
+
+- **Status:** Draft, waiting for the owner. Nothing here is built. The owner asked on 2026-12-24 for a general level that every screen
+  follows, a level for each screen that goes before it, the same for popups, acting on forms, grids and buttons, and for an answer to
+  screens that are configured apart but share points.
+- **Business:** [Options of a tenant](../01-business/tenant-options.md)
+- **Module:** `platform` stores and answers; each module declares its own; `src/common/settings` applies them
+
+## What goes wrong in existing forwarding systems
+
+Seen in two of them, as observations about design:
+
+| Seen | Answer here |
+| --- | --- |
+| Hundreds of options in one flat list, all of them text. Most are a yes or no | Each has a type, a default and allowed values, in one declaration |
+| One wish, such as a default unit, exists many times under many names, once for each screen | Declared once, in a **block** that screens share |
+| An office can be entered, but never has an effect | Levels are few, and one function resolves them for everything |
+| Many are read by nobody any more; some only by the browser | The check fails for a declared setting that nothing reads. What touches money is applied by the backend |
+| Changes of rounding or posting leave no trace | History, and for rules a date from which they count |
+| Settings are read one by one, after the screen is drawn | One answer for a screen and its popups, before it is drawn |
+| Passwords of other systems stand among the options | Never here |
+
+## The idea in one picture
+
+```mermaid
+flowchart LR
+    general["1. General<br/>date format, page size"] --> block["2. Block<br/>'money', 'list', 'party'<br/>shared by several screens"]
+    block --> screen["3. Screen<br/>ACC_OPR_INV"] --> popup["4. Popup<br/>charge picker"] --> both["5. That popup,<br/>opened from that screen"]
+```
+
+**The place nearest to the user's work wins.** A place without a value of its own follows the one before it, also when that changes later.
+So the general level alone is enough for a tenant that wants nothing special.
+
+### Example: rows on one page
+
+| Place | Tenant set | A user sees |
+| --- | --- | --- |
+| General | 50 | 50 on every list |
+| Block `list` | nothing | |
+| Screen `ACC_OPR_INV` | 100 | 100 on invoices |
+| Popup `party-picker` | 20 | 20 wherever it opens |
+| `party-picker` from `ACC_OPR_INV` | nothing | 20 |
+
+### The hard part: screens that are apart but alike
+
+A **block** is a named group of settings about one subject, declared once. A screen says which blocks it uses:
+
+| Block | Holds | Used by |
+| --- | --- | --- |
+| `list` | Rows on a page, load at opening, longest period of a search | Every list |
+| `money` | Currency offered first, how a unit price is shown | Invoice, freight, payment |
+| `measure` | Unit of weight and volume offered first | Bills of lading, shipment |
+| `party` | What the search for a partner offers | Every form with a partner |
+
+- Changing the block changes all screens that use it. The page says which: "used by 7 screens, 2 of them differ".
+- One screen can differ in one point and still follow the block in all others.
+- A setting that a second screen needs moves from the screen to a block. Its values move with it, by a migration.
+- The same holds for a grid or a popup that several screens draw: it is one place with one name, not a copy for each screen.
+
+### Popups
+
+A popup is a place of its own and takes what it does not have from **the screen that opened it**. So a search for partners opened from an
+invoice knows the currency of the invoice screen, without a second setting. A popup opened from a popup also asks the screen, never
+the popup below it: otherwise the result depends on the way there, and nobody can explain it.
+
+## Who sets a value
+
+| Who | May set | Examples |
+| --- | --- | --- |
+| Product | The default, in the declaration | |
+| Tenant administrator | Everything declared, for the tenant | Required fields, first currency |
+| User | Only what is marked as taste, for themselves | Width and order of columns, rows on a page |
+
+At one place the user's value goes before the tenant's. Between places the nearer place goes first, whoever set it. The administrator can lock
+a setting, and users then follow the tenant.
+
+Not settings, although other systems mix them in:
+
+| Thing | Belongs to |
+| --- | --- |
+| Time zone | The office ([ADR 0014](decisions/0014-time-and-office-time-zone.md)). A second place would give two clocks |
+| VAT percentage | Tax rates with dates, in master data. A setting may only name the tax code offered first |
+| Decimals of an amount | The currency ([ADR 0020](decisions/0020-money-and-exchange-rates.md)) |
+| Who may press a button | [Roles](roles-and-controls.md). A setting can hide a button, never give it |
+| Which screens exist | [Package](three-levels.md) and [menu](menu-management.md) |
+| Addresses and passwords of other systems | The connection of that system |
+
+The **general level** a screen receives is therefore put together from three owners: facts of the office, settings of the tenant, and the
+language and theme of the user. A screen need not know which is which.
+
+## What a setting can change
+
+Few kinds, each with one way to be applied. A screen gets the first three without code of its own.
+
+| Kind | For each | Can be set | Applied by |
+| --- | --- | --- | --- |
+| **Field** | Field of a form | Required, hidden, read-only, value offered first, own label | `useAppForm`; the backend also checks required |
+| **Column** | Column of a grid | Hidden, order, width, frozen, own label; for the grid: sort, rows on a page, row height | `ListTable`, `DataGrid` |
+| **Action** | Button | Hidden, asks before, what follows after saving | The bar of buttons |
+| **Popup** | Popup | Size, opens by itself, what its search starts with | `Dialog`, `Sheet` |
+| **Value** | Anything a module declares | A yes or no, a number, one of a list, a text | The module's code, by `useSetting` |
+| **Rule** | A calculation or a refusal | The same types, **and a date from which it counts** | The backend only |
+
+Limits that keep it honest:
+
+- A field that the product requires stays required and visible. A tenant can ask for more, never for less.
+- A hidden field with a value offered first is still sent, and the history shows it.
+- A rule is stored with the record it was used for, so an old invoice is not calculated again in a new way.
+
+## Declaring
+
+One file for each module, beside its access rules. The backend checks values against it, and the types of the frontend are made from it.
+
+```yaml
+# app-be/modules/accounting/src/main/resources/settings/accounting.yml   (example, this module does not exist)
+blocks:
+  money:
+    first-currency: { type: currency, default: null }
+places:
+  ACC_OPR_INV:
+    uses: [list, money]
+    fields: { dueDate: {}, remark: {}, customer: { required: true } }
+    columns: { number: { fixed: true }, customer: {}, total: {} }
+    actions: [confirm, print]
+    popups: [charge-picker]
+    values:
+      warn-duplicate-number: { type: boolean, default: true }
+```
+
+- Names and an explanation of each stand in `messages/en` and `messages/vi`. Without them the check fails.
+- The check also fails when a declared setting is read nowhere, or a field in the file is not on the screen.
+- Removing one needs a migration that deletes its values. A value that no longer fits is ignored with a warning in the log, never an error.
+
+## Storing
+
+One table in the tenant's database, `platform.setting_value`. Only differences are stored.
+
+| Column | Is |
+| --- | --- |
+| `place` | `GENERAL`, `block:money`, `ACC_OPR_INV`, `popup:charge-picker`, `ACC_OPR_INV/popup:charge-picker` |
+| `name` | `first-currency`, `field.dueDate.required`, `columns` |
+| `login_id` | Empty for the tenant, else the user it belongs to |
+| `value` | `jsonb`, checked against the declaration |
+| `valid_from` | Only for a rule |
+| `locked` | Users follow the tenant |
+
+`place`, `name`, `login_id` and `valid_from` are unique together. Each change is in the [history](history.md). The configuration file of the business
+document is made from this table at each change, and backed up weekly and monthly.
+
+## Loading, when a screen opens
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant B as Backend
+    U->>F: opens ACC_OPR_INV
+    F->>B: GET /api/settings/ACC_OPR_INV
+    B-->>F: one finished answer for the screen and its popups, with a version
+    F->>U: draws the screen once, already right
+```
+
+- **One call for a screen**, together with its data, on the server for the first page. A popup opens without another call.
+- **The backend resolves the levels**, once and in one class. The browser gets results, not levels.
+- The answer is kept in the cache under the version of the settings. `GET /api/context` names the present version, so a change is seen at the
+  next opening or refresh, and nothing is asked again when nothing changed.
+- **An open form keeps the settings it started with.** A field must not become required while somebody types. The backend checks with the
+  settings of the moment of saving and names the field when they differ.
+- When the call fails the screen opens with the values last known, or the defaults, and says so. The backend still applies its rules.
+
+In a component:
+
+```tsx
+const { value } = useSetting('warn-duplicate-number');     // of the place this component stands in
+```
+
+The place comes from the tab and the popup, as with [shortcuts](shortcuts.md). Nobody passes the code of a screen along.
+
+## Setting
+
+### General and blocks: one screen, `ADM_CFG_GEN`
+
+A list by subject with a search, the kind of input fitting the type, an explanation, the default, and "back to the default".
+
+### Forms, grids and buttons: on the screen itself
+
+A form to configure each form would be a second application. Instead the administrator opens the real screen and chooses **Set up this
+screen**. It is drawn as always, from the same code:
+
+```text
++--------------------------------------------+----------------------+
+| Invoice                    [Print][Confirm]| Field: Due date      |
+|  Customer *  [            ]                |  [x] Required        |
+|  Due date    [            ]  <- chosen     |  [ ] Hidden          |
+|  +-----------+----------+--------+         |  Label [           ] |
+|  | Number    | Customer | Total  |         |  From: this screen   |
+|  +-----------+----------+--------+         |  [Back to block]     |
++--------------------------------------------+----------------------+
+```
+
+- A click on a field, a column or a button shows what can be set. Columns are moved and widened in the grid, as a user does it.
+- **Every value says where it comes from**: default, general, block with the number of screens, this screen. That is also the answer to
+  "why is it so here", which takes the longest in other systems.
+- Nothing is saved in this mode but settings; the data shown is an example. **Try** shows the screen as a chosen role sees it.
+- A popup is set up the same way: open it in this mode, and choose "here only" or "wherever it opens".
+
+A user changes only taste, directly in the grid. "Back to the company's" undoes it.
+
+## Rejected alternatives
+
+- **A flat list of codes with text values.** That is what is described at the top.
+- **A free choice of levels and their order.** Every value then has another rule, and nobody can say what counts.
+- **Copying the settings of one screen to another.** They drift apart from the next day. A block stays one.
+- **A page drawn by the tenant from nothing, with its own fields.** A product of its own, and each upgrade would break pages.
+- **Formulas or scripts as values.** They cannot be checked, and they run inside our application.
+- **Resolving in the browser.** The backend must know the same result for its checks, so the rule would exist twice.
+
+## Risks
+
+- **Too many settings.** Each doubles the ways a screen can look, and nobody tests all. A new one needs a real tenant who asked. Tests cover
+  the defaults, each kind once, and each rule.
+- **A field required by the tenant stops an import or EDI.** Such a call names its own place, `EDI`, and follows only the rules.
+- **A label of the tenant** no longer matches our help. The original name stays visible on hover.
+- **The setup mode** is the largest part. The first version can do without it: columns first, set in the grid itself.
+
+## Tasks, in this order
+
+- [ ] 1. Declaration, table, resolving with tests of each level, `GET /api/settings/{place}`
+- [ ] 2. Columns of a user: order, width, hidden. Useful at once, and proves the way from table to grid
+- [ ] 3. `ADM_CFG_GEN` with general values and blocks
+- [ ] 4. Fields: required, hidden, offered first; the backend checks required
+- [ ] 5. Popups and buttons
+- [ ] 6. Set up this screen
+- [ ] 7. Rules with a date, when the first calculation exists
+
+## Open questions
+
+1. May a user have values of their own? **Recommended: yes, only taste**, such as columns. It answers most wishes without the administrator.
+2. An office between tenant and user? **Recommended: no, for now**, as question 2 of the business file. The table can take it later: one more
+   column and one more step in one class.
+3. May a tenant change labels? **Recommended: yes, for fields and columns**, both languages, with our name on hover.
+4. Which screen first? **Recommended: the list of trade partners**, the only real one, with task 2.

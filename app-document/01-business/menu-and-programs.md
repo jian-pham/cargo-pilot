@@ -36,7 +36,7 @@ other sites.
 3. "Back to standard" removes the tenant's setting of one entry or of the whole menu.
 4. Hiding tidies the menu and is **not** a right. Only a role or the package refuses a call.
 5. A program that the system administrator turns off is out of every menu, and its calls are refused, until it is on again. Its data
-   and the rights of roles stay.
+   and the rights of roles stay. The programs for administration cannot be turned off.
 6. A program is seen when it is on, in the package, given by a role, and not hidden.
 7. An area or group that still holds something cannot be deleted. One of the standard can only be hidden by a tenant.
 8. The programs for administration cannot be hidden from a tenant administrator, or nobody could undo it.

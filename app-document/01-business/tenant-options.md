@@ -12,6 +12,8 @@ The owner said on 2026-12-24:
 - Each customer has options of its own, and the tenant's highest administrator sets them.
 - What was set is kept in a configuration file, and each screen can load its options from it.
 - The file is backed up every week and every month.
+- There is a general level that every screen follows, and a level for each screen that goes before it. Popups have the same.
+- They act mostly on forms, data grids and what is shown. Many screens are set apart and still have points in common.
 
 Everything else here is a proposal.
 
@@ -48,6 +50,10 @@ Everything else here is a proposal.
 12. The administrator can download the file and load it again. A file of another tenant, or with an unknown option, is refused
     with the reason, and nothing is changed.
 
+13. A value can be set for the whole application, for a subject that several screens share, for one screen, or for one popup. The nearest
+    to the user's work wins; without one, the next counts. How: [design](../02-design/settings.md).
+14. Whoever may change an option sees where its present value comes from, and which screens a change reaches.
+
 ## Permissions
 
 `option:read` and `option:write`. Only `ADMIN` has them at first.
@@ -64,6 +70,11 @@ Everything else here is a proposal.
 - **AC-8** Given a tenant with changed options, when a week or a month ends, then there is a backup with its date.
 - **AC-9** Given a backup, when the administrator restores it, then the options are as on that date, and the log shows the restoring.
 - **AC-10** Given a file with an unknown option or a wrong value, when it is loaded, then it is refused and nothing changes.
+
+- **AC-11** Given a general value and another one for a screen, then that screen has its own and every other screen the general one.
+- **AC-12** Given two screens that share a subject, when its value is changed, then both follow, except one that has its own value.
+- **AC-13** Given a popup without a value of its own, then it has that of the screen that opened it.
+- **AC-14** Given a user who is typing, when the administrator changes the screen, then the open form stays as it is.
 
 ## Open questions
 

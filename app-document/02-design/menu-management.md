@@ -14,7 +14,9 @@ flowchart LR
     rights["Program is on, package, role"] --> menu
 ```
 
-A layer holds only differences. A null means "as the layer before". So the tables of [Menu](menu.md) and the keys of the approved
+A layer holds only differences. An area or group of a tenant's own has a code that starts with `X_`, so that a later one of the product
+never takes its place. A screen keeps its code wherever it is moved ([ADR 0025](decisions/0025-screen-codes.md)).
+ A null means "as the layer before". So the tables of [Menu](menu.md) and the keys of the approved
 roles design stay as they are, and nothing is copied from one database to another.
 
 ## Tables
@@ -25,7 +27,11 @@ roles design stay as they are, and nothing is copied from one database to anothe
 | `program` | Add `active` | `catalog` |
 | `starting_role_control` | `role_code`, `program_code`, `control_code`. Unique together | `catalog` |
 
-`platform` reads the first and second through the `api` of `catalog`, in the same call that gives the package.
+`platform` reads the first and second through the `api` of `catalog`, in the same call that gives the package. A program that is off is
+one more reason to refuse in that same check, not a second one.
+
+The catalog then also knows the buttons of each program. The application compares its list with that of `platform` when it starts, and does
+not start when they differ.
 
 ## Calls
 

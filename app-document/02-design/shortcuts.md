@@ -44,6 +44,6 @@ useShortcuts([{ keys: 'alt+p', name: t('print'), run: print }]);
 
 ## Not built
 
-- Keys that a user or a tenant chooses..
+- Keys that a user or a tenant chooses. They would be [settings](settings.md) like any other.
 - The keys written on the buttons themselves.
 - A tooltip or menu that is open is not a popup here: it closes with Escape and has no shortcuts.
