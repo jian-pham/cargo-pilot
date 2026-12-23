@@ -24,7 +24,7 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
-  forward-headers-strategy: none
+  request.header.forwarded.strategy: none
 management:
   endpoints.web.exposure.include: health
   # Sign-in works without Redis and every other call explains itself with a 503, so Redis is not part of health.
