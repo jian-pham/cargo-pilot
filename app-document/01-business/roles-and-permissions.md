@@ -47,13 +47,16 @@ An example, one screen and three roles:
 2. `ADMIN` has every control of the package and cannot be changed. The last active user with it cannot be removed or blocked.
 3. Only controls in the package can be chosen. If the package loses one, the role keeps it without effect, so buying it
    again restores it.
-4. A user can give only rights that they have themselves, so nobody raises their own.
+4. A user can give only rights and offices that they have themselves, so nobody raises their own.
 5. Any control on a program includes `read`: opening the screen.
 6. A role in use cannot be deleted.
 7. A change works from the user's next request, without signing in again.
 8. The backend decides, by the list in [ADR 0010](../02-design/decisions/0010-access-rules.md). The screen hides what would
    be refused.
-9. Changes to roles and to users' roles are logged: who, when, before and after.
+9. For each screen the backend answers the controls this user has, with their names. The screen draws those and no others.
+10. A user always sees the records of their own office. The offices of a role count only on the screens that this role
+    grants, so a small role never widens another screen. Partners, ports and currencies belong to no office.
+11. Changes to roles and to users' roles are logged: who, when, before and after.
 
 ## Permissions
 
@@ -77,5 +80,5 @@ An example, one screen and three roles:
 1. Limit by office from the first version? **Recommended: put the office on shipments and roles now, build the limit with
    shipment.** Adding the office to existing records later is the expensive part.
 2. Can one user have several roles? **Recommended: yes.** Today a user has exactly one.
-3. Do roles of one user on different offices add up separately? **Recommended: yes**: operator in Toronto and viewer in
-   Vancouver means writing in Toronto only.
+
+Rules 9 and 10 and the guard in rule 4 are how the first version worked.
