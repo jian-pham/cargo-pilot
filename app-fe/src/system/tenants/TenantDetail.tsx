@@ -1,13 +1,14 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { Facts, Section } from '@/common/components/Facts';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { showDate } from '@/common/form/date';
 import { Button } from '@/common/ui/button';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { PageLink } from '../shell/leave';
 import { Page } from '../shell/Page';
 import { StateLabel } from '../shell/StateLabel';
@@ -20,11 +21,10 @@ import type { Subscription, Tenant } from './types';
 
 export function TenantDetail({ code }: { code: string }) {
   const errorText = useErrorText();
-  const common = useTranslations('common');
   const { data, error } = useTenant(code);
   if (data) return <Detail tenant={data.data} />;
   if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
-  return <p className="text-muted-foreground">{common('loading')}</p>;
+  return <Loading />;
 }
 
 function Detail({ tenant }: { tenant: Tenant }) {
@@ -66,25 +66,6 @@ function Detail({ tenant }: { tenant: Tenant }) {
       </div>
       <Subscriptions tenant={tenant} />
     </Page>
-  );
-}
-
-function Section({ title, action, children }: { title: string; action: ReactNode; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader><CardTitle>{title}</CardTitle><CardAction>{action}</CardAction></CardHeader>
-      <CardContent className="grid gap-4">{children}</CardContent>
-    </Card>
-  );
-}
-
-function Facts({ of }: { of: [name: string, value: ReactNode][] }) {
-  return (
-    <dl className="grid grid-cols-[12rem_1fr] gap-x-4 gap-y-2">
-      {of.map(([name, value]) => <div key={name} className="contents"><dt className="text-muted-foreground">{name}</dt><dd className="
-        wrap-break-word
-      ">{value}</dd></div>)}
-    </dl>
   );
 }
 

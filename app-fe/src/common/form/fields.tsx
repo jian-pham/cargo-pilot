@@ -73,6 +73,31 @@ export function CheckInput({ label, disabled, className }: Common) {
   );
 }
 
+/** Several to tick out of a short list. The value holds those ticked, in the order of `options`; one that is not in the list is kept. */
+export function CheckListInput({ label, className, disabled, options }: Common & { options: Option[] }) {
+  const { field, error, control } = useLabelled<string[]>();
+  const chosen = field.state.value;
+  const change = (value: string, checked: boolean) => field.handleChange([
+    ...chosen.filter((code) => !options.some((option) => option.value === code)),
+    ...options.map((option) => option.value).filter((code) => (code === value ? checked : chosen.includes(code))),
+  ]);
+  return (
+    <FieldSet className={className} data-testid={control['data-testid']} aria-describedby={control['aria-describedby']}>
+      <FieldLegend variant="label">{label}</FieldLegend>
+      <div data-slot="checkbox-group" className="grid grid-cols-2 gap-2">
+        {options.map((option) => (
+          <Field key={option.value} orientation="horizontal">
+            <Checkbox id={`${control.id}-${option.value}`} data-testid={`${control['data-testid']}-${option.value}`} disabled={disabled}
+              checked={chosen.includes(option.value)} onCheckedChange={(checked) => change(option.value, checked)} />
+            <FieldLabel htmlFor={`${control.id}-${option.value}`}>{option.label}</FieldLabel>
+          </Field>
+        ))}
+      </div>
+      {error && <FieldError id={`${control.id}-error`}>{error}</FieldError>}
+    </FieldSet>
+  );
+}
+
 /** For a setting that acts at once. Inside a form that is saved with a button, use CheckInput. */
 export function SwitchInput({ label, disabled, className }: Common) {
   const { field, control } = useLabelled<boolean>();

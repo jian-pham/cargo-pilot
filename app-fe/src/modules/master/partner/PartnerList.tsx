@@ -21,7 +21,7 @@ export function PartnerList({ search: address, canWrite }: { search: string; can
       font-medium text-primary
       hover:underline
     ">{p.code}</AppLink> },
-    { key: 'name', header: t('partner.name'), cell: (p) => p.name, className: 'whitespace-normal' },
+    { key: 'name', header: t('partner.name'), cell: (p) => p.name },
     { key: 'taxId', header: t('partner.taxId'), cell: (p) => p.taxId },
     { key: 'email', header: t('partner.email'), cell: (p) => p.email },
     { key: 'status', header: t('partner.status'), cell: (p) => <StatusLabel tone={p.active ? 'success' : 'neutral'}>{t(p.active ? 'partner.active' : 'partner.inactive')}</StatusLabel> },

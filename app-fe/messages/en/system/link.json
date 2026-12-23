@@ -1,0 +1,4 @@
+{
+  "title": "Password link for {name}", "link": "Link", "copy": "Copy", "copied": "Copied",
+  "text": "Shown only now: copy it and pass it on. It works once, for 24 hours, until {until}."
+}

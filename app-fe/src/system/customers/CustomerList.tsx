@@ -23,7 +23,7 @@ export function CustomerList() {
       font-medium text-primary
       hover:underline
     ">{c.code}</PageLink> },
-    { key: 'name', header: system('displayName'), cell: (c) => c.name, className: 'whitespace-normal' },
+    { key: 'name', header: system('displayName'), cell: (c) => c.name },
     { key: 'contact', header: t('contact'), cell: (c) => c.contact },
     { key: 'tenants', header: t('tenants'), cell: (c) => c.tenants },
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },

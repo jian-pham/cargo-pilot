@@ -78,13 +78,14 @@ const page = (list, query, ...keys) => {
 const link = (owner) => {
   const token = `t${db.next++}`;
   db.links.set(token, owner);
-  return { link: `http://localhost:3001/password#${token}`, expiresAt: { epoch: Date.now() + 864e5, local: new Date(Date.now() + 864e5).toISOString().replace(/\.\d+Z/, '+00:00'), zone: 'UTC', offset: '+00:00' } };
+  return { link: `http://localhost:3001/system/password#${token}`, expiresAt: { epoch: Date.now() + 864e5, local: new Date(Date.now() + 864e5).toISOString().replace(/\.\d+Z/, '+00:00'), zone: 'UTC', offset: '+00:00' } };
 };
 function session(account) {
   const id = db.next++;
   db.sessions.set(`access-${id}`, account.id).set(`refresh-${id}`, account.id);
   return { accessToken: `access-${id}`, expiresIn: 900, refreshToken: `refresh-${id}`, displayName: account.displayName };
 }
+const endSessions = (id) => { for (const [token, owner] of db.sessions) if (owner === id) db.sessions.delete(token); };
 function subscribe(t, body) {
   need(body, 'packageCode', 'startsOn');
   packageOf(body.packageCode) ?? refuse(404, 'notFound');
@@ -135,7 +136,7 @@ const ROUTES = [
   ...['suspend', 'activate'].map((action) => ['POST', `/customers/:id/${action}`, ({ id }) => {
     const c = find(db.customers, (x) => x.id === Number(id));
     const state = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
-    add('CUSTOMER_STATE', null, { code: c.code, state: c.state }, { code: c.code, state });
+    add(`${action.toUpperCase()}_CUSTOMER`, null, { code: c.code, state: c.state }, { code: c.code, state });
     Object.assign(c, { state, version: c.version + 1 });
     if (action === 'suspend') for (const t of db.tenants) if (t.customerCode === c.code && t.state === 'ACTIVE') t.state = 'SUSPENDED';
     return [200, showCustomer(c)];
@@ -208,7 +209,7 @@ const ROUTES = [
     if (find(db.tenants, (x) => x.code === id).state !== 'ACTIVE') refuse(409, 'tenantState');
     need(body, 'loginId', 'displayName', 'email');
     const made = link(null);
-    return [201, { ...made, link: made.link.replace('3001', '3000').replace('#', `#${id}.`) }];
+    return [201, { ...made, link: made.link.replace('3001/system', '3000').replace('#', `#${id}.`) }];
   }],
   ['GET', '/administrators', ({ query }) => page(db.accounts.map(showAccount), query, 'loginId', 'displayName')],
   ['POST', '/administrators', ({ body }) => {
@@ -225,9 +226,14 @@ const ROUTES = [
     fresh(a, body);
     if (!body.active && a.id === me.id) refuse(409, 'ownAccount');
     Object.assign(a, { displayName: body.displayName, active: body.active, version: a.version + 1 });
+    if (!a.active) endSessions(a.id);
     return [200, showAccount(a)];
   }],
-  ['POST', '/administrators/:id/password-link', ({ id }) => [201, link(find(db.accounts, (x) => x.id === Number(id)).id)]],
+  ['POST', '/administrators/:id/password-link', ({ id }) => {
+    const a = find(db.accounts, (x) => x.id === Number(id));
+    endSessions(a.id);
+    return [201, link(a.id)];
+  }],
   ['GET', '/log', ({ query }) => page(db.log.filter((l) => !query.get('tenant') || l.tenantCode === query.get('tenant')), query, 'action', 'by')],
 ].map(([method, path, handler, open]) => ({ method, handler, open, path: new RegExp(`^/api/system${path.replace(':id', '(?<id>[^/]+)')}$`) }));
 

@@ -6,7 +6,7 @@ import { Button } from '@/common/ui/button';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
 import { useReportUnsaved } from '../navigation/unsaved';
-import { CheckInput, NumberInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
+import { CheckInput, CheckListInput, NumberInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
 
 function ReportUnsaved({ changed }: { changed: boolean }) {
   useReportUnsaved(changed);
@@ -48,6 +48,6 @@ const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), 
 export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, SwitchInput },
+  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, CheckListInput, SwitchInput },
   formComponents: { Frame, SubmitButton },
 });

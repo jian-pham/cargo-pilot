@@ -1,0 +1,92 @@
+import { expect, type Page, test } from '@playwright/test';
+import { open, uniqueCode } from './session';
+
+const rowOf = (page: Page, loginId: string) => page.locator(`[data-row-id="${loginId}"]`);
+
+/** Adds an administrator and returns the link that was shown. */
+async function add(page: Page, loginId: string) {
+  await page.getByTestId('action-new').click();
+  await page.getByTestId('field-loginId').fill(loginId);
+  await page.getByTestId('field-displayName').fill('Ada Lovelace');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByTestId('link')).toHaveValue(/\/password#.+/);
+  return page.getByTestId('link').inputValue();
+}
+
+test('an administrator is added, and the link is shown once and copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, '/system/administrators');
+  await page.getByTestId('action-new').click();
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('Required')).toHaveCount(2);
+  await page.getByTestId('field-loginId').fill('sysadmin');
+  await page.getByTestId('field-displayName').fill('Somebody');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('This code is already in use.')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const loginId = uniqueCode('a');
+  const link = await add(page, loginId);
+  const box = page.getByTestId('one-time-link');
+  await expect(box).toContainText('Shown only now');
+  await expect(box).toContainText('24 hours');
+  await page.getByTestId('action-copy').click();
+  await expect(page.getByTestId('action-copy')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await expect(rowOf(page, loginId)).toContainText('Ada Lovelace');
+  await page.getByTestId('action-close').click();
+  await expect(box).toHaveCount(0);
+  await page.reload();
+  await expect(rowOf(page, loginId)).toBeVisible();
+  await expect(box).toHaveCount(0);
+});
+
+test('a name is changed, and an administrator is made inactive', async ({ page }) => {
+  await open(page, '/system/administrators');
+  const loginId = uniqueCode('a');
+  await add(page, loginId);
+  const row = rowOf(page, loginId);
+  await row.getByTestId('action-edit').click();
+  await page.getByTestId('field-displayName').fill('Grace Hopper');
+  await page.getByTestId('field-active').click();
+  await page.getByTestId('action-submit').click();
+  await expect(row).toContainText('Grace Hopper');
+  await expect(row).toContainText('Inactive');
+
+  // Nobody can shut oneself out.
+  await rowOf(page, 'sysadmin').getByTestId('action-edit').click();
+  await page.getByTestId('field-active').click();
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('You cannot make yourself inactive.')).toBeVisible();
+});
+
+test('a new link asks first and signs that person out', async ({ page, browser, baseURL }) => {
+  await open(page, '/system/administrators');
+  const loginId = uniqueCode('a');
+  const token = (await add(page, loginId)).split('#')[1];
+  const theirs = await (await browser.newContext({ baseURL })).newPage();
+  const password = 'a long enough one';
+  expect((await theirs.request.post('/api/system/auth/password', { data: { token, password } })).status()).toBe(204);
+  await theirs.goto('/system/login?redirect=/system/log');
+  await theirs.getByTestId('field-loginId').fill(loginId);
+  await theirs.getByTestId('field-password').fill(password);
+  await theirs.getByTestId('action-submit').click();
+  await expect(theirs.getByTestId('account-menu')).toBeVisible();
+
+  const row = rowOf(page, loginId);
+  await row.getByTestId('action-password-link').click();
+  await expect(page.getByRole('alertdialog')).toContainText('signs the person out');
+  await page.getByTestId('action-cancel').click();
+  await expect(page.getByTestId('link')).toHaveValue(new RegExp(`#${token}$`));
+  await row.getByTestId('action-password-link').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(page.getByTestId('link')).not.toHaveValue(new RegExp(`#${token}$`));
+  await theirs.reload();
+  await expect(theirs).toHaveURL(/\/login/);
+
+  // For oneself the question is another one.
+  await rowOf(page, 'sysadmin').getByTestId('action-password-link').click();
+  await expect(page.getByRole('alertdialog')).toContainText('This is your own account');
+  await page.getByTestId('action-cancel').click();
+  await theirs.context().close();
+});

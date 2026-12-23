@@ -1,4 +1,6 @@
 {
   "NotBlank": "Required", "invalid": "Not valid.", "date": "Not a date. Type it as 23/12/2026.",
-  "tenantCode": "Start with a letter a-z, then only a-z, 0-9 and -.", "endBeforeStart": "The end is before the start."
+  "tenantCode": "Start with a letter a-z, then only a-z, 0-9 and -.", "endBeforeStart": "The end is before the start.",
+  "Positive": "Must be greater than zero.", "passwordLength": "At least 12 characters.",
+  "passwordMismatch": "The two passwords are not the same."
 }

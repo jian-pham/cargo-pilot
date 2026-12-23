@@ -7,6 +7,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 | Backend, real PostgreSQL and RabbitMQ | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
 | Frontend checks | Types, lint, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
 | E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
+| E2E of `/system`, against a mock until the backend has the calls | The screens of system administrators | A frontend on port 3001 with `BACKEND_URL=http://localhost:8099`, then `cd app-testing && pnpm run e2e:system` | By hand |
 | Load, stack running | Response times | `cd app-testing && pnpm run load:smoke`, or `pnpm run load` | By hand |
 
 `bash scripts/check.sh` runs the first two together. The hook runs only the parts a commit touches.

@@ -33,8 +33,8 @@ export function TenantList() {
       font-medium text-primary
       hover:underline
     ">{row.code}</PageLink> },
-    { key: 'name', header: system('displayName'), cell: (row) => row.name, className: 'whitespace-normal' },
-    { key: 'customer', header: t('customer'), cell: (row) => row.customerName, className: 'whitespace-normal' },
+    { key: 'name', header: system('displayName'), cell: (row) => row.name },
+    { key: 'customer', header: t('customer'), cell: (row) => row.customerName },
     { key: 'country', header: t('country'), cell: (row) => places.country(row.country) },
     { key: 'package', header: t('package'), cell: (row) => row.packageName ?? t('noPackage') },
     { key: 'endsOn', header: t('endsOn'), cell: (row) => (row.endsOn ? showDate(row.endsOn) : row.packageName && t('noEnd')) },

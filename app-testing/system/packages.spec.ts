@@ -1,0 +1,77 @@
+import { expect, type Page, test } from '@playwright/test';
+import { open, uniqueCode } from './session';
+
+/** Prepares and checks records past the screen, with a session of its own. */
+async function call(page: Page, method: 'get' | 'post', path: string, data?: object) {
+  const mock = 'http://localhost:8099/api/system';
+  const { data: { accessToken } } = await (await page.request.post(`${mock}/auth/login`, { data: { loginId: 'sysadmin', password: 'cargopilot' } })).json();
+  const answer = await page.request[method](mock + path, { data, headers: { Authorization: `Bearer ${accessToken}` } });
+  expect(answer.ok()).toBe(true);
+  return (await answer.json()).data;
+}
+
+test('a package is checked, added, found and changed', async ({ page }) => {
+  await open(page, '/system/packages');
+  await page.getByTestId('action-new').click();
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('Required')).toHaveCount(3);
+  const code = uniqueCode('P').toUpperCase();
+  await page.getByTestId('field-code').fill('BASIC');
+  await page.getByTestId('field-name').fill('Starter');
+  await page.getByTestId('field-maxUsers').fill('ten');
+  await expect(page.getByTestId('field-maxUsers')).toHaveValue('');
+  await page.getByTestId('field-maxUsers').fill('0');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('Must be greater than zero.')).toBeVisible();
+  await page.getByTestId('field-maxUsers').fill('10');
+  await page.getByTestId('field-programs-SHIPMENT').click();
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('This code is already in use.')).toBeVisible();
+  await page.getByTestId('field-code').fill(code);
+  await page.getByTestId('action-submit').click();
+  await expect(page).toHaveURL(/\/system\/packages\/\d+$/);
+  await expect(page.getByTestId('field-code')).toBeDisabled();
+  await expect(page.getByTestId('field-programs-SHIPMENT')).toBeChecked();
+
+  // Nobody has it yet, so taking a program away needs no question.
+  await page.getByTestId('field-programs-SHIPMENT').click();
+  await page.getByTestId('field-programs-FREIGHT').click();
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByRole('status')).toHaveText('Saved.');
+  await page.getByTestId('menu-packages').click();
+  await page.getByTestId('search').fill(code);
+  await page.getByTestId('search').press('Enter');
+  const row = page.locator(`[data-row-id="${code}"]`);
+  await expect(row).toContainText('Freight');
+  await expect(row).not.toContainText('Shipments');
+});
+
+test('taking a program away from a package in use asks first', async ({ page }) => {
+  await open(page, '/system/packages');
+  const code = uniqueCode('P').toUpperCase();
+  const { id } = await call(page, 'post', '/packages', { code, name: 'Starter', maxUsers: 10, programs: ['PARTNER', 'SHIPMENT'] });
+  await call(page, 'post', '/tenants', {
+    code: uniqueCode('t'), name: 'Initech', customerCode: 'DEMO', country: 'CA', currency: 'CAD', timeZone: 'America/Toronto', language: 'en',
+    packageCode: code, startsOn: '2026-01-01', endsOn: null,
+    connection: { host: 'postgres', port: 5432, databaseName: 'd', username: 'u', password: 'p', poolSize: 5 },
+  });
+  const programs = async () => (await call(page, 'get', `/packages/${id}`)).programs;
+  await page.goto(`/system/packages/${id}`);
+  await expect(page.getByText('1 tenant has this package today.')).toBeVisible();
+
+  await page.getByTestId('field-programs-SHIPMENT').click();
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByRole('alertdialog')).toContainText('1 tenant loses the screens of: Shipments.');
+  await page.getByTestId('action-cancel').click();
+  await expect(page.getByTestId('field-programs-SHIPMENT')).not.toBeChecked();
+  expect(await programs()).toEqual(['PARTNER', 'SHIPMENT']);
+  await page.getByTestId('action-submit').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(await programs()).toEqual(['PARTNER']);
+
+  // Adding takes nothing away.
+  await page.getByTestId('field-programs-INVOICE').click();
+  await page.getByTestId('action-submit').click();
+  await expect.poll(programs).toEqual(['PARTNER', 'INVOICE']);
+});

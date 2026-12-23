@@ -1,0 +1,19 @@
+{
+  "at": "When", "by": "Who", "action": "What", "tenant": "Tenant", "tenantCode": "Tenant code", "changes": "Values", "yes": "Yes", "no": "No",
+  "empty": "Nothing has been logged yet.", "noMatch": "Nothing has been logged for the tenant “{tenant}”.",
+  "actions": {
+    "REGISTER": "Tenant added", "CHANGE_TENANT": "Tenant changed", "ACTIVATE": "Tenant activated", "ACTIVATION_FAILED": "Activation failed",
+    "SUSPEND": "Tenant suspended", "TEST_CONNECTION": "Connection tested", "CHANGE_CONNECTION": "Connection changed",
+    "ADD_SUBSCRIPTION": "Subscription added", "FIRST_ADMINISTRATOR_LINK": "Link for the first administrator",
+    "CREATE_CUSTOMER": "Customer added", "CHANGE_CUSTOMER": "Customer changed", "SUSPEND_CUSTOMER": "Customer suspended",
+    "ACTIVATE_CUSTOMER": "Customer activated", "CREATE_PACKAGE": "Package added", "CHANGE_PACKAGE": "Package changed",
+    "CREATE_ADMINISTRATOR": "Administrator added", "CHANGE_ADMINISTRATOR": "Administrator changed",
+    "ADMINISTRATOR_PASSWORD_LINK": "New password link"
+  },
+  "fields": {
+    "code": "Code", "name": "Name", "state": "State", "contact": "Contact", "host": "Host", "port": "Port", "databaseName": "Database",
+    "username": "User", "poolSize": "Pool size", "maxUsers": "Most users", "programs": "Programs", "loginId": "Login ID",
+    "displayName": "Name", "active": "Active",
+    "packageCode": "Package", "startsOn": "Start", "endsOn": "End", "customerCode": "Customer", "language": "Language", "email": "Email"
+  }
+}
