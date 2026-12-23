@@ -7,8 +7,8 @@ export type Envelope<T> = { data: T; meta: PageMeta | null };
 /** What every list accepts. The backend fills in what is left out: page 0, 50 rows. */
 export type PageQuery = { q?: string; page?: number; size?: number };
 
-/** Every refusal body. `code` is translated; `detail` is for logs. A field's code names the broken constraint. */
-export type ApiError = { status: number; code: string; detail: string; fields: { name: string; code: string }[] };
+/** Every refusal body. `message` is for the user, in the language of the request; `detail` is for logs. */
+export type ApiError = { status: number; code: string; message: string; detail: string; fields: { name: string; code: string; message: string }[] };
 
 /** Reads a backend path. The server and the browser each have one; screens and prefetching share the queries. */
 export type Fetcher = <T>(path: string, query?: PageQuery) => Promise<Envelope<T>>;

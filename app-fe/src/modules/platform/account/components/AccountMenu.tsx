@@ -1,10 +1,13 @@
 'use client';
 import { ChevronDownIcon, LanguagesIcon, LogOutIcon, PaletteIcon, UserPlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { signOutAll } from '@/common/auth/accounts';
+import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { changeLanguage, useTheme } from '@/common/components/preferences';
 import { type Theme, THEMES } from '@/common/components/theme';
 import { formatAddress, type Language, LANGUAGE_NAMES, parseLanguage } from '@/common/navigation/address';
+import { anyUnsaved, useUnsaved } from '@/common/navigation/unsaved';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem,
@@ -14,14 +17,24 @@ import type { AppContext } from '../../types';
 import { useAccounts } from '../hooks';
 import { AccountAvatar, AccountItem } from './AccountItem';
 
+async function signOut() {
+  // Already agreed to: the browser need not ask once more.
+  useUnsaved.setState({ forms: {} });
+  await signOutAll();
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the data of the signed-out accounts
+  location.assign('/login');
+}
+
 export function AccountMenu({ slot, theme: initialTheme, user }: { slot: number; theme: Theme; user: AppContext }) {
   const t = useTranslations('shell');
   const themes = useTranslations('theme');
   const locale = useLocale();
   const [theme, chooseTheme] = useTheme(initialTheme);
+  const [asking, setAsking] = useState(false);
   const others = useAccounts().filter((a) => a.slot !== slot && a.refreshToken);
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="lg" data-testid="account-menu" />}>
         <AccountAvatar name={user.displayName} size="sm" />
@@ -55,12 +68,10 @@ export function AccountMenu({ slot, theme: initialTheme, user }: { slot: number;
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
-        <DropdownMenuItem data-testid="action-sign-out" onClick={async () => {
-          await signOutAll();
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the data of the signed-out accounts
-          location.assign('/login');
-        }}><LogOutIcon aria-hidden />{t('signOutAll')}</DropdownMenuItem>
+        <DropdownMenuItem data-testid="action-sign-out" onClick={() => (anyUnsaved() ? setAsking(true) : void signOut())}><LogOutIcon aria-hidden />{t('signOutAll')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <ConfirmDialog open={asking} title={t('signOutTitle')} text={t('signOutText')} action={t('signOutAnyway')} onCancel={() => setAsking(false)} onConfirm={() => void signOut()} />
+    </>
   );
 }

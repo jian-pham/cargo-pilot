@@ -4,11 +4,13 @@ import type { Screen } from '@/common/navigation/screen';
 import { masterScreens } from '@/modules/master/screens';
 import { contextQuery } from '@/modules/platform/queries';
 import { platformScreens } from '@/modules/platform/screens';
+import { trialScreens } from './trial/screens';
 
 /** Every screen of the app. A new module adds its list here; a new screen is added in its module only. */
 const screens: Screen[] = [
   ...platformScreens,
   ...masterScreens,
+  ...trialScreens,
 ];
 
 export type Route = { screen: Screen; id: string };

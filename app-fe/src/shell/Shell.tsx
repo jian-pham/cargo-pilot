@@ -1,5 +1,6 @@
 'use client';
 import { cn } from 'cn';
+import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -9,11 +10,14 @@ import type { Theme } from '@/common/components/theme';
 import { parseAddress, parseTab } from '@/common/navigation/address';
 import { AppLink, SlotProvider } from '@/common/navigation/links';
 import { useTabs } from '@/common/navigation/tabs';
+import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
 import { Button } from '@/common/ui/button';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext } from '@/modules/platform/hooks';
 import { matchRoute } from './routes';
 import { TabHost } from './TabHost';
+
+const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 
 export function Shell({ slot, theme, children }: { slot: number; theme: Theme; children: ReactNode }) {
   const t = useTranslations();
@@ -22,6 +26,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
   const { tabs } = useTabs();
   // The menu leads back to an open tab as it was left.
   const target = (code: string) => code + (tabs.find((tab) => tab.path === code)?.search ?? '');
+  useAskBeforeLeaving();
   const { data, isError, refetch } = useAppContext();
   const context = data?.data;
 
@@ -63,6 +68,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
             ) : <p className="p-6 text-muted-foreground">{t('common.loading')}</p>}
         </main>
       </div>
+      <Toaster />
     </SlotProvider>
   );
 }

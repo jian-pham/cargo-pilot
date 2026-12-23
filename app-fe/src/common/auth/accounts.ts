@@ -46,6 +46,12 @@ function update(slot: number, change: Partial<Account>) {
   store(listAccounts().map((a) => (a.slot === slot ? { ...a, ...change } : a)));
 }
 
+/** Takes a signed-out account off the list, which frees its place. */
+export const forgetAccount = (slot: number) => store(listAccounts().filter((a) => a.slot !== slot || a.refreshToken !== null));
+
+/** Every place is taken, so another account cannot be added. */
+export class TooManyAccounts extends Error {}
+
 function setCookie(slot: number, token: string, maxAge: number) {
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${accessCookie(slot)}=${token}; Path=${accountPath(slot)}; Max-Age=${maxAge}; SameSite=Lax${secure}`;
@@ -68,7 +74,7 @@ export async function signIn(tenant: string, loginId: string, password: string):
   const known = listAccounts().find((a) => a.tenant === tenant && a.loginId === loginId);
   let slot = known?.slot ?? 0;
   if (!known) while (others.some((a) => a.slot === slot)) slot++;
-  if (slot >= MAX_ACCOUNTS) throw new Error('too many accounts');
+  if (slot >= MAX_ACCOUNTS) throw new TooManyAccounts();
   store([...others, { slot, tenant, loginId, displayName: data.displayName, refreshToken: data.refreshToken }]);
   setCookie(slot, data.accessToken, data.expiresIn);
   return slot;

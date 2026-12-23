@@ -1,3 +1,6 @@
-{ "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "loading": "Đang tải…", "previous": "Trước", "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại",
-  "readOnly": "Bạn chỉ được xem bản ghi này, không được sửa."
+{
+  "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "loading": "Đang tải…", "previous": "Trước",
+  "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại",
+  "readOnly": "Bạn chỉ được xem bản ghi này, không được sửa.", "close": "Đóng", "cancel": "Hủy", "choose": "Chọn…",
+  "nothingFound": "Không tìm thấy.", "datePattern": "nn/tt/nnnn", "openCalendar": "Mở lịch của {name}"
 }

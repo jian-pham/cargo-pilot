@@ -11,6 +11,8 @@ export type ScreenProps = { id: string; search: string; tabKey: string; canWrite
 export type Screen = {
   /** The backend program the user needs; its code is also the address. null: the home screen, for any signed-in user. */
   program: string | null;
+  /** Opens without a permission, although it has a code. Only for the trial screens. */
+  open?: true;
   /** Shows one record, `id` being its number or `new`. Otherwise the program's list, and `id` is empty. */
   record?: true;
   /** The permission that turns on `canWrite`. */

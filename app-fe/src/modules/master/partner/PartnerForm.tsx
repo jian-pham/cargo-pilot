@@ -6,8 +6,9 @@ import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
-import { tabName } from '@/common/navigation/address';
+import { parseNth, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
+import type { ScreenProps } from '@/common/navigation/screen';
 import { useTabs } from '@/common/navigation/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { FieldSet } from '@/common/ui/field';
@@ -27,23 +28,28 @@ const FIELDS = {
   email: { maxLength: 200, upperCase: false, required: false, wide: true },
 };
 
-export function PartnerForm({ id, tabKey, canWrite }: { id: string; tabKey: string; canWrite: boolean }) {
+const valuesOf = (partner: Partner | null) => ({
+  code: partner?.code ?? '', name: partner?.name ?? '', taxId: partner?.taxId ?? '',
+  address: partner?.address ?? '', email: partner?.email ?? '', active: partner?.active ?? true,
+});
+
+export function PartnerForm({ id, search, tabKey, canWrite }: ScreenProps) {
   const t = useTranslations();
   const isNew = id === 'new';
   const errorText = useErrorText();
   const { data, error } = usePartner(id);
   if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
   if (!isNew && !data) return <p className="text-muted-foreground">{t('common.loading')}</p>;
-  return <Editor partner={data?.data ?? null} tabKey={tabKey} canWrite={canWrite} />;
+  return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={canWrite} />;
 }
 
-function Editor({ partner, tabKey, canWrite }: { partner: Partner | null; tabKey: string; canWrite: boolean }) {
+function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; nth: number; tabKey: string; canWrite: boolean }) {
   const t = useTranslations();
   const nav = useNavigate();
   const [saved, setSaved] = useState(partner);
-  const title = saved?.code ?? t('partner.newTitle');
+  const title = saved?.code ?? t('partner.newTitle') + (nth > 1 ? ` ${nth}` : '');
 
-  const rename = (change: { title: string; path?: string }) => {
+  const rename = (change: { title: string; path?: string; search?: string }) => {
     const { tabs, set } = useTabs.getState();
     set(tabs.map((tab) => (tab.key === tabKey ? { ...tab, ...change } : tab)));
   };
@@ -57,20 +63,23 @@ function Editor({ partner, tabKey, canWrite }: { partner: Partner | null; tabKey
     if (!saved) {
       const path = tabName('PARTNER', record.id);
       // The tab keeps its key, so the form is not mounted again when its address changes.
-      rename({ title: record.code, path });
+      rename({ title: record.code, path, search: '' });
       nav.replace(path);
     }
     setSaved(record);
   };
 
   const form = useAppForm({
-    defaultValues: {
-      code: partner?.code ?? '', name: partner?.name ?? '', taxId: partner?.taxId ?? '',
-      address: partner?.address ?? '', email: partner?.email ?? '', active: partner?.active ?? true,
-    },
-    onSubmit: ({ value }) =>
+    defaultValues: valuesOf(saved),
+    onSubmit: ({ value, formApi }) =>
       save.mutateAsync({ ...value, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version: saved?.version ?? 0 },
-        { onSuccess: (answer) => onSaved(answer.data) }).catch(() => {}),
+        {
+          onSuccess: (answer) => {
+            // What was typed while the answer was on its way stays, and stays unsaved.
+            if (formApi.state.values === value) formApi.reset(valuesOf(answer.data));
+            onSaved(answer.data);
+          },
+        }).catch(() => {}),
   });
 
   return (

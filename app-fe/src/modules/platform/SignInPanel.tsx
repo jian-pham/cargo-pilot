@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
-import { type Account, signIn } from '@/common/auth/accounts';
+import { type Account, MAX_ACCOUNTS, signIn, TooManyAccounts } from '@/common/auth/accounts';
 import { Notice } from '@/common/components/Notice';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
@@ -19,7 +19,10 @@ export function SignInPanel({ redirect, add }: { redirect: string; add: boolean 
   const accounts = useAccounts();
   // null until the user chooses: then the browser's accounts decide, which the server cannot know.
   const [chosen, setChosen] = useState<View | null>(null);
-  const view: View = chosen ?? { name: accounts.length && !add ? 'chooser' : 'form' };
+  const wanted: View = chosen ?? { name: accounts.length && !add ? 'chooser' : 'form' };
+
+  // The last account may just have been removed from the chooser.
+  const view: View = wanted.name === 'chooser' && !accounts.length ? { name: 'form' } : wanted;
 
   // A full page load, because the account changes (ADR 0003).
   const open = (slot: number) => location.assign(formatAddress({ ...parseAddress(redirect), account: slot }));
@@ -69,8 +72,8 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
         }
         setError(errors('badCredentials'));
         password.current?.select();
-      } catch {
-        setError(errors('unknown'));
+      } catch (failure) {
+        setError(failure instanceof TooManyAccounts ? errors('tooManyAccounts', { max: MAX_ACCOUNTS }) : errors('unknown'));
       }
     },
   });

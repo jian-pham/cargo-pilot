@@ -1,2 +1,8 @@
+import { toDay } from './date';
+
 /** Checks made before a call. Each returns a key of `fieldErrors`, the same one the backend would answer with. */
 export const required = ({ value }: { value: string }) => (value.trim() ? undefined : 'NotBlank');
+
+/** Every DateInput needs one of these: what was typed may be no date. */
+export const date = ({ value }: { value: string }) => (!value || toDay(value) ? undefined : 'date');
+export const requiredDate = ({ value }: { value: string }) => required({ value }) ?? date({ value });

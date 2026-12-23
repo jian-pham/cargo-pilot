@@ -1,11 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-
-async function signIn(page: Page, tenant: string, loginId: string, password = 'cargopilot') {
-  await page.getByLabel('Company').fill(tenant);
-  await page.getByLabel('Login ID').fill(loginId);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-}
+import { expect, test } from '@playwright/test';
+import { signIn } from './session';
 
 const uniqueCode = () => `E2E-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 

@@ -1,16 +1,30 @@
 'use client';
 import { createFormHook } from '@tanstack/react-form';
+import dynamic from 'next/dynamic';
 import { type ComponentProps, type ReactNode } from 'react';
 import { Button } from '@/common/ui/button';
+import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
-import { CheckInput, TextInput } from './fields';
+import { useReportUnsaved } from '../navigation/unsaved';
+import { CheckInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
 
-/** The frame of every form: it submits through the form, and gives the fields the backend's last refusal. */
+function ReportUnsaved({ changed }: { changed: boolean }) {
+  useReportUnsaved(changed);
+  return null;
+}
+
+/**
+ * The frame of every form: it submits through the form, gives the fields the backend's last refusal, and tells the tab
+ * whether something is not saved. For that, a form that stays open after saving calls `form.reset` with what was saved.
+ */
 function Frame({ refusal, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit'> & { refusal?: unknown; children: ReactNode }) {
   const form = useFormContext();
   return (
     <RefusalContext value={refusal}>
-      <form noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit(); }} {...props}>{children}</form>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit(); }} {...props}>
+        {children}
+        <form.Subscribe selector={(state) => !state.isDefaultValue}>{(changed) => <ReportUnsaved changed={changed} />}</form.Subscribe>
+      </form>
     </RefusalContext>
   );
 }
@@ -24,10 +38,16 @@ function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
   );
 }
 
+// Fetched when a form draws one: together about 85 KB that most pages do not need. The box keeps the place of the field.
+const loading = () => <Skeleton className="h-13" />;
+const SelectInput = dynamic(() => import('./SelectInput').then((m) => m.SelectInput), { loading });
+const ComboInput = dynamic(() => import('./ComboInput').then((m) => m.ComboInput), { loading });
+const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), { loading });
+
 /** Every form of the app is made with this. A new kind of input is added here, once. */
 export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextInput, CheckInput },
+  fieldComponents: { TextInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, SwitchInput },
   formComponents: { Frame, SubmitButton },
 });

@@ -25,6 +25,21 @@ export function parseTab(tab: string): { code: string; id: string } | null {
   return match?.[1] ? { code: match[1], id: match[2] ?? '' } : null;
 }
 
+/** The address of the nth new record. Only here the search names the tab: two new records have no number to tell them apart. */
+export const newRecord = (code: string, nth = 1) => tabName(code, 'new') + (nth > 1 ? `?i=${nth}` : '');
+
+/** Which new record an address means: 1 unless `i` says otherwise. */
+export function parseNth(search: string): number {
+  const i = new URLSearchParams(search).get('i') ?? '';
+  return /^[1-9]d?$/.test(i) ? Number(i) : 1;
+}
+
+/** What makes two addresses the same tab: {tab}, and for a new record also which one it is. */
+export function tabId(tab: string, search: string): string {
+  const target = parseTab(tab);
+  return target?.id === 'new' ? newRecord(target.code, parseNth(search)) : tab;
+}
+
 // The whole address.
 
 /** `account` and `language` are null when the address has none. `search` is empty or starts with `?`. */

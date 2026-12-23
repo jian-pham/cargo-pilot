@@ -2,6 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { cn } from "cn"
+import { usePopups } from "@/common/ui/in-tab"
 
 function TooltipProvider({
   delay = 0,
@@ -38,7 +39,7 @@ function TooltipContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={usePopups()}>
       <TooltipPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

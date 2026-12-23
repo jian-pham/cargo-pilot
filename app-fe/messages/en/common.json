@@ -1,3 +1,6 @@
-{ "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "loading": "Loading…", "previous": "Previous", "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again",
-  "readOnly": "You can view this record but not change it."
+{
+  "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "loading": "Loading…", "previous": "Previous",
+  "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again",
+  "readOnly": "You can view this record but not change it.", "close": "Close", "cancel": "Cancel", "choose": "Choose…",
+  "nothingFound": "Nothing found.", "datePattern": "dd/mm/yyyy", "openCalendar": "Open the calendar of {name}"
 }

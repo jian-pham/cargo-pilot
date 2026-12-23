@@ -9,6 +9,7 @@ const ICONS = {
   group: ['react-icons', 'react-icons/*', '@heroicons/*', '@tabler/*', '@radix-ui/react-icons', '@phosphor-icons/*'],
   message: 'Icons come from lucide-react.',
 };
+const UI_ONLY = { regex: '^(sonner|react-day-picker)', message: 'Use @/common/ui/sonner or @/common/ui/calendar.' };
 const noImports = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] });
 
 export default defineConfig([
@@ -18,7 +19,7 @@ export default defineConfig([
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     // A forgotten promise loses its error. Write `void` where that is intended.
-    rules: { '@typescript-eslint/no-floating-promises': 'error', ...noImports(GRID, BASE_UI, ICONS) },
+    rules: { '@typescript-eslint/no-floating-promises': 'error', ...noImports(GRID, BASE_UI, ICONS, UI_ONLY) },
   },
   {
     // Sorts and wraps class names, and refuses unknown or conflicting ones. `eslint --fix` does the formatting.
@@ -51,7 +52,7 @@ export default defineConfig([
     rules: { ...Object.fromEntries(Object.keys(tailwind.configs['stylistic'].rules).map((rule) => [rule, 'off'])), ...noImports(GRID, ICONS) },
   },
   // ADR 0012: the wrapper sets the theme, the language and the late loading of the grid.
-  { files: ['src/common/grid/**'], rules: noImports(BASE_UI, ICONS) },
+  { files: ['src/common/grid/**'], rules: noImports(BASE_UI, ICONS, UI_ONLY) },
   // Logos and drawings. No icon set has them.
   { files: ['src/common/art/**'], rules: { 'no-restricted-syntax': 'off' } },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },

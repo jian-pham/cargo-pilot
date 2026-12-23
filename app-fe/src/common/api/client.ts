@@ -43,7 +43,7 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
     return http.request(again);
   }
   const known = typeof data === 'object' && data !== null && 'code' in data;
-  throw new ApiFailure(known ? (data as ApiError) : { status, code: 'unknown', detail: '', fields: [] });
+  throw new ApiFailure(known ? (data as ApiError) : { status, code: 'unknown', message: '', detail: '', fields: [] });
 });
 
 /**

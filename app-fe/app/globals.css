@@ -110,3 +110,13 @@
   /* Digits of one width, so amounts and dates line up under each other. */
   table, input { font-variant-numeric: tabular-nums; }
 }
+
+/* Used by shadcn/ui's lists. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* A dialog opened in a tab covers that tab, not the menu and the other tabs. Outside the layers, so it wins over `fixed`. */
+[data-popups] :is([data-slot='dialog-overlay'], [data-slot='dialog-content'], [data-slot='sheet-overlay'], [data-slot='sheet-content']) {
+  position: absolute;
+}

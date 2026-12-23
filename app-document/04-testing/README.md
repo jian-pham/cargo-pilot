@@ -13,6 +13,9 @@ Each acceptance criterion has at least one test with its number in the name. Use
 
 E2E and load tests leave `E2E-` and `K6-` partners behind. Delete the data and reseed to remove them.
 
+The tests of the shared components and of the grid need a frontend built with `NEXT_PUBLIC_TRIAL=on`, and `TRIAL=on` when they run.
+Without it they are skipped, also in CI.
+
 ## Not covered
 
 - The whole way from the outbox to an EDI file was checked by hand only. The relay has a test with a real broker.

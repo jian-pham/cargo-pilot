@@ -41,6 +41,7 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | List request | `PageQuery` | `PageQuery`: `q`, `page`, `size` | Built |
 | Request body | A plain record | A plain type, such as `PartnerInput`. No wrapper: company and user come from the token | Built |
 | Refusal body | `ApiError`, thrown as `Problem` | `ApiError`, thrown as `ApiFailure` | Built |
+| Texts of a refusal, in the user's language | `message`, also for each field | Shown as they come | Built |
 | Following one request | `X-Trace-Id` | Forwarded to the browser, not shown to the user | Built |
 | Types generated from OpenAPI | Planned | Planned | Planned |
 
@@ -51,10 +52,10 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | Answer | What the user gets |
 | --- | --- |
 | 401 | The token is renewed once and the call repeated. If that fails, the sign-in page |
-| `code` with a translation in `errors` | That text |
-| Any other `code` | The text of `errors.unknown` |
-| `fields[].code`, such as `NotBlank`, `Size`, `Email`, `Pattern` | The text in `fieldErrors`, beside the field |
-| No answer | A read is tried twice more, then `errors.unknown`. A write is not repeated |
+| A refusal | The backend's `message` |
+| A refusal of a field | The backend's `message` of that field, beside it |
+| No answer | A read is tried twice more, then our own `errors.noAnswer`. A write is not repeated |
+| An answer that is not the backend's, such as a proxy's | `errors.unknown` |
 
 ## Texts
 
@@ -64,7 +65,7 @@ of the key, so `useTranslations('partner')` reads that file and `t('common.save'
 | File | Holds |
 | --- | --- |
 | `common` | Words shared by screens, such as Save and Search |
-| `errors`, `fieldErrors` | The texts of [failures](#failures), by the backend's code |
+| `errors`, `fieldErrors` | Only what the backend cannot say: no answer, and checks made before a call |
 | `app`, `shell`, `theme` | The product name, the frame around the screens, the theme switch |
 | `login`, `partner` | One screen or feature each. A new one gets its own file |
 
@@ -140,11 +141,24 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 
 | Where | What is there |
 | --- | --- |
-| `common/ui` | As shadcn/ui writes them: alert, avatar, badge, button, card, checkbox, dialog, dropdown menu, empty, field, input, label, native select, select, separator, skeleton, spinner, table, textarea, tooltip |
-| `common/components` | Ours, made of those: `Notice` (a message), `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `TextField` |
-| `common/form` | `useAppForm` with `TextInput`, `CheckInput`, `Frame`, `SubmitButton`; `SearchForm` above a list; `required` and later checks |
+| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, button, calendar, card, checkbox, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
+| `common/components` | Ours, made of those: `Notice` (a message), `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog` |
+| `common/form` | `useAppForm` with the fields below, `Frame` and `SubmitButton`; `SearchForm` above a list; the checks `required`, `date`, `requiredDate` |
 
-**Planned**: combobox, date picker, toast, popover, tabs, confirm dialog, side sheet, radio, switch.
+| Field | For |
+| --- | --- |
+| `TextInput`, `TextAreaInput` | Text |
+| `SelectInput` | A short known list |
+| `ComboInput` | A long list, searched by typing, with or without accents. With `onSearch` the backend searches |
+| `RadioInput` | Two to four choices that should all be seen |
+| `DateInput` | A date without a time. Typed as `23/12/2026`, `23/12` or `23122026`, or picked. Saved as `2026-12-23` |
+| `CheckInput`, `SwitchInput` | Yes or no: in a form that is saved, or acting at once |
+
+- Select, combobox and date are fetched when a form draws one, about 85 KB that sign-in does not load.
+- Our changes to the files of shadcn/ui: each popup takes its container from `in-tab.ts`, texts are translated, and the toast
+  does without `next-themes`. Keep them when a component is updated.
+- **Trial pages** for developers show every component, `COMPONENTS`, and the grid with freight lines, `FREIGHT_TRIAL`. They exist only
+  in a build with `NEXT_PUBLIC_TRIAL=on`.
 
 Icons come from `lucide-react` only. An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
 is decoration. Logos and drawings are in `src/common/art`.
@@ -170,4 +184,5 @@ reader, touch, pasting from Excel, saving to the backend, and twelve tabs with a
 
 ## Known defects
 
-- Closing a tab or reloading loses unsaved text without a warning.
+- After signing in on a slow start, a click in the first moment once left the screen behind. A guard is in `links.tsx`; the cause is
+  not proven.

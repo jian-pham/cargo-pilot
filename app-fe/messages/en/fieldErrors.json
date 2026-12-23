@@ -1,1 +1,3 @@
-{ "NotBlank": "Required", "Size": "Too long.", "Email": "Not a valid email address.", "Pattern": "Contains a character that is not allowed.", "invalid": "Not valid." }
+{
+  "NotBlank": "Required", "invalid": "Not valid.", "date": "Not a date. Type it as 23/12/2026."
+}

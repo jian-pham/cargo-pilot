@@ -1,38 +1,71 @@
 'use client';
-import { useTranslations } from 'next-intl';
-import { type ComponentProps, useContext, useId } from 'react';
-import { useErrorText } from '@/common/api/errors';
+import type { ComponentProps } from 'react';
 import { Checkbox } from '@/common/ui/checkbox';
-import { Field, FieldLabel } from '@/common/ui/field';
-import { TextField } from '../components/TextField';
-import { RefusalContext, useFieldContext } from './context';
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/common/ui/field';
+import { Input } from '@/common/ui/input';
+import { RadioGroup, RadioGroupItem } from '@/common/ui/radio-group';
+import { Switch } from '@/common/ui/switch';
+import { Textarea } from '@/common/ui/textarea';
+import { type Common, Labelled, type Option, useLabelled } from './labelled';
 
-/** Our own check first, then the backend's answer. A validator returns a key of `fieldErrors`. */
-function useFieldError(name: string, errors: unknown[]): string | undefined {
-  const t = useTranslations('fieldErrors');
-  const refused = useErrorText().field(useContext(RefusalContext), name);
-  const own = errors.find((error) => typeof error === 'string') as 'invalid' | undefined;
-  return own ? t(t.has(own) ? own : 'invalid') : refused;
-}
+type Own = 'name' | 'value' | 'onChange' | 'onBlur' | 'id';
 
-type TextInputProps = Omit<ComponentProps<typeof TextField>, 'name' | 'value' | 'error' | 'onChange' | 'onBlur'> & { upperCase?: boolean };
-
-export function TextInput({ upperCase = false, ...props }: TextInputProps) {
-  const field = useFieldContext<string>();
+export function TextInput({ label, className, upperCase = false, ...props }: Omit<ComponentProps<typeof Input>, Own> & Common & { upperCase?: boolean }) {
+  const { field, error, control } = useLabelled<string>();
   return (
-    <TextField data-testid={`field-${field.name}`} name={field.name} value={field.state.value} error={useFieldError(field.name, field.state.meta.errors)}
-      onBlur={field.handleBlur} onChange={(e) => field.handleChange(upperCase ? e.target.value.toUpperCase() : e.target.value)} {...props} />
+    <Labelled label={label} className={className} error={error} id={control.id}>
+      <Input {...control} name={field.name} value={field.state.value} onBlur={field.handleBlur}
+        onChange={(e) => field.handleChange(upperCase ? e.target.value.toUpperCase() : e.target.value)} {...props} />
+    </Labelled>
   );
 }
 
-/** Base UI draws the box itself, so a disabled fieldset does not reach it: pass `disabled`. */
-export function CheckInput({ label, disabled, className }: { label: string; disabled?: boolean; className?: string }) {
-  const field = useFieldContext<boolean>();
-  const id = useId();
+export function TextAreaInput({ label, className, ...props }: Omit<ComponentProps<typeof Textarea>, Own> & Common) {
+  const { field, error, control } = useLabelled<string>();
+  return (
+    <Labelled label={label} className={className} error={error} id={control.id}>
+      <Textarea {...control} name={field.name} value={field.state.value} onBlur={field.handleBlur} onChange={(e) => field.handleChange(e.target.value)} {...props} />
+    </Labelled>
+  );
+}
+
+/** For two to four choices that should all be seen. */
+export function RadioInput({ label, className, disabled, options }: Common & { options: Option[] }) {
+  const { field, error, control } = useLabelled<string>();
+  return (
+    <FieldSet className={className} data-testid={control['data-testid']}>
+      <FieldLegend variant="label">{label}</FieldLegend>
+      <RadioGroup value={field.state.value} disabled={disabled} aria-describedby={control['aria-describedby']} onValueChange={(value: string) => field.handleChange(value)}>
+        {options.map((option) => (
+          <Field key={option.value} orientation="horizontal">
+            <RadioGroupItem id={`${control.id}-${option.value}`} value={option.value} aria-invalid={control['aria-invalid']} />
+            <FieldLabel htmlFor={`${control.id}-${option.value}`}>{option.label}</FieldLabel>
+          </Field>
+        ))}
+      </RadioGroup>
+      {error && <FieldError id={`${control.id}-error`}>{error}</FieldError>}
+    </FieldSet>
+  );
+}
+
+/** Base UI draws the box itself, so a disabled fieldset does not reach it: pass `disabled`. The same holds for all but the text fields. */
+export function CheckInput({ label, disabled, className }: Common) {
+  const { field, control } = useLabelled<boolean>();
   return (
     <Field orientation="horizontal" className={className}>
-      <Checkbox id={id} data-testid={`field-${field.name}`} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Checkbox {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
+      <FieldLabel htmlFor={control.id}>{label}</FieldLabel>
+    </Field>
+  );
+}
+
+/** For a setting that acts at once. Inside a form that is saved with a button, use CheckInput. */
+export function SwitchInput({ label, disabled, className }: Common) {
+  const { field, control } = useLabelled<boolean>();
+  return (
+    <Field orientation="horizontal" className={className}>
+      <Switch {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
+      <FieldLabel htmlFor={control.id}>{label}</FieldLabel>
     </Field>
   );
 }

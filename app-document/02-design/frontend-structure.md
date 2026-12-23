@@ -47,14 +47,13 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | --- | --- |
 | The address says which tab is active. An open tab stays mounted, so its text survives | Built |
 | At most 12 tabs, kept for each account over a reload | Built |
-| **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. shadcn/ui puts them at the end of the page, so they need the tab's element as their container | Planned, before the first dialog |
-| Closing a tab, reloading or changing account asks first when something is not saved | Planned |
-| Two new records of one kind at once: `PARTNER_new?i=2` | Planned |
+| **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. An open dialog leaves the menu and the other tabs usable; a question that must be answered blocks the page, and waits while its tab is hidden | Built |
+| Closing a tab, reloading, signing out, or changing account or language asks first when something is not saved. Every form reports itself through `Frame` | Built |
+| Two new records of one kind at once: `PARTNER_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 
 ## Accounts
 
-A signed-out account can be removed from the list at `/login`. **Planned.** Without it, whoever has used ten accounts cannot add
-another one.
+**Built.** A signed-out account can be removed from the list at `/login`. Whoever has ten accounts is told to do that.
 
 ## Names for automated tests
 
@@ -74,9 +73,17 @@ another one.
 
 ## The grid, before freight is built on it
 
-gridnova is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md). It was tried with 10,000 rows, not yet with what freight needs.
-One test page must do all of this first: edit in the cell, paste several rows from Excel, lock single rows, a heading of two
-levels, and a row of totals.
+gridnova is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md). On 2026-12-23 the page `FREIGHT_TRIAL` and its tests showed, in
+Chromium:
+
+| Need | Result |
+| --- | --- |
+| Edit in the cell | Works |
+| Lock single rows | Works, also against a paste over them |
+| A heading of two levels, a row of totals | Works |
+| Paste several rows from Excel | Works with text in Excel's form; not tried with Excel itself. Lines below the last row were **dropped without a word**, so the screen adds empty rows first. The locked row's own line is still lost silently |
+
+Not tried: saving to the backend, amounts as text (ADR 0020), undoing a paste, other browsers. A screen with the grid loads 264 KB more, once.
 
 ## Answered by the owner on 2026-12-23
 
