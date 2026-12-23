@@ -11,8 +11,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -193,5 +197,95 @@ class SkeletonTest {
         var response = http.send(request, HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.headers().firstValue("X-Trace-Id")).contains(trace);
+    }
+
+    static final String SIGN_IN = "{\"tenant\":\"globex\",\"loginId\":\"%s\",\"password\":\"%s\"}";
+
+    int signIn(String user, String password) throws Exception {
+        return call("POST", "/api/auth/login", null, SIGN_IN.formatted(user, password)).status();
+    }
+
+    /** From globex, whose users no other test signs in with except admin. */
+    String signInState(String user) {
+        return TenantContext.call("globex", () -> jdbc.sql("""
+                select failed_logins || case when locked_until is null then '' when locked_until between now() + interval '14 minutes'
+                  and now() + interval '15 minutes' then ' locked' else ' other' end || ' ' || updated_by
+                from platform.app_user where login_id = ?""").param(user).query(String.class).single());
+    }
+
+    /** Sends the calls while another transaction holds the row, so that all of them meet at the same moment. */
+    List<Integer> atOnce(String lockRow, int calls, String path, String body) throws Exception {
+        try (var db = DriverManager.getConnection("jdbc:postgresql://" + DB.getHost() + ":" + DB.getMappedPort(5432) + "/cargopilot_globex", "cargopilot", "cargopilot");
+                var statement = db.createStatement()) {
+            db.setAutoCommit(false);
+            statement.executeQuery(lockRow + " for update").close();
+            var answers = IntStream.range(0, calls).mapToObj(i -> CompletableFuture.supplyAsync(() -> {
+                try {
+                    return call("POST", path, null, body).status();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }, task -> Thread.ofVirtual().start(task))).toList();
+            var deadline = Instant.now().plusSeconds(20);
+            long waiting = 0;
+            while (waiting < calls && Instant.now().isBefore(deadline)) {
+                Thread.sleep(50);
+                waiting = TenantContext.call("globex", () -> jdbc.sql("select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'")
+                        .query(Long.class).single());
+            }
+            db.commit();
+            assertThat(waiting).isEqualTo(calls);
+            return answers.stream().map(CompletableFuture::join).sorted().toList();
+        }
+    }
+
+    @Test
+    void fiveFailuresLockTheLoginForFifteenMinutes() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            assertThat(signIn("ops", "wrong")).isEqualTo(401);
+        }
+        // The call was refused, its count was kept.
+        assertThat(signInState("ops")).isEqualTo("4 system");
+        assertThat(signIn("ops", "cargopilot")).isEqualTo(200);
+        assertThat(signInState("ops")).isEqualTo("0 system");
+
+        for (int i = 0; i < 5; i++) {
+            assertThat(signIn("ops", "wrong")).isEqualTo(401);
+        }
+        assertThat(signInState("ops")).isEqualTo("0 locked system");
+        assertThat(signIn("ops", "cargopilot")).isEqualTo(401);
+        TenantContext.call("globex", () -> jdbc.sql("update platform.app_user set locked_until = now() - interval '1 second' where login_id = 'ops'").update());
+        assertThat(signIn("ops", "cargopilot")).isEqualTo(200);
+    }
+
+    @Test
+    void failuresAtTheSameMomentAllCount() throws Exception {
+        assertThat(atOnce("select 1 from platform.app_user where login_id = 'acc'", 4, "/api/auth/login", SIGN_IN.formatted("acc", "wrong")))
+                .containsExactly(401, 401, 401, 401);
+        assertThat(signInState("acc")).isEqualTo("4 system");
+    }
+
+    @Test
+    void aRefreshTokenUsedTwiceAtTheSameMomentServesOneCaller() throws Exception {
+        String token = login("globex", "viewer").path("refreshToken").asString();
+        String row = "select 1 from platform.refresh_token t join platform.app_user u on u.id = t.user_id where u.login_id = 'viewer'";
+        assertThat(atOnce(row, 2, "/api/auth/refresh", "{\"tenant\":\"globex\",\"refreshToken\":\"" + token + "\"}")).containsExactly(200, 401);
+        assertThat(TenantContext.call("globex", () -> jdbc.sql("select bool_and(revoked) from platform.refresh_token t join platform.app_user u on u.id = t.user_id where u.login_id = 'viewer'")
+                .query(Boolean.class).single())).isTrue();
+    }
+
+    @Test
+    void theListSearchTakesWildcardsLiterally() throws Exception {
+        String admin = token("acme", "admin");
+        String body = "{\"code\":\"WILD\",\"name\":\"50%_a\\\\b\",\"active\":true,\"version\":0}";
+        assertThat(call("POST", "/api/partners", admin, body).status()).isEqualTo(201);
+        for (String q : new String[] {"0%25_", "%5C", "wild"}) {
+            var found = call("GET", "/api/partners?q=" + q, admin, null).body();
+            assertThat(found.path("meta").path("total").asInt()).as(q).isEqualTo(1);
+            assertThat(found.path("data").get(0).path("code").asString()).isEqualTo("WILD");
+        }
+        var beyond = call("GET", "/api/partners?q=wild&page=2147483647&size=200", admin, null);
+        assertThat(beyond.status()).isEqualTo(200);
+        assertThat(beyond.body().path("meta").path("total").asInt()).isEqualTo(1);
     }
 }

@@ -1,27 +1,39 @@
 package dev.cargopilot;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import dev.cargopilot.common.persistence.BaseEntity;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.Table;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.repository.Repository;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RestController;
 
 /** What keeps a module ready to become a service. A new directory under modules/ is checked without editing this. */
 class ModuleBoundariesTest {
     private static final String ROOT = "dev.cargopilot.";
     private static final Path MODULES = Path.of("../modules");
-    private static final Pattern SQL_TABLE = Pattern.compile("(?i)\\b(?:from|join|into|update)\\s+(?!set\\b)([a-z_]+)(\\.[a-z_]+)?(?=[\\s\"(])");
+    private static final Pattern SQL_TABLE = Pattern.compile("(?i)\\b(?:from|join|into|update)\\s+(?!(?:set|fetch)\\b)([a-z_]+)(\\.[a-z_]+)?(?=[\\s\"(])");
     private static final Pattern STRING = Pattern.compile("(?s)\"\"\".*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"");
 
     private final JavaClasses classes = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("dev.cargopilot");
@@ -59,16 +71,23 @@ class ModuleBoundariesTest {
 
     @Test
     void everyEntityExtendsTheBaseEntity() {
-        var entities = classes.stream().filter(type -> type.isAnnotatedWith(Entity.class)).toList();
+        var entities = entities().toList();
         assertThat(entities).isNotEmpty();
         assertThat(entities).allSatisfy(type -> assertThat(type.isAssignableTo(BaseEntity.class)).as(type.getName()).isTrue());
     }
 
+    /**
+     * Reads SQL and JPQL alike. A name with a dot is a table and its schema, or in JPQL a field of an alias. A name
+     * without one must be an entity of the module: JPQL finds the entities of every module, whatever Java can see.
+     */
     @Test
-    void sqlNamesOnlyTheModulesOwnSchema() throws IOException {
+    void queriesNameOnlyTheModulesOwnTablesAndEntities() throws IOException {
+        var schemas = new HashSet<>(modules());
+        schemas.add("common");
         var violations = new ArrayList<String>();
         int statements = 0;
         for (String module : modules()) {
+            var entities = entities().filter(type -> partOf(type).equals(module)).map(JavaClass::getSimpleName).toList();
             try (var files = Files.walk(MODULES.resolve(module).resolve("src/main/java"))) {
                 for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                     var strings = STRING.matcher(Files.readString(file));
@@ -76,7 +95,10 @@ class ModuleBoundariesTest {
                         var tables = SQL_TABLE.matcher(strings.group());
                         while (tables.find()) {
                             statements++;
-                            if (tables.group(2) == null || !tables.group(1).equals(module)) {
+                            String name = tables.group(1);
+                            boolean own = tables.group(2) == null ? entities.contains(name)
+                                    : name.equalsIgnoreCase(module) || !schemas.contains(name.toLowerCase(Locale.ROOT));
+                            if (!own) {
                                 violations.add(file.getFileName() + ": " + tables.group().strip());
                             }
                         }
@@ -86,5 +108,56 @@ class ModuleBoundariesTest {
         }
         assertThat(statements).isPositive();
         assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void entitiesMapOnlyTheModulesOwnSchema() {
+        var violations = new ArrayList<String>();
+        entities().forEach(type -> {
+            String module = partOf(type);
+            if (!type.isAnnotatedWith(Table.class) || !type.getAnnotationOfType(Table.class).schema().equals(module)) {
+                violations.add(type.getName());
+            }
+            for (JavaField field : type.getAllFields()) {
+                field.tryGetAnnotationOfType(CollectionTable.class).filter(table -> !table.schema().equals(module))
+                        .ifPresent(table -> violations.add(field.getFullName()));
+                field.tryGetAnnotationOfType(JoinTable.class).filter(table -> !table.schema().equals(module))
+                        .ifPresent(table -> violations.add(field.getFullName()));
+            }
+        });
+        assertThat(entities()).isNotEmpty();
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void controllersReachDataOnlyThroughServices() {
+        noClasses().that().resideInAPackage(ROOT + "*.controller..")
+                .should().dependOnClassesThat().resideInAnyPackage(ROOT + "*.repository..", ROOT + "*.entity..").check(classes);
+    }
+
+    @Test
+    void nothingBelowTheControllersKnowsThem() {
+        noClasses().that().resideInAnyPackage(ROOT + "*.service..", ROOT + "*.repository..", ROOT + "*.entity..")
+                .should().dependOnClassesThat().resideInAPackage(ROOT + "*.controller..").check(classes);
+    }
+
+    @Test
+    void anApiPackageShowsNoEntity() {
+        noClasses().that().resideInAPackage(ROOT + "*.api..")
+                .should().dependOnClassesThat().areAnnotatedWith(Entity.class)
+                .orShould().beAnnotatedWith(Entity.class).check(classes);
+    }
+
+    /** The rules above go by package, so a class in the wrong one would escape them. */
+    @Test
+    void classesLiveInThePackageOfTheirKind() {
+        classes().that().areAnnotatedWith(RestController.class).should().resideInAPackage(ROOT + "*.controller").check(classes);
+        classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(ROOT + "*.service").check(classes);
+        classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage(ROOT + "*.entity").check(classes);
+        classes().that().areAssignableTo(Repository.class).should().resideInAPackage(ROOT + "*.repository").check(classes);
+    }
+
+    private Stream<JavaClass> entities() {
+        return classes.stream().filter(type -> type.isAnnotatedWith(Entity.class));
     }
 }

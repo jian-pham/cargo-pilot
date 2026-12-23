@@ -1,7 +1,10 @@
-package dev.cargopilot.master.partner;
+package dev.cargopilot.master.controller;
 
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.PageQuery;
+import dev.cargopilot.master.dto.PartnerRequest;
+import dev.cargopilot.master.dto.PartnerResponse;
+import dev.cargopilot.master.service.TradePartnerService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
