@@ -54,6 +54,23 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | `fields[].code`, such as `NotBlank`, `Size`, `Email`, `Pattern` | The text in `fieldErrors`, beside the field |
 | No answer | A read is tried twice more, then `errors.unknown`. A write is not repeated |
 
+## Texts
+
+One file per language and namespace: `messages/en/partner.json`, `messages/vi/partner.json`. The file name is the first part
+of the key, so `useTranslations('partner')` reads that file and `t('common.save')` reads `common.json`.
+
+| File | Holds |
+| --- | --- |
+| `common` | Words shared by screens, such as Save and Search |
+| `errors`, `fieldErrors` | The texts of [failures](#failures), by the backend's code |
+| `app`, `shell`, `theme` | The product name, the frame around the screens, the theme switch |
+| `login`, `partner` | One screen or feature each. A new one gets its own file |
+
+- English is the source of truth. `pnpm run i18n:check` fails when a file or a key is missing or extra in Vietnamese, or when a
+  file is broken or in a place that is not loaded.
+- `src/i18n.ts` finds the files when the app is built. There is no list to keep.
+- Every page still receives all the texts of its language. Sending only what a page needs is not built.
+
 ## Theme
 
 The look follows Atlassian's products: a white work area, quiet grey surfaces, one blue for actions, thin borders, dense

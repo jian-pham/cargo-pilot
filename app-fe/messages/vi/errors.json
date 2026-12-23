@@ -1,0 +1,5 @@
+{
+  "badCredentials": "Sai công ty, tên đăng nhập hoặc mật khẩu, hoặc tài khoản đang bị khoá.", "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+  "validation": "Một số ô chưa hợp lệ.", "conflict": "Trùng hoặc xung đột với dữ liệu đã có, ví dụ mã đã được dùng.",
+  "staleVersion": "Người khác vừa sửa bản ghi này. Hãy tải lại rồi thử lại.", "notFound": "Bản ghi không tồn tại.", "malformed": "Có giá trị không đọc được. Hãy kiểm tra lại nội dung đã nhập.", "unknown": "Có lỗi xảy ra. Vui lòng thử lại."
+}

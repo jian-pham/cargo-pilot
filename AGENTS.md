@@ -22,7 +22,8 @@ and state of each feature.
   `src/shell/routes.ts`.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
-- User-visible strings go in `messages/en.json` and `messages/vi.json`; screen names come from the backend.
+- User-visible strings go in `messages/en/<namespace>.json`, one file per module or screen, with the same file and keys in
+  `messages/vi/`. Words shared by screens go in `common.json`. Screen names come from the backend.
 - Never edit an applied migration; add one.
 - The pre-commit hook runs `scripts/check.sh`; never bypass it. Run E2E yourself for a user-visible change.
 - Never credit an AI in a commit or PR: no co-author, "Generated with" line or session link. The owner is the only author.
@@ -30,7 +31,7 @@ and state of each feature.
 
 ## Language
 
-Code, comments, file names, logs, commits and documents are in **English**. Vietnamese appears only in `messages/vi.json`, in
+Code, comments, file names, logs, commits and documents are in **English**. Vietnamese appears only in `messages/vi/`, in
 the `name_vi` column of `platform.program`, and in conversation with the owner.
 
 ## Commits

@@ -1,16 +1,64 @@
-// en.json is the source of truth: every other locale must hold exactly the same keys.
-import { readFileSync } from 'node:fs';
+// messages/{locale}/{namespace}.json: English is the source of truth, every other locale holds the same files and keys.
+import { readFileSync, readdirSync } from 'node:fs';
 
-const keys = (value, prefix = '') =>
-  Object.entries(value).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [prefix + k]));
-const load = (locale) => new Set(keys(JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), 'utf8'))));
+const root = new URL('../messages/', import.meta.url);
+const locales = ['en', 'vi'];
+const problems = [];
 
-const en = load('en');
-const vi = load('vi');
-const missing = [...en].filter((k) => !vi.has(k));
-const extra = [...vi].filter((k) => !en.has(k));
-if (missing.length || extra.length) {
-  console.error('vi.json differs from en.json', { missing, extra });
+/** The full keys below one value. Anything that next-intl could not show as text is a problem. */
+function keysOf(value, path, key) {
+  if (typeof value === 'string' && value.trim()) return [key];
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || !Object.keys(value).length) {
+    problems.push(`${path}: "${key}" must be a text or a group of texts, and not empty`);
+    return [key];
+  }
+  return Object.entries(value).flatMap(([name, child]) => {
+    if (name.includes('.')) problems.push(`${path}: "${name}" must not contain a dot`);
+    return keysOf(child, path, `${key}.${name}`);
+  });
+}
+
+/** File name to keys, or to null when it cannot be read. src/i18n.ts loads messages/{locale}/*.json and nothing else. */
+function load(locale) {
+  const files = new Map();
+  for (const entry of readdirSync(new URL(`${locale}/`, root), { withFileTypes: true })) {
+    const path = `messages/${locale}/${entry.name}`;
+    if (!entry.isFile() || !/^[A-Za-z][\w-]*\.json$/.test(entry.name)) {
+      problems.push(`${path}: not a {namespace}.json file`);
+      continue;
+    }
+    files.set(entry.name, null);
+    try {
+      const content = JSON.parse(readFileSync(new URL(`${locale}/${entry.name}`, root), 'utf8'));
+      if (typeof content === 'string') problems.push(`${path}: must hold an object`);
+      else files.set(entry.name, new Set(keysOf(content, path, entry.name.slice(0, -'.json'.length))));
+    } catch (error) {
+      problems.push(`${path}: not valid JSON (${error.message})`);
+    }
+  }
+  return files;
+}
+
+for (const name of readdirSync(root)) if (!locales.includes(name)) problems.push(`messages/${name}: never loaded`);
+
+const [en, ...others] = locales.map(load);
+others.forEach((other, i) => {
+  for (const file of new Set([...en.keys(), ...other.keys()])) {
+    const path = `messages/${locales[i + 1]}/${file}`;
+    const expected = en.get(file);
+    const actual = other.get(file);
+    if (!other.has(file)) problems.push(`${path}: missing file, it exists in en`);
+    else if (!en.has(file)) problems.push(`${path}: extra file, it does not exist in en`);
+    else if (expected && actual) {
+      for (const key of expected.difference(actual)) problems.push(`${path}: missing key "${key}"`);
+      for (const key of actual.difference(expected)) problems.push(`${path}: extra key "${key}"`);
+    }
+  }
+});
+
+if (problems.length) {
+  console.error(`i18n: ${problems.length} problem(s)\n${problems.map((problem) => `  ${problem}`).join('\n')}`);
   process.exit(1);
 }
-console.log(`i18n: ${en.size} keys match`);
+const total = [...en.values()].reduce((sum, keys) => sum + keys.size, 0);
+console.log(`i18n: ${total} keys in ${en.size} files match`);
