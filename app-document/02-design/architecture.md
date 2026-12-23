@@ -44,7 +44,7 @@ flowchart LR
 | User | The tenant's database | Nothing for others. Works within their roles and sees their office's clock | Built, with one role for each user |
 
 A screen opens when the tenant's package has it **and** a role of the user allows it. Today only the role is checked.
-The design: [Administration](administration.md).
+The design: [Three levels of people](three-levels.md).
 
 ## Rules between the parts
 
