@@ -1,7 +1,7 @@
 # 0007. Technology stack
 
 - **Date:** 2026-12-23
-- **Status:** Accepted
+- **Status:** Accepted. The data row is replaced by [ADR 0015](0015-backend-module-layout.md): JPA for lists too.
 
 ## Context
 

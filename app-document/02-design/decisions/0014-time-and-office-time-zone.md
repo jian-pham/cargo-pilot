@@ -2,15 +2,15 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner asked for epoch time and for the time zone of the user's office. The rest is a proposal, waiting
-  for the owner. Not built.
+  for the owner. The backend's part is built; the frontend's is not.
 
 ## Context
 
 Each user belongs to one office, and offices are in different time zones: Toronto and Vancouver in one company. Two people
 must mean the same moment, and each must read it on their own office's clock, whatever the laptop is set to.
 
-What exists: the database stores moments as `timestamptz` and Java holds them as `Instant`, both in UTC, which is right.
-No API returns a time yet, no office exists yet, and the frontend has `Asia/Ho_Chi_Minh` written in its code.
+When this was written, the database stored moments as `timestamptz` and Java held them as `Instant`, both in UTC, which is right.
+No API returned a time, no office existed, and the frontend has `Asia/Ho_Chi_Minh` written in its code.
 
 ## Decision
 
@@ -18,14 +18,16 @@ No API returns a time yet, no office exists yet, and the frontend has `Asia/Ho_C
 
 | Kind | Example | Database | API | Shown |
 | --- | --- | --- | --- | --- |
-| A moment, `...At` | Created, saved, sent | `timestamptz` | Number: epoch milliseconds, UTC | On the clock of the user's office |
+| A moment, `...At` | Created, saved, sent | `timestamptz` | Epoch milliseconds in a request. An answer adds the office's clock, see 3 | On the clock of the user's office |
 | A calendar date, `...Date` | Invoice date, due date | `date` | Text `2026-12-23` | As it is, never converted |
 | A time at a place | Departure from Shanghai | `timestamptz`, and the time zone of the place | Epoch milliseconds and the zone | On the clock of the place, zone named |
 
 2. **An office has a time zone**, mandatory, as an IANA name such as `America/Toronto`. An offset such as `-5` is refused: it
    is wrong for half of the year where summer time exists.
-3. **The backend never formats a moment for a person.** `GET /api/context` returns the user's office with its time zone. The
-   server rendering and the browser both use it, so they agree. The time zone of the device is never used.
+3. **The backend puts each moment on the clock of the user's office**, as the owner asked:
+   `{ "epoch", "local", "zone" }`. `epoch` is for comparing and sorting, `local` is ISO text with the office's offset. The
+   frontend only chooses the look, such as day before month. `GET /api/context` returns the office with its time zone, so the
+   server rendering and the browser agree. The time zone of the device is never used.
 4. **What a user types is read on the office's clock** and sent as epoch milliseconds. An hour that summer time skips is
    refused; an hour that happens twice means the first one.
 5. **"Today", a day filter and a day's report start at midnight in the office.** The backend works out the limits from the

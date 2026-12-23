@@ -35,6 +35,17 @@ flowchart LR
 | `shipment`, `freight`, `invoice` | The business | Planned |
 | EDI service | Turns events into partner messages | Built, without a producer |
 
+## Three levels of people
+
+| Level | Kept in | Decides | State |
+| --- | --- | --- | --- |
+| System administrator | Catalog | Customers, tenants, their databases and subscriptions, and the programs in each package | Tables being built. No sign-in, no screens |
+| Tenant administrator | The tenant's database | Users, offices, roles, and the controls of each role, within the package | The role exists. No calls or screens to manage it |
+| User | The tenant's database | Nothing for others. Works within their roles and sees their office's clock | Built, with one role for each user |
+
+A screen opens when the tenant's package has it **and** a role of the user allows it. Today only the role is checked. The
+rules: [tenants](../01-business/tenants-and-subscriptions.md), [roles](../01-business/roles-and-permissions.md).
+
 ## Rules between the parts
 
 - A module uses another through its `api` package only, and owns its database schema ([ADR 0005](decisions/0005-modular-monolith.md)).
@@ -45,11 +56,13 @@ flowchart LR
 
 | Need | Provided by | State |
 | --- | --- | --- |
-| Success body | `Envelope.of(data)`, `Envelope.page(query, rows, total)` | Built |
-| Refusal body | `Problem.notFound`, `.rule`, `.field`, and one handler for every other failure | Built |
-| List request | `PageQuery`: search text, page, size, with limits | Built |
-| Who is calling | `RequestContext` as a controller parameter: company, user, permissions, language | Built |
+| Success body | `Envelope.of(data)`, `Envelope.page(result)` | Built |
+| Refusal body | `Problem.of`, `.notFound`, `.field`; one factory and one handler for every failure ([ADR 0016](decisions/0016-refusals-and-languages.md)) | Built |
+| List request | `PageQuery` in, `PageResult` out | Built |
+| Who is calling | `RequestContext` as a controller parameter: company, user, office, time zone, permissions, language | Built |
 | Who and when, on every record | `BaseEntity`, mandatory for every entity, see below | Built |
+| Times on the clock of the user's office | `UserTime` ([ADR 0014](decisions/0014-time-and-office-time-zone.md)) | Built |
+| Texts in the user's language | `messages/{language}/{module}.properties` | Built |
 | Two people editing one record | `version`, refused with `staleVersion` | Built |
 | The right company's database | `TenantContext`, set from the signed token only | Built |
 | Token checking | `SecurityConfig` | Built |
@@ -74,11 +87,11 @@ This records the last change only. A history of every change is not included and
 
 ## Following one request
 
-Each request has a trace id in the W3C `traceparent` format, made by OpenTelemetry through Micrometer.
+What is logged, and what never is: [ADR 0017](decisions/0017-logging.md). Each request has a trace id in the W3C `traceparent` format, made by OpenTelemetry through Micrometer.
 
 1. A trace id that arrives is kept, otherwise one is made. The answer returns it in `X-Trace-Id`.
-2. Every log line carries the trace id, the company and the user.
-3. One line per request: method, path, status, duration. **Never** the body, the query string, a token or a password.
+2. Every log line carries it, with the span, the service, the company and the user.
+3. Each step from controller to repository is a span of its own.
 4. Planned: the outbox stores the trace of the request that made the event, so the EDI service's lines carry the same id.
 5. Logs are text in development, and JSON lines elsewhere.
 

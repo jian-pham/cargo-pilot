@@ -14,6 +14,10 @@ and state of each feature.
 - Every success body is an `Envelope`, every refusal a `Problem`; never another shape.
 - Backend is a modular monolith (ADR 0005). A module lives in `app-be/modules/`, owns a schema of its own name, and reaches
   another only through its `api` package. No SQL or foreign key crosses schemas. `common` holds no business rule.
+- Every backend module has the packages in `app-document/02-design/backend.md` and no others. A service is an interface with a
+  `ServiceImpl`; JPA first; MapStruct; enums and constants before literals.
+- A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
+  and its text in `messages/en` and `messages/vi`.
 - A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
 - Paths inside the frontend have no account prefix; only `src/common/navigation/links.tsx` adds `/u/{n}` to them.
@@ -21,7 +25,7 @@ and state of each feature.
   `src/shell/routes.ts`.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
-- User-visible strings go in `messages/en.json` and `messages/vi.json`; screen names come from the backend.
+- User-visible strings of the frontend go in `messages/en.json` and `messages/vi.json`; screen names come from the backend.
 - Never edit an applied migration; add one.
 - The pre-commit hook runs `scripts/check.sh`; never bypass it. Run E2E yourself for a user-visible change.
 - Never credit an AI in a commit or PR: no co-author, "Generated with" line or session link. The owner is the only author.
@@ -29,7 +33,7 @@ and state of each feature.
 
 ## Language
 
-Code, comments, file names, logs, commits and documents are in **English**. Vietnamese appears only in `messages/vi.json`, in
+Code, comments, file names, logs, commits and documents are in **English**. Vietnamese appears only in `messages/vi.json`, `messages/vi/`, in
 the `name_vi` column of `platform.program`, and in conversation with the owner.
 
 ## Commits
