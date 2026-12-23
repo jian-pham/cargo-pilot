@@ -1,16 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open, uniqueCode } from './session';
+import { call, CODE_IN_USE, open, uniqueCode } from './session';
 
-/** Prepares and checks records past the screen, with a session of its own. */
-async function call(page: Page, method: 'get' | 'post', path: string, data?: object) {
-  const mock = 'http://localhost:8099/api/system';
-  const { data: { accessToken } } = await (await page.request.post(`${mock}/auth/login`, { data: { loginId: 'sysadmin', password: 'cargopilot' } })).json();
-  const answer = await page.request[method](mock + path, { data, headers: { Authorization: `Bearer ${accessToken}` } });
-  expect(answer.ok()).toBe(true);
-  return (await answer.json()).data;
+/** The catalog sells a program only once it is built, so the real one may not have these yet. */
+async function needPrograms(page: Page, ...codes: string[]) {
+  const sold = (await call(page, 'get', '/programs')).map((program: { code: string }) => program.code);
+  test.skip(codes.some((code) => !sold.includes(code)), `not all of ${codes} are sold`);
 }
 
 test('a package is checked, added, found and changed', async ({ page }) => {
+  await needPrograms(page, 'SHIPMENT', 'FREIGHT');
   await open(page, '/system/packages');
   await page.getByTestId('action-new').click();
   await page.getByTestId('action-submit').click();
@@ -26,7 +24,7 @@ test('a package is checked, added, found and changed', async ({ page }) => {
   await page.getByTestId('field-maxUsers').fill('10');
   await page.getByTestId('field-programs-SHIPMENT').click();
   await page.getByTestId('action-submit').click();
-  await expect(page.getByText('This code is already in use.')).toBeVisible();
+  await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('action-submit').click();
   await expect(page).toHaveURL(/\/system\/packages\/\d+$/);
@@ -47,6 +45,7 @@ test('a package is checked, added, found and changed', async ({ page }) => {
 });
 
 test('taking a program away from a package in use asks first', async ({ page }) => {
+  await needPrograms(page, 'SHIPMENT', 'INVOICE');
   await open(page, '/system/packages');
   const code = uniqueCode('P').toUpperCase();
   const { id } = await call(page, 'post', '/packages', { code, name: 'Starter', maxUsers: 10, programs: ['PARTNER', 'SHIPMENT'] });

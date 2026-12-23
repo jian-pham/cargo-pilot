@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open, uniqueCode } from './session';
+import { CODE_IN_USE, open, uniqueCode } from './session';
 
 const rowOf = (page: Page, loginId: string) => page.locator(`[data-row-id="${loginId}"]`);
 
@@ -22,7 +22,7 @@ test('an administrator is added, and the link is shown once and copied', async (
   await page.getByTestId('field-loginId').fill('sysadmin');
   await page.getByTestId('field-displayName').fill('Somebody');
   await page.getByTestId('action-submit').click();
-  await expect(page.getByText('This code is already in use.')).toBeVisible();
+  await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.keyboard.press('Escape');
 
   const loginId = uniqueCode('a');
@@ -57,7 +57,7 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   await rowOf(page, 'sysadmin').getByTestId('action-edit').click();
   await page.getByTestId('field-active').click();
   await page.getByTestId('action-submit').click();
-  await expect(page.getByText('You cannot make yourself inactive.')).toBeVisible();
+  await expect(page.getByText('You cannot make your own account inactive.')).toBeVisible();
 });
 
 test('a new link asks first and signs that person out', async ({ page, browser, baseURL }) => {

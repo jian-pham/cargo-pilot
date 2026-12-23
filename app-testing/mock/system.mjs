@@ -2,17 +2,22 @@
 // Usage: node mock/system.mjs [port]. Everything is in memory; POST /reset puts the first data back. Not for production.
 import { createServer } from 'node:http';
 
+/** The backend's own texts, from its messages/ files, so that the tests expect the same words from both. */
 const TEXTS = {
-  badCredentials: ['Company, login ID or password is wrong.', 'Sai thông tin đăng nhập.'], badRefreshToken: ['Sign in again.', 'Hãy đăng nhập lại.'],
-  unauthenticated: ['Sign in again.', 'Hãy đăng nhập lại.'], badLink: ['This link was used or is too old. Ask for a new one.', 'Liên kết đã dùng hoặc quá hạn. Hãy xin liên kết mới.'],
-  notFound: ['The record does not exist.', 'Bản ghi không tồn tại.'], conflict: ['This code is already in use.', 'Mã này đã được dùng.'],
-  staleVersion: ['Someone else changed this record. Reload it and try again.', 'Bản ghi đã bị người khác sửa. Hãy tải lại rồi thử lại.'],
-  validation: ['Some fields are invalid.', 'Một số trường chưa hợp lệ.'], connectionFailed: ['The database server cannot be reached.', 'Không kết nối được máy chủ cơ sở dữ liệu.'],
-  tenantState: ['Not possible in the present state of the tenant.', 'Không thực hiện được ở trạng thái hiện tại của công ty.'],
-  customerState: ['The customer is not active.', 'Khách hàng không ở trạng thái hoạt động.'],
-  subscriptionOverlap: ['Another subscription covers these days.', 'Đã có gói khác trong khoảng ngày này.'],
-  lastAdministrator: ['The last active administrator cannot be made inactive.', 'Không thể ngưng quản trị viên cuối cùng.'],
-  ownAccount: ['You cannot make yourself inactive.', 'Bạn không thể tự ngưng tài khoản của mình.'],
+  badCredentials: ['The sign-in details are wrong, or the login is locked.', 'Thông tin đăng nhập không đúng, hoặc tài khoản đang bị khóa.'],
+  badRefreshToken: ['Your session has ended. Please sign in again.', 'Phiên làm việc đã kết thúc. Vui lòng đăng nhập lại.'],
+  unauthenticated: ['Please sign in again.', 'Vui lòng đăng nhập lại.'],
+  badLink: ['This link was already used or is too old. Ask for a new one.', 'Liên kết này đã được dùng hoặc đã hết hạn. Hãy xin một liên kết mới.'],
+  notFound: ['The record does not exist.', 'Bản ghi không tồn tại.'],
+  conflict: ['This conflicts with existing data, such as a code already in use.', 'Dữ liệu bị trùng hoặc xung đột với dữ liệu đã có, ví dụ mã đã được dùng.'],
+  staleVersion: ['Someone else changed this record. Reload it and try again.', 'Bản ghi đã được người khác thay đổi. Hãy tải lại rồi thử lại.'],
+  validation: ['Some fields are invalid.', 'Một số trường chưa hợp lệ.'],
+  connectionFailed: ['The database cannot be used. No database server answers at this address.', 'Không dùng được cơ sở dữ liệu. Không có máy chủ cơ sở dữ liệu nào trả lời ở địa chỉ này.'],
+  tenantState: ["This is not possible in the company's current state.", 'Không thể thực hiện khi công ty đang ở trạng thái hiện tại.'],
+  customerState: ["This is not possible in the customer's current state.", 'Không thể thực hiện khi khách hàng đang ở trạng thái hiện tại.'],
+  subscriptionOverlap: ['The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.', 'Công ty đã có gói đăng ký trong một số ngày này. Gói không có ngày kết thúc chỉ được đóng bởi gói bắt đầu sau nó.'],
+  lastAdministrator: ['This is the last active administrator. Add or activate another one first.', 'Đây là quản trị viên cuối cùng còn hoạt động. Hãy thêm hoặc kích hoạt một người khác trước.'],
+  ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
 const REQUIRED = ['Required.', 'Bắt buộc.'];
 class Refusal extends Error {
@@ -194,7 +199,7 @@ const ROUTES = [
     if (db.customers.find((c) => c.code === t.customerCode).state !== 'ACTIVE') refuse(409, 'customerState');
     const failed = t.connection.host.startsWith('bad');
     add(failed ? 'ACTIVATION_FAILED' : 'ACTIVATE', id, { state: t.state }, { state: failed ? t.state : 'ACTIVE' });
-    Object.assign(t, failed ? { stateReason: 'The database server cannot be reached.' } : { state: 'ACTIVE', stateReason: null }, { version: t.version + 1 });
+    Object.assign(t, failed ? { stateReason: 'No database server answers at this address.' } : { state: 'ACTIVE', stateReason: null }, { version: t.version + 1 });
     return [200, showTenant(t)];
   }],
   ['POST', '/tenants/:id/suspend', ({ id }) => {

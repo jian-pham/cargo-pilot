@@ -34,7 +34,7 @@ test('a new administrator chooses a password with the link and signs in', async 
   await theirs.goto('about:blank');
   await theirs.goto(path);
   await choose();
-  await expect(theirs.getByText('This link was used or is too old. Ask for a new one.')).toBeVisible();
+  await expect(theirs.getByText('This link was already used or is too old. Ask for a new one.')).toBeVisible();
 
   await theirs.goto('/system/login?redirect=/system/log');
   await theirs.getByTestId('field-loginId').fill(loginId);

@@ -1,22 +1,31 @@
 import { expect, test } from '@playwright/test';
-import { open, uniqueCode } from './session';
+import { call, createDatabase, DB_HOST, DB_PASSWORD, open, uniqueCode } from './session';
 
 const line = (id: number, action: string, tenantCode: string | null, before: object | null, after: object | null) =>
   ({ id, at: { epoch: 1784116800123, local: '2026-07-15T08:00:00.123-04:00', zone: 'America/Toronto', offset: '-04:00' }, by: 'ada', action, tenantCode, before, after });
 
 test('the log is filtered by the tenant in the address', async ({ page }) => {
+  const code = uniqueCode('t');
+  const database = `cargopilot_${code}`;
+  createDatabase(database);
+  await call(page, 'post', '/tenants', {
+    code, name: 'Initech', customerCode: 'DEMO', country: 'CA', currency: 'CAD', timeZone: 'America/Toronto', language: 'en',
+    packageCode: 'BASIC', startsOn: '2026-01-01', endsOn: null,
+    connection: { host: DB_HOST, port: 5432, databaseName: database, username: database, password: DB_PASSWORD, poolSize: 5 },
+  });
+  await call(page, 'post', `/tenants/${code}/activate`);
   await open(page, '/system/log');
-  await page.getByTestId('search').fill('acme');
+  await page.getByTestId('search').fill(code);
   await page.getByTestId('search').press('Enter');
-  await expect(page).toHaveURL('/system/log?tenant=acme');
+  await expect(page).toHaveURL(`/system/log?tenant=${code}`);
   const rows = page.locator('[data-row-id]');
   await expect(rows.filter({ hasText: 'Tenant activated' }).last()).toContainText('State: Preparing → Active');
-  await expect(rows.filter({ hasNotText: 'acme' })).toHaveCount(0);
+  await expect(rows.filter({ hasNotText: code })).toHaveCount(0);
   await page.getByTestId('search').fill('no-such-tenant');
   await page.getByTestId('search').press('Enter');
   await expect(page.getByText('Nothing has been logged for the tenant “no-such-tenant”.')).toBeVisible();
   await page.goBack();
-  await expect(page.getByTestId('search')).toHaveValue('acme');
+  await expect(page.getByTestId('search')).toHaveValue(code);
 });
 
 test('a change shows on the log at once', async ({ page }) => {

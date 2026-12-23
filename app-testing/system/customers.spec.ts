@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, row, uniqueCode } from './session';
+import { call, CODE_IN_USE, open, row, uniqueCode } from './session';
 
 test('a customer is added, changed, suspended and activated', async ({ page }) => {
   await open(page, '/system/customers');
@@ -10,7 +10,7 @@ test('a customer is added, changed, suspended and activated', async ({ page }) =
   await page.getByTestId('field-code').fill('DEMO');
   await page.getByTestId('field-name').fill('Northwind');
   await page.getByTestId('action-submit').click();
-  await expect(page.getByText('This code is already in use.')).toBeVisible();
+  await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('action-submit').click();
   await expect(page).toHaveURL(/\/customers\/\d+$/);
@@ -45,8 +45,11 @@ test('leaving a page asks first when something is not saved', async ({ page }) =
 });
 
 test('the list has pages', async ({ page }) => {
-  await open(page, '/system/customers?q=cust');
+  const prefix = uniqueCode('Q').toUpperCase();
+  const codeOf = (n: number) => `${prefix}${String(n).padStart(2, '0')}`;
+  for (let n = 1; n <= 51; n++) await call(page, 'post', '/customers', { code: codeOf(n), name: `Customer ${n}`, contact: null });
+  await open(page, `/system/customers?q=${prefix}`);
   await page.getByTestId('action-next').click();
-  await expect(page).toHaveURL('/system/customers?q=cust&page=2');
-  await expect(row(page, 'CUST60')).toBeVisible();
+  await expect(page).toHaveURL(`/system/customers?q=${prefix}&page=2`);
+  await expect(row(page, codeOf(51))).toBeVisible();
 });

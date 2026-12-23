@@ -1,4 +1,29 @@
+import { execFileSync } from 'node:child_process';
 import { expect, type Page } from '@playwright/test';
+
+/** The container of the database server, when the tests run against the real backend. Without it the mock answers, which opens no database. */
+const CONTAINER = process.env.SYSTEM_DB_CONTAINER;
+/** The database server as the backend sees it. */
+export const DB_HOST = CONTAINER ? 'db' : 'postgres';
+export const DB_PASSWORD = 'secret';
+export const CODE_IN_USE = 'This conflicts with existing data, such as a code already in use.';
+
+/** Makes an empty database and its owner of the same name, as an operator does before a tenant is activated. */
+export function createDatabase(name: string) {
+  if (!CONTAINER) return;
+  const run = (sql: string) => execFileSync('docker', ['exec', CONTAINER, 'psql', '-U', 'cargopilot', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', sql]);
+  run(`CREATE ROLE "${name}" LOGIN PASSWORD '${DB_PASSWORD}'`);
+  run(`CREATE DATABASE "${name}" OWNER "${name}"`);
+}
+
+/** Prepares and checks records past the screen, with a session of its own. */
+export async function call(page: Page, method: 'get' | 'post', path: string, data?: object) {
+  const system = '/api/system';
+  const { data: { accessToken } } = await (await page.request.post(`${system}/auth/login`, { data: { loginId: 'sysadmin', password: 'cargopilot' } })).json();
+  const answer = await page.request[method](system + path, { data, headers: { Authorization: `Bearer ${accessToken}` } });
+  expect(answer.ok(), await answer.text()).toBe(true);
+  return (await answer.json()).data;
+}
 
 /** Signs in and lands on `path`. */
 export async function open(page: Page, path = '/system/tenants') {

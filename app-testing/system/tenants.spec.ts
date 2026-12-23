@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open, uniqueCode } from './session';
+import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, uniqueCode } from './session';
 
 const field = (page: Page, name: string) => page.getByTestId(`field-${name}`);
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`).first();
@@ -14,11 +14,11 @@ async function fillConnection(page: Page, host: string, database: string) {
   await field(page, 'connection.host').fill(host);
   await field(page, 'connection.databaseName').fill(database);
   await field(page, 'connection.username').fill(database);
-  await field(page, 'connection.password').fill('secret');
+  await field(page, 'connection.password').fill(DB_PASSWORD);
 }
 
 /** Adds a tenant through the screen and ends on its page. */
-async function addTenant(page: Page, host = 'postgres') {
+async function addTenant(page: Page, host = DB_HOST) {
   const code = uniqueCode('t');
   await open(page, '/system/tenants/new');
   await choose(page, 'customerCode', 'Demo Logistics Group');
@@ -60,11 +60,13 @@ test('a connection is tried without the rest of the form', async ({ page }) => {
   await open(page, '/system/tenants/new');
   await page.getByTestId('action-test').click();
   await expect(page.getByText('Required', { exact: true })).toHaveCount(4);
-  await fillConnection(page, 'bad.example', 'cargopilot_x');
+  const database = `cargopilot_${uniqueCode('x')}`;
+  createDatabase(database);
+  await fillConnection(page, 'bad.example', database);
   await page.getByTestId('action-test').click();
-  await expect(page.getByText('The database server cannot be reached.')).toBeVisible();
-  await field(page, 'connection.host').fill('postgres');
-  await expect(page.getByText('The database server cannot be reached.')).toBeHidden();
+  await expect(page.getByText('No database server answers at this address.')).toBeVisible();
+  await field(page, 'connection.host').fill(DB_HOST);
+  await expect(page.getByText('No database server answers at this address.')).toBeHidden();
   await page.getByTestId('action-test').click();
   await expect(page.getByText('The connection works.')).toBeVisible();
 });
@@ -78,32 +80,32 @@ test('a code in use is refused', async ({ page }) => {
   await choose(page, 'country', 'Canada');
   await choose(page, 'currency', 'CAD');
   await choose(page, 'timeZone', 'America/Toronto');
-  await fillConnection(page, 'postgres', 'twice');
+  await fillConnection(page, DB_HOST, 'twice');
   await choose(page, 'packageCode', 'Basic');
   await field(page, 'startsOn').fill('01/01/2026');
   await page.getByTestId('action-submit').click();
-  await expect(page.getByText('This code is already in use.')).toBeVisible();
+  await expect(page.getByText(CODE_IN_USE)).toBeVisible();
 });
 
 // AC-7
 test('AC-7: a failed activation shows its reason, and works after the connection is changed', async ({ page }) => {
-  await addTenant(page, 'bad.example');
+  createDatabase(`cargopilot_${await addTenant(page, 'bad.example')}`);
   await expect(page.getByTestId('action-first-administrator')).toHaveCount(0);
   await page.getByTestId('action-activate').click();
-  await expect(page.getByText('The last activation failed: The database server cannot be reached.')).toBeVisible();
+  await expect(page.getByText('The last activation failed: No database server answers at this address.')).toBeVisible();
   await expect(page.getByText('Preparing')).toBeVisible();
 
   await page.getByTestId('action-change-connection').click();
   const dialog = page.getByTestId('dialog-change-connection');
   await expect(dialog.getByTestId('field-connection.host')).toHaveValue('bad.example');
   await expect(dialog.getByTestId('field-connection.password')).toHaveValue('');
-  await dialog.getByTestId('field-connection.host').fill('postgres');
+  await dialog.getByTestId('field-connection.host').fill(DB_HOST);
   await dialog.getByTestId('action-submit').click();
   await expect(dialog.getByText('Required', { exact: true })).toBeVisible();
-  await dialog.getByTestId('field-connection.password').fill('secret');
+  await dialog.getByTestId('field-connection.password').fill(DB_PASSWORD);
   await dialog.getByTestId('action-submit').click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('postgres:5432')).toBeVisible();
+  await expect(page.getByText(`${DB_HOST}:5432`)).toBeVisible();
 
   await page.getByTestId('action-activate').click();
   await expect(page.getByText('Active', { exact: true })).toBeVisible();
@@ -113,6 +115,7 @@ test('AC-7: a failed activation shows its reason, and works after the connection
 test('an active tenant gets its first administrator, and is suspended', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const code = await addTenant(page);
+  createDatabase(`cargopilot_${code}`);
   await page.getByTestId('action-activate').click();
   await page.getByTestId('action-first-administrator').click();
   await field(page, 'loginId').fill('anna');
@@ -147,7 +150,7 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await choose(page, 'packageCode', 'Professional');
   await field(page, 'startsOn').fill('01/01/2026');
   await dialog.getByTestId('action-submit').click();
-  await expect(dialog.getByText('Another subscription covers these days.')).toBeVisible();
+  await expect(dialog.getByText('The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.')).toBeVisible();
   await field(page, 'startsOn').fill('01/01/2030');
   await dialog.getByTestId('action-submit').click();
   await expect(dialog).toBeHidden();
