@@ -17,8 +17,8 @@ dialogs, and a second set of request and response types. The criterion is to use
 | Messages | RabbitMQ behind the outbox (ADR 0004) |
 | Frontend | Next.js, React, TypeScript, Tailwind CSS, next-intl |
 | Frontend state | TanStack Query for backend data, TanStack Form for forms, Zustand for the open tabs only |
-| Calls from the browser | axios, inside `src/common/api` and `src/common/auth` only; components use query and mutation hooks. The Next server keeps `fetch` |
-| Components | **shadcn/ui**, added one at a time, when a screen needs it |
+| Calls from the browser | axios behind TanStack Query hooks ([ADR 0011](0011-frontend-calls-and-components.md)) |
+| Components | **shadcn/ui** on Base UI (ADR 0011), added one at a time, when a screen needs it |
 | API types | **Generated from the backend's OpenAPI document**, never written by hand |
 | Lint | **ESLint**, part of `pnpm run check` |
 | Tests | JUnit with Testcontainers, ArchUnit, Playwright, k6 |

@@ -1,17 +1,17 @@
 'use client';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppLink, useNavigate } from '@/common/navigation/links';
 import { Button } from '@/common/ui/button';
-import { api } from '@/common/api/client';
-import { partnerListQuery } from './queries';
+import { useErrorText } from '@/common/api/errors';
+import { usePartnerList } from './hooks';
 
 export function PartnerList({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations();
   const nav = useNavigate();
+  const errorText = useErrorText();
   const [search, setSearch] = useState({ q: '', page: 0 });
-  const { data, isError, refetch } = useQuery({ ...partnerListQuery(api, search.q, search.page), placeholderData: keepPreviousData });
+  const { data, error, refetch } = usePartnerList(search.q, search.page);
   const meta = data?.meta;
 
   return (
@@ -21,7 +21,7 @@ export function PartnerList({ canWrite }: { canWrite: boolean }) {
         <Button type="submit" variant="outline">{t('common.search')}</Button>
         {canWrite && <Button className="ml-auto" onClick={() => nav.push('/partners/new')}>{t('common.new')}</Button>}
       </form>
-      {isError && <div role="alert" className="text-danger">{t('errors.unknown')} <Button variant="outline" onClick={() => refetch()}>{t('common.retry')}</Button></div>}
+      {error && <div role="alert" className="text-danger">{errorText.message(error)} <Button variant="outline" onClick={() => refetch()}>{t('common.retry')}</Button></div>}
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-line text-left">

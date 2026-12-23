@@ -19,6 +19,8 @@ and state of each feature.
 - Paths inside the frontend have no account prefix; only `src/common/navigation/links.tsx` adds `/u/{n}` to them.
 - A new screen: a row in `platform.program` (migration), and an entry in its module's `screens.ts`. A new module also adds its list to
   `src/shell/routes.ts`.
+- A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
+  `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - User-visible strings go in `messages/en.json` and `messages/vi.json`; screen names come from the backend.
 - Never edit an applied migration; add one.
 - The pre-commit hook runs `scripts/check.sh`; never bypass it. Run E2E yourself for a user-visible change.

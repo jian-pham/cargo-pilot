@@ -5,7 +5,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | Stage | Question | Output | Passed when |
 | --- | --- | --- | --- |
 | [01 Business](01-business/) | What does the user need, and by which rules? | One file per feature, with numbered criteria | **Owner approves** |
-| [02 Design](02-design/) | Which tables, calls and screens? | One file per feature; [architecture](02-design/architecture.md), [decisions](02-design/decisions/), [schema](02-design/schema.md), [API](02-design/api.md) | **Owner approves** |
+| [02 Design](02-design/) | Which tables, calls and screens? | One file per feature; [architecture](02-design/architecture.md), [frontend](02-design/frontend.md), [decisions](02-design/decisions/), [schema](02-design/schema.md), [API](02-design/api.md) | **Owner approves** |
 | [03 Development](03-development/README.md) | How is it built with AI? | Code, one commit per task | The commit hook passes |
 | [04 Testing](04-testing/README.md) | How is each criterion proven? | Tests carrying the criterion's number | All pass, and the owner tried it |
 | [05 Deployment](05-deployment/README.md) | How does it run? | Images and `deploy/` | The stack is healthy |

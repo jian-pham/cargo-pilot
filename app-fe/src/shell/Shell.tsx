@@ -1,11 +1,9 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { type Account, listAccounts, signOutAll } from '@/common/auth/accounts';
-import { api } from '@/common/api/client';
-import { contextQuery } from '@/modules/platform/queries';
+import { useAppContext } from '@/modules/platform/hooks';
 import { cn } from '@/common/ui/cn';
 import { LocaleSwitch } from '@/common/ui/LocaleSwitch';
 import { AppLink, SlotProvider } from '@/common/navigation/links';
@@ -15,7 +13,7 @@ import { Button } from '@/common/ui/button';
 export function Shell({ slot, children }: { slot: number; children: ReactNode }) {
   const t = useTranslations();
   const path = usePathname().replace(/^\/u\/\d/, '') || '/';
-  const { data, isError, refetch } = useQuery(contextQuery(api));
+  const { data, isError, refetch } = useAppContext();
   const context = data?.data;
 
   return (
