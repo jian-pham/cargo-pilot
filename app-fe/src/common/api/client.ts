@@ -1,4 +1,4 @@
-import { readAccessToken, refresh } from './accounts';
+import { readAccessToken, refresh } from '../auth/accounts';
 import type { ApiError, Envelope } from './types';
 
 export class ApiFailure extends Error {
@@ -26,6 +26,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     answer = token ? await send(token) : null;
   }
   if (!answer || answer.status === 401) {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the data of the signed-out account
     location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
     return new Promise(() => {});
   }

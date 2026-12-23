@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { getLocale } from 'next-intl/server';
-import { accessCookie } from './accounts';
+import { accessCookie } from '../auth/accounts';
 import { backendUrl } from './backend';
 import type { Envelope, Fetcher } from './types';
 
