@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/common/art/SignInArt';
+import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import type { Theme } from '@/common/components/theme';
 import { parseAddress, parseTab } from '@/common/navigation/address';
@@ -65,7 +66,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
               <div className="p-6">
                 <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{t('errors.unknown')}</Notice>
               </div>
-            ) : <p className="p-6 text-muted-foreground">{t('common.loading')}</p>}
+            ) : <Loading />}
         </main>
       </div>
       <Toaster />

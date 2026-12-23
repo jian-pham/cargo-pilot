@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
+import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
@@ -34,12 +35,11 @@ const valuesOf = (partner: Partner | null) => ({
 });
 
 export function PartnerForm({ id, search, tabKey, canWrite }: ScreenProps) {
-  const t = useTranslations();
   const isNew = id === 'new';
   const errorText = useErrorText();
   const { data, error } = usePartner(id);
   if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
-  if (!isNew && !data) return <p className="text-muted-foreground">{t('common.loading')}</p>;
+  if (!isNew && !data) return <Loading />;
   return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={canWrite} />;
 }
 

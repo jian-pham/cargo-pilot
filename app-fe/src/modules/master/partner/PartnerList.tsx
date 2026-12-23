@@ -2,6 +2,7 @@
 import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useErrorText } from '@/common/api/errors';
+import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { Pager } from '@/common/components/Pager';
 import { StatusLabel } from '@/common/components/StatusLabel';
@@ -55,7 +56,7 @@ export function PartnerList({ search: address, canWrite }: { search: string; can
               ))}
             </TableBody>
           </Table>
-          {!data && <Empty><EmptyDescription>{t('common.loading')}</EmptyDescription></Empty>}
+          {!data && <Loading />}
           {data?.data.length === 0 && (
             <Empty><EmptyDescription>{search.q ? t('partner.noMatch', { q: search.q }) : t('partner.empty')}</EmptyDescription></Empty>
           )}

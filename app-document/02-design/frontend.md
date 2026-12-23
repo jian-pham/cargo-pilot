@@ -142,7 +142,7 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 | Where | What is there |
 | --- | --- |
 | `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, button, calendar, card, checkbox, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
-| `common/components` | Ours, made of those: `Notice` (a message), `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog` |
+| `common/components` | Ours, made of those: `Notice` (a message), `Loading`, `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog` |
 | `common/form` | `useAppForm` with the fields below, `Frame` and `SubmitButton`; `SearchForm` above a list; the checks `required`, `date`, `requiredDate` |
 
 | Field | For |
