@@ -29,7 +29,7 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 - Success: `{ "data": ..., "meta": { "page", "size", "total" } | null }`.
 - Refusal: `{ "status", "code", "message", "detail", "fields": [{ "name", "code", "message" }] }`. `message` is for the user, in the
   language of `Accept-Language` (`en`, `vi`). Programs read `code`. `detail` is English, for developers.
-- A time in a request: epoch milliseconds. In an answer: `{ "epoch": 1766480400000, "local": "2025-12-23T04:00:00-05:00", "zone": "America/Toronto" }`
+- A time in a request: epoch milliseconds. In an answer: `{ "epoch": 1766480400000, "local": "2025-12-23T04:00:00-05:00", "zone": "America/Toronto", "offset": "-05:00" }`
   ([ADR 0014](decisions/0014-time-and-office-time-zone.md)).
 
 ## General refusals

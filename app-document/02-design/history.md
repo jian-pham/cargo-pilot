@@ -77,7 +77,7 @@ An unknown value in `X-Screen` is stored as empty.
 | GET | `/api/activities/{id}` | `activity:read` | One action, and the changes with its trace id |
 
 Each later module adds its own `/{id}/history`, so its own permission protects it. `common` does the reading; the module says
-which fields need another right, and turns the id of a partner into a name. A time is `{epoch, local, zone}` (ADR 0014).
+which fields need another right, and turns the id of a partner into a name. A time is `{epoch, local, zone, offset}` (ADR 0014).
 
 ## Frontend
 

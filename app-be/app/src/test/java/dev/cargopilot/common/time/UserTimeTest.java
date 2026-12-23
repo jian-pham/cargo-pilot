@@ -22,6 +22,17 @@ class UserTimeTest {
     }
 
     @Test
+    void theOffsetIsTheOneOfThatMoment() {
+        var winter = Instant.parse("2026-01-15T12:00:00.123Z");
+        var summer = Instant.parse("2026-07-15T12:00:00.123Z");
+        assertThat(UserTime.of(winter, ZoneId.of("Asia/Ho_Chi_Minh")).offset()).isEqualTo("+07:00");
+        assertThat(UserTime.of(winter, ZoneId.of("Asia/Shanghai")).offset()).isEqualTo("+08:00");
+        assertThat(UserTime.of(winter, ZoneId.of("America/Toronto")).offset()).isEqualTo("-05:00");
+        assertThat(UserTime.of(summer, ZoneId.of("America/Toronto")).offset()).isEqualTo("-04:00");
+        assertThat(UserTime.of(summer, ZoneId.of("UTC")).offset()).isEqualTo("+00:00");
+    }
+
+    @Test
     void aRequestCarriesMillisecondsAndADateStaysADate() {
         var request = new Request(Instant.parse("2026-07-15T12:00:00.123Z"), LocalDate.parse("2026-12-23"));
         String text = "{\"sentAt\":1784116800123,\"dueDate\":\"2026-12-23\"}";

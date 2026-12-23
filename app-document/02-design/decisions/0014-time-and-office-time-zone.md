@@ -25,7 +25,8 @@ No API returned a time, no office existed, and the frontend has `Asia/Ho_Chi_Min
 2. **An office has a time zone**, mandatory, as an IANA name such as `America/Toronto`. An offset such as `-5` is refused: it
    is wrong for half of the year where summer time exists.
 3. **The backend puts each moment on the clock of the user's office**, as the owner asked:
-   `{ "epoch", "local", "zone" }`. `epoch` is for comparing and sorting, `local` is ISO text with the office's offset. The
+   `{ "epoch", "local", "zone", "offset" }`. `epoch` is for comparing and sorting, `local` is ISO text with the office's offset.
+   `offset`, such as `+07:00`, stands alone too, as the owner asked: it is worked out for that moment, never stored. The
    frontend only chooses the look, such as day before month. `GET /api/context` returns the office with its time zone, so the
    server rendering and the browser agree. The time zone of the device is never used.
 4. **What a user types is read on the office's clock** and sent as epoch milliseconds. An hour that summer time skips is
