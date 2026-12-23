@@ -1,10 +1,9 @@
 'use client';
-import { PlusIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { NewButton } from '@/common/components/NewButton';
 import { SearchForm } from '@/common/form/SearchForm';
-import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
@@ -14,7 +13,6 @@ import type { Package } from './types';
 export function PackageList() {
   const t = useTranslations('packages');
   const system = useTranslations('system');
-  const common = useTranslations('common');
   const router = useRouter();
   const [search, change] = useListSearch();
   const programs = usePrograms().data?.data;
@@ -34,7 +32,7 @@ export function PackageList() {
   return (
     <Page title={system('packages')}>
       <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-        <Button data-testid="action-new" onClick={() => router.push('/system/packages/new')}><PlusIcon aria-hidden />{common('new')}</Button>
+        <NewButton onClick={() => router.push('/system/packages/new')} />
       </SearchForm>
       <ListTable columns={columns} query={usePackages(search)} rowKey={(p) => p.code} onPage={(page) => change({ page })}
         empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />

@@ -6,6 +6,7 @@ import { type KeyboardEvent, type ReactElement, type ReactNode, useState } from 
 import { parseTab } from '@/common/navigation/address';
 import { AppLink, useNavigate } from '@/common/navigation/links';
 import { useTabs } from '@/common/navigation/tabs';
+import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/common/ui/collapsible';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/common/ui/input-group';
@@ -31,6 +32,7 @@ export function SideMenu({ programs, path }: { programs: Program[]; path: string
   // The icon that opened the tree last. It stays when the tree closes, so the focus finds its way back.
   const [opened, setOpened] = useState(SEARCH);
   const all = [...programs, ...trialPrograms];
+  useShortcuts([{ keys: 'mod+k', name: t('searchMenu'), run: () => { setOpened(SEARCH); setOpen(true); } }]);
   const code = parseTab(path)?.code;
   const current = all.find((p) => p.code === code);
 

@@ -1,13 +1,12 @@
 'use client';
-import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { NewButton } from '@/common/components/NewButton';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { formatListSearch, type ListSearch, parseListSearch, tabName } from '@/common/navigation/address';
 import { AppLink, useNavigate } from '@/common/navigation/links';
 import { freeNewRecord } from '@/common/navigation/tabs';
-import { Button } from '@/common/ui/button';
 import { usePartnerList } from './hooks';
 import type { Partner } from './types';
 
@@ -29,7 +28,7 @@ export function PartnerList({ search: address, canWrite }: { search: string; can
   return (
     <div className="grid gap-4">
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
-        {canWrite && <Button data-testid="action-new" onClick={() => nav.push(freeNewRecord('PARTNER'))}><PlusIcon aria-hidden />{t('common.new')}</Button>}
+        {canWrite && <NewButton onClick={() => nav.push(freeNewRecord('PARTNER'))} />}
       </SearchForm>
       <ListTable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} onPage={(page) => setSearch({ ...search, page })}
         empty={search.q ? t('partner.noMatch', { q: search.q }) : t('partner.empty')} />

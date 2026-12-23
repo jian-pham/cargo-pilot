@@ -1,7 +1,9 @@
 'use client';
 import { createFormHook } from '@tanstack/react-form';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode } from 'react';
+import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
@@ -10,6 +12,12 @@ import { CheckInput, CheckListInput, NumberInput, RadioInput, SwitchInput, TextA
 
 function ReportUnsaved({ changed }: { changed: boolean }) {
   useReportUnsaved(changed);
+  return null;
+}
+
+/** Ctrl+S, where a form has a button to send it. */
+function SubmitShortcut({ send }: { send: () => void }) {
+  useShortcuts([{ keys: 'mod+s', name: useTranslations('common')('save'), run: send }]);
   return null;
 }
 
@@ -33,7 +41,12 @@ function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
   const form = useFormContext();
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
-      {(busy) => <Button type="submit" data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>}
+      {(busy) => (
+        <>
+          <Button type="submit" data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>
+          {!busy && !props.disabled && <SubmitShortcut send={() => void form.handleSubmit()} />}
+        </>
+      )}
     </form.Subscribe>
   );
 }

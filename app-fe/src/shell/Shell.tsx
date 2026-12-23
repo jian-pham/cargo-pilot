@@ -11,6 +11,7 @@ import type { Theme } from '@/common/components/theme';
 import { parseAddress } from '@/common/navigation/address';
 import { SlotProvider } from '@/common/navigation/links';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
+import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { Button } from '@/common/ui/button';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext } from '@/modules/platform/hooks';
@@ -47,6 +48,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
             ) : <Loading />}
         </main>
       </div>
+      <ShortcutHelp />
       <Toaster />
     </SlotProvider>
   );

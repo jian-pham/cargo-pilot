@@ -3,6 +3,7 @@
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
+import { PopupShortcuts } from "@/common/shortcuts"
 import { usePopups } from "@/common/ui/in-tab"
 
 import { Button } from "@/common/ui/button"
@@ -42,6 +43,7 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
@@ -57,7 +59,9 @@ function AlertDialogContent({
           className
         )}
         {...props}
-      />
+      >
+        <PopupShortcuts question>{children}</PopupShortcuts>
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   )
 }

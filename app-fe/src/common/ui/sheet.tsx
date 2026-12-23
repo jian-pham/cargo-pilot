@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 import { CloseLabel } from "@/common/ui/close-label"
+import { PopupShortcuts } from "@/common/shortcuts"
 import { useInTab, usePopups } from "@/common/ui/in-tab"
 
 import { Button } from "@/common/ui/button"
@@ -60,7 +61,7 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
+        <PopupShortcuts>{children}</PopupShortcuts>
         {showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"

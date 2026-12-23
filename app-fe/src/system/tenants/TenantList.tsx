@@ -1,8 +1,9 @@
 'use client';
-import { PlusIcon, XIcon } from 'lucide-react';
+import { XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { NewButton } from '@/common/components/NewButton';
 import { showDate } from '@/common/form/date';
 import { SearchForm } from '@/common/form/SearchForm';
 import { Button } from '@/common/ui/button';
@@ -20,7 +21,6 @@ const STATES: State[] = ['PREPARING', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
 export function TenantList() {
   const t = useTranslations('tenants');
   const system = useTranslations('system');
-  const common = useTranslations('common');
   const router = useRouter();
   const places = usePlaceNames();
   const [search, change] = useListSearch('state', 'customer');
@@ -49,7 +49,7 @@ export function TenantList() {
             {states.map(({ value, label }) => <SelectItem key={label} value={value}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button data-testid="action-new" onClick={() => router.push('/system/tenants/new')}><PlusIcon aria-hidden />{common('new')}</Button>
+        <NewButton onClick={() => router.push('/system/tenants/new')} />
       </SearchForm>
       {search.customer && (
         <Button variant="secondary" size="sm" className="justify-self-start" data-testid="action-clear-customer" onClick={() => change({ customer: '' })}>

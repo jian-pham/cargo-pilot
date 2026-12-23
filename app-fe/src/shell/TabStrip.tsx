@@ -3,8 +3,9 @@ import { cn } from 'cn';
 import { ArrowLeftToLineIcon, ArrowRightToLineIcon, CopyXIcon, RefreshCwIcon, SquareXIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type DragEvent, type KeyboardEvent, useState } from 'react';
-import { AppLink } from '@/common/navigation/links';
+import { AppLink, useNavigate } from '@/common/navigation/links';
 import type { Tab } from '@/common/navigation/tabs';
+import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/common/ui/context-menu';
 
@@ -14,6 +15,16 @@ type Props = { tabs: Shown[]; onAct: (action: 'close' | 'refresh', tabs: Tab[]) 
 /** The open tabs. They are moved by dragging, or with Ctrl+Shift+Left and Right; the right button opens what else can be done. */
 export function TabStrip({ tabs, onAct, onMove }: Props) {
   const t = useTranslations('shell');
+  const keys = useTranslations('shortcuts');
+  const nav = useNavigate();
+  const here = tabs.findIndex(({ active }) => active);
+  const go = (step: number) => { const next = tabs.at((here + step) % tabs.length)?.tab; if (next) nav.push(next.path + next.search); };
+  useShortcuts(here < 0 ? [] : [
+    { keys: 'alt+pagedown', name: keys('nextTab'), run: () => go(1) },
+    { keys: 'alt+pageup', name: keys('previousTab'), run: () => go(-1) },
+    { keys: 'alt+r', name: t('refresh'), run: () => onAct('refresh', [tabs[here]!.tab]) },
+    { keys: 'alt+w', name: t('close'), run: () => onAct('close', [tabs[here]!.tab]) },
+  ]);
   const [dragged, setDragged] = useState<string | null>(null);
 
   function over(event: DragEvent, to: number) {

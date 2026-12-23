@@ -15,6 +15,7 @@ import { PreferenceMenus } from '@/common/components/PreferenceMenus';
 import type { Theme } from '@/common/components/theme';
 import { TabContext } from '@/common/navigation/tab-context';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
+import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -87,6 +88,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
           : error ? <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>
             : <Loading />}
       </main>
+      <ShortcutHelp />
       <Toaster />
     </div>
   );
