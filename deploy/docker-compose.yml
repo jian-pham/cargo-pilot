@@ -6,15 +6,33 @@ services:
     extends: { file: ../app-be/docker-compose.yml, service: db }
   broker:
     extends: { file: ../app-be/docker-compose.yml, service: broker }
+  redis:
+    extends: { file: ../app-be/docker-compose.yml, service: redis }
   app:
     build: { context: ../app-be, args: { MODULE: app } }
     environment:
       SPRING_PROFILES_ACTIVE: dev
       DB_HOST: db:5432
       BROKER_HOST: broker
-    ports: ["127.0.0.1:8080:8080"]
+      REDIS_HOST: redis
+    # For the Swagger page. Everything else goes through the gateway, which alone knows the revoked sessions.
+    ports: ["127.0.0.1:8082:8080"]
     depends_on:
       db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080; printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q UP <&3'"]
+      interval: 5s
+      retries: 30
+  gateway:
+    build: { context: ../app-be, args: { MODULE: gateway } }
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      BACKEND_URL: http://app:8080
+      REDIS_HOST: redis
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      app: { condition: service_healthy }
+      redis: { condition: service_healthy }
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080; printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q UP <&3'"]
       interval: 5s
@@ -28,9 +46,10 @@ services:
   web:
     build: ../app-fe
     environment:
-      BACKEND_URL: http://app:8080
+      BACKEND_URL: http://gateway:8080
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
-      app: { condition: service_healthy }
+      gateway: { condition: service_healthy }
 volumes:
   pg-data:
+  redis-data:
