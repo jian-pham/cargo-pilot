@@ -18,6 +18,12 @@ The application does not start without these. There is no default, on purpose.
 | `CATALOG_DB_URL`, `CATALOG_DB_USER`, `CATALOG_DB_PASSWORD` | The catalog's connection, such as `jdbc:postgresql://host:5432/cargopilot_catalog` |
 | `CATALOG_KEY_ID` | The key pair that encrypts new database passwords |
 | `CATALOG_KEY_DIRECTORY` | Where the pairs are. Default `config/tenant-db-keys`. Losing the private file means entering every password again |
+| `JWT_KEY_ID` | The key pair that signs access tokens |
+| `JWT_KEY_DIRECTORY` | Where the pairs are. Default `config/jwt` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Of the application and the gateway, and the same for both. Default `localhost`, 6379, none |
+
+The gateway needs `BACKEND_URL`, the application's address; the web server's `BACKEND_URL` is the gateway's. Without `JWKS_URL`
+the gateway fetches the public keys from `BACKEND_URL`. Only the gateway's port may be reachable from outside.
 
 ## Needed before a real environment
 

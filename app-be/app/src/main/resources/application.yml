@@ -14,8 +14,17 @@ spring:
     username: ${BROKER_USER:cargopilot}
     password: ${BROKER_PASSWORD:cargopilot}
     publisher-confirm-type: correlated
+  # Holds the sessions revoked in the last minutes, for the gateway (ADR 0008).
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    connect-timeout: 500ms
+    timeout: 500ms
+    repositories.enabled: false
 server:
-  port: 8080
+  # 8082 when the gateway runs beside it on one machine and takes 8080.
+  port: ${PORT:8080}
   shutdown: graceful
 management:
   # Every request is traced. Traces leave the process only when management.opentelemetry.tracing.export.otlp.endpoint is set.
@@ -26,6 +35,8 @@ management:
   health.db.enabled: false
   # Save must keep working while the broker is down, so the broker is not part of health.
   health.rabbit.enabled: false
+  # Without Redis only signing out fails, and says so.
+  health.redis.enabled: false
 # The Swagger page (ADR 0018). The dev profile turns it on.
 springdoc:
   api-docs.enabled: false
@@ -55,6 +66,8 @@ cargopilot:
       retry-delay: 15s
   jwt:
     key-directory: ${JWT_KEY_DIRECTORY:config/jwt}
+    # The pair that signs. The public keys of all pairs in the directory are accepted and published.
+    current-id: ${JWT_KEY_ID:}
     generate-keys: false
   token:
     access-ttl: 15m
@@ -74,7 +87,9 @@ cargopilot:
   migration:
     locations: classpath:db/migration,classpath:db/migration-dev
     out-of-order: true
-  jwt.generate-keys: true
+  jwt:
+    current-id: ${JWT_KEY_ID:dev}
+    generate-keys: true
   # One PostgreSQL holds every database; the users are made by docker/init-databases.sql.
   catalog:
     datasource:

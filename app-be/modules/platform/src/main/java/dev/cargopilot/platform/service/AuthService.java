@@ -12,4 +12,7 @@ public interface AuthService {
     TokenResponse refresh(String refreshToken);
 
     void logout(String refreshToken);
+
+    /** Ends every session of the user: signing out everywhere, or an administrator who throws somebody out. */
+    void logoutEverywhere(String loginId);
 }

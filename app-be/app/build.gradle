@@ -1,6 +1,11 @@
 apply plugin: 'org.springframework.boot'
 
+// GatewayJoinTest runs the packaged gateway beside the application.
+configurations { gatewayJar }
+
 dependencies {
+    gatewayJar project(path: ':gateway', configuration: 'bootArchives')
+
     implementation project(':common')
     implementation project(':platform')
     implementation project(':master')
@@ -15,6 +20,7 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-redis'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -25,4 +31,7 @@ tasks.named('jar') { enabled = false }
 tasks.named('test') {
     inputs.files(fileTree('../modules') { include '*/src/main/**' })
     inputs.file('../../app-document/02-design/api.md')
+    def gateway = configurations.gatewayJar
+    inputs.files(gateway)
+    jvmArgumentProviders.add({ ["-Dgateway.jar=${gateway.singleFile}".toString()] } as CommandLineArgumentProvider)
 }

@@ -2,6 +2,7 @@ package dev.cargopilot.platform.controller;
 
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.web.Envelope;
+import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.LoginRequest;
 import dev.cargopilot.platform.dto.RefreshRequest;
 import dev.cargopilot.platform.dto.TokenResponse;
@@ -43,5 +44,12 @@ class AuthController {
             auth.logout(body.refreshToken());
             return null;
         });
+    }
+
+    /** Takes the access token, not a refresh token: it is about the user, not about one session. */
+    @PostMapping("/logout-everywhere")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void logoutEverywhere(RequestContext caller) {
+        auth.logoutEverywhere(caller.loginId());
     }
 }

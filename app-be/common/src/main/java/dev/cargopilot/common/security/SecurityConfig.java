@@ -1,5 +1,11 @@
 package dev.cargopilot.common.security;
 
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
+import com.nimbusds.jose.proc.JWSVerificationKeySelector;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import dev.cargopilot.common.error.ApiErrors;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.logging.RequestLogFilter;
@@ -12,6 +18,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,8 +29,11 @@ import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -31,7 +42,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Checks access tokens. Needs the public key only, so a module split into its own service takes this along unchanged. */
+/** Checks access tokens. Needs the public keys only, so a module split into its own service takes this along unchanged. */
 @Configuration
 class SecurityConfig {
     @Bean
@@ -110,11 +121,23 @@ class SecurityConfig {
         }
     }
 
+    /** The gateway checks the same and the revocation as well (ADR 0008). Checked again here, so that a way around it opens nothing. */
     @Bean
     JwtDecoder jwtDecoder(JwtKeys keys, TenantRegistry tenants) {
-        var decoder = NimbusJwtDecoder.withPublicKey(keys.publicKey()).build();
+        var processor = new DefaultJWTProcessor<>();
+        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, new ImmutableJWKSet<>(keys.publicKeys())));
+        processor.setJWSTypeVerifier(new DefaultJOSEObjectTypeVerifier<>(new JOSEObjectType(JwtKeys.TOKEN_TYPE)));
+        processor.setJWTClaimsSetVerifier((claims, context) -> {}); // the validator below does it
+
+        // No leeway, as in the gateway: a revocation lasts exactly as long as a token.
+        var expiry = new JwtTimestampValidator(Duration.ZERO);
+        expiry.setAllowEmptyExpiryClaim(false);
+        var decoder = new NimbusJwtDecoder(processor);
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(
-                JwtValidators.createDefaultWithIssuer(JwtKeys.ISSUER),
+                expiry,
+                new JwtIssuerValidator(JwtKeys.ISSUER),
+                new JwtClaimValidator<List<String>>(JwtClaimNames.AUD, audience -> audience != null && audience.contains(JwtKeys.AUDIENCE)),
+                new JwtClaimValidator<String>(TokenClaims.SESSION, session -> session != null && !session.isBlank()),
                 jwt -> tenants.isActive(jwt.getClaimAsString(TokenClaims.TENANT))
                         ? OAuth2TokenValidatorResult.success()
                         : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "the tenant is unknown or not active", null))));

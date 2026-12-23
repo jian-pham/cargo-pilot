@@ -77,9 +77,15 @@ class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = Problem.class)
     public void logout(String refreshToken) {
-        sessions.revokeSessionOf(refreshToken);
+        sessions.claim(refreshToken).ifPresent(token -> sessions.revoke(token.getFamilyId()));
+    }
+
+    @Override
+    @Transactional(noRollbackFor = Problem.class)
+    public void logoutEverywhere(String loginId) {
+        sessions.revokeAllOf(users.findByLoginId(loginId).orElseThrow(() -> Problem.notFound("user", loginId)));
     }
 
     private static Problem badCredentials() {

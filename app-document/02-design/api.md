@@ -7,12 +7,19 @@ or names another access than the `access-rules` files.
 | --- | --- | --- | --- | --- | --- |
 | POST | `/api/auth/login` | public | `{tenant, loginId, password}` | 200, tokens | 401 `badCredentials` |
 | POST | `/api/auth/refresh` | public | `{tenant, refreshToken}` | 200, new tokens | 401 `badRefreshToken` |
-| POST | `/api/auth/logout` | public | `{tenant, refreshToken}` | 204 | |
+| POST | `/api/auth/logout` | public | `{tenant, refreshToken}` | 204, the session is over at once | 503 `unavailable` |
+| POST | `/api/auth/logout-everywhere` | signed-in | | 204, every session of the caller is over | 503 `unavailable` |
+| DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
+| GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
 | GET | `/api/context` | signed-in | | 200, user, office, time zone, permissions, menu | |
 | GET | `/api/partners` | `partner:read` | `?q=&page=0&size=50` | 200, one page | |
 | GET | `/api/partners/{id}` | `partner:read` | | 200 | 404 `notFound` |
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
+
+Callers reach the list through the gateway, which passes on `/api` only and refuses a revoked session with 401
+`unauthenticated` ([ADR 0008](decisions/0008-gateway-and-token-revocation.md)). It adds 502 and 504 `unavailable`, when the
+application does not answer or is too slow.
 
 Outside this list only `GET /actuator/health` answers, and in development the Swagger page at `/`
 ([ADR 0018](decisions/0018-openapi-per-module.md)). Anything else is refused.
@@ -34,7 +41,7 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 | 403 | `forbidden` | The permission is missing, or the address is not in the list |
 | 405, 413, 415 | `methodNotAllowed`, `tooLarge`, `unsupportedMediaType` | |
 | 500 | `internal` | A fault of ours. The log has it under the `X-Trace-Id` of the answer |
-| 503 | `unavailable` | The database is down or too busy |
+| 503 | `unavailable` | The database is down or too busy, or a session cannot be checked or revoked because Redis is down |
 
 ## For load and penetration tests
 
@@ -42,6 +49,7 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 | --- | --- | --- |
 | `login` | Slow on purpose: bcrypt costs CPU. Measure it alone | Guessing passwords. A login locks for 15 minutes after five failures. **Not limited: many logins from one address** |
 | `refresh` | | Using one token twice, also at the same moment: the whole session must end |
+| `logout`, `logout-everywhere`, `users/{loginId}/sessions` | | The access token of an ended session, at once and by way of the gateway: 401. A login of another company |
 | `context` | Called on every page load | A changed token, one of another company, one that expired |
 | `partners` list | The heaviest read: `%text%` has no index. Try a large tenant and the last page | Text that is SQL, `size` above 200 |
 | `partners/{id}` | | The number of a record of another company: 404, never its data |

@@ -27,9 +27,9 @@ flowchart LR
 
 | Part | Does | State |
 | --- | --- | --- |
-| Next.js | Renders pages, forwards `/api` | Built, calls the application directly |
-| Gateway | The only way in: routes, checks tokens and revocation | Built and tested alone, not joined to the application: [ADR 0008](decisions/0008-gateway-and-token-revocation.md) |
-| `platform` | Users, sign-in, menu. The only holder of the token private key | Built, without revocation of access tokens |
+| Next.js | Renders pages, forwards `/api` | Built. In Compose it calls the gateway, in a local run whatever answers on 8080 |
+| Gateway | The only way in: routes, checks tokens and revocation | Built: [ADR 0008](decisions/0008-gateway-and-token-revocation.md) |
+| `platform` | Users, sign-in, menu. The only holder of the token private key | Built. Publishes the public keys and tells the gateway which sessions are revoked |
 | `master` | Reference data | Built: trade partners |
 | `catalog` | Companies, their connections, system administrators | Building, [ADR 0009](decisions/0009-tenant-catalog.md). Built: its database, and adding, suspending and moving a company in code. Not built: its API and the administrators' sign-in |
 | `shipment`, `freight`, `invoice` | The business | Planned |
@@ -100,7 +100,7 @@ Traces go to a collector only when its address is configured. None is chosen yet
 
 ## A write, from end to end
 
-1. The gateway checks the token and the session (planned), and passes the request on.
+1. The gateway checks the token and the session and passes the request on.
 2. The application checks the token again, and picks the company's database from it.
 3. The access rules check the permission; the controller checks the shape of the request.
 4. The service, in one transaction, checks the rules and the version, saves, and adds an event if others must know.

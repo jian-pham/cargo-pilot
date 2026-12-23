@@ -1,8 +1,10 @@
 package dev.cargopilot.platform.repository;
 
 import dev.cargopilot.platform.entity.AppUser;
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -12,6 +14,11 @@ import org.springframework.data.jpa.repository.Query;
  */
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByLoginId(String loginId);
+
+    /** Locks the row. Renewing and revoking sessions take it first, so a renewal can never slip past a revocation. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AppUser u where u.id = :id")
+    Optional<AppUser> findForUpdate(long id);
 
     /**
      * The failure that reaches {@code max} locks the login for 15 minutes and starts the count again. One that was already

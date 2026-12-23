@@ -4,4 +4,8 @@ rules:
   - { method: POST, path: "/api/auth/login", access: public }
   - { method: POST, path: "/api/auth/refresh", access: public }
   - { method: POST, path: "/api/auth/logout", access: public }
+  # The public keys that check our tokens. For the gateway, which does not pass this address on to callers.
+  - { method: GET, path: "/.well-known/jwks.json", access: public }
+  - { method: POST, path: "/api/auth/logout-everywhere", access: signed-in }
+  - { method: DELETE, path: "/api/users/{loginId}/sessions", access: "user:write" }
   - { method: GET, path: "/api/context", access: signed-in }

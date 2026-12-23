@@ -1,10 +1,12 @@
 package dev.cargopilot.platform.config;
 
 import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import dev.cargopilot.common.security.JwtKeys;
 import dev.cargopilot.common.tenancy.ModuleSchema;
+import io.lettuce.core.resource.Delay;
+import java.time.Duration;
+import org.springframework.boot.data.redis.autoconfigure.ClientResourcesBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -27,7 +29,12 @@ class PlatformModule {
 
     @Bean
     JwtEncoder jwtEncoder(JwtKeys keys) {
-        var key = new RSAKey.Builder(keys.publicKey()).privateKey(keys.privateKey()).build();
-        return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(key)));
+        return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(keys.signingKey())));
+    }
+
+    /** The default waits longer and longer, up to 30 seconds, so after an outage of Redis nobody could be signed out for as long. */
+    @Bean
+    ClientResourcesBuilderCustomizer reconnectSoon() {
+        return resources -> resources.reconnectDelay(Delay.constant(Duration.ofMillis(500)));
     }
 }

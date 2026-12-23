@@ -10,19 +10,23 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The application over real HTTP with one real PostgreSQL, started once for all classes that extend this. Keep every
+ * The application over real HTTP with one real PostgreSQL, and one real Redis, started once for all classes that extend this. Keep every
  * property here: a class with its own would start a second application. The broker is absent on purpose.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -38,10 +42,27 @@ public abstract class RunningApplication {
             .withUsername("cargopilot").withPassword("cargopilot")
             .withCopyFileToContainer(MountableFile.forHostPath("../docker/init-databases.sql"), "/docker-entrypoint-initdb.d/init.sql");
 
+    public static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+
     /** The log of this run, from the first line of the start. */
     protected static final Path LOG = Path.of("build/tmp/app-under-test.log");
 
     private static final Path KEYS = newDirectory();
+
+    /** Signed tokens until it was replaced: the application under test has its public file only. */
+    protected static final KeyPair RETIRED_KEY = retiredKey();
+
+    private static KeyPair retiredKey() {
+        try {
+            var generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            var pair = generator.generateKeyPair();
+            Files.write(Files.createDirectories(KEYS.resolve("jwt")).resolve("retired.public.der"), pair.getPublic().getEncoded());
+            return pair;
+        } catch (IOException | GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static Path newDirectory() {
         try {
@@ -55,6 +76,9 @@ public abstract class RunningApplication {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         DB.start();
+        REDIS.start();
+        registry.add("REDIS_HOST", REDIS::getHost);
+        registry.add("REDIS_PORT", () -> REDIS.getMappedPort(6379));
         registry.add("DB_HOST", () -> DB.getHost() + ":" + DB.getMappedPort(5432));
         registry.add("BROKER_HOST", () -> "broker.invalid");
         registry.add("cargopilot.jwt.key-directory", () -> KEYS.resolve("jwt").toString());
@@ -74,6 +98,11 @@ public abstract class RunningApplication {
     protected final HttpClient http = HttpClient.newHttpClient();
 
     protected Reply call(String method, String path, String token, String body) throws Exception {
+        return callAt(port, method, path, token, body);
+    }
+
+    /** The same call, to a server on another port. */
+    protected Reply callAt(int port, String method, String path, String token, String body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         if (token != null) {

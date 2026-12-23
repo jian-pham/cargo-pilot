@@ -1,3 +1,5 @@
 dependencies {
     implementation project(':common')
+    // Tells the gateway which sessions are revoked.
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 }

@@ -2,8 +2,8 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner asked for the gateway, key pairs, revocation and Redis. The answer when Redis is down (6) and
-  the token profile are proposals. The gateway is
-  built; the application does not yet publish keys, send `sid` or revoke, so the two are not joined.
+  the token profile are proposals. Built, except
+  that permissions are still in the token (3). See [As built](#as-built).
 
 ## Context
 
@@ -56,6 +56,26 @@ For several companies:
   administrator (ADR 0009). Each kind is refused on the other's calls.
 - The gateway requires a company in a company user's token but does not look it up. The application does that.
 - A token holds what every request needs and no more: no email, address or other personal data. Anybody can read a JWT.
+
+## As built
+
+What was decided while joining the application and the gateway. The owner has not confirmed it:
+
+- **`kid` is the thumbprint of the key** (RFC 7638), not the name of its file. A new pair under an old name would otherwise
+  be taken for the old one for as long as the gateway keeps the keys, five minutes.
+- The application reads its keys at the start, so replacing one means two files and a restart:
+  [how](../../06-operations/README.md). Every public key in the directory is accepted, one pair signs.
+- The addresses are `/.well-known/jwks.json`, `POST /api/auth/logout-everywhere` and `DELETE /api/users/{loginId}/sessions`.
+  The last needs `user:write`, which `ADMIN` got. The name is from the draft of the roles. The login id names the user, because
+  no call tells an administrator any other id yet.
+- `client_id` is `cargopilot-web`, the only program that signs people in.
+- The token still has `office`, `zoneinfo` and `permissions` besides the claims below.
+- **When Redis cannot be written, signing out answers 503.** The session is revoked in PostgreSQL all the same, so it cannot be
+  renewed, and its access token works until it expires. Sending the call again completes it.
+- Renewing and revoking lock the user's row first, so a renewal under way cannot outlive a revocation.
+- Redis writes to disk at once. Without that, restarting it would let revoked tokens in again.
+- **Only the gateway knows revoked sessions.** Called directly, the application accepts such a token until it expires, so its
+  port must not be reachable. The Compose file opens it on the machine itself, for the Swagger page.
 
 ## Rejected alternatives
 

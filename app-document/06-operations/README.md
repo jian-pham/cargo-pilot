@@ -36,6 +36,19 @@ Put both files beside the old ones, set `CATALOG_KEY_ID=2027a` and restart. New 
 with the old pair. Enter each company's connection again, then remove the old pair when this finds nothing:
 `SELECT 1 FROM catalog.tenant_database WHERE key_id <> '2027a'`.
 
+## Replacing the key of the access tokens
+
+Make a pair of 2048 bits or more with a new name, as above, for example `2027a.private.der` and `2027a.public.der`. Nobody is
+signed out:
+
+1. Put both files in `JWT_KEY_DIRECTORY` beside the old ones, set `JWT_KEY_ID=2027a` and restart the application. The gateway
+   fetches the new key by itself.
+2. Delete the old private file at once.
+3. After 15 minutes delete the old public file. It is no longer accepted after the next restart.
+
+When the old key was stolen, delete both old files in step 1. Its tokens are then refused by the application at once and by the
+gateway within five minutes, and browsers renew theirs unnoticed.
+
 ## Problems seen
 
 | Problem | Fix |
@@ -43,4 +56,5 @@ with the old pair. Enter each company's connection again, then remove the old pa
 | Gradle cannot find Java 21 | Set `JAVA_HOME` to a complete JDK 21 |
 | The backend stops with "The catalog database cannot be opened", on a volume made before the catalog | The init script runs on an empty volume only. Run it again, in `app-be`; it keeps the data: `docker compose up -d db`, then `docker compose exec db psql -U cargopilot -d postgres -f /docker-entrypoint-initdb.d/init.sql` (in Git Bash the path starts with `//`) |
 | One company gets 503 `unavailable` | Its own database cannot be used. The log line "Database of ... is unavailable" says why. It comes back by itself |
+| Every call but sign-in gets 503, and signing out too | Redis is down or not reachable. Both recover by themselves |
 | Tests cannot find Docker on Engine 29 | Put `api.version=1.44` in `~/.docker-java.properties` |
