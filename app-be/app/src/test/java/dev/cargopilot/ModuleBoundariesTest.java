@@ -6,6 +6,8 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import dev.cargopilot.common.persistence.BaseEntity;
+import jakarta.persistence.Entity;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,6 +55,13 @@ class ModuleBoundariesTest {
         }
         assertThat(modules).contains("platform", "master");
         assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void everyEntityExtendsTheBaseEntity() {
+        var entities = classes.stream().filter(type -> type.isAnnotatedWith(Entity.class)).toList();
+        assertThat(entities).isNotEmpty();
+        assertThat(entities).allSatisfy(type -> assertThat(type.isAssignableTo(BaseEntity.class)).as(type.getName()).isTrue());
     }
 
     @Test

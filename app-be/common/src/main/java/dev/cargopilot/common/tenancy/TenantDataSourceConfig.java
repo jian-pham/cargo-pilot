@@ -31,7 +31,8 @@ class TenantDataSourceConfig {
             pool.setMaximumPoolSize(properties.poolSize());
             for (ModuleSchema module : modules) {
                 String[] locations = Arrays.stream(properties.migrationLocations()).map(l -> l + "/" + module.name()).toArray(String[]::new);
-                Flyway.configure().dataSource(pool).schemas(module.name()).locations(locations).load().migrate();
+                Flyway.configure().dataSource(pool).schemas(module.name()).locations(locations)
+                        .outOfOrder(properties.migrateOutOfOrder()).load().migrate();
             }
             targets.put(tenant, pool);
         });

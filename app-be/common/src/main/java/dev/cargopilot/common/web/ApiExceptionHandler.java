@@ -1,5 +1,7 @@
 package dev.cargopilot.common.web;
 
+import java.sql.SQLException;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +14,7 @@ import org.springframework.validation.BindException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 @RestControllerAdvice
@@ -37,6 +40,12 @@ public class ApiExceptionHandler {
         return answer(ApiError.of(400, "malformed", "the body could not be read"));
     }
 
+    /** A path or query value of the wrong type, such as /partners/abc. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> mismatch(MethodArgumentTypeMismatchException e) {
+        return answer(ApiError.validation(e.getName() + " has the wrong type", List.of(new ApiError.Field(e.getName(), "invalid"))));
+    }
+
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ResponseEntity<ApiError> stale(OptimisticLockingFailureException e) {
         return answer(ApiError.of(409, "staleVersion", "someone else changed the record first"));
@@ -45,6 +54,10 @@ public class ApiExceptionHandler {
     /** The database is the last guard for uniqueness and references; which one failed goes to the log. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
+        // SQLSTATE class 22: the value itself is impossible, such as a NUL character in a text. Nothing conflicts.
+        if (e.getMostSpecificCause() instanceof SQLException sql && String.valueOf(sql.getSQLState()).startsWith("22")) {
+            return answer(ApiError.of(400, "malformed", "a value cannot be stored or compared"));
+        }
         log.info("Constraint refused a write: {}", e.getMostSpecificCause().getMessage());
         return answer(ApiError.of(409, "conflict", "the change conflicts with existing data"));
     }

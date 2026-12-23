@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -55,6 +56,9 @@ class SkeletonTest {
 
     @Autowired
     PartnerLookup partnerLookup;
+
+    @Autowired
+    JdbcClient jdbc;
 
     final HttpClient http = HttpClient.newHttpClient();
 
@@ -149,5 +153,45 @@ class SkeletonTest {
         assertThat(call("POST", "/api/auth/refresh", null, body.formatted(first)).status()).isEqualTo(401);
         String stolen = second.body().path("data").path("refreshToken").asString();
         assertThat(call("POST", "/api/auth/refresh", null, body.formatted(stolen)).status()).isEqualTo(401);
+    }
+
+    @Test
+    void everyBusinessTableRecordsWhoAndWhen() {
+        // role_permission is a list inside role, outbox_event is transport; neither is an object of its own.
+        var missing = TenantContext.call("acme", () -> jdbc.sql("""
+                select t.table_schema || '.' || t.table_name || '.' || c.name
+                from information_schema.tables t cross join (values ('id'), ('version'), ('created_by'), ('created_at'), ('updated_by'), ('updated_at')) c(name)
+                where t.table_schema in ('platform', 'master') and t.table_name not in ('role_permission', 'flyway_schema_history')
+                  and not exists (select 1 from information_schema.columns k where k.table_schema = t.table_schema
+                    and k.table_name = t.table_name and k.column_name = c.name and k.is_nullable = 'NO')""").query(String.class).list());
+        assertThat(missing).isEmpty();
+    }
+
+    @Test
+    void aRecordRemembersWhoMadeItAndWhoChangedIt() throws Exception {
+        String body = "{\"code\":\"AUDIT\",\"name\":\"x\",\"active\":true,\"version\":0}";
+        long id = call("POST", "/api/partners", token("acme", "admin"), body).body().path("data").path("id").asLong();
+        assertThat(call("PUT", "/api/partners/" + id, token("acme", "ops"), body.replace("\"x\"", "\"y\"")).status()).isEqualTo(200);
+        var who = TenantContext.call("acme", () -> jdbc.sql("select created_by || '/' || updated_by || '/' || (updated_at > created_at) from master.trade_partner where id = ?")
+                .param(id).query(String.class).single());
+        assertThat(who).isEqualTo("admin/ops/true");
+    }
+
+    @Test
+    void impossibleValuesAreTheCallersFault() throws Exception {
+        String admin = token("acme", "admin");
+        for (String path : new String[] {"/api/partners/abc", "/api/partners/99999999999999999999", "/api/partners?q=%00"}) {
+            assertThat(call("GET", path, admin, null).status()).as(path).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void theAnswerNamesTheTraceItWasGiven() throws Exception {
+        String trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/partners"))
+                .header("traceparent", "00-" + trace + "-00f067aa0ba902b7-01").build();
+        var response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.headers().firstValue("X-Trace-Id")).contains(trace);
     }
 }
