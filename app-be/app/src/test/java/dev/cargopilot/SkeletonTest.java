@@ -263,6 +263,10 @@ class SkeletonTest {
         assertThat(atOnce("select 1 from platform.app_user where login_id = 'acc'", 4, "/api/auth/login", SIGN_IN.formatted("acc", "wrong")))
                 .containsExactly(401, 401, 401, 401);
         assertThat(signInState("acc")).isEqualTo("4 system");
+        // The first of these locks the login. The other two passed the lock check before that and must not lift it.
+        assertThat(atOnce("select 1 from platform.app_user where login_id = 'acc'", 3, "/api/auth/login", SIGN_IN.formatted("acc", "wrong")))
+                .containsExactly(401, 401, 401);
+        assertThat(signInState("acc")).isEqualTo("2 locked system");
     }
 
     @Test

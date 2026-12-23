@@ -14,13 +14,14 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByLoginId(String loginId);
 
     /**
-     * The failure that reaches {@code max} locks the login for 15 minutes and starts the count again. Native, because
+     * The failure that reaches {@code max} locks the login for 15 minutes and starts the count again. One that was already
+     * under way when the lock was set must not lift it. Native, because
      * Hibernate casts the end of the lock to a time without zone, which is an hour wrong when the clocks change.
      */
     @Modifying
     @Query(nativeQuery = true, value = """
             update platform.app_user set
-              locked_until = case when failed_logins + 1 >= :max then now() + interval '15 minutes' end,
+              locked_until = case when failed_logins + 1 >= :max then now() + interval '15 minutes' else locked_until end,
               failed_logins = case when failed_logins + 1 >= :max then 0 else failed_logins + 1 end,
               updated_at = now(), updated_by = :author
             where id = :id""")
