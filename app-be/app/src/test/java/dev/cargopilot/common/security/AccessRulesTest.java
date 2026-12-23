@@ -1,0 +1,48 @@
+package dev.cargopilot.common.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+
+class AccessRulesTest {
+    private static AccessRules rules(String... lines) throws Exception {
+        String yaml = "rules:\n" + List.of(lines).stream().map(l -> "  - { " + l + " }\n").collect(Collectors.joining());
+        return new AccessRules(AccessRules.read(new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    void readsWordsAndPermissions() throws Exception {
+        var read = rules("method: GET, path: \"/a/{id}\", access: [\"x:read\", \"y:read\"]", "method: POST, path: /a, access: public").rules();
+        assertThat(read.get(0).access()).containsExactly("x:read", "y:read");
+        assertThat(read.get(0).key()).isEqualTo("GET /a/{}");
+        assertThat(read.get(1).isPublic()).isTrue();
+    }
+
+    @Test
+    void refusesPatternsRolesAndGaps() {
+        for (String line : new String[] {
+            "method: GET, path: \"/api/**\", access: public", "method: GET, path: /a, access: ADMIN",
+            "method: GET, path: /a, access: [public, \"x:read\"]", "method: GET, path: /a", "path: /a, access: public"}) {
+            assertThatThrownBy(() -> rules(line)).as(line).isInstanceOf(Exception.class);
+        }
+    }
+
+    @Test
+    void refusesTwoRulesForOneApi() {
+        assertThatThrownBy(() -> rules("method: GET, path: \"/a/{id}\", access: public", "method: GET, path: \"/a/{code}\", access: signed-in"))
+                .hasMessageContaining("two access rules for GET /a/{}");
+    }
+
+    @Test
+    void namesTheApiThatHasNoRuleAndTheRuleThatHasNoApi() throws Exception {
+        var rules = rules("method: GET, path: /a, access: public", "method: GET, path: /gone, access: public");
+        assertThatThrownBy(() -> rules.mustMatch(Set.of("GET /a", "PUT /new")))
+                .hasMessageContaining("[PUT /new]").hasMessageContaining("[GET /gone]");
+    }
+}

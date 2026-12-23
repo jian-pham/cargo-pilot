@@ -1,0 +1,6 @@
+# Every API of this module, one by one (ADR 0010). access: public, signed-in, or permissions of which one is enough.
+rules:
+  - { method: GET, path: "/api/partners", access: ["partner:read"] }
+  - { method: GET, path: "/api/partners/{id}", access: ["partner:read"] }
+  - { method: POST, path: "/api/partners", access: ["partner:write"] }
+  - { method: PUT, path: "/api/partners/{id}", access: ["partner:write"] }

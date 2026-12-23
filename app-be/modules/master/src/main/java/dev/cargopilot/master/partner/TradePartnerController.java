@@ -11,7 +11,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,7 +47,6 @@ class TradePartnerController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('partner:read')")
     @Transactional(readOnly = true)
     public Envelope<List<PartnerResponse>> list(@Valid PageQuery query) {
         String where = " from master.trade_partner where code ilike :q or name ilike :q";
@@ -60,21 +58,18 @@ class TradePartnerController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('partner:read')")
     @Transactional(readOnly = true)
     public Envelope<PartnerResponse> get(@PathVariable long id) {
         return Envelope.of(PartnerResponse.of(find(id)));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('partner:write')")
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<PartnerResponse> create(@Valid @RequestBody PartnerRequest body) {
         return save(new TradePartner(), body);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('partner:write')")
     public Envelope<PartnerResponse> update(@PathVariable long id, @Valid @RequestBody PartnerRequest body) {
         var partner = find(id);
         Problem.checkVersion(body.version(), partner.getVersion());

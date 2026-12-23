@@ -4,6 +4,7 @@ import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantProperties;
 import dev.cargopilot.common.web.ApiError;
 import dev.cargopilot.common.web.RequestLogFilter;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,7 +15,6 @@ import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,10 +35,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Checks access tokens. Needs the public key only, so a module split into its own service takes this along unchanged. */
 @Configuration
-@EnableMethodSecurity
 class SecurityConfig {
     @Bean
-    SecurityFilterChain api(HttpSecurity http, JsonMapper json, List<PublicPaths> publicPaths) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, JsonMapper json, AccessRules rules) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName("permissions");
         authorities.setAuthorityPrefix("");
@@ -48,10 +47,24 @@ class SecurityConfig {
                 // Callers prove themselves with a header, never a cookie, so there is nothing to forge.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a
-                        .requestMatchers("/actuator/health/**").permitAll()
-                        .requestMatchers(publicPaths.stream().flatMap(p -> p.patterns().stream()).toArray(String[]::new)).permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(a -> {
+                    // The container's own pass to print an error that was already decided.
+                    a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
+                    a.requestMatchers("/actuator/health/**").permitAll();
+                    for (AccessRule rule : rules.rules()) {
+                        var api = a.requestMatchers(rule.method(), rule.path());
+                        if (rule.isPublic()) {
+                            api.permitAll();
+                        } else if (rule.isSignedIn()) {
+                            api.authenticated();
+                        } else {
+                            api.hasAnyAuthority(rule.access().toArray(String[]::new));
+                        }
+                    }
+                    a.anyRequest().denyAll();
+                })
+                .exceptionHandling(e -> e.accessDeniedHandler((req, res, denied) ->
+                        write(res, json, ApiError.of(403, "forbidden", "the permission is missing"))))
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((req, res, e) ->

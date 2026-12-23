@@ -1,0 +1,7 @@
+# Every API of this module, one by one (ADR 0010). access: public, signed-in, or permissions of which one is enough.
+rules:
+  # These carry their own proof: a password or a refresh token.
+  - { method: POST, path: "/api/auth/login", access: public }
+  - { method: POST, path: "/api/auth/refresh", access: public }
+  - { method: POST, path: "/api/auth/logout", access: public }
+  - { method: GET, path: "/api/context", access: signed-in }
