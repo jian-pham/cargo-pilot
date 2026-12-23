@@ -309,14 +309,13 @@ class TenantCatalogTest extends RunningApplication {
         return link.substring(start.length());
     }
 
-    /** AC-10. The development seed adds users to every company, so they are taken out of the way first. */
+    /** AC-10. The company has no sample data, as in production. */
     @Test
     void theFirstAdministratorChoosesAPasswordAndTheCompanyHasOneOffice() throws Exception {
         register("tyrell", TestDatabases.empty("tyrell"));
         assertThat(invite("tyrell", "fay").body().path("code").asString()).isEqualTo("tenantState");
         activate("tyrell");
-        inside("tyrell", "delete from platform.app_user");
-        inside("tyrell", "delete from platform.office where code <> 'MAIN'");
+        assertThat(inside("tyrell", "select (select count(*) from platform.app_user) + (select count(*) from master.trade_partner)")).isEqualTo("0");
 
         String token = tokenOf(invite("tyrell", "fay"), "tyrell");
         assertThat(tryLogin("tyrell", "fay", "a good password").status()).isEqualTo(401);

@@ -1,7 +1,7 @@
 package dev.cargopilot.common.tenancy;
 
-import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.springframework.stereotype.Component;
@@ -18,12 +18,18 @@ public class SchemaMigrations {
     }
 
     /** Every module's schema, in one company's database. */
-    public void migrateTenant(DataSource database) {
-        modules.forEach(module -> migrate(database, module.name()));
+    public void migrateTenant(String tenant, DataSource database) {
+        boolean samples = properties.sampleTenants().contains(tenant);
+        modules.forEach(module -> migrate(database, module.name(), samples));
     }
 
-    public void migrate(DataSource database, String schema) {
-        String[] locations = Arrays.stream(properties.locations()).map(l -> l + "/" + schema).toArray(String[]::new);
+    public void migrateCatalog(DataSource database, String schema) {
+        migrate(database, schema, true);
+    }
+
+    private void migrate(DataSource database, String schema, boolean samples) {
+        String[] locations = Stream.concat(properties.locations().stream(), samples ? properties.sampleLocations().stream() : Stream.empty())
+                .map(l -> l + "/" + schema).toArray(String[]::new);
         Flyway.configure().dataSource(database).schemas(schema).locations(locations)
                 .outOfOrder(properties.outOfOrder()).load().migrate();
     }

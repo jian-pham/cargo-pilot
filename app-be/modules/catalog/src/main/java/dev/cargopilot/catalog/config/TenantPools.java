@@ -148,7 +148,7 @@ public class TenantPools implements TenantRegistry {
     }
 
     private TenantPool poolFor(TenantConnection connection) {
-        return new TenantPool(connection.tenant(), () -> dataSource(connection), migrations::migrateTenant);
+        return new TenantPool(connection.tenant(), () -> dataSource(connection), database -> migrations.migrateTenant(connection.tenant(), database));
     }
 
     private HikariDataSource dataSource(TenantConnection connection) {
