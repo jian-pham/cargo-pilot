@@ -1,6 +1,8 @@
 package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.history.ActivityAction;
+import dev.cargopilot.common.history.ActivityLog;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.signin.PasswordLinks;
 import dev.cargopilot.common.signin.SignIn;
@@ -28,13 +30,15 @@ class TenantSetupServiceImpl implements TenantSetupService {
     private final AppUserRepository users;
     private final SignIn<AppUser, RefreshToken> signIn;
     private final PasswordLinks links;
+    private final ActivityLog activities;
 
-    TenantSetupServiceImpl(OfficeRepository offices, RoleRepository roles, AppUserRepository users, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links) {
+    TenantSetupServiceImpl(OfficeRepository offices, RoleRepository roles, AppUserRepository users, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links, ActivityLog activities) {
         this.offices = offices;
         this.roles = roles;
         this.users = users;
         this.signIn = signIn;
         this.links = links;
+        this.activities = activities;
     }
 
     @Override
@@ -51,6 +55,8 @@ class TenantSetupServiceImpl implements TenantSetupService {
         if (!user.isActive() || !user.getRoleCode().equals(Role.ADMINISTRATOR)) {
             throw Problem.of(PlatformError.NOT_ADMINISTRATOR, loginId + " is not an active administrator");
         }
+        // The company must see that somebody from outside can now sign in as this user.
+        activities.add(ActivityAction.MAKE_LINK, user, loginId);
         Instant until = Instant.now().plus(links.ttl());
         return new AdministratorLink(links.ofTenant(TenantContext.current(), signIn.makeLink(user, until)), until);
     }

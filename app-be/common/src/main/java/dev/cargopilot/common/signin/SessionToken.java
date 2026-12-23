@@ -1,5 +1,6 @@
 package dev.cargopilot.common.signin;
 
+import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
@@ -10,6 +11,7 @@ import org.hibernate.annotations.Formula;
  * A refresh token: one link of a session. The session is the family, every token that came from the same sign-in.
  * The entity adds the account as {@code user}, lazily, so that locking a token does not join and lock it too.
  */
+@NotInHistory
 @MappedSuperclass
 public abstract class SessionToken<A extends Account> extends BaseEntity {
     private String tokenHash;

@@ -1,5 +1,6 @@
 package dev.cargopilot.common.persistence;
 
+import dev.cargopilot.common.history.NotInHistory;
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
@@ -26,20 +27,25 @@ public abstract class BaseEntity {
     private Long id;
 
     @Version
+    @NotInHistory
     private int version;
 
     @CreatedBy
+    @NotInHistory
     @Column(updatable = false)
     private String createdBy;
 
     @CreatedDate
+    @NotInHistory
     @Column(updatable = false)
     private Instant createdAt;
 
     @LastModifiedBy
+    @NotInHistory
     private String updatedBy;
 
     @LastModifiedDate
+    @NotInHistory
     private Instant updatedAt;
 
     public Long getId() {

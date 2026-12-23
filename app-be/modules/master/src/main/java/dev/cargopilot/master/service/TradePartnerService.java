@@ -1,5 +1,6 @@
 package dev.cargopilot.master.service;
 
+import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.master.dto.PartnerRequest;
@@ -10,6 +11,9 @@ public interface TradePartnerService {
     PageResult<PartnerResponse> list(PageQuery query);
 
     PartnerResponse get(long id);
+
+    /** What changed on it, newest first. */
+    PageResult<ChangeResponse> history(long id, PageQuery query);
 
     PartnerResponse create(PartnerRequest body);
 

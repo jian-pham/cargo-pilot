@@ -1,10 +1,15 @@
 package dev.cargopilot.common.security;
 
+import dev.cargopilot.common.history.ActivityAction;
 import java.util.List;
 import org.springframework.http.HttpMethod;
 
-/** One API and who may call it, as written in access-rules/{module}.yml. */
-record AccessRule(HttpMethod method, String path, List<String> access) {
+/**
+ * One API and who may call it, as written in access-rules/{module}.yml.
+ *
+ * @param action what the user does with it, for the history. Null: SAVE when the call writes, and nothing when it reads
+ */
+record AccessRule(HttpMethod method, String path, List<String> access, ActivityAction action) {
     private static final String PUBLIC = "public";
     private static final String SIGNED_IN = "signed-in";
     private static final String SYSTEM = "system";

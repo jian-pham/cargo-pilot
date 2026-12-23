@@ -8,6 +8,7 @@ import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import dev.cargopilot.common.error.ApiErrors;
 import dev.cargopilot.common.error.CommonError;
+import dev.cargopilot.common.history.Callers;
 import dev.cargopilot.common.logging.RequestLogFilter;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantRegistry;
@@ -51,7 +52,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules, Callers callers) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(TokenClaims.PERMISSIONS);
         authorities.setAuthorityPrefix("");
@@ -86,7 +87,7 @@ class SecurityConfig {
                         .jwt(j -> j.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((req, res, e) ->
                                 errors.write(req, res, CommonError.UNAUTHENTICATED, "a valid access token is required")))
-                .addFilterAfter(new TenantFilter(), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new TenantFilter(callers), BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
@@ -105,6 +106,12 @@ class SecurityConfig {
 
     /** The signed token is the only source of the company: a caller cannot name another one. A system administrator has none. */
     private static class TenantFilter extends OncePerRequestFilter {
+        private final Callers callers;
+
+        TenantFilter(Callers callers) {
+            this.callers = callers;
+        }
+
         @Override
         protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
                 throws ServletException, IOException {
@@ -116,6 +123,7 @@ class SecurityConfig {
             RequestLogFilter.identify(tenant, token.getToken().getClaimAsString(TokenClaims.OFFICE), token.getName());
             try {
                 TenantContext.call(tenant, () -> {
+                    callers.identify(token.getToken(), req);
                     try {
                         chain.doFilter(req, res);
                     } catch (IOException e) {

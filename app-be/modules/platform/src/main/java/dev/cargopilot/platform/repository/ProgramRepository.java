@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ProgramRepository extends JpaRepository<Program, Long> {
+    boolean existsByCode(String code);
+
     /** In the order of the menu, so the screens of one group stand together. */
     @Query("""
             select p from Program p join fetch p.menuGroup g join fetch g.menuArea a

@@ -1,6 +1,8 @@
 package dev.cargopilot.master.service.impl;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.history.ChangeResponse;
+import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.master.api.PartnerLookup;
@@ -28,10 +30,12 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
 
     private final TradePartnerRepository partners;
     private final TradePartnerMapper mapper;
+    private final History history;
 
-    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper) {
+    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper, History history) {
         this.partners = partners;
         this.mapper = mapper;
+        this.history = history;
     }
 
     @Override
@@ -42,6 +46,11 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     @Override
     public PartnerResponse get(long id) {
         return mapper.toResponse(existing(id));
+    }
+
+    @Override
+    public PageResult<ChangeResponse> history(long id, PageQuery query) {
+        return history.changesOf(TradePartner.class, existing(id).getId(), query);
     }
 
     @Override

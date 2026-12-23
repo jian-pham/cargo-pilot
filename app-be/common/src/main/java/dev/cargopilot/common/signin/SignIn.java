@@ -1,6 +1,8 @@
 package dev.cargopilot.common.signin;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.history.CurrentCall;
+import dev.cargopilot.common.tenancy.TenantContext;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -69,6 +71,7 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
 
     public Session<A> open(String loginId, String password) {
         var account = accounts.findByLoginId(loginId).orElse(null);
+        remember(account);
         // Hash even for an unknown login, so timing does not tell which ones exist.
         boolean known = account != null && account.getPasswordHash() != null;
         boolean matches = passwords.matches(password, known ? account.getPasswordHash() : decoyHash);
@@ -109,7 +112,10 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
      * then it still cannot be renewed, and calling again completes it.
      */
     public void end(String refreshToken) {
-        claim(refreshToken).ifPresent(token -> end(token.getFamilyId()));
+        claim(refreshToken).ifPresent(token -> {
+            remember(token.getUser());
+            end(token.getFamilyId());
+        });
     }
 
     /** The same for every session of the account. */
@@ -135,9 +141,11 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw Problem.field("password", "tooManyBytes");
         }
+        remember(null);
         var account = accounts.findByLinkForUpdate(hash(link))
                 .filter(found -> found.isActive() && found.getLinkExpiresAt().isAfter(Instant.now()))
                 .orElseThrow(SignIn::badLink);
+        remember(account);
         endAll(account);
         account.choosePassword(passwords.encode(password));
     }
@@ -146,6 +154,12 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
     private Optional<T> claim(String refreshToken) {
         String hash = hash(refreshToken);
         return tokens.findOwner(hash).flatMap(accounts::findForUpdate).flatMap(account -> tokens.findForUpdate(hash));
+    }
+
+    /** These calls have no token that says who makes them. Null for a login that does not exist: what was typed instead may be a password. */
+    private void remember(A account) {
+        CurrentCall.isMadeBy(TenantContext.current(), account == null ? null : account.getLoginId(),
+                account == null ? null : account.getDisplayName(), account == null ? null : account.getOfficeCode());
     }
 
     private void end(UUID family) {

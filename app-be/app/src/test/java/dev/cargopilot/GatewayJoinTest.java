@@ -9,6 +9,9 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.interfaces.RSAPublicKey;
@@ -122,6 +125,22 @@ class GatewayJoinTest extends RunningApplication {
         assertServed(renewed.body().path("data"));
         assertThat(through("POST", "/api/auth/logout", null, refreshBody(renewed.body().path("data"))).status()).isEqualTo(204);
         assertEnded(renewed.body().path("data"));
+    }
+
+    /** History AC-6, and answer 4: the address comes from the gateway, not from whoever signs in. */
+    @Test
+    void aSignInIsRecordedWithTheAddressThatTheGatewaySaw() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + gatewayPort + "/api/auth/login")).header("Content-Type", "application/json")
+                .header("X-Client-Address", "203.0.113.7").header("X-Forwarded-For", "203.0.113.8")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"tenant\":\"acme\",\"loginId\":\"acc\",\"password\":\"cargopilot\"}")).build();
+        assertThat(http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+        String admin = access(login("acme", "admin"));
+        String found = "";
+        for (int i = 0; i < 60 && found.isEmpty(); i++) {
+            Thread.sleep(50);
+            found = through("GET", "/api/activities?action=SIGN_IN&loginId=acc", admin, null).body().path("data").path(0).path("clientIp").asString("");
+        }
+        assertThat(found).isIn("127.0.0.1", "0:0:0:0:0:0:0:1");
     }
 
     @Test

@@ -14,6 +14,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** The only factory of refusal bodies, wherever in the application the refusal happens. */
 @Component
 public class ApiErrors {
+    /** The code of the refusal, for the history of actions. */
+    private static final String CODE = ApiErrors.class.getName() + ".code";
+
     private final MessageSource messages;
     private final LocaleResolver locales;
     private final JsonMapper json;
@@ -24,11 +27,17 @@ public class ApiErrors {
         this.json = json;
     }
 
+    /** The code this request was refused with, or null when nobody refused it here. */
+    public static String codeOf(HttpServletRequest request) {
+        return (String) request.getAttribute(CODE);
+    }
+
     public ApiError of(HttpServletRequest request, ErrorCode error, String detail) {
         return of(request, error.status(), error, detail, List.of());
     }
 
     ApiError of(HttpServletRequest request, int status, ErrorCode error, String detail, List<FieldError> fields, Object... values) {
+        request.setAttribute(CODE, error.code());
         Locale locale = locales.resolveLocale(request);
         return new ApiError(status, error.code(), messages.getMessage(error.messageKey(), values, locale), detail,
                 fields.stream().map(field -> new ApiError.Field(field.name(), field.code(), text(field, locale))).toList());

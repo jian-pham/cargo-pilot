@@ -19,7 +19,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [Customers, tenants, subscriptions](01-business/tenants-and-subscriptions.md) | Approved | [Level 1 approved](02-design/three-levels.md), [screens](02-design/administration-screens.md), [decision](02-design/decisions/0009-tenant-catalog.md) | Building: calls and screens. Built: the database layer, sign-in of system administrators, first office and administrator | Backend tests of AC-1, 4, 6, 7, 8, 10 and 11 |
 | [Users and offices](01-business/users-and-offices.md) | Approved | [Draft](02-design/three-levels.md), [screens](02-design/administration-screens.md) | Office and its clock only | |
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | | |
-| [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | | |
+| [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | Backend built. Not built: `X-Screen` in the frontend, the panel, the screen | Backend tests of AC-1 to 6 and 8 to 11 |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 

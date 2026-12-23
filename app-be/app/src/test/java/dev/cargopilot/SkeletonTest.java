@@ -228,7 +228,7 @@ class SkeletonTest extends RunningApplication {
                 .anyMatch(line -> line.matches(".*service TradePartnerServiceImpl.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*controller TradePartnerController.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*failed sql \\d+ms state 23505: insert.*"))
-                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 1 sql \\d+ms"))
+                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 2 sql \\d+ms"))
                 .anyMatch(line -> line.matches(".*POST /api/partners 409 .* at TradePartnerRepository.saveAndFlush"));
         assertThat(log.getOut()).doesNotContain("Private Name").doesNotContain(admin);
     }
@@ -354,7 +354,7 @@ class SkeletonTest extends RunningApplication {
         var modules = call("GET", "/v3/api-docs/swagger-config", null, null).body().path("urls").findValuesAsString("name");
         assertThat(modules).containsExactlyInAnyOrder("catalog", "master", "platform");
         assertThat(call("GET", "/v3/api-docs/master", null, null).body().path("paths").propertyNames())
-                .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}");
+                .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}", "/api/partners/{id}/history");
         var context = call("GET", "/v3/api-docs/platform", null, null).body().path("paths").path("/api/context").path("get");
         assertThat(context.isObject()).isTrue();
         assertThat(context.path("parameters").isEmpty()).isTrue();
