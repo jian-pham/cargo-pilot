@@ -23,5 +23,12 @@ export function freeNewRecord(code: string): string {
   }
 }
 
+/** The same tabs with one of them at another place. */
+export function moveTab(tabs: Tab[], key: string, to: number): Tab[] {
+  const moved = tabs.find((tab) => tab.key === key);
+  if (!moved || to < 0 || to >= tabs.length) return tabs;
+  return tabs.filter((tab) => tab !== moved).toSpliced(to, 0, moved);
+}
+
 let counter = 0;
 export const newTab = (path: string, search = ''): Tab => ({ key: `t${Date.now()}-${counter++}`, path, search });

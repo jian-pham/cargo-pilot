@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/common/art/SignInArt';
 import { Loading } from '@/common/components/Loading';
+import { useHydrated } from '@/common/components/useHydrated';
 import { Notice } from '@/common/components/Notice';
 import type { Theme } from '@/common/components/theme';
 import { parseAddress } from '@/common/navigation/address';
@@ -29,7 +30,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
 
   return (
     <SlotProvider value={slot}>
-      <div className="grid h-screen grid-cols-[3rem_1fr] grid-rows-[3rem_1fr]">
+      <div data-ready={useHydrated()} className="grid h-screen grid-cols-[3rem_1fr] grid-rows-[3rem_1fr]">
         <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
           <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('app.name')}</strong>
           {context && <AccountMenu slot={slot} theme={theme} user={context} />}

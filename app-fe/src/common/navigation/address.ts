@@ -31,7 +31,7 @@ export const newRecord = (code: string, nth = 1) => tabName(code, 'new') + (nth 
 /** Which new record an address means: 1 unless `i` says otherwise. */
 export function parseNth(search: string): number {
   const i = new URLSearchParams(search).get('i') ?? '';
-  return /^[1-9]d?$/.test(i) ? Number(i) : 1;
+  return /^[1-9]\d?$/.test(i) ? Number(i) : 1;
 }
 
 /** What makes two addresses the same tab: {tab}, and for a new record also which one it is. */

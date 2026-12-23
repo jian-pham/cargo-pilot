@@ -1,5 +1,5 @@
 'use client';
-import { ChevronDownIcon, LogOutIcon, UserPlusIcon } from 'lucide-react';
+import { Building2Icon, ChevronDownIcon, LogOutIcon, MapPinIcon, SettingsIcon, UserPlusIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { signOutAll } from '@/common/auth/accounts';
@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PreferenceMenus } from '@/common/components/PreferenceMenus';
 import type { Theme } from '@/common/components/theme';
 import { formatAddress, parseLanguage } from '@/common/navigation/address';
+import { AppLink } from '@/common/navigation/links';
 import { anyUnsaved, useUnsaved } from '@/common/navigation/unsaved';
 import { Button } from '@/common/ui/button';
 import {
@@ -42,6 +43,14 @@ export function AccountMenu({ slot, theme, user }: { slot: number; theme: Theme;
       <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="py-2 text-foreground"><AccountItem account={user} /></DropdownMenuLabel>
+          <DropdownMenuLabel className="grid gap-1 pt-0 pb-2 font-normal" data-testid="account-place">
+            <span className="flex items-center gap-2"><Building2Icon aria-hidden className="size-4" />{t('company', { name: user.tenant })}</span>
+            <span className="flex items-center gap-2"><MapPinIcon aria-hidden className="size-4" />{t('office', { name: user.office.name })}</span>
+          </DropdownMenuLabel>
+          <DropdownMenuItem data-testid="action-profile" render={<AppLink href="PROFILE" />}><SettingsIcon aria-hidden />{t('profile')}</DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
           {/* Links, not calls: changing account must be a full page load, so no data crosses over (ADR 0003). */}
           {others.map((a) => (
             <DropdownMenuItem key={a.slot} render={<a href={formatAddress({ account: a.slot, language: parseLanguage(locale) })} />}><AccountItem account={a} /></DropdownMenuItem>

@@ -1,18 +1,21 @@
 'use client';
-import { cn } from 'cn';
-import { XIcon } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '@/common/api/client';
 import { Notice } from '@/common/components/Notice';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { tabId } from '@/common/navigation/address';
-import { AppLink, useNavigate } from '@/common/navigation/links';
+import { useNavigate } from '@/common/navigation/links';
 import { TabContext } from '@/common/navigation/tab-context';
-import { MAX_TABS, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
+import { MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import { isUnsaved } from '@/common/navigation/unsaved';
-import { Button } from '@/common/ui/button';
 import type { AppContext } from '@/modules/platform/types';
 import { matchRoute } from './routes';
+import { TabStrip } from './TabStrip';
+
+/** What waits for an answer, and the names of the tabs with text that is not saved. */
+type Asking = { action: 'close' | 'refresh'; keys: string[]; names: string[] };
 
 const idOf = (tab: Tab) => tabId(tab.path, tab.search);
 
@@ -30,7 +33,8 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
 
   const here = tabId(path, search);
   const isHere = (tab: Tab) => idOf(tab) === here;
-  const [closing, setClosing] = useState<Tab | null>(null);
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const client = useQueryClient();
   const route = matchRoute(path);
   const allowed = route !== null && (route.screen.program === null || route.screen.open || context.programs.some((p) => p.code === route.screen.program));
 
@@ -73,36 +77,45 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
     }
   }, [path, search, here, tabs, ready, allowed, set, nav]);
 
-  const title = (tab: Tab) => tab.title ?? context.programs.find((p) => p.code === matchRoute(tab.path)?.screen.program)?.name ?? (idOf(tab) || t('home'));
+  function title(tab: Tab) {
+    const screen = matchRoute(tab.path)?.screen;
+    return tab.title ?? (screen?.title ? t(screen.title) : context.programs.find((p) => p.code === screen?.program)?.name ?? (idOf(tab) || t('home')));
+  }
 
-  function close(tab: Tab) {
-    // By key: while the question was open, the tab may have been replaced by a renamed one.
-    const index = tabs.findIndex((other) => other.key === tab.key);
-    const rest = tabs.filter((other) => other.key !== tab.key);
+  function close(keys: string[]) {
+    // By key: while the question was open, a tab may have been replaced by a renamed one.
+    const rest = tabs.filter((tab) => !keys.includes(tab.key));
+    const index = tabs.findIndex(isHere);
     setLimitHit(false);
-    if (isHere(tab)) {
-      const next = rest[Math.min(index, rest.length - 1)];
+    if (index >= 0 && !rest.includes(tabs[index]!)) {
+      const next = tabs.slice(index).find((tab) => rest.includes(tab)) ?? rest.at(-1);
       nav.push(next ? next.path + next.search : '');
     }
     set(rest.length ? rest : [newTab('')]);
   }
 
+  /** Loads the data of this tab again and draws its screen anew. The other tabs stay as they are. */
+  function refresh([key]: string[]) {
+    const tab = tabs.find((other) => other.key === key);
+    const at = tab && matchRoute(tab.path);
+    if (!at) return;
+    for (const { queryKey } of at.screen.queries?.(api.get, at.id, tab.search) ?? []) void client.resetQueries({ queryKey, exact: true });
+    set(tabs.map((other) => (other === tab ? { ...tab, key: newTab(tab.path).key } : other)));
+  }
+
+  /** Asks first when text in one of these tabs would be lost. */
+  function act(action: Asking['action'], chosen: Tab[]) {
+    const keys = chosen.map((tab) => tab.key);
+    const unsaved = chosen.filter((tab) => isUnsaved(tab.key));
+    if (unsaved.length) setAsking({ action, keys, names: unsaved.map(title) });
+    else (action === 'close' ? close : refresh)(keys);
+  }
+
   const shown = ready ? tabs : allowed ? [first] : [];
   return (
     <>
-      <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-border bg-sunken">
-        {shown.map((tab) => (
-          <div key={tab.key} className={cn('relative flex h-9 shrink-0 items-center border-r border-border', isHere(tab)
-            ? 'bg-background text-selected-foreground before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-current'
-            : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
-            <AppLink role="tab" aria-selected={isHere(tab)} href={tab.path + tab.search} data-testid={`tab-${idOf(tab) || 'HOME'}`} className="
-              max-w-56 truncate py-2 pr-1 pl-3 font-medium
-              focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
-            ">{title(tab)}</AppLink>
-            <Button variant="ghost" size="icon-xs" className="mr-1" aria-label={t('closeTab', { name: title(tab) })} onClick={() => (isUnsaved(tab.key) ? setClosing(tab) : close(tab))}><XIcon aria-hidden /></Button>
-          </div>
-        ))}
-      </div>
+      <TabStrip tabs={shown.map((tab) => ({ tab, id: idOf(tab), title: title(tab), active: isHere(tab) }))} onAct={act}
+        onMove={(key, to) => set(moveTab(tabs, key, to))} />
       {limitHit && <div className="border-b border-border p-2"><Notice tone="error">{t('tabLimit', { max: MAX_TABS })}</Notice></div>}
       {route && !allowed && <div className="p-6"><Notice tone="error">{t('forbidden')}</Notice></div>}
       {shown.map((tab) => (
@@ -111,14 +124,14 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
         </TabPanel>
       ))}
       <ConfirmDialog
-        open={closing !== null}
-        title={t('unsavedTitle')}
-        text={t('unsavedText', { name: closing ? title(closing) : '' })}
-        action={t('discard')}
-        onCancel={() => setClosing(null)}
+        open={asking !== null}
+        title={t(asking?.action === 'refresh' ? 'refreshTitle' : 'unsavedTitle')}
+        text={t('unsavedText', { name: asking?.names.join(', ') ?? '' })}
+        action={t(asking?.action === 'refresh' ? 'refreshAnyway' : 'discard')}
+        onCancel={() => setAsking(null)}
         onConfirm={() => {
-          if (closing) close(closing);
-          setClosing(null);
+          if (asking) (asking.action === 'close' ? close : refresh)(asking.keys);
+          setAsking(null);
         }}
       />
     </>

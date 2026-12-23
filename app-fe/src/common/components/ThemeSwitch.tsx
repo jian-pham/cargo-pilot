@@ -4,7 +4,7 @@ import { NativeSelect, NativeSelectOption } from '@/common/ui/native-select';
 import { useTheme } from './preferences';
 import { type Theme, THEMES } from './theme';
 
-export function ThemeSwitch({ initial }: { initial: Theme }) {
+export function ThemeSwitch({ initial = 'system' }: { initial?: Theme }) {
   const t = useTranslations('theme');
   const [theme, choose] = useTheme(initial);
   return (
