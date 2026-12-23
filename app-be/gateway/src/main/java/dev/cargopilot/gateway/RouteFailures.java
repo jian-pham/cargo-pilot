@@ -42,13 +42,13 @@ class RouteFailures implements HandlerExceptionResolver {
         }
         try {
             if (e instanceof ResourceAccessException || e instanceof IOException) {
-                refusals.applicationFailed(res, e);
+                refusals.applicationFailed(req, res, e);
             } else if (e instanceof ErrorResponse known) {
                 int status = known.getStatusCode().value();
-                refusals.write(res, status, status == 404 ? "notFound" : "badRequest", "no route takes this request");
+                refusals.write(req, res, status, status == 404 ? "notFound" : "badRequest", "no route takes this request");
             } else {
                 log.error("Unhandled failure", e);
-                refusals.write(res, 500, "internal", "unexpected failure");
+                refusals.write(req, res, 500, "internal", "unexpected failure");
             }
         } catch (IOException gone) {
             throw new UncheckedIOException(gone);

@@ -13,14 +13,18 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** The rules every later screen relies on, over real HTTP and a real PostgreSQL. The broker is absent on purpose. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("dev")
+@ExtendWith(OutputCaptureExtension.class)
 class SkeletonTest {
     static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17-alpine")
             .withUsername("cargopilot").withPassword("cargopilot")
@@ -197,6 +202,78 @@ class SkeletonTest {
         var response = http.send(request, HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.headers().firstValue("X-Trace-Id")).contains(trace);
+    }
+
+    JsonNode refusal(String method, String path, String token, String language, String body, int status) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
+                .header("Accept-Language", language).method(method, HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        var error = json.readTree(response.body());
+        assertThat(response.statusCode()).isEqualTo(status);
+        assertThat(error.propertyNames()).containsExactly("status", "code", "message", "detail", "fields");
+        return error;
+    }
+
+    @Test
+    void aRefusalSpeaksTheLanguageOfTheCaller() throws Exception {
+        // In the security filter, in a service, and in the check of the fields.
+        assertThat(refusal("GET", "/api/partners", null, "vi-VN,en;q=0.5", "", 401).path("message").asString()).isEqualTo("Vui lòng đăng nhập lại.");
+        assertThat(refusal("GET", "/api/partners", null, "fr", "", 401).path("message").asString()).isEqualTo("Please sign in again.");
+        String admin = token("acme", "admin");
+        assertThat(refusal("GET", "/api/partners/999999", admin, "vi", "", 404).path("message").asString()).isEqualTo("Bản ghi không tồn tại.");
+        String tooLong = "{\"code\":\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\",\"name\":\"x\",\"active\":true,\"version\":0}";
+        assertThat(refusal("POST", "/api/partners", admin, "en", tooLong, 400).path("fields").get(0).path("message").asString()).isEqualTo("At most 20 characters.");
+        assertThat(refusal("GET", "/api/partners?size=201", admin, "vi", "", 400).path("fields").get(0).path("message").asString()).isEqualTo("Không được vượt quá 200.");
+        assertThat(refusal("GET", "/api/partners?page=x", admin, "en", "", 400).path("fields").get(0).path("message").asString()).isEqualTo("Not valid.");
+    }
+
+    /** Refused by the server or by the check of the address, before any code of ours. */
+    @Test
+    void aFailureOutsideTheControllersHasTheSameShape() throws Exception {
+        assertThat(refusal("GET", "/api//partners", null, "en", "", 400).path("code").asString()).isEqualTo("badRequest");
+        refusal("GET", "/error", null, "en", "", 401);
+        refusal("GET", "/error", token("acme", "admin"), "en", "", 403);
+    }
+
+    @Test
+    void aTimeIsStoredAsOneMomentAndShownInTheOfficeOfTheReader() throws Exception {
+        String admin = token("acme", "admin");
+        var made = call("POST", "/api/partners", admin, "{\"code\":\"CLOCK\",\"name\":\"x\",\"active\":true,\"version\":0}").body().path("data");
+        long epoch = made.path("createdAt").path("epoch").asLong();
+        // The same number in the answer and in the database, whatever the time zone of the connection.
+        assertThat(TenantContext.call("acme", () -> jdbc.sql("select (extract(epoch from created_at) * 1000)::bigint from master.trade_partner where code = 'CLOCK' and created_at = to_timestamp(:epoch / 1000.0)")
+                .param("epoch", epoch).query(Long.class).single())).isEqualTo(epoch);
+        var toronto = call("GET", "/api/partners/" + made.path("id").asLong(), token("acme", "ops"), null).body().path("data").path("createdAt");
+        assertThat(toronto.path("epoch").asLong()).isEqualTo(epoch);
+        assertThat(toronto.path("zone").asString()).isEqualTo("America/Toronto");
+        assertThat(made.path("createdAt").path("zone").asString()).isEqualTo("Asia/Ho_Chi_Minh");
+        assertThat(made.path("createdAt").path("local").asString()).endsWith("+07:00");
+        assertThat(OffsetDateTime.parse(toronto.path("local").asString()).toInstant()).isEqualTo(Instant.ofEpochMilli(epoch));
+        assertThat(call("GET", "/api/context", token("acme", "ops"), null).body().path("data").path("office").path("timeZone").asString()).isEqualTo("America/Toronto");
+    }
+
+    @Test
+    void theLogFollowsARequestDownToTheStatement(CapturedOutput log) throws Exception {
+        String admin = token("acme", "admin");
+        String body = "{\"code\":\"LOGGED\",\"name\":\"Private Name\",\"active\":true,\"version\":0}";
+        assertThat(call("POST", "/api/partners", admin, body).status()).isEqualTo(201);
+        assertThat(call("POST", "/api/partners", admin, body).status()).isEqualTo(409);
+        // The line of the request is written after the answer has left.
+        for (int i = 0; i < 40 && !log.getOut().contains(" at TradePartnerRepository.saveAndFlush"); i++) {
+            Thread.sleep(50);
+        }
+        var lines = log.getOut().lines().filter(line -> line.contains("acme/SGN/admin")).toList();
+        assertThat(lines).anyMatch(line -> line.matches(".*\\[[0-9a-f]{32},[0-9a-f]{16}].*sql \\d+ms: insert into master.trade_partner .*\\?.*"))
+                .anyMatch(line -> line.matches(".*repository TradePartnerRepository.saveAndFlush \\d+ms ok"))
+                .anyMatch(line -> line.matches(".*service TradePartnerServiceImpl.create \\d+ms ok"))
+                .anyMatch(line -> line.matches(".*controller TradePartnerController.create \\d+ms ok"))
+                .anyMatch(line -> line.matches(".*failed sql \\d+ms state 23505: insert.*"))
+                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 1 sql \\d+ms"))
+                .anyMatch(line -> line.matches(".*POST /api/partners 409 .* at TradePartnerRepository.saveAndFlush"));
+        assertThat(log.getOut()).doesNotContain("Private Name").doesNotContain(admin);
     }
 
     static final String SIGN_IN = "{\"tenant\":\"globex\",\"loginId\":\"%s\",\"password\":\"%s\"}";

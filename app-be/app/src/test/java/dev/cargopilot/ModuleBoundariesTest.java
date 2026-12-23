@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,6 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
 /** What keeps a module ready to become a service. A new directory under modules/ is checked without editing this. */
 class ModuleBoundariesTest {
     private static final String ROOT = "dev.cargopilot.";
+    private static final Set<String> PACKAGES = Set.of(".api", ".config", ".constant", ".controller", ".dto", ".entity", ".mapper",
+            ".repository", ".service", ".service.impl");
     private static final Path MODULES = Path.of("../modules");
     private static final Pattern SQL_TABLE = Pattern.compile("(?i)\\b(?:from|join|into|update)\\s+(?!(?:set|fetch)\\b)([a-z_]+)(\\.[a-z_]+)?(?=[\\s\"(])");
     private static final Pattern STRING = Pattern.compile("(?s)\"\"\".*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"");
@@ -151,10 +154,32 @@ class ModuleBoundariesTest {
     /** The rules above go by package, so a class in the wrong one would escape them. */
     @Test
     void classesLiveInThePackageOfTheirKind() {
-        classes().that().areAnnotatedWith(RestController.class).should().resideInAPackage(ROOT + "*.controller").check(classes);
-        classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(ROOT + "*.service").check(classes);
+        // The page for errors in common is the one controller outside a module.
+        classes().that().areAnnotatedWith(RestController.class).and().areNotAssignableTo(ErrorController.class).should().resideInAPackage(ROOT + "*.controller").check(classes);
+        classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(ROOT + "*.service.impl").andShould().haveSimpleNameEndingWith("ServiceImpl").check(classes);
         classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage(ROOT + "*.entity").check(classes);
         classes().that().areAssignableTo(Repository.class).should().resideInAPackage(ROOT + "*.repository").check(classes);
+    }
+
+    /** The layout every module has, so that whoever knows one module finds their way in all of them. */
+    @Test
+    void aModuleHasTheStandardPackagesAndNoOthers() throws IOException {
+        var modules = Set.copyOf(modules());
+        var violations = classes.stream().filter(type -> modules.contains(partOf(type)))
+                .filter(type -> !PACKAGES.contains(type.getPackageName().substring((ROOT + partOf(type)).length())))
+                .map(JavaClass::getName).toList();
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void aServiceIsAnInterfaceWithItsImplementationApart() {
+        classes().that().resideInAPackage(ROOT + "*.service").should().beInterfaces().check(classes);
+        noClasses().that().resideOutsideOfPackage(ROOT + "*.service.impl")
+                .should().dependOnClassesThat().resideInAPackage(ROOT + "*.service.impl").check(classes);
+        var alone = classes.stream().filter(type -> type.isAnnotatedWith(Service.class))
+                .filter(type -> type.getRawInterfaces().stream().noneMatch(i -> i.getSimpleName().concat("Impl").equals(type.getSimpleName())))
+                .map(JavaClass::getName).toList();
+        assertThat(alone).isEmpty();
     }
 
     private Stream<JavaClass> entities() {

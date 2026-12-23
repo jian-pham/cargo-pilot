@@ -1,6 +1,7 @@
 package dev.cargopilot.gateway;
 
 import io.micrometer.tracing.Tracer;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
@@ -18,17 +19,19 @@ import tools.jackson.databind.json.JsonMapper;
 class Refusals {
     private static final Logger log = LoggerFactory.getLogger(Refusals.class);
 
-    private record Body(int status, String code, String detail, List<Object> fields) {}
+    private record Body(int status, String code, String message, String detail, List<Object> fields) {}
 
     private final JsonMapper json;
     private final Tracer tracer;
+    private final RefusalTexts texts;
 
-    Refusals(JsonMapper json, Tracer tracer) {
+    Refusals(JsonMapper json, Tracer tracer, RefusalTexts texts) {
+        this.texts = texts;
         this.json = json;
         this.tracer = tracer;
     }
 
-    void write(HttpServletResponse res, int status, String code, String detail) throws IOException {
+    void write(HttpServletRequest req, HttpServletResponse res, int status, String code, String detail) throws IOException {
         res.reset();
         res.setStatus(status);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -37,15 +40,15 @@ class Refusals {
         if (span != null) {
             res.setHeader("X-Trace-Id", span.context().traceId());
         }
-        res.getOutputStream().write(json.writeValueAsBytes(new Body(status, code, detail, List.of())));
+        res.getOutputStream().write(json.writeValueAsBytes(new Body(status, code, texts.of(req, code), detail, List.of())));
     }
 
-    void applicationFailed(HttpServletResponse res, Exception e) throws IOException {
+    void applicationFailed(HttpServletRequest req, HttpServletResponse res, Exception e) throws IOException {
         log.warn("The application did not answer: {}", NestedExceptionUtils.getMostSpecificCause(e).toString());
         boolean slow = false;
         for (Throwable cause = e; cause != null; cause = cause.getCause()) {
             slow |= cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException;
         }
-        write(res, slow ? 504 : 502, "unavailable", slow ? "the application is too slow" : "the application cannot be reached");
+        write(req, res, slow ? 504 : 502, "unavailable", slow ? "the application is too slow" : "the application cannot be reached");
     }
 }

@@ -40,7 +40,7 @@ abstract class GatewayTestBase {
         assertThat(response.headers().allValues("Content-Type")).containsExactly("application/json");
         assertThat(response.headers().allValues("X-Trace-Id")).singleElement().asString().matches("[0-9a-f]{32}");
         var body = json(response);
-        assertThat(body.propertyNames()).containsExactly("status", "code", "detail", "fields");
+        assertThat(body.propertyNames()).containsExactly("status", "code", "message", "detail", "fields");
         assertThat(body.path("status").asInt()).isEqualTo(status);
         assertThat(body.path("code").asString()).isEqualTo(code);
         assertThat(body.path("fields").isArray()).isTrue();

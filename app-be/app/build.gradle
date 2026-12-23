@@ -5,6 +5,9 @@ dependencies {
     implementation project(':platform')
     implementation project(':master')
 
+    // Restarts the application when classes change. Not part of the packaged application.
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.testcontainers:testcontainers-postgresql'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
@@ -13,5 +16,8 @@ dependencies {
 
 tasks.named('jar') { enabled = false }
 
-// ModuleBoundariesTest reads the modules' sources.
-tasks.named('test') { inputs.dir('../modules') }
+// ModuleBoundariesTest reads the modules' sources, ApiListTest the list of APIs.
+tasks.named('test') {
+    inputs.files(fileTree('../modules') { include '*/src/main/**' })
+    inputs.file('../../app-document/02-design/api.md')
+}

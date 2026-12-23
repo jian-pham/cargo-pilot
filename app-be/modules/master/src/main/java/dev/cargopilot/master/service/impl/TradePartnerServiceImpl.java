@@ -1,0 +1,81 @@
+package dev.cargopilot.master.service.impl;
+
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.master.api.PartnerLookup;
+import dev.cargopilot.master.api.PartnerRef;
+import dev.cargopilot.master.dto.PartnerRequest;
+import dev.cargopilot.master.dto.PartnerResponse;
+import dev.cargopilot.master.entity.TradePartner;
+import dev.cargopilot.master.mapper.TradePartnerMapper;
+import dev.cargopilot.master.repository.TradePartnerRepository;
+import dev.cargopilot.master.service.TradePartnerService;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Read-only unless a method says otherwise: forgetting it on a write fails at once instead of going unnoticed. */
+@Service
+@Transactional(readOnly = true)
+class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
+    private static final Sort BY_CODE = Sort.by("code");
+
+    private final TradePartnerRepository partners;
+    private final TradePartnerMapper mapper;
+
+    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper) {
+        this.partners = partners;
+        this.mapper = mapper;
+    }
+
+    @Override
+    public PageResult<PartnerResponse> list(PageQuery query) {
+        return PageResult.of(query, partners.search(query.like(), query.toPageable(BY_CODE)), mapper::toResponse);
+    }
+
+    @Override
+    public PartnerResponse get(long id) {
+        return mapper.toResponse(existing(id));
+    }
+
+    @Override
+    @Transactional
+    public PartnerResponse create(PartnerRequest body) {
+        return save(mapper.toEntity(body));
+    }
+
+    @Override
+    @Transactional
+    public PartnerResponse update(long id, PartnerRequest body) {
+        var partner = existing(id);
+        Problem.checkVersion(body.version(), partner.getVersion());
+        mapper.update(partner, body);
+        return save(partner);
+    }
+
+    @Override
+    public Optional<PartnerRef> find(long id) {
+        return partners.findById(id).map(mapper::toRef);
+    }
+
+    @Override
+    public Map<Long, PartnerRef> findAll(Collection<Long> ids) {
+        return partners.findAllById(ids).stream().map(mapper::toRef)
+                .collect(Collectors.toMap(PartnerRef::id, Function.identity()));
+    }
+
+    private PartnerResponse save(TradePartner partner) {
+        // Flushed here so that the answer carries the new version and a refusal by the database surfaces.
+        return mapper.toResponse(partners.saveAndFlush(partner));
+    }
+
+    private TradePartner existing(long id) {
+        return partners.findById(id).orElseThrow(() -> Problem.notFound("trade partner", id));
+    }
+}

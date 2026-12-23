@@ -1,5 +1,6 @@
 package dev.cargopilot.common.web;
 
+import dev.cargopilot.common.paging.PageResult;
 import java.util.List;
 
 /** Every success body. {@code meta} is present for paged lists only. Made by the factories below, not by {@code new}. */
@@ -11,8 +12,7 @@ public record Envelope<T>(T data, PageMeta meta) {
         return new Envelope<>(data, null);
     }
 
-    /** One page of a list. {@code total} counts all matching rows, not only this page. */
-    public static <T> Envelope<List<T>> page(PageQuery query, List<T> rows, long total) {
-        return new Envelope<>(rows, new PageMeta(query.page(), query.size(), total));
+    public static <T> Envelope<List<T>> page(PageResult<T> result) {
+        return new Envelope<>(result.items(), new PageMeta(result.page(), result.size(), result.total()));
     }
 }

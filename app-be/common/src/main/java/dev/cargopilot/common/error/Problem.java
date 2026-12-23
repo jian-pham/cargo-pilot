@@ -1,0 +1,49 @@
+package dev.cargopilot.common.error;
+
+import java.util.List;
+
+/** A refusal the caller is meant to see. The detail is English, for the log; the user reads the text of the code. */
+public class Problem extends RuntimeException {
+    private final transient ErrorCode error;
+    private final transient List<FieldError> fields;
+    private final transient Object[] values;
+
+    private Problem(ErrorCode error, String detail, List<FieldError> fields, Object... values) {
+        super(detail);
+        this.error = error;
+        this.fields = fields;
+        this.values = values;
+    }
+
+    ErrorCode error() {
+        return error;
+    }
+
+    List<FieldError> fields() {
+        return fields;
+    }
+
+    Object[] values() {
+        return values;
+    }
+
+    /** Any refusal. {@code values} fill {0}, {1} in the text of the code. */
+    public static Problem of(ErrorCode error, String detail, Object... values) {
+        return new Problem(error, detail, List.of(), values);
+    }
+
+    public static Problem notFound(String what, Object id) {
+        return of(CommonError.NOT_FOUND, what + " " + id + " does not exist");
+    }
+
+    /** A rule about one field that an annotation cannot check. Its text is field.{code}. */
+    public static Problem field(String name, String code, Object... values) {
+        return new Problem(CommonError.VALIDATION, name + " " + code, List.of(FieldError.of(name, code, values)));
+    }
+
+    public static void checkVersion(int expected, int actual) {
+        if (expected != actual) {
+            throw of(CommonError.STALE_VERSION, "version " + expected + " was sent, the record is at " + actual);
+        }
+    }
+}

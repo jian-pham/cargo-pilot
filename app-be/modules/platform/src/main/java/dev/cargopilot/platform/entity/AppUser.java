@@ -14,6 +14,7 @@ public class AppUser extends BaseEntity {
     private String passwordHash;
     private String displayName;
     private String roleCode;
+    private String officeCode;
     private boolean active;
     private int failedLogins;
     private Instant lockedUntil;
@@ -36,6 +37,10 @@ public class AppUser extends BaseEntity {
 
     public String getRoleCode() {
         return roleCode;
+    }
+
+    public String getOfficeCode() {
+        return officeCode;
     }
 
     public boolean isActive() {

@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.entity;
 
+import dev.cargopilot.common.i18n.Language;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -26,6 +27,6 @@ public class Program extends BaseEntity {
 
     /** English unless the caller reads Vietnamese. */
     public String nameIn(Locale locale) {
-        return "vi".equals(locale.getLanguage()) ? nameVi : nameEn;
+        return Language.of(locale) == Language.VIETNAMESE ? nameVi : nameEn;
     }
 }

@@ -16,4 +16,9 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Texts for users are written once, in common.
+tasks.named('processResources') {
+    from('../common/src/main/resources') { include 'messages/*/common.properties' }
+}
+
 tasks.named('jar') { enabled = false }

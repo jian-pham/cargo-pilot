@@ -1,0 +1,47 @@
+package dev.cargopilot.common.error;
+
+/** Refusals that any module can give. */
+public enum CommonError implements ErrorCode {
+    VALIDATION(400, "validation"),
+    MALFORMED(400, "malformed"),
+    BAD_REQUEST(400, "badRequest"),
+    UNAUTHENTICATED(401, "unauthenticated"),
+    FORBIDDEN(403, "forbidden"),
+    NOT_FOUND(404, "notFound"),
+    METHOD_NOT_ALLOWED(405, "methodNotAllowed"),
+    CONFLICT(409, "conflict"),
+    STALE_VERSION(409, "staleVersion"),
+    TOO_LARGE(413, "tooLarge"),
+    UNSUPPORTED_MEDIA_TYPE(415, "unsupportedMediaType"),
+    INTERNAL(500, "internal"),
+    /** Something we depend on is down or too busy. Trying again later can work. */
+    UNAVAILABLE(503, "unavailable");
+
+    private final int status;
+    private final String code;
+
+    CommonError(int status, String code) {
+        this.status = status;
+        this.code = code;
+    }
+
+    @Override
+    public int status() {
+        return status;
+    }
+
+    @Override
+    public String code() {
+        return code;
+    }
+
+    /** The reason for a status that Spring or the server chose. */
+    static CommonError ofStatus(int status) {
+        for (CommonError error : values()) {
+            if (error.status == status && status != 400) {
+                return error;
+            }
+        }
+        return status >= 500 ? INTERNAL : BAD_REQUEST;
+    }
+}
