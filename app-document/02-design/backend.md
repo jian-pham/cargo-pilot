@@ -50,6 +50,8 @@ A test fails when a class is in another package, or when an arrow goes another w
 | Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language. A system administrator has no tenant, office or permissions | Reading them from the body |
 | A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
 | A time in a request | `Instant` in the DTO; it arrives as epoch milliseconds | Text |
+| The history of a record | Nothing to record it: Hibernate reports each change of an entity. `History.changesOf` to show it | `@Modifying` or SQL by hand for business values: they leave no history |
+| A secret, or a column only the machine reads | `@NotInHistory` on the field | |
 | Text typed by a user | `TextCleaner` in the mapper's `uses` | `trim()` |
 
 ## Add an API
@@ -58,6 +60,7 @@ A test fails when a class is in another package, or when an arrow goes another w
 2. DTOs, the mapper, and the method of the controller.
 3. A line in `access-rules/<module>.yml`. Without it the application does not start. For the users of a company it names the `program`
    the call belongs to, as the catalog lists it, or `none` when it belongs to no package.
+   `action` when the history should not call it `SAVE`, or for a `GET` that prints or exports.
 4. A row in [API](api.md). Without it a test fails.
 5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.
 

@@ -3,5 +3,6 @@
 rules:
   - { method: GET, path: "/api/partners", access: ["partner:read"], program: PARTNER }
   - { method: GET, path: "/api/partners/{id}", access: ["partner:read"], program: PARTNER }
+  - { method: GET, path: "/api/partners/{id}/history", access: ["partner:read"], program: PARTNER }
   - { method: POST, path: "/api/partners", access: ["partner:write"], program: PARTNER }
   - { method: PUT, path: "/api/partners/{id}", access: ["partner:write"], program: PARTNER }

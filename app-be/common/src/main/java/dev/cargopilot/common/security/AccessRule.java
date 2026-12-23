@@ -1,5 +1,6 @@
 package dev.cargopilot.common.security;
 
+import dev.cargopilot.common.history.ActivityAction;
 import java.util.List;
 import org.springframework.http.HttpMethod;
 
@@ -8,8 +9,9 @@ import org.springframework.http.HttpMethod;
  *
  * @param program the one the call belongs to, which the company's package must have, or "none". Said for every call of a
  *     company's user, so that nobody sells a call for nothing by forgetting it. The other calls have no package
+ * @param action what the user does with it, for the history. Null: SAVE when the call writes, and nothing when it reads
  */
-record AccessRule(HttpMethod method, String path, List<String> access, String program) {
+record AccessRule(HttpMethod method, String path, List<String> access, String program, ActivityAction action) {
     private static final String PUBLIC = "public";
     private static final String SIGNED_IN = "signed-in";
     private static final String SYSTEM = "system";

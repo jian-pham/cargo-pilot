@@ -5,7 +5,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 
 | Schema | Tables |
 | --- | --- |
-| `common` | `outbox_event` |
+| `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
 | `platform` | `office`, `app_user`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program` |
 | `master` | `trade_partner` |
 

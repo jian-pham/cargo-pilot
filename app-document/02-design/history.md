@@ -39,7 +39,12 @@ Both in schema `common`, only ever added to, so they have no `updated_by` or `ve
 - Who, screen and API are in both on purpose. A change must be complete without a row that is written later.
 - `trace_id` joins the two, and joins both to the logs.
 - Indexes: `change_log (entity, record_id, at)`; `activity_log (at)` and `(login_id, at)`.
-- Both are divided by month, so that old actions are dropped a month at a time.
+- Both are divided by month of UTC, so that old actions are dropped a month at a time. A default table takes a row whose month has
+  none, so a save never fails for it. Every six hours a job makes the tables of the coming three months, moves out what the default
+  table caught, and drops months of actions that ended more than 12 months ago (`cargopilot.history`).
+- As built: one more index, `change_log (trace_id)`, for the changes of one action.
+- A moment in `changes` is `{"epoch": ...}`. Of a list only what was taken away and what was added is kept:
+  `{"permissions": [["partner:write"], []]}`. Several flushes of one transaction make one change.
 
 ## Where each value comes from
 
@@ -52,6 +57,10 @@ Both in schema `common`, only ever added to, so they have no `updated_by` or `ve
 | Old and new values | Hibernate, comparing with what it loaded | No |
 
 An unknown value in `X-Screen` is stored as empty.
+
+The address of a sign-in is `X-Client-Address`, which the gateway sets to the address that connected to it, over anything the caller
+sent. The frontend's server stands in front of the gateway, so for people in a browser it is that server's address until a
+deployment decides how theirs is passed on. The application believes the header, so only the gateway may reach it.
 
 ## Backend
 
@@ -66,7 +75,14 @@ An unknown value in `X-Screen` is stored as empty.
    such as printing, is recorded too.
 5. The row of an action is written after the answer's transaction, in one of its own, because a refused call rolls back. If that
    fails, the user's work stands and the log has an error.
-6. A sign-in to a company that does not exist has no database to be written in. It is in the log only.
+6. As built, `SIGN_IN`, `SIGN_OUT`, `END_SESSIONS`, `MAKE_LINK` and `CHOOSE_PASSWORD` are actions too, and `NOT_RECORDED` leaves out
+   the renewal of a session. For a sign-in the account is known from the sign-in itself, because there is no token yet.
+7. **What a system administrator does inside a company** is written to its actions by the work itself, in the same transaction: the
+   link for an administrator ([tenants](../01-business/tenants-and-subscriptions.md), answer 5). The user is then the login of the
+   system administrator, without an office. Other calls under `/api/system` are in the log of the catalog only.
+8. The code people know a record by is its field `code`, or the one with `@RecordCode`.
+9. A list must be changed in place, or read before it is replaced. Otherwise nobody knows the old values, and the save fails.
+10. A sign-in to a company that does not exist has no database to be written in. It is in the log only.
 
 ## Calls
 
@@ -90,16 +106,19 @@ which fields need another right, and turns the id of a partner into a name. A ti
 
 ## Risks
 
-- **It grows without end.** Every save adds two rows. Measure with k6 before and after; months are dropped, not deleted by row.
+- **It grows without end.** Every save adds two rows. Months are dropped, not deleted by row.
+- **A save takes longer.** Measured on 2026-12-24 with `SaveCostTest` on a developer's machine: a median of 7.7 ms before and 12.1 ms
+  after, one save after the other. Not measured: many users at once, and tables with many rows.
 - **An action can be missing** when the application stops between the answer and its row. A change cannot.
 - **A field renamed later** no longer matches old rows. The migration that renames it must rename it in `changes` too.
 - **Personal data** is copied into old values, and outlives a correction. To be decided before the first real customer.
 
 ## Tasks
 
-- [ ] 1. `change_log`, the listeners, `@NotInHistory` and their tests (AC-1, AC-3, AC-4, AC-6, AC-8)
-- [ ] 2. `X-Screen` through the frontend and the proxy (AC-1, AC-10)
-- [ ] 3. `activity_log`, the filter and sign-ins (AC-2, AC-6, AC-10)
-- [ ] 4. History of a partner: call and panel (AC-1, AC-5)
-- [ ] 5. Screen `ACTIVITY` (AC-2, AC-9)
+- [x] 1. `change_log`, the listeners, `@NotInHistory` and their tests (AC-1, AC-3, AC-4, AC-6, AC-8)
+- [ ] 2. `X-Screen` through the frontend and the proxy (AC-1, AC-10). The backend reads it; the frontend does not send it yet
+- [x] 3. `activity_log`, the filter and sign-ins (AC-2, AC-6, AC-10)
+- [ ] 4. History of a partner: call and panel (AC-1, AC-5). The call is built, the panel is not
+- [ ] 5. Screen `ACTIVITY` (AC-2, AC-9). The calls and the right are built. Its row in `program` comes with the screen, because an
+  entry without one opens nothing
 - [ ] 6. Fields that need another right, with the first screen that has one (AC-7)

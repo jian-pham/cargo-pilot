@@ -1,7 +1,7 @@
 # 0019. History is caught by Hibernate and kept in the tenant's database
 
 - **Date:** 2026-12-23
-- **Status:** Accepted: the owner approved the [design](../history.md) on 2026-12-23. Not built.
+- **Status:** Accepted: the owner approved the [design](../history.md) on 2026-12-23. The backend is built, the frontend is not.
 
 ## Context
 

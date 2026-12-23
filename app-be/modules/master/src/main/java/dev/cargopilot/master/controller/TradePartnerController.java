@@ -1,5 +1,6 @@
 package dev.cargopilot.master.controller;
 
+import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.master.dto.PartnerRequest;
@@ -35,6 +36,11 @@ class TradePartnerController {
     @GetMapping("/{id}")
     public Envelope<PartnerResponse> get(@PathVariable long id) {
         return Envelope.of(partners.get(id));
+    }
+
+    @GetMapping("/{id}/history")
+    public Envelope<List<ChangeResponse>> history(@PathVariable long id, @Valid PageQuery query) {
+        return Envelope.page(partners.history(id, query));
     }
 
     @PostMapping

@@ -183,6 +183,16 @@ class GatewayTest extends GatewayTestBase {
         assertThat(seen.propertyNames()).noneMatch(name -> name.contains("forwarded"));
     }
 
+    /** AC-6: the address of a sign-in is worth something only when nobody can choose it. */
+    @Test
+    void saysWhoConnectedAndNotWhatTheCallerClaims() throws Exception {
+        var seen = json(send(request("/api/partners", APPLICATION.token("s1"))
+                .header("X-Client-Address", "10.0.0.1").header("x-client-address", "10.0.0.2").header("X-Forwarded-For", "10.0.0.3")
+                .header("X-Screen", "ANY"))).path("headers");
+        assertThat(seen.path("x-client-address")).singleElement().satisfies(address -> assertThat(address.asString()).isIn("127.0.0.1", "0:0:0:0:0:0:0:1"));
+        assertThat(seen.path("x-screen").toString()).isEqualTo("[\"ANY\"]");
+    }
+
     @Test
     void continuesTheTraceAndLogsOneLineWithoutSecrets(CapturedOutput output) throws Exception {
         String trace = "4bf92f3577b34da6a3ce929d0e0e4736";

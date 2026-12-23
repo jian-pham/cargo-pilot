@@ -30,6 +30,7 @@ public class AppUser extends Account {
         return roleCode;
     }
 
+    @Override
     public String getOfficeCode() {
         return officeCode;
     }

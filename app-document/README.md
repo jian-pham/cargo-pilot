@@ -19,7 +19,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [Customers, tenants, subscriptions](01-business/tenants-and-subscriptions.md) | Approved | [Level 1 approved](02-design/three-levels.md), [screens](02-design/administration-screens.md), [decision](02-design/decisions/0009-tenant-catalog.md) | Built: the calls and the screens at `/system`. Not built: the most users of a package | Backend tests of all but AC-9, E2E of the screens |
 | [Users and offices](01-business/users-and-offices.md) | Approved | [Draft](02-design/three-levels.md), [screens](02-design/administration-screens.md) | Office and its clock only | |
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | | |
-| [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | | |
+| [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | Backend built. Not built: `X-Screen` in the frontend, the panel, the screen | Backend tests of AC-1 to 6 and 8 to 11 |
 | [Menu, programs and who sees them](01-business/menu-and-programs.md) | **Draft, waiting for the owner** | [Draft](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | | |
 | [Options of a tenant](01-business/tenant-options.md) | **Draft, waiting for the owner** | [Draft](02-design/settings.md) | | |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |

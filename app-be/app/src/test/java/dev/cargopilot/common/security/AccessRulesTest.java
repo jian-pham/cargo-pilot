@@ -3,6 +3,7 @@ package dev.cargopilot.common.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.cargopilot.common.history.ActivityAction;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
@@ -37,6 +38,14 @@ class AccessRulesTest {
             "method: GET, path: /a, access: public, program: X", "method: GET, path: /api/system/a, access: system, program: none", "method: GET, path: /a", "path: /a, access: public"}) {
             assertThatThrownBy(() -> rules(line)).as(line).isInstanceOf(Exception.class);
         }
+    }
+
+    @Test
+    void readsTheNameOfAnActionAndRefusesOneThatDoesNotExist() throws Exception {
+        var read = rules("method: POST, path: /a, access: public, action: SIGN_IN", "method: POST, path: /b, access: public").rules();
+        assertThat(read.get(0).action()).isEqualTo(ActivityAction.SIGN_IN);
+        assertThat(read.get(1).action()).isNull();
+        assertThatThrownBy(() -> rules("method: POST, path: /a, access: public, action: DANCE")).isInstanceOf(Exception.class);
     }
 
     @Test

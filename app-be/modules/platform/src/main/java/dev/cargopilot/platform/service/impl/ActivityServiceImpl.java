@@ -1,0 +1,44 @@
+package dev.cargopilot.platform.service.impl;
+
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.history.ActivityResponse;
+import dev.cargopilot.common.history.ActivitySearch;
+import dev.cargopilot.common.history.History;
+import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.platform.dto.ActivityDetailResponse;
+import dev.cargopilot.platform.dto.ActivityFilter;
+import dev.cargopilot.platform.service.ActivityService;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+class ActivityServiceImpl implements ActivityService {
+    private final History history;
+
+    ActivityServiceImpl(History history) {
+        this.history = history;
+    }
+
+    @Override
+    public PageResult<ActivityResponse> list(ActivityFilter filter, PageQuery query, ZoneId zone) {
+        // Until the next midnight and not 24 hours later: a day has 23 or 25 of them when the clocks change.
+        var before = filter.to() == null ? null : filter.to().plusDays(1);
+        return history.activities(new ActivitySearch(midnight(filter.from(), zone), midnight(before, zone), filter.loginId(), filter.screen(),
+                filter.action(), filter.result()), query);
+    }
+
+    @Override
+    public ActivityDetailResponse get(long id) {
+        var activity = history.activity(id).orElseThrow(() -> Problem.notFound("activity", id));
+        return new ActivityDetailResponse(activity, history.changesOf(activity));
+    }
+
+    private static Instant midnight(LocalDate day, ZoneId zone) {
+        return day == null ? null : day.atStartOfDay(zone).toInstant();
+    }
+}

@@ -82,6 +82,11 @@ cargopilot:
     address: ${PUBLIC_URL:}
     ttl: 24h
   outbox.poll-delay: 1000
+  # Who did what, and what changed (ADR 0019). Actions are kept for this many months, changes as long as their record.
+  history:
+    months-ahead: 3
+    keep-actions: 12
+    check-every: 6h
   # From here on a step or a statement is reported even when the flow is not logged.
   logging:
     slow-step: 1s

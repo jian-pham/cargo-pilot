@@ -1,5 +1,7 @@
 package dev.cargopilot.common.signin;
 
+import dev.cargopilot.common.history.NotInHistory;
+import dev.cargopilot.common.history.RecordCode;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
@@ -12,18 +14,25 @@ import org.hibernate.annotations.Formula;
  */
 @MappedSuperclass
 public abstract class Account extends BaseEntity {
+    @RecordCode
     private String loginId;
     /** Null until the first link was used. Then nobody can sign in. */
+    @NotInHistory
     private String passwordHash;
     private String displayName;
     private boolean active = true;
+    @NotInHistory
     private int failedLogins;
+    @NotInHistory
     private Instant lockedUntil;
     /** The one link that may choose a password now, or null. */
+    @NotInHistory
     private String linkHash;
+    @NotInHistory
     private Instant linkExpiresAt;
 
     /** Judged by the database, whose clock also set the lock. */
+    @NotInHistory
     @Formula("(locked_until is not null and locked_until > now())")
     private boolean locked;
 
@@ -67,6 +76,11 @@ public abstract class Account extends BaseEntity {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    /** Null for somebody who has none, such as a system administrator. */
+    public String getOfficeCode() {
+        return null;
     }
 
     public boolean isActive() {

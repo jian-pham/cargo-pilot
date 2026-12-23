@@ -37,6 +37,9 @@ flowchart LR
 
    `system` is a token of a system administrator. The others but `public` need one of a tenant's user.
 
+   A rule may also say `action: SIGN_IN`: what the history of actions calls the call ([History](../history.md)). Without it, a call
+   that writes is a `SAVE`.
+
 3. A list of codes means any one of them is enough. `{id}` stands for one value. Wildcards are refused.
 4. **The file names permissions, never roles.** Tenants invent their own roles, so a role in the file would mean nothing
    to them, and changing it would need a release.
