@@ -1,42 +1,135 @@
 {
-  // BE is a single Spring Boot process, FE is a Next server.
-  // Every BE config first runs the "docker: infra up" task (see tasks.json): it starts the database
-  // and RabbitMQ if they are down, and waits until both are healthy. Docker itself must be running.
+  // Run and Debug (Ctrl+Shift+D): pick one, press the green arrow. Docker must be running for the backend.
   //
-  // The run configs use node-terminal (plain `gradlew` / `pnpm` in a terminal) so they do not
-  // depend on the Java extension having imported the Gradle project first. Use
-  // "BE - Spring Boot (Java debugger)" only when a breakpoint is needed.
+  // "Run" uses a plain terminal, so it does not wait for the Java extension to import the Gradle projects.
+  // Use "Debug" for breakpoints in Java. Breakpoints in the Next server work in "FE" as it is.
+  //
+  // The containers of the whole stack use the same ports. The preLaunchTask (tasks.json) stops those that are in the
+  // way and keeps their data.
   "version": "0.2.0",
   "configurations": [
+    // Run
     {
+      "name": "BE (8080)",
       "type": "node-terminal",
-      "name": "BE - Spring Boot",
       "request": "launch",
       "cwd": "${workspaceFolder}/app-be",
       "command": ".\\gradlew.bat :app:bootRun --args=--spring.profiles.active=dev",
-      "preLaunchTask": "docker: infra up",
+      "preLaunchTask": "docker: ready for a local backend",
       "presentation": { "group": "1-run", "order": 1 }
     },
     {
+      "name": "BE behind the gateway (8082)",
       "type": "node-terminal",
-      "name": "FE - Next dev",
       "request": "launch",
-      "cwd": "${workspaceFolder}/app-fe",
-      "command": "pnpm run dev",
+      "cwd": "${workspaceFolder}/app-be",
+      "command": ".\\gradlew.bat :app:bootRun --args=--spring.profiles.active=dev",
+      "env": { "PORT": "8082" },
+      "preLaunchTask": "docker: ready for a local backend",
       "presentation": { "group": "1-run", "order": 2 }
     },
     {
+      "name": "Gateway (8080, needs BE on 8082)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-be",
+      "command": ".\\gradlew.bat :gateway:bootRun --args=--spring.profiles.active=dev",
+      "preLaunchTask": "docker: ready for a local backend",
+      "presentation": { "group": "1-run", "order": 3 }
+    },
+    {
+      "name": "EDI (8081)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-be",
+      "command": ".\\gradlew.bat :edi:bootRun",
+      "preLaunchTask": "docker: ready for a local backend",
+      "presentation": { "group": "1-run", "order": 4 }
+    },
+    {
+      "name": "FE (3000)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-fe",
+      "command": "pnpm run dev",
+      "preLaunchTask": "docker: stop the web container",
+      "presentation": { "group": "1-run", "order": 5 }
+    },
+    {
+      "name": "FE with the trial pages (3000)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-fe",
+      "command": "pnpm run dev",
+      "env": { "NEXT_PUBLIC_TRIAL": "on" },
+      "preLaunchTask": "docker: stop the web container",
+      "presentation": { "group": "1-run", "order": 6 }
+    },
+
+    // Storybook (ADR 0025)
+    {
+      "name": "Storybook: components (6007)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-fe",
+      "command": "pnpm run storybook",
+      "presentation": { "group": "2-storybook", "order": 1 }
+    },
+    {
+      "name": "Storybook: screens (6008)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-fe",
+      "command": "pnpm run storybook:screens",
+      "presentation": { "group": "2-storybook", "order": 2 }
+    },
+    {
+      // Needs the gridnova repository beside this one.
+      "name": "Storybook: gridnova (6006)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/../gridnova",
+      "command": "pnpm run storybook",
+      "presentation": { "group": "2-storybook", "order": 3 }
+    },
+
+    // Debug
+    {
+      "name": "Debug BE (8080)",
       "type": "java",
-      "name": "BE - Spring Boot (Java debugger)",
       "request": "launch",
       "mainClass": "dev.cargopilot.CargoPilotApplication",
       "projectName": "app",
-      "preLaunchTask": "docker: infra up",
-      "presentation": { "group": "2-debug", "order": 1 }
+      // As Gradle does: the keys of this computer are in app/config.
+      "cwd": "${workspaceFolder}/app-be/app",
+      "args": "--spring.profiles.active=dev",
+      "preLaunchTask": "docker: ready for a local backend",
+      "presentation": { "group": "3-debug", "order": 1 }
     },
     {
+      "name": "Debug gateway (8080, needs BE on 8082)",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "dev.cargopilot.gateway.GatewayApplication",
+      "projectName": "gateway",
+      "cwd": "${workspaceFolder}/app-be/gateway",
+      "args": "--spring.profiles.active=dev",
+      "preLaunchTask": "docker: ready for a local backend",
+      "presentation": { "group": "3-debug", "order": 2 }
+    },
+    {
+      "name": "Debug EDI (8081)",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "dev.cargopilot.edi.EdiApplication",
+      "projectName": "edi",
+      "cwd": "${workspaceFolder}/app-be/edi",
+      "preLaunchTask": "docker: ready for a local backend",
+      "presentation": { "group": "3-debug", "order": 3 }
+    },
+    {
+      "name": "Debug FE in Chrome (FE must run)",
       "type": "chrome",
-      "name": "FE - client code (Chrome)",
       "request": "launch",
       "url": "http://localhost:3000",
       "webRoot": "${workspaceFolder}/app-fe",
@@ -44,16 +137,80 @@
         "webpack://_N_E/./*": "${workspaceFolder}/app-fe/*",
         "webpack://_N_E/*": "${workspaceFolder}/app-fe/*"
       },
-      "presentation": { "group": "2-debug", "order": 2 }
+      "presentation": { "group": "3-debug", "order": 4 }
+    },
+
+    // Docker
+    {
+      "name": "Docker: build and start everything (3000)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/deploy",
+      "command": "docker compose up -d --build --wait",
+      "presentation": { "group": "4-docker", "order": 1 }
+    },
+    {
+      "name": "Docker: stop everything (keeps data)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/deploy",
+      "command": "docker compose stop",
+      "presentation": { "group": "4-docker", "order": 2 }
+    },
+
+    // Tests
+    {
+      "name": "Test: E2E (the application must run)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-testing",
+      "command": "pnpm run e2e",
+      "presentation": { "group": "5-test", "order": 1 }
+    },
+    {
+      "name": "Test: E2E, step by step (Playwright UI)",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-testing",
+      "command": "pnpm exec playwright test --ui",
+      "presentation": { "group": "5-test", "order": 2 }
+    },
+    {
+      "name": "Test: BE",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-be",
+      "command": ".\\gradlew.bat test",
+      "presentation": { "group": "5-test", "order": 3 }
+    },
+    {
+      "name": "Test: FE checks",
+      "type": "node-terminal",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/app-fe",
+      "command": "pnpm run check",
+      "presentation": { "group": "5-test", "order": 4 }
     }
   ],
   "compounds": [
     {
       "name": "FE + BE",
-      "configurations": ["BE - Spring Boot", "FE - Next dev"],
+      "configurations": ["BE (8080)", "FE (3000)"],
       "stopAll": true,
-      "presentation": { "group": "0-compound", "order": 1 }
+      "presentation": { "group": "0-together", "order": 1 }
+    },
+    {
+      // As in production: every call goes through the gateway.
+      "name": "FE + gateway + BE + EDI",
+      "configurations": ["BE behind the gateway (8082)", "Gateway (8080, needs BE on 8082)", "EDI (8081)", "FE (3000)"],
+      "stopAll": true,
+      "presentation": { "group": "0-together", "order": 2 }
+    },
+    {
+      "name": "All Storybooks",
+      "configurations": ["Storybook: components (6007)", "Storybook: screens (6008)", "Storybook: gridnova (6006)"],
+      "stopAll": true,
+      "presentation": { "group": "0-together", "order": 3 }
     }
   ]
 }
-
