@@ -1,5 +1,5 @@
 import { type ComponentProps, useId } from 'react';
-import { cn } from '@/common/utils';
+import { cn } from './cn';
 
 /** A labelled input. The error is tied to the input so a screen reader announces it. */
 export function Field({ label, error, className, ...props }: ComponentProps<'input'> & { label: string; error?: string }) {

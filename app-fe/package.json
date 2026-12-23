@@ -7,10 +7,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "lint": "eslint --max-warnings 0 .",
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "node scripts/i18n-check.mjs",
     "boundaries:check": "node scripts/boundaries-check.mjs",
-    "check": "pnpm run i18n:check && pnpm run boundaries:check && pnpm run typecheck"
+    "check": "pnpm run i18n:check && pnpm run boundaries:check && pnpm run lint && pnpm run typecheck"
   },
   "dependencies": {
     "@tanstack/react-form": "^1.33.6",
@@ -27,9 +28,11 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.5",
     "typescript": "5.9"
   }

@@ -1,9 +1,9 @@
 # Deployment
 
-**There is no deployed environment.** The compose file here runs the whole product on one machine, with known passwords
+**There is no deployed environment.** `deploy/docker-compose.yml` runs the whole product on one machine, with known passwords
 and seed data. It is for demos and tests.
 
-| Task | Command, in this directory |
+| Task | Command, in `deploy/` |
 | --- | --- |
 | Build and start | `docker compose up -d --build --wait` |
 | Stop | `docker compose down` |

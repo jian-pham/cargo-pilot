@@ -1,4 +1,4 @@
-import { backendUrl } from '@/common/backend';
+import { backendUrl } from '@/common/api/backend';
 
 /**
  * Forwards /api to the backend. A handler instead of a rewrite because rewrites are fixed at build time,

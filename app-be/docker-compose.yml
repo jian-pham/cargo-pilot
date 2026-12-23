@@ -1,4 +1,4 @@
-# Infrastructure for local development. The whole stack: ../app-document/05-deployment/docker-compose.yml
+# Infrastructure for local development. The whole stack: ../deploy/docker-compose.yml
 name: cargo-pilot
 services:
   db:

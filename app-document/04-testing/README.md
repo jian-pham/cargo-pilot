@@ -5,7 +5,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 | Level | Proves | Command | Runs |
 | --- | --- | --- | --- |
 | Backend, real PostgreSQL | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
-| Frontend checks | Types, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
+| Frontend checks | Types, lint, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
 | E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
 | Load, stack running | Response times | `cd app-testing && pnpm run load:smoke`, or `pnpm run load` | By hand |
 

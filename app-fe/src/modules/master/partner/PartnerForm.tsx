@@ -1,15 +1,16 @@
+'use client';
 import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { useNavigate } from '@/common/navigation';
+import { useNavigate } from '@/common/navigation/links';
 import { Button } from '@/common/ui/button';
 import { Field } from '@/common/ui/field';
-import { api, ApiFailure } from '@/common/api';
+import { api, ApiFailure } from '@/common/api/client';
 import { partnerQuery } from './queries';
-import { useTabs } from '@/common/tabs';
-import type { Envelope } from '@/common/types';
+import { useTabs } from '@/common/navigation/tabs';
+import type { Envelope } from '@/common/api/types';
 import type { Partner } from './types';
 
 const FIELDS = ['code', 'name', 'taxId', 'address', 'email'] as const;

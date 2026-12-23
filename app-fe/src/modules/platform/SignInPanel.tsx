@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
-import { type Account, listAccounts, signIn } from '@/common/accounts';
+import { type Account, listAccounts, signIn } from '@/common/auth/accounts';
 import { Button } from '@/common/ui/button';
 import { Field } from '@/common/ui/field';
 
@@ -16,11 +16,13 @@ export function SignInPanel({ redirect, add }: { redirect: string; add: boolean 
 
   useEffect(() => {
     const known = listAccounts();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage can only be read after hydration
     setAccounts(known);
     if (known.length && !add) setForm(null);
     setBusy(false);
   }, [add]);
 
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- changing account must be a full page load (ADR 0003)
   const open = (slot: number) => location.assign(`/u/${slot}${redirect === '/' ? '' : redirect}`);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

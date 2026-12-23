@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
-import { LocaleSwitch } from '@/common/LocaleSwitch';
+import { LocaleSwitch } from '@/common/ui/LocaleSwitch';
 import { SignInPanel } from '@/modules/platform/SignInPanel';
-import { safeRedirect } from '@/common/utils';
+import { safeRedirect } from '@/common/auth/redirect';
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirect?: string | string[]; add?: string }> }) {
   const { redirect, add } = await searchParams;

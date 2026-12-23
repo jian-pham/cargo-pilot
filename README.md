@@ -10,9 +10,10 @@ invoice, printing and EDI content are not built.
 | `app-fe/` | Next.js, server rendered |
 | `app-testing/` | Playwright E2E and k6 load tests |
 | `app-document/` | Business, design, development, testing, deployment, operations |
+| `deploy/` | Compose file that runs the whole stack on one machine |
 
 ```bash
-cd app-document/05-deployment && docker compose up -d --build --wait
+cd deploy && docker compose up -d --build --wait
 ```
 
 Open <http://localhost:3000>: company `acme` or `globex`, login `admin`, `ops`, `acc` or `viewer`, password `cargopilot`.
