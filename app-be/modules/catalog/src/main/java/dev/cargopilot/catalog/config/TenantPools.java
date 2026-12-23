@@ -37,16 +37,23 @@ public class TenantPools implements TenantRegistry {
     private final PoolProperties properties;
     private final PasswordCipherService cipher;
     private final SchemaMigrations migrations;
+    private final CatalogCopy copy;
 
-    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations) {
+    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations, CatalogCopy copy) {
         this.properties = properties;
         this.cipher = cipher;
         this.migrations = migrations;
+        this.copy = copy;
     }
 
     @Override
     public boolean isActive(String tenant) {
         return tenant != null && pools.containsKey(tenant);
+    }
+
+    @Override
+    public String nameOf(String tenant) {
+        return copy.nameOf(tenant);
     }
 
     @Override

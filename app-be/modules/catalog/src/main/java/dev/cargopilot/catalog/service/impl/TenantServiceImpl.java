@@ -2,6 +2,7 @@ package dev.cargopilot.catalog.service.impl;
 
 import dev.cargopilot.catalog.entity.EncryptedPassword;
 import dev.cargopilot.catalog.service.PasswordCipherService;
+import dev.cargopilot.catalog.config.CatalogCopy;
 import dev.cargopilot.catalog.config.ConnectionCheck;
 import dev.cargopilot.catalog.config.FailureReason;
 import dev.cargopilot.catalog.config.TenantConnection;
@@ -80,12 +81,13 @@ class TenantServiceImpl implements TenantService {
     private final TenantAnswers answers;
     private final AuditTrail audit;
     private final TenantMapper mapper;
+    private final CatalogCopy copy;
     private final TransactionTemplate tx;
     // Without this, a slow activation could put a company back that was suspended in the meantime.
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     TenantServiceImpl(CustomerRepository customers, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipherService cipher,
-            TenantPools pools, ConnectionCheck check, SubscriptionPeriods periods, SubscriptionsToday today, TenantAnswers answers, AuditTrail audit, TenantMapper mapper, @Qualifier("catalog") PlatformTransactionManager transactions) {
+            TenantPools pools, ConnectionCheck check, SubscriptionPeriods periods, SubscriptionsToday today, TenantAnswers answers, AuditTrail audit, TenantMapper mapper, CatalogCopy copy, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.customers = customers;
         this.tenants = tenants;
         this.databases = databases;
@@ -97,6 +99,7 @@ class TenantServiceImpl implements TenantService {
         this.answers = answers;
         this.audit = audit;
         this.mapper = mapper;
+        this.copy = copy;
         this.tx = new TransactionTemplate(transactions);
         // Always its own: the pools may change only when the change is really stored.
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -141,6 +144,7 @@ class TenantServiceImpl implements TenantService {
             Problem.checkVersion(request.version(), tenant.getVersion());
             var before = AuditTrail.TenantFacts.of(tenant);
             tenant.change(TextCleaner.clean(request.name()), request.language());
+            copy.loadAfterCommit();
             audit.add(AuditAction.CHANGE_TENANT, code, before, AuditTrail.TenantFacts.of(tenant));
             return answers.of(database);
         });

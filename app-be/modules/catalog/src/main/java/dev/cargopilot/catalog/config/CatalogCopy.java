@@ -26,7 +26,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The subscriptions of all companies, in memory, so that a request costs no catalog query. Read again whenever
+ * The names and subscriptions of all companies, in memory, so that a request costs no catalog query. Read again whenever
  * one changes, before the answer to that change is sent. Only this process learns of it: ADR 0009, "As built".
  */
 @Component
@@ -44,9 +44,9 @@ public class CatalogCopy implements TenantPackages {
         }
     }
 
-    record Company(ZoneId zone, List<Period> periods) {
+    record Company(String name, ZoneId zone, List<Period> periods) {
         static Company of(Tenant tenant, List<Subscription> subscriptions) {
-            return new Company(ZoneId.of(tenant.getTimeZone()), subscriptions.stream().map(Period::of).toList());
+            return new Company(tenant.getName(), ZoneId.of(tenant.getTimeZone()), subscriptions.stream().map(Period::of).toList());
         }
 
         /** @param today on the clock of the company */
@@ -87,6 +87,12 @@ public class CatalogCopy implements TenantPackages {
         return company == null ? PackageUse.NOT_IN_PACKAGE : company.useOf(program, LocalDate.now(company.zone()));
     }
 
+    /** Null for a company that nobody knows. */
+    String nameOf(String tenant) {
+        var company = companies.get(tenant);
+        return company == null ? null : company.name();
+    }
+
     /** One at a time: the last one to run then sees every change that was stored. */
     synchronized void load() {
         companies = tx.execute(status -> {
@@ -97,7 +103,7 @@ public class CatalogCopy implements TenantPackages {
         outdated = false;
     }
 
-    /** Called inside the transaction that changes a package or a subscription. */
+    /** Called inside the transaction that changes a name, a package or a subscription. */
     public void loadAfterCommit() {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

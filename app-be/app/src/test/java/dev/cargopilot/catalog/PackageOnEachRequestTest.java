@@ -122,4 +122,15 @@ class PackageOnEachRequestTest extends RunningApplication {
         refused("subscriptionEnded", "POST", token);
         assertThat(menu(token)).doesNotContain("/partners");
     }
+
+    @Test
+    void theContextHasTheNameOfTheTenantAsItIsToday() throws Exception {
+        open("titled", LocalDate.of(2026, 1, 1), null);
+        String token = token("titled", "admin");
+        var context = call("GET", "/api/context", token, null).body().path("data");
+        assertThat(context.path("tenant").asString()).isEqualTo("titled");
+        assertThat(context.path("tenantName").asString()).isEqualTo("titled inc");
+        done("PUT", "/tenants/titled", "{\"name\":\"Titled Ltd\",\"language\":\"en\",\"version\":%d}".formatted(done("GET", "/tenants/titled", null).path("version").asInt()));
+        assertThat(call("GET", "/api/context", token, null).body().path("data").path("tenantName").asString()).isEqualTo("Titled Ltd");
+    }
 }
