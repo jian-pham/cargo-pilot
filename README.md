@@ -6,7 +6,7 @@ invoice, printing and EDI content are not built.
 
 | Directory | Contents |
 | --- | --- |
-| `app-be/` | Spring Boot modular monolith: `common`, `modules/*`, `app` runs them; `edi` is a separate service |
+| `app-be/` | Spring Boot modular monolith: `common`, `modules/*`, `app` runs them; `edi` and `gateway` are separate services |
 | `app-fe/` | Next.js, server rendered |
 | `app-testing/` | Playwright E2E and k6 load tests |
 | `app-document/` | Business, design, development, testing, deployment, operations |
