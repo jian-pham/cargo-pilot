@@ -1,6 +1,7 @@
 # Customers, tenants and subscriptions
 
-- **Status:** Draft. Everything here is a proposal until the owner approves it.
+- **Status:** Draft. The owner asked to start the catalog on 2026-12-23; the open questions are not answered, so the
+  recommended answers are used until they are.
 
 ## Goal
 
