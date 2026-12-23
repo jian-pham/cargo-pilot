@@ -1,5 +1,6 @@
 import axios, { type InternalAxiosRequestConfig, isAxiosError } from 'axios';
 import { readAccessToken, refresh } from '../auth/accounts';
+import { parseAddress } from '../navigation/address';
 import type { ApiError, Envelope, PageQuery } from './types';
 
 export class ApiFailure extends Error {
@@ -8,7 +9,7 @@ export class ApiFailure extends Error {
   }
 }
 
-export const slotOfPage = () => Number(/^\/u\/(\d)/.exec(location.pathname)?.[1] ?? 0);
+export const slotOfPage = () => parseAddress(location.pathname).account ?? 0;
 
 type Config = InternalAxiosRequestConfig & { renewed?: boolean };
 

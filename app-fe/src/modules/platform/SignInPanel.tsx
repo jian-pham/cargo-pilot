@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { type Account, listAccounts, signIn } from '@/common/auth/accounts';
+import { formatAddress, parseAddress } from '@/common/navigation/address';
 import { Button } from '@/common/ui/button';
 import { Field } from '@/common/ui/field';
 
@@ -22,8 +23,8 @@ export function SignInPanel({ redirect, add }: { redirect: string; add: boolean 
     setBusy(false);
   }, [add]);
 
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- changing account must be a full page load (ADR 0003)
-  const open = (slot: number) => location.assign(`/u/${slot}${redirect === '/' ? '' : redirect}`);
+  // A full page load, because the account changes (ADR 0003).
+  const open = (slot: number) => location.assign(formatAddress({ ...parseAddress(redirect), account: slot }));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

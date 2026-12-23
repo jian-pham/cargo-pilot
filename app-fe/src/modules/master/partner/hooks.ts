@@ -1,12 +1,13 @@
 'use client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
+import type { ListSearch } from '@/common/navigation/address';
 import { partnerListQuery, partnerQuery } from './queries';
 import type { Partner, PartnerInput } from './types';
 
 /** The page shown stays until the next one has arrived. */
-export const usePartnerList = (q: string, page: number) =>
-  useQuery({ ...partnerListQuery(api.get, q, page), placeholderData: keepPreviousData });
+export const usePartnerList = (search: ListSearch) =>
+  useQuery({ ...partnerListQuery(api.get, search), placeholderData: keepPreviousData });
 
 /**
  * `new` is a record that does not exist yet, so nothing is loaded. A record is forgotten when its form closes:

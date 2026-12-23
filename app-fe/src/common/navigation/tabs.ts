@@ -1,11 +1,15 @@
 import { create } from 'zustand';
 
-/** An open tab. The key never changes, so a new record keeps its state when saving gives it a URL. */
-export type Tab = { key: string; path: string; title?: string };
+/**
+ * An open tab. `path` is the {tab} part of the address and alone identifies it; `search` is what the tab showed last.
+ * The key never changes, so a new record keeps its state when saving gives it an address.
+ */
+export type Tab = { key: string; path: string; search: string; title?: string };
 export const MAX_TABS = 12;
 
-type TabState = { tabs: Tab[]; set: (tabs: Tab[]) => void };
-export const useTabs = create<TabState>((set) => ({ tabs: [], set: (tabs) => set({ tabs }) }));
+/** `ready` once the tabs of an earlier page load have been read. */
+type TabState = { tabs: Tab[]; ready: boolean; set: (tabs: Tab[]) => void };
+export const useTabs = create<TabState>((set) => ({ tabs: [], ready: false, set: (tabs) => set({ tabs, ready: true }) }));
 
 let counter = 0;
-export const newTab = (path: string): Tab => ({ key: `t${Date.now()}-${counter++}`, path });
+export const newTab = (path: string, search = ''): Tab => ({ key: `t${Date.now()}-${counter++}`, path, search });

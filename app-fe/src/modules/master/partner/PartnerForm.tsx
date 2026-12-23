@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import { Button } from '@/common/ui/button';
 import { Field } from '@/common/ui/field';
@@ -43,7 +44,7 @@ function Editor({ partner, tabKey, canWrite }: { partner: Partner | null; tabKey
   const save = useSavePartner(saved?.id ?? null);
   const onSaved = (record: Partner) => {
     if (!saved) {
-      const path = `/partners/${record.id}`;
+      const path = tabName('PARTNER', record.id);
       // The tab keeps its key, so the form is not mounted again when its address changes.
       rename({ title: record.code, path });
       nav.replace(path);

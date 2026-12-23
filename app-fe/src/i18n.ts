@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
+import { LANGUAGE_COOKIE, parseLanguage } from './common/navigation/address';
+import { requestAddress } from './common/navigation/request';
 
-/** The locale lives in a cookie: the URL is reserved for the account and the tab. */
+/** The language of the address. The cookie decides only where the address has none: on the sign-in page. */
 export default getRequestConfig(async () => {
-  const locale = (await cookies()).get('locale')?.value === 'vi' ? 'vi' : 'en';
+  const locale = (await requestAddress()).language ?? parseLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value) ?? 'en';
   return { locale, timeZone: 'Asia/Ho_Chi_Minh', messages: (await import(`../messages/${locale}.json`)).default };
 });

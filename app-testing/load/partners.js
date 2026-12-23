@@ -52,6 +52,6 @@ export function write(tokens) {
 }
 
 export function ssr(tokens) {
-  const page = http.get(`${WEB}/u/0/partners`, { headers: { Cookie: `cp_access_0=${tokenOf(tokens)}` } });
+  const page = http.get(`${WEB}/u/0/en/PARTNER`, { headers: { Cookie: `cp_access_0=${tokenOf(tokens)}` } });
   check(page, { 'page holds data': (r) => r.status === 200 && r.body.includes('Blue Ocean Garments') });
 }

@@ -1,4 +1,5 @@
 import type { Fetcher } from '@/common/api/types';
+import { parseTab } from '@/common/navigation/address';
 import type { Screen } from '@/common/navigation/screen';
 import { masterScreens } from '@/modules/master/screens';
 import { contextQuery } from '@/modules/platform/queries';
@@ -12,14 +13,12 @@ const screens: Screen[] = [
 
 export type Route = { screen: Screen; id: string };
 
-/** Which path is which screen, for the server and the browser. null is a 404. */
-export function matchRoute(path: string): Route | null {
-  for (const screen of screens) {
-    const match = screen.path.exec(path);
-    if (match) return { screen, id: match[1] ?? '' };
-  }
-  return null;
+/** Which {tab} of the address is which screen, for the server and the browser. null is a 404. */
+export function matchRoute(tab: string): Route | null {
+  const target = tab === '' ? { code: null, id: '' } : parseTab(tab);
+  const screen = target && screens.find((s) => s.program === target.code && !!s.record === (target.id !== ''));
+  return screen ? { screen, id: target.id } : null;
 }
 
 /** What the server loads before the first HTML: the shell's own data and the screen's. */
-export const queriesFor = (route: Route | null, get: Fetcher) => [contextQuery(get), ...(route?.screen.queries?.(get, route.id) ?? [])];
+export const queriesFor = (route: Route | null, search: string, get: Fetcher) => [contextQuery(get), ...(route?.screen.queries?.(get, route.id, search) ?? [])];
