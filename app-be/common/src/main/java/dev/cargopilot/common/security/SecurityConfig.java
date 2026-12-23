@@ -22,6 +22,10 @@ import java.time.Duration;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,24 +33,25 @@ import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Checks access tokens. Needs the public keys only, so a module split into its own service takes this along unchanged. */
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules, PackageCheck packages) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(TokenClaims.PERMISSIONS);
         authorities.setAuthorityPrefix("");
@@ -64,16 +69,24 @@ class SecurityConfig {
                         var api = a.requestMatchers(rule.method(), rule.path());
                         if (rule.isPublic()) {
                             api.permitAll();
+                        } else if (rule.isSystem()) {
+                            api.access(tokenFor(JwtKeys.SYSTEM_AUDIENCE));
                         } else if (rule.isSignedIn()) {
-                            api.authenticated();
+                            api.access(AuthorizationManagers.allOf(tokenFor(JwtKeys.AUDIENCE), inPackage(packages, rule)));
                         } else {
-                            api.hasAnyAuthority(rule.access().toArray(String[]::new));
+                            api.access(AuthorizationManagers.allOf(tokenFor(JwtKeys.AUDIENCE), inPackage(packages, rule),
+                                    AuthorityAuthorizationManager.hasAnyAuthority(rule.access().toArray(String[]::new))));
                         }
                     }
                     a.anyRequest().denyAll();
                 })
-                .exceptionHandling(e -> e.accessDeniedHandler((req, res, denied) ->
-                        errors.write(req, res, CommonError.FORBIDDEN, "the permission is missing")))
+                .exceptionHandling(e -> e.accessDeniedHandler((req, res, denied) -> {
+                    if (denied instanceof PackageCheck.RefusedException refused) {
+                        errors.write(req, res, refused.error(), refused.getMessage());
+                    } else {
+                        errors.write(req, res, CommonError.FORBIDDEN, "the permission is missing");
+                    }
+                }))
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((req, res, e) ->
@@ -82,7 +95,28 @@ class SecurityConfig {
                 .build();
     }
 
-    /** The signed token is the only source of the company: a caller cannot name another one. */
+    /** A token of the other kind is no valid token here, so it is answered like one, as the gateway does. */
+    private static AuthorizationManager<RequestAuthorizationContext> tokenFor(String audience) {
+        return (authentication, request) -> {
+            if (!(authentication.get() instanceof JwtAuthenticationToken token)) {
+                return new AuthorizationDecision(false);
+            }
+            if (!token.getToken().getAudience().equals(List.of(audience))) {
+                throw new InvalidBearerTokenException("the token is for " + token.getToken().getAudience());
+            }
+            return new AuthorizationDecision(true);
+        };
+    }
+
+    /** After the token and before the permission: what the company has not bought, no role can give. */
+    private static AuthorizationManager<RequestAuthorizationContext> inPackage(PackageCheck packages, AccessRule rule) {
+        return (authentication, request) -> {
+            packages.require(((JwtAuthenticationToken) authentication.get()).getToken().getClaimAsString(TokenClaims.TENANT), rule);
+            return new AuthorizationDecision(true);
+        };
+    }
+
+    /** The signed token is the only source of the company: a caller cannot name another one. A system administrator has none. */
     private static class TenantFilter extends OncePerRequestFilter {
         @Override
         protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -136,11 +170,18 @@ class SecurityConfig {
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(
                 expiry,
                 new JwtIssuerValidator(JwtKeys.ISSUER),
-                new JwtClaimValidator<List<String>>(JwtClaimNames.AUD, audience -> audience != null && audience.contains(JwtKeys.AUDIENCE)),
                 new JwtClaimValidator<String>(TokenClaims.SESSION, session -> session != null && !session.isBlank()),
-                jwt -> tenants.isActive(jwt.getClaimAsString(TokenClaims.TENANT))
+                jwt -> isOfOneKind(jwt, tenants)
                         ? OAuth2TokenValidatorResult.success()
-                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "the tenant is unknown or not active", null))));
+                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "the audience is not ours, or the tenant is unknown or not active", null))));
         return decoder;
+    }
+
+    /** For a company's user and naming an active company, or for a system administrator and naming none. Never both. */
+    private static boolean isOfOneKind(Jwt jwt, TenantRegistry tenants) {
+        if (List.of(JwtKeys.SYSTEM_AUDIENCE).equals(jwt.getAudience())) {
+            return !jwt.hasClaim(TokenClaims.TENANT);
+        }
+        return List.of(JwtKeys.AUDIENCE).equals(jwt.getAudience()) && tenants.isActive(jwt.getClaimAsString(TokenClaims.TENANT));
     }
 }

@@ -1,4 +1,4 @@
-package dev.cargopilot.platform.service;
+package dev.cargopilot.platform.api;
 
 import java.util.Collection;
 import java.util.UUID;

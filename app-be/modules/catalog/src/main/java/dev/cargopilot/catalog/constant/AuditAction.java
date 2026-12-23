@@ -1,4 +1,11 @@
 package dev.cargopilot.catalog.constant;
 
-/** What a system administrator did to a company. */
-public enum AuditAction { REGISTER, ACTIVATE, ACTIVATION_FAILED, SUSPEND, CHANGE_CONNECTION }
+/** What a system administrator did. The database has the same list as a check of audit_log. */
+public enum AuditAction {
+    // To a company
+    REGISTER, CHANGE_TENANT, ACTIVATE, ACTIVATION_FAILED, SUSPEND, TEST_CONNECTION, CHANGE_CONNECTION, ADD_SUBSCRIPTION, FIRST_ADMINISTRATOR_LINK,
+    // To a customer, a package or an administrator: these name no company
+    CREATE_CUSTOMER, CHANGE_CUSTOMER, SUSPEND_CUSTOMER, ACTIVATE_CUSTOMER,
+    CREATE_PACKAGE, CHANGE_PACKAGE,
+    CREATE_ADMINISTRATOR, CHANGE_ADMINISTRATOR, ADMINISTRATOR_PASSWORD_LINK
+}

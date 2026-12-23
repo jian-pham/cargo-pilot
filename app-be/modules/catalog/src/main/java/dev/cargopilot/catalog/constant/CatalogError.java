@@ -6,8 +6,14 @@ import dev.cargopilot.common.error.ErrorCode;
 public enum CatalogError implements ErrorCode {
     /** The company is in a state that does not allow this. */
     TENANT_STATE(409, "tenantState"),
-    /** The new database of an active company could not be opened, so the company stays where it was. */
-    CONNECTION_FAILED(409, "connectionFailed");
+    /** The customer is in a state that does not allow this. */
+    CUSTOMER_STATE(409, "customerState"),
+    /** The database could not be opened. The value of its text is a {@link ConnectionFailure}. */
+    CONNECTION_FAILED(409, "connectionFailed"),
+    /** The company already has a package on one of these days. */
+    SUBSCRIPTION_OVERLAP(409, "subscriptionOverlap"),
+    OWN_ACCOUNT(409, "ownAccount"),
+    LAST_ADMINISTRATOR(409, "lastAdministrator");
 
     private final int status;
     private final String code;

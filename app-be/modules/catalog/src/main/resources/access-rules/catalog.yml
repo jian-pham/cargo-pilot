@@ -1,0 +1,34 @@
+# Every API of this module, one by one (ADR 0010). access: public, or system for the token of a system administrator.
+rules:
+  # These carry their own proof: a password, a refresh token or a link.
+  - { method: POST, path: "/api/system/auth/login", access: public }
+  - { method: POST, path: "/api/system/auth/refresh", access: public }
+  - { method: POST, path: "/api/system/auth/logout", access: public }
+  - { method: POST, path: "/api/system/auth/password", access: public }
+  - { method: GET, path: "/api/system/context", access: system }
+  - { method: GET, path: "/api/system/customers", access: system }
+  - { method: GET, path: "/api/system/customers/{id}", access: system }
+  - { method: POST, path: "/api/system/customers", access: system }
+  - { method: PUT, path: "/api/system/customers/{id}", access: system }
+  - { method: POST, path: "/api/system/customers/{id}/suspend", access: system }
+  - { method: POST, path: "/api/system/customers/{id}/activate", access: system }
+  - { method: GET, path: "/api/system/programs", access: system }
+  - { method: GET, path: "/api/system/packages", access: system }
+  - { method: GET, path: "/api/system/packages/{id}", access: system }
+  - { method: POST, path: "/api/system/packages", access: system }
+  - { method: PUT, path: "/api/system/packages/{id}", access: system }
+  - { method: GET, path: "/api/system/tenants", access: system }
+  - { method: GET, path: "/api/system/tenants/{code}", access: system }
+  - { method: POST, path: "/api/system/tenants", access: system }
+  - { method: PUT, path: "/api/system/tenants/{code}", access: system }
+  - { method: POST, path: "/api/system/tenants/connection-test", access: system }
+  - { method: PUT, path: "/api/system/tenants/{code}/connection", access: system }
+  - { method: POST, path: "/api/system/tenants/{code}/activate", access: system }
+  - { method: POST, path: "/api/system/tenants/{code}/suspend", access: system }
+  - { method: POST, path: "/api/system/tenants/{code}/subscriptions", access: system }
+  - { method: GET, path: "/api/system/log", access: system }
+  - { method: POST, path: "/api/system/tenants/{code}/first-administrator", access: system }
+  - { method: GET, path: "/api/system/administrators", access: system }
+  - { method: POST, path: "/api/system/administrators", access: system }
+  - { method: PUT, path: "/api/system/administrators/{id}", access: system }
+  - { method: POST, path: "/api/system/administrators/{id}/password-link", access: system }

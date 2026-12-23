@@ -31,7 +31,7 @@ flowchart LR
 | Gateway | The only way in: routes, checks tokens and revocation | Built: [ADR 0008](decisions/0008-gateway-and-token-revocation.md) |
 | `platform` | Users, sign-in, menu. The only holder of the token private key | Built. Publishes the public keys and tells the gateway which sessions are revoked |
 | `master` | Reference data | Built: trade partners |
-| `catalog` | Companies, their connections, system administrators | Building, [ADR 0009](decisions/0009-tenant-catalog.md). Built: its database, and adding, suspending and moving a company in code. Not built: its API and the administrators' sign-in |
+| `catalog` | Companies, their connections, system administrators | Building, [ADR 0009](decisions/0009-tenant-catalog.md). Built: its database, and adding, suspending and moving a company in code. Also its administrators, their sign-in, and the first administrator of a company |
 | `shipment`, `freight`, `invoice` | The business | Planned |
 | EDI service | Turns events into partner messages | Built, without a producer |
 
@@ -39,7 +39,7 @@ flowchart LR
 
 | Level | Kept in | Decides | State |
 | --- | --- | --- | --- |
-| System administrator | Catalog | Customers, tenants, their databases and subscriptions, and the programs in each package | Tables and the work on tenants are built, in code only. No sign-in, no calls, no screens |
+| System administrator | Catalog | Customers, tenants, their databases and subscriptions, and the programs in each package | Sign-in and the calls to manage administrators are built. No screens |
 | Tenant administrator | The tenant's database | Users, offices, roles, and the controls of each role, within the package | The role exists. No calls or screens to manage it |
 | User | The tenant's database | Nothing for others. Works within their roles and sees their office's clock | Built, with one role for each user |
 
@@ -66,6 +66,7 @@ The design: [Three levels of people](three-levels.md).
 | Two people editing one record | `version`, refused with `staleVersion` | Built |
 | The right company's database | `TenantContext`, set from the signed token only | Built |
 | Token checking | `SecurityConfig` | Built |
+| Passwords, locks, sessions and links | `SignIn`, for the accounts of a company and of the catalog | Built |
 | Which permission each API needs | `access-rules/<module>.yml` ([ADR 0010](decisions/0010-access-rules.md)) | Built |
 | Which companies are active, and whether their database answers | `TenantRegistry`, supplied by `catalog` | Built |
 | Events that are not lost | `Outbox.add` in the caller's transaction ([ADR 0004](decisions/0004-outbox-and-edi-service.md)) | Built |

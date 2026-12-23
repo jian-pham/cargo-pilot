@@ -2,6 +2,13 @@ package dev.cargopilot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -13,6 +20,10 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
+import java.util.Date;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -120,6 +131,20 @@ public abstract class RunningApplication {
         var reply = tryLogin(tenant, user, "cargopilot");
         assertThat(reply.status()).isEqualTo(200);
         return reply.body().path("data");
+    }
+
+    /** An access token of a system administrator, signed here: it needs no account. */
+    protected static String systemToken(String loginId) throws Exception {
+        var claims = new JWTClaimsSet.Builder().issuer("cargopilot").audience("cargopilot-system").subject(loginId).jwtID(UUID.randomUUID().toString())
+                .claim("client_id", "cargopilot-web").claim("sid", UUID.randomUUID().toString()).claim("name", loginId + " name")
+                .issueTime(new Date()).expirationTime(Date.from(Instant.now().plusSeconds(900))).build();
+        return sign(new RSAKey.Builder((RSAPublicKey) RETIRED_KEY.getPublic()).privateKey(RETIRED_KEY.getPrivate()).keyIDFromThumbprint().build(), claims);
+    }
+
+    protected static String sign(RSAKey key, JWTClaimsSet claims) throws Exception {
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(), claims);
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
     }
 
     protected String token(String tenant, String user) throws Exception {

@@ -14,6 +14,9 @@ import java.util.Set;
 @Entity
 @Table(schema = "platform")
 public class Role extends BaseEntity {
+    /** The code of the role that manages the company itself. Every company has it. */
+    public static final String ADMINISTRATOR = "ADMIN";
+
     private String code;
     private String name;
 

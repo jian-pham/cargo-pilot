@@ -1,11 +1,13 @@
 # Every API of this module, one by one (ADR 0010). access: public, signed-in, or permissions of which one is enough.
+# program: the one the call belongs to, which the package of the company must have, or none. Every call but public ones says it.
 rules:
-  # These carry their own proof: a password or a refresh token.
+  # These carry their own proof: a password, a refresh token or a link.
   - { method: POST, path: "/api/auth/login", access: public }
   - { method: POST, path: "/api/auth/refresh", access: public }
   - { method: POST, path: "/api/auth/logout", access: public }
+  - { method: POST, path: "/api/auth/password-link", access: public }
   # The public keys that check our tokens. For the gateway, which does not pass this address on to callers.
   - { method: GET, path: "/.well-known/jwks.json", access: public }
-  - { method: POST, path: "/api/auth/logout-everywhere", access: signed-in }
-  - { method: DELETE, path: "/api/users/{loginId}/sessions", access: "user:write" }
-  - { method: GET, path: "/api/context", access: signed-in }
+  - { method: POST, path: "/api/auth/logout-everywhere", access: signed-in, program: none }
+  - { method: DELETE, path: "/api/users/{loginId}/sessions", access: "user:write", program: none }
+  - { method: GET, path: "/api/context", access: signed-in, program: none }

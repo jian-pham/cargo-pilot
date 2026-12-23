@@ -8,6 +8,9 @@ public interface TenantRegistry {
     /** False for an unknown company, a suspended one, and null: none of them may be served. */
     boolean isActive(String tenant);
 
+    /** What the company is called today, or null when it is unknown. */
+    String nameOf(String tenant);
+
     Set<String> active();
 
     /** The active companies whose database answered last time. */

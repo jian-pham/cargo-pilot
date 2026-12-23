@@ -352,7 +352,7 @@ class SkeletonTest extends RunningApplication {
         }
 
         var modules = call("GET", "/v3/api-docs/swagger-config", null, null).body().path("urls").findValuesAsString("name");
-        assertThat(modules).containsExactlyInAnyOrder("master", "platform");
+        assertThat(modules).containsExactlyInAnyOrder("catalog", "master", "platform");
         assertThat(call("GET", "/v3/api-docs/master", null, null).body().path("paths").propertyNames())
                 .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}");
         var context = call("GET", "/v3/api-docs/platform", null, null).body().path("paths").path("/api/context").path("get");

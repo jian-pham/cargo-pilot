@@ -34,6 +34,8 @@ public record JwtKeys(Path keyDirectory, String currentId, boolean generateKeys)
     public static final String ISSUER = "cargopilot";
     /** Tokens of a company's users. */
     public static final String AUDIENCE = "cargopilot-api";
+    /** Tokens of system administrators. They name no company. */
+    public static final String SYSTEM_AUDIENCE = "cargopilot-system";
     /** The type of an access token, RFC 9068. */
     public static final String TOKEN_TYPE = "at+jwt";
 

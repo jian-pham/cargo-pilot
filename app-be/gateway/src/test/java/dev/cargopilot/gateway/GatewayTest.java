@@ -111,6 +111,24 @@ class GatewayTest extends GatewayTestBase {
         assertThat(get("/api/partners", good).statusCode()).isEqualTo(200);
     }
 
+    /** AC-6 */
+    @Test
+    void letsEachKindOfTokenReachItsOwnCallsOnly() throws Exception {
+        String user = APPLICATION.token("s1");
+        String system = APPLICATION.token("s2", c -> c.audience("cargopilot-system").claim("tenant", null));
+        assertThat(get("/api/system/tenants", system).statusCode()).isEqualTo(200);
+        assertRefused(get("/api/system/tenants", user), 401, "unauthenticated");
+        assertRefused(get("/api/partners", system), 401, "unauthenticated");
+        // Another spelling of the same path does not change which kind is needed.
+        for (String path : new String[] {"/api/%73ystem/tenants", "/api/x/../system/tenants", "/api/system;a=b/tenants"}) {
+            assertThat(rawStatus(path, user)).as(path).isEqualTo(401);
+        }
+        assertThat(rawStatus("/api/system/../partners", system)).isEqualTo(401);
+        redis.opsForValue().set("revoked:s2", "1");
+        assertRefused(get("/api/system/tenants", system), 401, "unauthenticated");
+        redis.delete("revoked:s2");
+    }
+
     @Test
     void refusesARevokedSessionAtOnceAndNoOther() throws Exception {
         String revoked = APPLICATION.token("gone");
@@ -131,7 +149,8 @@ class GatewayTest extends GatewayTestBase {
 
     @Test
     void opensOnlyTheListedPaths() throws Exception {
-        for (String path : new String[] {"/api/auth/login", "/api/auth/refresh", "/api/auth/logout"}) {
+        for (String path : new String[] {"/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/password-link",
+            "/api/system/auth/login", "/api/system/auth/refresh", "/api/system/auth/logout", "/api/system/auth/password"}) {
             assertThat(send(request(path, null).POST(BodyPublishers.ofString("{}"))).statusCode()).isEqualTo(200);
         }
         // A caller whose token has just expired must still be able to renew it.

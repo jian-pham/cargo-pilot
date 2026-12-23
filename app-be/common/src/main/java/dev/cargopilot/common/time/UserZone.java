@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 public final class UserZone {
     private UserZone() {}
 
-    /** UTC for work without a user, such as a scheduled job. */
+    /** UTC for work without a user, such as a scheduled job, and for a system administrator, who has no office. */
     public static ZoneId current() {
         return SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token ? of(token.getToken()) : ZoneOffset.UTC;
     }

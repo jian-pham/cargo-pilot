@@ -1,44 +1,22 @@
 package dev.cargopilot.catalog.entity;
 
-import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.signin.Account;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import java.time.Instant;
 
-/** A system administrator. Not a user of any company. Nobody can sign in with one yet. */
+/** A system administrator. Not a user of any company. */
 @Entity
 @Table(schema = "catalog")
-public class SystemAccount extends BaseEntity {
-    private String loginId;
-    private String passwordHash;
-    private String displayName;
-    private boolean active = true;
-    private int failedLogins;
-    private Instant lockedUntil;
-
+public class SystemAccount extends Account {
     protected SystemAccount() {}
 
-    public String getLoginId() {
-        return loginId;
+    /** Without a password: a link lets its owner choose one. */
+    public SystemAccount(String loginId, String displayName) {
+        super(loginId, displayName);
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public int getFailedLogins() {
-        return failedLogins;
-    }
-
-    public Instant getLockedUntil() {
-        return lockedUntil;
+    public void change(String displayName, boolean active) {
+        rename(displayName);
+        setActive(active);
     }
 }

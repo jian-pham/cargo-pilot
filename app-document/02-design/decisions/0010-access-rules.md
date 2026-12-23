@@ -28,11 +28,14 @@ flowchart LR
 
    ```yaml
    rules:
-     - { method: GET,  path: "/api/partners",      access: ["partner:read"] }
-     - { method: PUT,  path: "/api/partners/{id}", access: ["partner:write"] }
+     - { method: GET,  path: "/api/partners",      access: ["partner:read"], program: PARTNER }
+     - { method: PUT,  path: "/api/partners/{id}", access: ["partner:write"], program: PARTNER }
      - { method: POST, path: "/api/auth/login",    access: public }
-     - { method: GET,  path: "/api/context",       access: signed-in }
+     - { method: GET,  path: "/api/context",       access: signed-in, program: none }
+     - { method: GET,  path: "/api/system/context", access: system }
    ```
+
+   `system` is a token of a system administrator. The others but `public` need one of a tenant's user.
 
 3. A list of codes means any one of them is enough. `{id}` stands for one value. Wildcards are refused.
 4. **The file names permissions, never roles.** Tenants invent their own roles, so a role in the file would mean nothing
@@ -41,6 +44,9 @@ flowchart LR
 6. A call that matches no rule is refused.
 7. The gateway does not read these files. It checks the token; the application decides rights, because it knows the
    tenant's roles.
+
+8. Each rule for the users of a company also says to which `program` the call belongs, or `none`. The application asks the
+   catalog whether the company's package has it (ADR 0009), before it looks at the permission.
 
 ## Rejected alternatives
 

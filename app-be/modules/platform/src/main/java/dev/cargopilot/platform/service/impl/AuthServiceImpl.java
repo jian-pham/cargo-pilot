@@ -1,98 +1,79 @@
 package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.tenancy.TenantRegistry;
-import dev.cargopilot.platform.constant.PlatformError;
 import dev.cargopilot.platform.dto.TokenResponse;
+import dev.cargopilot.platform.entity.AppUser;
+import dev.cargopilot.platform.entity.RefreshToken;
 import dev.cargopilot.platform.repository.AppUserRepository;
 import dev.cargopilot.platform.service.AuthService;
-import dev.cargopilot.platform.service.SessionService;
-import org.springframework.data.domain.AuditorAware;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import dev.cargopilot.platform.service.TokenService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** A failure count or a revocation is kept although the call is refused, hence noRollbackFor. */
 @Service
 class AuthServiceImpl implements AuthService {
-    private static final int MAX_FAILURES = 5;
-
     private final AppUserRepository users;
-    private final SessionService sessions;
-    private final PasswordEncoder passwords;
+    private final SignIn<AppUser, RefreshToken> signIn;
+    private final TokenService tokens;
     private final TenantRegistry tenants;
-    private final AuditorAware<String> auditor;
-    private final String decoyHash;
 
-    AuthServiceImpl(AppUserRepository users, SessionService sessions, PasswordEncoder passwords, TenantRegistry tenants, AuditorAware<String> auditor) {
+    AuthServiceImpl(AppUserRepository users, SignIn<AppUser, RefreshToken> signIn, TokenService tokens, TenantRegistry tenants) {
         this.users = users;
-        this.sessions = sessions;
-        this.passwords = passwords;
+        this.signIn = signIn;
+        this.tokens = tokens;
         this.tenants = tenants;
-        this.auditor = auditor;
-        this.decoyHash = passwords.encode("no user has this password");
     }
 
     @Override
     public void checkTenant(String tenant) {
         if (!tenants.isActive(tenant)) {
-            // As slow as a wrong password, so timing does not tell which companies exist.
-            passwords.matches("", decoyHash);
-            throw badCredentials();
+            throw signIn.refuse();
         }
     }
 
-    /** Keeps the failure count although the call is refused, hence noRollbackFor. */
+    @Override
+    public void checkTenantOfLink(String tenant) {
+        if (!tenants.isActive(tenant)) {
+            throw SignIn.badLink();
+        }
+    }
+
+    /** All or nothing: when the old sessions cannot be ended, the link still works. */
+    @Override
+    @Transactional
+    public void choosePassword(String link, String password) {
+        signIn.choosePassword(link, password);
+    }
+
     @Override
     @Transactional(noRollbackFor = Problem.class)
     public TokenResponse login(String loginId, String password) {
-        var user = users.findByLoginId(loginId).orElse(null);
-        // Hash even for an unknown user, so timing does not tell which logins exist.
-        boolean matches = passwords.matches(password, user == null ? decoyHash : user.getPasswordHash());
-        if (user == null || !user.isActive() || user.isLocked()) {
-            throw badCredentials();
-        }
-        String author = auditor.getCurrentAuditor().orElseThrow();
-        if (!matches) {
-            users.countFailure(user.getId(), MAX_FAILURES, author);
-            throw badCredentials();
-        }
-        users.clearFailures(user.getId(), author);
-        return sessions.open(user);
+        return answer(signIn.open(loginId, password));
     }
 
-    /** Keeps the revocation although the call is refused, hence noRollbackFor. */
     @Override
     @Transactional(noRollbackFor = Problem.class)
     public TokenResponse refresh(String refreshToken) {
-        var token = sessions.claim(refreshToken).orElseThrow(AuthServiceImpl::badRefresh);
-        if (token.isSpent()) {
-            // Two holders of one token: one of them stole it. Neither may continue.
-            sessions.revoke(token.getFamilyId());
-            throw badRefresh();
-        }
-        if (!token.isUsable() || !token.getUser().isActive()) {
-            throw badRefresh();
-        }
-        return sessions.renew(token);
+        return answer(signIn.renew(refreshToken));
     }
 
     @Override
     @Transactional(noRollbackFor = Problem.class)
     public void logout(String refreshToken) {
-        sessions.claim(refreshToken).ifPresent(token -> sessions.revoke(token.getFamilyId()));
+        signIn.end(refreshToken);
     }
 
     @Override
     @Transactional(noRollbackFor = Problem.class)
     public void logoutEverywhere(String loginId) {
-        sessions.revokeAllOf(users.findByLoginId(loginId).orElseThrow(() -> Problem.notFound("user", loginId)));
+        signIn.endAll(users.findByLoginId(loginId).orElseThrow(() -> Problem.notFound("user", loginId)));
     }
 
-    private static Problem badCredentials() {
-        return Problem.of(PlatformError.BAD_CREDENTIALS, "company, login id or password is wrong, or the login is locked");
-    }
-
-    private static Problem badRefresh() {
-        return Problem.of(PlatformError.BAD_REFRESH_TOKEN, "the refresh token is unknown, spent, revoked or expired");
+    private TokenResponse answer(SignIn.Session<AppUser> session) {
+        var access = tokens.issue(session.account(), session.id());
+        return new TokenResponse(access.value(), access.expiresIn(), session.refreshToken(), session.account().getDisplayName());
     }
 }

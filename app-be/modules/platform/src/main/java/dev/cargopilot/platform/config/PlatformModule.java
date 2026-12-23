@@ -3,13 +3,19 @@ package dev.cargopilot.platform.config;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import dev.cargopilot.common.security.JwtKeys;
+import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.tenancy.ModuleSchema;
+import dev.cargopilot.platform.api.RevocationService;
+import dev.cargopilot.platform.entity.AppUser;
+import dev.cargopilot.platform.entity.RefreshToken;
+import dev.cargopilot.platform.repository.AppUserRepository;
+import dev.cargopilot.platform.repository.RefreshTokenRepository;
 import io.lettuce.core.resource.Delay;
 import java.time.Duration;
 import org.springframework.boot.data.redis.autoconfigure.ClientResourcesBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.data.domain.AuditorAware;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -23,8 +29,9 @@ class PlatformModule {
     }
 
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+    SignIn<AppUser, RefreshToken> userSignIn(AppUserRepository users, RefreshTokenRepository tokens, RevocationService revocations,
+            PasswordEncoder passwords, AuditorAware<String> auditor, TokenProperties properties) {
+        return new SignIn<>(users, tokens, RefreshToken::new, revocations::revoke, passwords, auditor, properties.refreshTtl());
     }
 
     @Bean

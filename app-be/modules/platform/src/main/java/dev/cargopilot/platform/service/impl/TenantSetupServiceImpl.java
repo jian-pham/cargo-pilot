@@ -1,0 +1,64 @@
+package dev.cargopilot.platform.service.impl;
+
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.mapping.TextCleaner;
+import dev.cargopilot.common.signin.PasswordLinks;
+import dev.cargopilot.common.signin.SignIn;
+import dev.cargopilot.common.tenancy.TenantContext;
+import dev.cargopilot.platform.api.AdministratorLink;
+import dev.cargopilot.platform.api.TenantSetupService;
+import dev.cargopilot.platform.constant.PlatformError;
+import dev.cargopilot.platform.entity.AppUser;
+import dev.cargopilot.platform.entity.Office;
+import dev.cargopilot.platform.entity.RefreshToken;
+import dev.cargopilot.platform.entity.Role;
+import dev.cargopilot.platform.repository.AppUserRepository;
+import dev.cargopilot.platform.repository.OfficeRepository;
+import dev.cargopilot.platform.repository.RoleRepository;
+import java.time.Instant;
+import java.time.ZoneId;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+class TenantSetupServiceImpl implements TenantSetupService {
+    private final OfficeRepository offices;
+    private final RoleRepository roles;
+    private final AppUserRepository users;
+    private final SignIn<AppUser, RefreshToken> signIn;
+    private final PasswordLinks links;
+
+    TenantSetupServiceImpl(OfficeRepository offices, RoleRepository roles, AppUserRepository users, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links) {
+        this.offices = offices;
+        this.roles = roles;
+        this.users = users;
+        this.signIn = signIn;
+        this.links = links;
+    }
+
+    @Override
+    public void prepareFirstOffice(ZoneId zone) {
+        // A migration made it, with UTC because it cannot know better.
+        offices.findByCode(Office.FIRST).filter(Office::isUntouched).ifPresent(office -> office.setTimeZone(zone));
+    }
+
+    @Override
+    public AdministratorLink inviteAdministrator(String loginId, String displayName, String email) {
+        // One at a time, or two calls could each add a first administrator.
+        roles.findForUpdate(Role.ADMINISTRATOR).orElseThrow();
+        var user = users.findByLoginId(loginId).orElseGet(() -> add(loginId, displayName, email));
+        if (!user.isActive() || !user.getRoleCode().equals(Role.ADMINISTRATOR)) {
+            throw Problem.of(PlatformError.NOT_ADMINISTRATOR, loginId + " is not an active administrator");
+        }
+        Instant until = Instant.now().plus(links.ttl());
+        return new AdministratorLink(links.ofTenant(TenantContext.current(), signIn.makeLink(user, until)), until);
+    }
+
+    private AppUser add(String loginId, String displayName, String email) {
+        if (users.existsByRoleCodeAndActiveTrue(Role.ADMINISTRATOR)) {
+            throw Problem.of(PlatformError.ADMINISTRATOR_EXISTS, "the company has an active administrator");
+        }
+        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Role.ADMINISTRATOR, Office.FIRST));
+    }
+}

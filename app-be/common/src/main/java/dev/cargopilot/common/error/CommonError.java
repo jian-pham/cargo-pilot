@@ -7,6 +7,12 @@ public enum CommonError implements ErrorCode {
     BAD_REQUEST(400, "badRequest"),
     UNAUTHENTICATED(401, "unauthenticated"),
     FORBIDDEN(403, "forbidden"),
+    /** The package of the company does not have the program. */
+    NOT_IN_PACKAGE(403, "notInPackage"),
+    /** The subscription has ended, and its read-only days run. */
+    SUBSCRIPTION_READ_ONLY(403, "subscriptionReadOnly"),
+    /** The read-only days are over as well. */
+    SUBSCRIPTION_ENDED(403, "subscriptionEnded"),
     NOT_FOUND(404, "notFound"),
     METHOD_NOT_ALLOWED(405, "methodNotAllowed"),
     CONFLICT(409, "conflict"),

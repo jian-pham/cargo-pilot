@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -54,7 +55,9 @@ class AccessFilter extends OncePerRequestFilter {
         }
         String session;
         try {
-            session = session(req.getHeader(HttpHeaders.AUTHORIZATION));
+            // By the decoded path, as the application reads it. It checks the kind of token again, by the rule of the API.
+            boolean system = req.getServletPath().startsWith("/api/system/");
+            session = session(req.getHeader(HttpHeaders.AUTHORIZATION), system ? TokenConfig.SYSTEM_AUDIENCE : TokenConfig.AUDIENCE);
         } catch (BadJwtException e) {
             log.debug("Token refused: {}", e.getMessage());
             refusals.write(req, res, 401, "unauthenticated", "a valid access token is required");
@@ -79,13 +82,18 @@ class AccessFilter extends OncePerRequestFilter {
         chain.doFilter(req, res);
     }
 
-    private String session(String authorization) {
+    private String session(String authorization, String audience) {
         if (authorization == null || !authorization.regionMatches(true, 0, SCHEME, 0, SCHEME.length())) {
             throw new BadJwtException("no bearer token");
         }
         var token = tokens.decode(authorization.substring(SCHEME.length()).trim());
+        if (!token.getAudience().equals(List.of(audience))) {
+            throw new BadJwtException("a token for " + token.getAudience() + " where one for " + audience + " is needed");
+        }
         // For the log lines of this request. RequestLogFilter takes them away.
-        MDC.put(RequestLogFilter.TENANT, token.getClaimAsString("tenant"));
+        if (token.hasClaim("tenant")) {
+            MDC.put(RequestLogFilter.TENANT, token.getClaimAsString("tenant"));
+        }
         MDC.put(RequestLogFilter.USER, token.getSubject());
         return token.getClaimAsString("sid");
     }
