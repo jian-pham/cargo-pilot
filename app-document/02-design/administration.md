@@ -30,7 +30,18 @@ flowchart TB
     user --> screen
 ```
 
-A screen opens when the package has it, a role of the user allows it, and the record's office is one that role reaches.
+## May this user open this screen?
+
+Each level narrows the one above. All four must be yes:
+
+| # | Question | Set by | If not |
+| --- | --- | --- | --- |
+| 1 | Is the tenant active? | Level 1 | 403 `tenantSuspended`, at once |
+| 2 | Does its package have the program? | Level 1 | Not in the menu. A call answers 403 `notInPackage` |
+| 3 | Does a role of the user have the control? | Level 2 | The button is not drawn. A call answers 403 `forbidden` |
+| 4 | Does the record belong to an office that role reaches? | Level 2 | 404: the user is not told that it exists |
+
+State, package and roles are looked up for each request, not read from the token, so a change works from the next one.
 
 ## Two separate sign-ins
 
@@ -38,7 +49,7 @@ A screen opens when the package has it, a role of the user allows it, and the re
 | --- | --- | --- |
 | Address | `/system/login`, then `/system/...` | `/login`, then `/u/{n}/...` |
 | Types | Login id, password | Company, login id, password |
-| Token | Names no company, opens `/api/system/` only | Names the company, never opens `/api/system/` |
+| Token | Names no company, opens `/api/system/` only. `aud` is `cargopilot-system` | Names the company, never opens `/api/system/`. `aud` is `cargopilot-api` |
 | Accounts in one browser | One | Up to ten |
 | Frame | Its own menu, no tabs | The tabs |
 
@@ -101,6 +112,20 @@ New refusals, each 409: `officeInUse`, `userLimitReached`, `connectionFailed`. A
 - **A system administrator who can reset a tenant administrator's password could sign in as them.** See the open
   question in the business file. It must at least be logged where the tenant can see it.
 - **Two administrators add the last allowed user together.** Count and insert under one lock.
+
+- **The system administrator is the most valuable account to steal.** A second factor belongs here first. Not designed yet.
+- **Two lists of programs**, in the catalog and in each tenant's database, can disagree. Proposal: the application compares
+  the codes when it starts, and does not start when the catalog lacks one.
+- **The migration already makes an office**, `MAIN` in UTC, because every user needs one. Activation gives that office its name
+  and time zone instead of adding a second.
+
+## State
+
+| Part | State |
+| --- | --- |
+| Sign-in to a tenant, one role and one office for each user | Built |
+| Catalog tables; registering, activating and suspending a tenant | Being built, without calls or screens |
+| Everything else in this file | Not built |
 
 ## Tasks
 
