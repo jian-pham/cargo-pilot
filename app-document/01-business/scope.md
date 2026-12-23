@@ -2,6 +2,9 @@
 
 One vertical slice: **Shipment → Freight → Invoice → print → EDI**. Few screens, every layer.
 
+**The business modules are a demo for now**, as the owner said on 2026-12-23: the business is not settled. They exist to prove
+the foundation, so their rules, fields and number formats may change, and nothing in the foundation may depend on them.
+
 | Step | Screen | State |
 | --- | --- | --- |
 | Trade partner: customers, shippers, consignees, carriers | List, entry | Built |
