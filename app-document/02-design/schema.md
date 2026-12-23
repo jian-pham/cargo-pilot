@@ -17,7 +17,11 @@ erDiagram
     app_user ||--o{ refresh_token : holds
     program { varchar permission "shown to roles that hold it" }
     trade_partner { int version "optimistic lock" }
-    outbox_event { timestamptz sent_at "null until the broker confirms" }
+    outbox_event {
+        timestamptz sent_at "null until the broker confirms and a queue took it"
+        timestamptz next_attempt_at "later after each failure"
+        varchar trace_id "of the request that made it"
+    }
 ```
 
 ## The catalog
