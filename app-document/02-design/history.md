@@ -106,7 +106,9 @@ which fields need another right, and turns the id of a partner into a name. A ti
 
 ## Risks
 
-- **It grows without end.** Every save adds two rows. Measure with k6 before and after; months are dropped, not deleted by row.
+- **It grows without end.** Every save adds two rows. Months are dropped, not deleted by row.
+- **A save takes longer.** Measured on 2026-12-24 with `SaveCostTest` on a developer's machine: a median of 7.7 ms before and 12.1 ms
+  after, one save after the other. Not measured: many users at once, and tables with many rows.
 - **An action can be missing** when the application stops between the answer and its row. A change cannot.
 - **A field renamed later** no longer matches old rows. The migration that renames it must rename it in `changes` too.
 - **Personal data** is copied into old values, and outlives a correction. To be decided before the first real customer.
