@@ -62,8 +62,7 @@ erDiagram
     system_account ||--o{ system_refresh_token : holds
 ```
 
-The application keeps packages and subscriptions in memory and checks them on each request. The most users of a package is not
-enforced yet.
+The application keeps packages and subscriptions in memory and checks them on each request.
 
 `migration-dev` adds demo users, offices and partners to `acme` and `globex`, and to the catalog one customer with these two and the
 system administrator `sysadmin`. It runs only in the `dev` profile. A tenant added on a screen starts empty there too. The two connections are written by the application at each start, encrypted with that machine's key.

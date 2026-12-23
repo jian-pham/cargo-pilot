@@ -61,6 +61,8 @@ A test fails when a class is in another package, or when an arrow goes another w
 3. A line in `access-rules/<module>.yml`. Without it the application does not start. For the users of a company it names the `program`
    the call belongs to, as the catalog lists it, or `none` when it belongs to no package.
    `action` when the history should not call it `SAVE`, or for a `GET` that prints or exports.
+   A permission that is new is a row in `platform.program_control` first, with its names and its program, in a migration of `platform`.
+   `ADMIN` has it at once; other roles get it from the administrator of each company.
 4. A row in [API](api.md). Without it a test fails.
 5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.
 
