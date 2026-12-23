@@ -1,8 +1,8 @@
 # 0025. The code of a screen says where it is in the menu
 
 - **Date:** 2026-12-23
-- **Status:** The owner set the form on 2026-12-23, with the examples `ACC_OPR_INV` and `OCE_MST_OEM`. The details marked "ours" are a proposal. Not built: the one
-  screen of today is still `PARTNER`.
+- **Status:** The owner set the form on 2026-12-23, with the examples `ACC_OPR_INV` and `OCE_MST_OEM`. The details marked
+  "ours" are a proposal. Not built: the one screen of today is still `PARTNER`.
 
 ## Context
 
@@ -22,19 +22,25 @@ where the screen is, and with a hundred screens such short names collide.
 | Version, optional | Second version of the screen | `002` |
 | Together | | `ACC_OPR_INV`, `ACC_OPR_INV_002` |
 
-2. Three capital letters for each part, as in the owner's `OCE_MST_OEM`. **Ours:** three digits from `002` to `099` for the version. The screen without a version is the first.
+2. Three capital letters for each part, as in the owner's `OCE_MST_OEM`. **Ours:** three digits from
+   `002` to `099` for the version. The screen without a version is the first.
    No part is `NEW`. `_new` in an address is in small letters, so it is seen at once that it is no part of the code.
-3. **A record or a new one is added at the end, as before** ([ADR 0013](0013-addresses.md)):
+3. **What is done on the screen is a suffix, in small letters.** The owner asked for suffixes and left the choice to us.
 
-| Address | Opens |
-| --- | --- |
-| `/u/0/en/ACC_OPR_INV` | The list |
-| `/u/0/en/ACC_OPR_INV_5` | Invoice 5 |
-| `/u/0/en/ACC_OPR_INV_new` | A new invoice |
-| `/u/0/en/ACC_OPR_INV_002` | The list of version 2 |
-| `/u/0/en/ACC_OPR_INV_002_5`, `/u/0/en/ACC_OPR_INV_002_new` | Invoice 5, or a new one, in version 2 |
+| Suffix | Is | Example | State |
+| --- | --- | --- | --- |
+| None | The list | `OCE_MST_OEM` | Built |
+| `_new` | A new record | `OCE_MST_OEM_new` | Built |
+| `_{number}` | One record, to read and edit | `OCE_MST_OEM_5` | Built |
+| `_new?from={number}` | A new record that starts as a copy | `OCE_MST_OEM_new?from=5` | Planned |
+| `_{number}_print` | The printed form of a record | `OCE_MST_OEM_5_print` | Planned |
 
-   A version starts with 0 and the number of a record never does, so `_002` and `_2` cannot be confused.
+   With a version the suffix comes after it: `OCE_MST_OEM_002_5`, `OCE_MST_OEM_002_new`. A version starts with 0 and the number of a
+   record never does, so `_002` and `_2` cannot be confused.
+
+   **Reading and editing are one address.** Who may save sees the Save button, who may not sees the same page without it. The
+   suffix gives no right: the backend decides by the controls of the role. In packages, rights and history stands the code
+   without a suffix; the history says separately what was done.
 4. A code never changes once a customer uses it: bookmarks, packages, rights and history hold it. So a screen that moves in
    the menu keeps its code.
 5. The areas and groups have the same short codes in `menu_area` and `menu_group`. A group's code is unique in its area only.
@@ -43,6 +49,9 @@ where the screen is, and with a hundred screens such short names collide.
 
 ## Rejected alternatives
 
+- **A suffix `_edit`.** The number of the record is needed anyway, so `_edit_5` says no more than `_5`. A link sent to somebody who may
+  only read would also have to be another one.
+- **A code of its own for list, new and edit**, such as `OEL` and `OEE`. Each screen would then be three in the menu, packages and roles.
 - **A free name for each screen**, as today. Shorter, but it says nothing about the place and two teams choose the same one.
 - **Version as `v2`.** Clear too, but the owner's form is digits.
 
