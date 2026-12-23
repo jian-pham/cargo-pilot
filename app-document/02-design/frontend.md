@@ -56,6 +56,23 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | `fields[].code`, such as `NotBlank`, `Size`, `Email`, `Pattern` | The text in `fieldErrors`, beside the field |
 | No answer | A read is tried twice more, then `errors.unknown`. A write is not repeated |
 
+## Texts
+
+One file per language and namespace: `messages/en/partner.json`, `messages/vi/partner.json`. The file name is the first part
+of the key, so `useTranslations('partner')` reads that file and `t('common.save')` reads `common.json`.
+
+| File | Holds |
+| --- | --- |
+| `common` | Words shared by screens, such as Save and Search |
+| `errors`, `fieldErrors` | The texts of [failures](#failures), by the backend's code |
+| `app`, `shell`, `theme` | The product name, the frame around the screens, the theme switch |
+| `login`, `partner` | One screen or feature each. A new one gets its own file |
+
+- English is the source of truth. `pnpm run i18n:check` fails when a file or a key is missing or extra in Vietnamese, or when a
+  file is broken or in a place that is not loaded.
+- `src/i18n.ts` finds the files when the app is built. There is no list to keep.
+- Every page still receives all the texts of its language. Sending only what a page needs is not built.
+
 ## Theme
 
 The look follows Atlassian's products: a white work area, quiet grey surfaces, one blue for actions, thin borders, dense
@@ -72,7 +89,7 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 
 ## Text
 
-**On a branch**, not merged. One typeface, **Inter**, for English and Vietnamese. It is made for small text on screens and has digits of one width. It is
+**Built.** One typeface, **Inter**, for English and Vietnamese. It is made for small text on screens and has digits of one width. It is
 downloaded when the application is built and served by us, so no user's browser calls Google; the build needs the internet.
 
 | Use | Class | Size / line |
@@ -88,7 +105,7 @@ downloaded when the application is built and served by us, so no user's browser 
 
 ## Addresses
 
-**Planned**, asked for by the owner on 2026-12-23. Today: `/u/{n}/partners/5`, with the language in a cookie.
+**Built**, asked for by the owner on 2026-12-23. Reasons: [decision 0013](decisions/0013-addresses.md).
 
 ```text
 /u/{n}/{lang}/{tab}?{search}
@@ -100,31 +117,57 @@ downloaded when the application is built and served by us, so no user's browser 
 | Part | Meaning |
 | --- | --- |
 | `{n}` | The account in this browser, as Gmail does |
-| `{lang}` | `en` or `vi` |
+| `{lang}` | `en` or `vi`. It wins over the cookie, which remembers the last choice for the sign-in page |
 | `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record |
 | `{search}` | What a list is showing: `q`, `page`, and later its filters. A user can edit, bookmark and send it |
 
-A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search.
-Pages count from 1 in the address and from 0 in the API. An invalid value is ignored, never an error. The access cookie is bound to `/u/{n}`
-and is not affected. Open question: the owner has not yet confirmed the form of `{tab}`.
+A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search,
+also after a reload. The menu leads back to an open tab as it was left. Pages count from 1 in the address and from 0 in the API.
+An invalid value is ignored, never an error. An unknown `{tab}` answers 404. The access cookie is bound to `/u/{n}`.
+
+An address without account or language is redirected to the complete one, with its search: `/PARTNER?q=blue` becomes
+`/u/0/en/PARTNER?q=blue`. Home is `/u/0/en`.
+
+| Where | What it does |
+| --- | --- |
+| `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |
+| `screens.ts` of a module | Names the program's code, and says if the screen is the list or the record |
+| A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
 
 ## Components
 
-shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md)), in `src/common/ui`. **Planned**: today
-there are only our own `Button`, `Field` and `LocaleSwitch`.
+shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md)). **Built**, and every screen uses only these.
 
-| Order | Component | Needed by |
-| --- | --- | --- |
-| 1 | The base, then `Button` and `Field` moved onto it | Everything |
-| 2 | Menu | The account menu |
-| 3 | Dialog, select, combobox, date picker | Shipment |
+| Where | What is there |
+| --- | --- |
+| `common/ui` | As shadcn/ui writes them: alert, avatar, badge, button, card, checkbox, dialog, dropdown menu, empty, field, input, label, native select, select, separator, skeleton, spinner, table, textarea, tooltip |
+| `common/components` | Ours, made of those: `Notice` (a message), `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `TextField` |
+| `common/form` | `useAppForm` with `TextInput`, `CheckInput`, `Frame`, `SubmitButton`; `SearchForm` above a list; `required` and later checks |
 
-Icons come from `lucide-react` only (on a branch, not merged). An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
+**Planned**: combobox, date picker, toast, popover, tabs, confirm dialog, side sheet, radio, switch.
+
+Icons come from `lucide-react` only. An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
 is decoration. Logos and drawings are in `src/common/art`.
 
-The grid is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md), on a branch.
+## Data grid
+
+`DataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built**; no screen uses
+it yet. It is for data that is sorted, edited or totalled; a short list stays a plain table.
+
+- Import only `DataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
+- The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
+  follow the language of the application.
+- The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
+- Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
+- **Editing writes into the row objects.** Give an editable grid copies, or it changes the query cache.
+- A refused value keeps its editor open with a red ring. The reason shows only when the mouse rests on it, so a screen
+  should also show the text it gets in `onValidationError`.
+- Excel, PDF, charts and pivot are left out until a screen needs them.
+
+Tried on 2026-12-23 in Chromium with a test page of 10,000 rows: sorting, editing, totals, a refused value, both themes
+and languages, and a grid hidden, resized and shown again, or created while hidden. Not checked: other browsers, a screen
+reader, touch, pasting from Excel, saving to the backend, and twelve tabs with a grid each.
 
 ## Known defects
 
-- After an unknown path, the menu stays stuck on the "does not exist" text.
 - Closing a tab or reloading loses unsaved text without a warning.

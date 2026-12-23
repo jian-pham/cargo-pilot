@@ -1,0 +1,4 @@
+{ "code": "Mã", "name": "Tên", "taxId": "Mã số thuế", "address": "Địa chỉ", "email": "Email", "active": "Đang dùng", "newTitle": "Đối tác mới",
+  "status": "Trạng thái", "inactive": "Ngừng dùng", "general": "Thông tin chung", "contact": "Liên hệ",
+  "empty": "Chưa có đối tác nào.", "noMatch": "Không có đối tác nào khớp với “{q}”."
+}

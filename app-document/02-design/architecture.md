@@ -93,7 +93,8 @@ What is logged, and what never is: [ADR 0017](decisions/0017-logging.md). Each r
 1. A trace id that arrives is kept, otherwise one is made. The answer returns it in `X-Trace-Id`.
 2. Every log line carries it, with the span, the service, the company and the user.
 3. Each step from controller to repository is a span of its own.
-4. Planned: the outbox stores the trace of the request that made the event, so the EDI service's lines carry the same id.
+4. The outbox stores the trace id of the request that made the event, and the relay logs it when the event is not delivered.
+   Planned: the event carries it, so the EDI service's lines have the same id.
 5. Logs are text in development, and JSON lines elsewhere.
 
 Traces go to a collector only when its address is configured. None is chosen yet.

@@ -1,0 +1,84 @@
+/**
+ * The whole form of an address, for the proxy, the server and the browser:
+ *
+ *   /u/{account}/{language}/{tab}?{search}      /u/0/vi/PARTNER?q=blue&page=2
+ *
+ * Nothing else may know it. Inside the app a target is only `{tab}?{search}`; the home screen is the empty string.
+ */
+export const LANGUAGES = ['en', 'vi'] as const;
+export type Language = (typeof LANGUAGES)[number];
+/** Each in its own language, so that its speakers find it. */
+export const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', vi: 'Tiếng Việt' };
+/** Remembers the last choice, for the sign-in page and for an address without a language. The address wins over it. */
+export const LANGUAGE_COOKIE = 'locale';
+
+export const parseLanguage = (value: string | undefined): Language | null => LANGUAGES.find((known) => known === value) ?? null;
+
+// {tab}. Only these two functions build and read it.
+
+/** `PARTNER` is the list, `PARTNER_5` a record, `PARTNER_new` a record that does not exist yet. */
+export const tabName = (code: string, id: string | number = '') => (id === '' ? code : `${code}_${id}`);
+
+/** Read from the end, because a code may contain underscores. So a code must not itself end in `_new` or `_` and a number. */
+export function parseTab(tab: string): { code: string; id: string } | null {
+  const match = /^([A-Z][A-Z0-9_]*?)(?:_(new|[1-9]\d{0,17}))?$/.exec(tab);
+  return match?.[1] ? { code: match[1], id: match[2] ?? '' } : null;
+}
+
+// The whole address.
+
+/** `account` and `language` are null when the address has none. `search` is empty or starts with `?`. */
+export type Address = { account: number | null; language: Language | null; tab: string; search: string };
+
+const PATH = new RegExp(`^(?:/u/(\\d)(?=/|$))?(?:/(${LANGUAGES.join('|')})(?=/|$))?/*(.*)$`);
+
+/** Reads the path and search of an address on this site. `tab` is not checked: it may name no screen. */
+export function parseAddress(address: string): Address {
+  const [path = '', ...search] = address.split('?');
+  const [, account, language, tab] = PATH.exec(path) ?? [];
+  const query = search.join('?');
+  return { account: account ? Number(account) : null, language: parseLanguage(language), tab: tab ?? '', search: query && `?${query}` };
+}
+
+/** The proxy passes the address in this header, because a layout and the message loader are not told it. */
+export const ADDRESS_HEADER = 'x-app-address';
+
+/** Everything of one account sits below this path; its access cookie is bound to it. */
+export const accountPath = (account: number) => `/u/${account}`;
+
+/** What is left out is filled in by the proxy, which sends the browser on to the complete address. */
+export function formatAddress({ account = null, language = null, tab = '', search = '' }: Partial<Address>): string {
+  const path = (account === null ? '' : accountPath(account)) + (language ? `/${language}` : '') + (tab && `/${tab}`);
+  return (path || '/') + search;
+}
+
+/** The same page in another language. The sign-in page has no language, but the address it leads to may. */
+export function inLanguage(address: string, language: Language): string {
+  const { account, search, ...rest } = parseAddress(address);
+  if (account !== null) return formatAddress({ ...rest, account, language, search });
+  const params = new URLSearchParams(search);
+  const target = params.get('redirect');
+  if (!target || !parseAddress(target).language) return address;
+  params.set('redirect', formatAddress({ ...parseAddress(target), language }));
+  return `${address.split('?')[0]}?${params}`;
+}
+
+// {search} of a list. Pages count from 1 in the address and from 0 in the API.
+
+export type ListSearch = { q: string; page: number };
+
+/** The limits are those of the backend's PageQuery. An invalid value is ignored. */
+export function parseListSearch(search: string): ListSearch {
+  const params = new URLSearchParams(search);
+  const q = params.get('q')?.trim() ?? '';
+  const page = params.get('page') ?? '';
+  return { q: q.length > 100 || q.includes('\0') ? '' : q, page: /^[1-9]\d{0,8}$/.test(page) ? Number(page) - 1 : 0 };
+}
+
+/** Empty for the first page of everything. */
+export function formatListSearch({ q, page }: ListSearch): string {
+  const params = new URLSearchParams();
+  if (q.trim()) params.set('q', q.trim());
+  if (page > 0) params.set('page', String(page + 1));
+  return params.size ? `?${params}` : '';
+}

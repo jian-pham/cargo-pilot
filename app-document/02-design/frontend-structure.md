@@ -32,12 +32,12 @@ src/
 
 ## The account, in one place
 
-**Planned.** The sign-in page and the menu each draw accounts in their own way. `modules/platform/account` will hold `AccountItem`,
-`AccountChooser`, `AccountMenu` and `useAccounts()`, which also follows changes made in another browser tab.
+**Built.** `modules/platform/account` holds `AccountItem`, `AccountChooser`, `AccountMenu` and `useAccounts()`, which also follows
+changes made in another browser tab.
 
 ## One component for each purpose
 
-**Partly built.** Buttons, fields, tables and dialogs come from `common/ui`, forms from `useAppForm`, icons from lucide-react.
+**Built.** Buttons, fields, tables and dialogs come from `common/ui`, forms from `useAppForm`, icons from lucide-react.
 ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, `dialog`, `form` or `svg` in a screen, and Base UI outside
 `common/ui`. The look is set in `app/globals.css` only. Whoever lacks a component adds one there, not in a screen.
 
@@ -49,7 +49,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | At most 12 tabs, kept for each account over a reload | Built |
 | **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. shadcn/ui puts them at the end of the page, so they need the tab's element as their container | Planned, before the first dialog |
 | Closing a tab, reloading or changing account asks first when something is not saved | Planned |
-| Two new records of one kind at once: `PARTNER_new?i=2` | Open, see below |
+| Two new records of one kind at once: `PARTNER_new?i=2` | Planned |
 
 ## Accounts
 
@@ -58,7 +58,7 @@ another one.
 
 ## Names for automated tests
 
-**Built in the form components, on a branch.** Playwright finds elements by `data-testid`, which no translation or restyling changes.
+**Built.** Playwright finds elements by `data-testid`, which no translation or restyling changes.
 
 | Element | Name |
 | --- | --- |
@@ -78,9 +78,9 @@ gridnova is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md). It was
 One test page must do all of this first: edit in the cell, paste several rows from Excel, lock single rows, a heading of two
 levels, and a row of totals.
 
-## Open questions
+## Answered by the owner on 2026-12-23
 
-1. May a user have two new records of one kind open? **Recommended: yes**, because an entry is often interrupted by another.
-2. The form of `{tab}` in the address, `PARTNER_5` and `PARTNER_new`. **Recommended: yes**, see [ADR 0013](decisions/0013-addresses.md).
-3. Errors in the words of the backend's `message`, or our own? **Recommended: the backend's**, so a text is written once. Our own
-   stay for the case without an answer.
+1. A user may have two new records of one kind open.
+2. The form of `{tab}` in the address is `PARTNER_5` and `PARTNER_new` ([ADR 0013](decisions/0013-addresses.md)).
+3. Both sides have texts of errors: a refusal shows the backend's `message`, and the frontend has its own for what never
+   reached the backend, such as no answer.

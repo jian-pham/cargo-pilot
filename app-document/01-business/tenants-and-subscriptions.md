@@ -1,6 +1,6 @@
 # Customers, tenants and subscriptions
 
-- **Status:** Draft. The owner asked to start the catalog on 2026-12-23; the open questions are not answered, so the
+- **Status:** Draft. The owner asked to start the catalog on 2026-12-23; its questions were answered the same day, the file is not approved, so the
   recommended answers are used until they are.
 
 ## Goal
@@ -76,16 +76,12 @@ The system administrator has the highest rights over the service, but does not s
   in, and the tenant has one office.
 - **AC-11** Given an activation that failed halfway, when it is repeated, then there is still one first office.
 
-## Open questions
+## Answered by the owner on 2026-12-23
 
-1. A person works for both the Canadian and the Mexican tenant. **Recommended: an account in each tenant, both open in one
-   browser through `/u/0` and `/u/1`, which exists.** One account for all tenants of a customer is nicer to use. It moves
-   users out of the tenant's database, and is worth it when a customer asks for single sign-on.
-2. Is the subscription per tenant or per customer? **Recommended: per tenant**, so Canada can have more than Mexico. The
-   customer groups them for the contract.
-3. May the system administrator enter a tenant's data to give support? **Recommended: not in this version.** Later, only
-   with the tenant's consent, for a limited time, and logged.
-4. Are 14 read-only days right? **Recommended: yes**, so a late payment does not stop a shipment under way.
-5. The only administrator of a tenant forgets the password. May the system administrator make a new link?
-   **Recommended: yes, for a user with the role `ADMIN` only**, logged where the tenant can see it. Without it such a
-   tenant is locked out, but it lets a system administrator sign in as that user, so it weakens the answer to question 3.
+1. A person who works for two tenants has an account in each. One shared account would make it hard to manage which
+   subscription and package each customer bought. Both can be open in one browser, through `/u/0` and `/u/1`.
+2. The subscription belongs to the tenant, not to the customer.
+3. The system administrator cannot see a tenant's data.
+4. After a subscription ends there are 14 read-only days.
+5. When the only administrator of a tenant forgets the password, the system administrator may make a new link, for a user with
+   the role `ADMIN` only, logged where the tenant can see it. This does let them sign in as that user, so the log matters.

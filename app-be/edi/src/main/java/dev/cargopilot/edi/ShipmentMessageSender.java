@@ -20,7 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Turns a confirmed shipment into one message file in the partner's pick-up directory. The file is named by
- * event id and appears complete or not at all, so a repeated delivery finds it and sends nothing twice.
+ * event id and appears complete or not at all. The partner takes the file away, so each handled event also leaves an
+ * empty file in {@code .handled}, outside the partner's directory: a repeated delivery finds it and sends nothing twice.
  */
 @Component
 class ShipmentMessageSender {
@@ -43,7 +44,8 @@ class ShipmentMessageSender {
         }
         Path folder = Files.createDirectories(directory.resolve(tenant));
         Path target = folder.resolve(eventId + ".txt");
-        if (Files.exists(target)) {
+        Path handled = Files.createDirectories(directory.resolve(".handled").resolve(tenant)).resolve(eventId.toString());
+        if (Files.exists(handled) || Files.exists(target)) {
             log.info("Event {} was already sent, skipped", eventId);
             return;
         }
@@ -54,6 +56,8 @@ class ShipmentMessageSender {
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(partial, target);
         }
+        // Last: a crash before this line can repeat a message, but never lose one.
+        Files.createFile(handled);
         log.info("Sent shipment message {} for {}", eventId, tenant);
     }
 

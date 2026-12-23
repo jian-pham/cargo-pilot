@@ -1,0 +1,1 @@
+{ "NotBlank": "Required", "Size": "Too long.", "Email": "Not a valid email address.", "Pattern": "Contains a character that is not allowed.", "invalid": "Not valid." }

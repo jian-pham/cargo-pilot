@@ -34,4 +34,4 @@ dialogs, and a second set of request and response types. The criterion is to use
 
 Components from shadcn/ui are copied into the repository, so their updates are ours to merge.
 Not built when this was written: shadcn/ui, the OpenAPI document and the generated types.
-Still open: the grid for freight and the print library for invoices. Each is decided with its feature.
+Still open: the print library for invoices, decided with its feature. The grid is [ADR 0012](0012-gridnova-data-grid.md).

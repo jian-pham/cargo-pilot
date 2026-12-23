@@ -1,0 +1,4 @@
+{
+  "title": "Sign in", "tenant": "Company", "loginId": "Login ID", "password": "Password", "submit": "Sign in",
+  "chooseAccount": "Choose an account", "signedOut": "Signed out", "useAnother": "Use another account", "backToAccounts": "Back to accounts"
+}

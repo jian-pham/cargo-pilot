@@ -16,7 +16,7 @@ Resetting a forgotten password by e-mail, single sign-on, and importing users fr
 | Object | Fields and rules |
 | --- | --- |
 | Office | Code (unique in the tenant, never changes), name, time zone (mandatory, a name such as `America/Toronto`), active |
-| User | Login id (unique in the tenant, never changes), name, one office, one or more roles, language, active |
+| User | Login id (unique in the tenant, never changes), name, e-mail address, one office, one or more roles, language, active |
 
 ## States and rules
 
@@ -51,8 +51,7 @@ Resetting a forgotten password by e-mail, single sign-on, and importing users fr
 - **AC-7** Given a user without `user:write`, when they call it directly, then it is refused.
 - **AC-8** Given any answer or log line, then it holds no password, and no link except in the one answer that makes it.
 
-## Open questions
+## Answered by the owner on 2026-12-23
 
-1. Can one user work for several offices? The owner said one. **Recommended: keep one**; a role can still open the records of
-   other offices.
-2. Does a user need an e-mail address? **Recommended: yes, optional**, so that resetting a password by e-mail can come later.
+1. A user belongs to one office only.
+2. A user has an e-mail address, so that the system can send e-mail to them. What is sent first is not decided.

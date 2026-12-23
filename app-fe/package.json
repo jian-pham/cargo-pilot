@@ -15,17 +15,19 @@
     "check": "pnpm run i18n:check && pnpm run boundaries:check && pnpm run lint && pnpm run typecheck"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
     "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
+    "cn": "^0.5.2",
+    "gridnova": "file:vendor/gridnova-1.0.0-55757a0.tgz",
+    "gridnova-react": "file:vendor/gridnova-react-1.0.0-55757a0.tgz",
+    "lucide-react": "^1.95.0",
     "next": "^16.5.3",
     "next-intl": "^4.17.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
-    "zod": "^4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {
@@ -37,6 +39,7 @@
     "eslint-config-next": "^16.5.3",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
     "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
     "typescript": "5.9"
   }
 }

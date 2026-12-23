@@ -4,7 +4,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 
 | Level | Proves | Command | Runs |
 | --- | --- | --- | --- |
-| Backend, real PostgreSQL | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
+| Backend, real PostgreSQL and RabbitMQ | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
 | Frontend checks | Types, lint, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
 | E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
 | Load, stack running | Response times | `cd app-testing && pnpm run load:smoke`, or `pnpm run load` | By hand |
@@ -15,5 +15,5 @@ E2E and load tests leave `E2E-` and `K6-` partners behind. Delete the data and r
 
 ## Not covered
 
-- The way from the outbox to the EDI service was checked by hand only.
+- The whole way from the outbox to an EDI file was checked by hand only. The relay has a test with a real broker.
 - No accessibility, security or browser tests beyond Chromium.

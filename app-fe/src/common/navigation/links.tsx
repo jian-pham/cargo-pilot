@@ -1,20 +1,40 @@
 'use client';
+import { useLocale } from 'next-intl';
 import { type ComponentProps, createContext, useContext } from 'react';
+import { formatAddress, parseAddress, parseLanguage } from './address';
 
 const SlotContext = createContext(0);
 export const SlotProvider = SlotContext.Provider;
 
 /**
- * Inside the app a path has no account: /partners, never /u/0/partners. The prefix is added here only.
- * The History API changes the address without asking the server; Next keeps usePathname in step.
+ * Next follows the History API only after it has put its own functions on `history`, which it does in an effect. Before
+ * that a change of the address could leave the screen behind, so the page is loaded instead.
+ */
+const nextFollows = () => Object.hasOwn(window.history, 'pushState');
+
+/**
+ * Inside the app a target is `{tab}?{search}`, such as PARTNER_5, never /u/0/vi/PARTNER_5. The rest is added here only.
+ * The History API changes the address without asking the server; Next keeps usePathname and useSearchParams in step.
  */
 export function useNavigate() {
-  const slot = useContext(SlotContext);
-  const href = (path: string) => `/u/${slot}${path === '/' ? '' : path}`;
+  const account = useContext(SlotContext);
+  const language = parseLanguage(useLocale());
+  const href = (target: string) => {
+    const { tab, search } = parseAddress(`/${target}`);
+    return formatAddress({ account, language, tab, search });
+  };
   return {
     href,
-    push: (path: string) => window.history.pushState(null, '', href(path)),
-    replace: (path: string) => window.history.replaceState(null, '', href(path)),
+    /** Going where the user already is adds no step to Back. */
+    push: (target: string) => {
+      if (href(target) === window.location.pathname + window.location.search) return;
+      if (nextFollows()) window.history.pushState(null, '', href(target));
+      else window.location.assign(href(target));
+    },
+    replace: (target: string) => {
+      if (nextFollows()) window.history.replaceState(null, '', href(target));
+      else window.location.replace(href(target));
+    },
   };
 }
 
