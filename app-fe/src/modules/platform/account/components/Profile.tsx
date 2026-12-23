@@ -1,7 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Facts, Section } from '@/common/components/Facts';
+import { DetailList } from '@/common/components/DetailList';
 import { LocaleSwitch } from '@/common/components/LocaleSwitch';
+import { Section } from '@/common/components/Section';
 import { ThemeSwitch } from '@/common/components/ThemeSwitch';
 import { useAppContext } from '../../hooks';
 
@@ -14,17 +15,17 @@ export function Profile() {
     <div className="mx-auto grid max-w-3xl gap-4">
       <h1 className="text-xl font-semibold">{t('shell.profile')}</h1>
       <Section title={t('profile.account')}>
-        <Facts of={[
-          [t('profile.name'), user.displayName],
-          [t('login.loginId'), user.loginId],
-          [t('login.tenant'), user.tenant],
-          [t('profile.office'), `${user.office.code} · ${user.office.name}`],
-          [t('profile.timeZone'), user.office.timeZone],
+        <DetailList items={[
+          { label: t('profile.name'), value: user.displayName },
+          { label: t('login.loginId'), value: user.loginId },
+          { label: t('login.tenant'), value: user.tenant },
+          { label: t('profile.office'), value: `${user.office.code} · ${user.office.name}` },
+          { label: t('profile.timeZone'), value: user.office.timeZone },
         ]} />
         <p className="text-muted-foreground">{t('profile.whoChanges')}</p>
       </Section>
       <Section title={t('profile.preferences')}>
-        <Facts of={[[t('common.language'), <LocaleSwitch key="language" />], [t('theme.label'), <ThemeSwitch key="theme" />]]} />
+        <DetailList items={[{ label: t('common.language'), value: <LocaleSwitch /> }, { label: t('theme.label'), value: <ThemeSwitch /> }]} />
         <p className="text-muted-foreground">{t('profile.thisBrowser')}</p>
       </Section>
     </div>

@@ -21,6 +21,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | | |
 | [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | | |
 | [Menu, programs and who sees them](01-business/menu-and-programs.md) | **Draft, waiting for the owner** | [Draft](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | | |
+| [Options of a tenant](01-business/tenant-options.md) | **Draft, waiting for the owner** | | | |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 

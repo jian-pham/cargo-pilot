@@ -3,10 +3,11 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { Facts, Section } from '@/common/components/Facts';
+import { DetailList } from '@/common/components/DetailList';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
+import { Section } from '@/common/components/Section';
 import { showDate } from '@/common/form/date';
 import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
@@ -46,21 +47,21 @@ function Detail({ tenant }: { tenant: Tenant }) {
           text-primary
           hover:underline
         ">{t('seeLog')}</PageLink>}>
-          <Facts of={[
-            [system('code'), tenant.code],
-            [t('customer'), `${tenant.customerCode} · ${tenant.customerName}`],
-            [t('country'), places.country(tenant.country)],
-            [t('currency'), `${tenant.currency} · ${places.currency(tenant.currency)}`],
-            [t('timeZone'), tenant.timeZone],
+          <DetailList items={[
+            { label: system('code'), value: tenant.code },
+            { label: t('customer'), value: `${tenant.customerCode} · ${tenant.customerName}` },
+            { label: t('country'), value: places.country(tenant.country) },
+            { label: t('currency'), value: `${tenant.currency} · ${places.currency(tenant.currency)}` },
+            { label: t('timeZone'), value: tenant.timeZone },
           ]} />
           <TenantForm tenant={tenant} />
         </Section>
         <Section title={t('connection')} action={<ChangeConnection tenant={tenant} />}>
-          <Facts of={[
-            [t('host'), `${connection.host}:${connection.port}`],
-            [t('databaseName'), connection.databaseName],
-            [t('username'), connection.username],
-            [t('poolSize'), connection.poolSize],
+          <DetailList items={[
+            { label: t('host'), value: `${connection.host}:${connection.port}` },
+            { label: t('databaseName'), value: connection.databaseName },
+            { label: t('username'), value: connection.username },
+            { label: t('poolSize'), value: connection.poolSize },
           ]} />
         </Section>
       </div>

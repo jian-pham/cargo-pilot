@@ -30,4 +30,6 @@ The file of a decision has its exact status. This table is the overview.
 | [0021](0021-document-numbers.md) | Document numbers | No | No |
 | [0022](0022-weights-and-measures.md) | Weights and measures | No | No |
 | [0023](0023-saving-twice.md) | Saving twice makes one record | Yes | No |
-| [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Frontend, on a branch |
+| [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Frontend |
+| [0025](0025-storybook.md) | Designs are kept in Storybook | Yes | Yes |
+| [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | The form | No |
