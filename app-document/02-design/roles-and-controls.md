@@ -1,6 +1,6 @@
 # Roles and controls: design
 
-- **Status:** Draft, waiting for the owner. Its business file is approved.
+- **Status:** Approved (2026-12-23)
 - **Business:** [Roles and permissions](../01-business/roles-and-permissions.md)
 - **Module:** `platform`
 
