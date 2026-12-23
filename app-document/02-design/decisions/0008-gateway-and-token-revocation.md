@@ -2,8 +2,8 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner asked for the gateway, key pairs, revocation and Redis. They agreed to the answer
-  when Redis is down (6). The token profile is a proposal. Built, except
-  that permissions are still in the token (3). See [As built](#as-built).
+  when Redis is down (6). The token profile is a proposal. Built.
+  See [As built](#as-built).
 
 ## Context
 
@@ -71,7 +71,10 @@ What was decided while joining the application and the gateway. The owner has no
 - **A token for `cargopilot-system` opens `/api/system/` and nothing else.** The gateway decides by the path, the application by
   the `access` of the API ([ADR 0010](0010-access-rules.md)). It names no tenant, office or permission. The wrong kind answers 401.
 - `client_id` is `cargopilot-web`, the only program that signs people in.
-- The token still has `office`, `zoneinfo` and `permissions` besides the claims below.
+- The token still has `office` and `zoneinfo` besides the claims below, and no permissions. The application replaces both with what
+  the company's database says, on every request.
+- **Permissions are read on every request and not kept in memory.** The design of [roles and controls](../roles-and-controls.md) asks
+  to measure first, and has what it costs. An inactive user is refused by the same query, also when Redis lost a revocation.
 - **When Redis cannot be written, signing out answers 503.** The session is revoked in PostgreSQL all the same, so it cannot be
   renewed, and its access token works until it expires. Sending the call again completes it.
 - Renewing and revoking lock the user's row first, so a renewal under way cannot outlive a revocation.

@@ -1,0 +1,29 @@
+package dev.cargopilot.platform.service;
+
+import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.dto.NewUser;
+import dev.cargopilot.platform.dto.PasswordLinkResponse;
+import dev.cargopilot.platform.dto.UserChange;
+import dev.cargopilot.platform.dto.UserCreated;
+import dev.cargopilot.platform.dto.UserResponse;
+
+/** The users of the current company, as its administrators manage them. Nobody ever sees or chooses the password of another. */
+public interface UserService {
+    PageResult<UserResponse> list(PageQuery query);
+
+    UserResponse get(long id);
+
+    /** Refused when the package allows no more active users, or when a role has a right that the caller lacks. */
+    UserCreated create(NewUser body, RequestContext caller);
+
+    /** Making somebody inactive ends all their sessions, and is possible also after the end of the subscription. */
+    UserResponse change(long id, UserChange body, RequestContext caller);
+
+    /**
+     * A new link in place of the one before. It ends all sessions of the user. Only for somebody with no more rights than the
+     * caller: whoever has the link can sign in as that user.
+     */
+    PasswordLinkResponse makeLink(long id, RequestContext caller);
+}

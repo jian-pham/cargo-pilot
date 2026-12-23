@@ -2,6 +2,7 @@ package dev.cargopilot.common.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import jakarta.validation.ConstraintViolationException;
 import java.sql.SQLException;
 import java.util.Locale;
@@ -77,6 +78,7 @@ class ApiExceptionHandlerTest {
                 Arguments.of(new QueryTimeoutException("x"), 503, "unavailable"),
                 Arguments.of(new DataAccessResourceFailureException("secret"), 503, "unavailable"),
                 Arguments.of(new CannotCreateTransactionException("secret"), 503, "unavailable"),
+                Arguments.of(new IllegalStateException("secret", new TenantUnavailableException("x", null)), 503, "unavailable"),
                 Arguments.of(new IllegalStateException("secret"), 500, "internal"));
     }
 

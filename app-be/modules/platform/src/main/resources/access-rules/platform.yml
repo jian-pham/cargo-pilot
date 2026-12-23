@@ -10,7 +10,18 @@ rules:
   # The public keys that check our tokens. For the gateway, which does not pass this address on to callers.
   - { method: GET, path: "/.well-known/jwks.json", access: public }
   - { method: POST, path: "/api/auth/logout-everywhere", access: signed-in, program: none, action: SIGN_OUT }
+  - { method: GET, path: "/api/users", access: ["user:read"], program: none }
+  - { method: GET, path: "/api/users/{id}", access: ["user:read"], program: none }
+  - { method: POST, path: "/api/users", access: ["user:write"], program: none }
+  - { method: PUT, path: "/api/users/{id}", access: ["user:write"], program: none }
+  - { method: POST, path: "/api/users/{id}/password-link", access: ["user:write"], program: none, action: MAKE_LINK }
   - { method: DELETE, path: "/api/users/{loginId}/sessions", access: "user:write", program: none, action: END_SESSIONS }
   - { method: GET, path: "/api/context", access: signed-in, program: none }
+  - { method: GET, path: "/api/roles", access: ["role:read"], program: none }
+  - { method: POST, path: "/api/roles", access: ["role:write"], program: none }
+  - { method: PUT, path: "/api/roles/{id}", access: ["role:write"], program: none }
+  - { method: DELETE, path: "/api/roles/{id}", access: ["role:write"], program: none }
+  - { method: GET, path: "/api/roles/{id}/controls", access: ["role:read"], program: none }
+  - { method: PUT, path: "/api/roles/{id}/controls", access: ["role:write"], program: none }
   - { method: GET, path: "/api/activities", access: ["activity:read"], program: none }
   - { method: GET, path: "/api/activities/{id}", access: ["activity:read"], program: none }

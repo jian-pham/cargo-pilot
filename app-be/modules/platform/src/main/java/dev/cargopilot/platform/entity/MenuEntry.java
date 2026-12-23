@@ -5,7 +5,7 @@ import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.MappedSuperclass;
 import java.util.Locale;
 
-/** What every level of the menu has: a code, its names, which the backend owns, and its place among its siblings. */
+/** What every level of the menu, and a control on a screen, has: a code, its names, which the backend owns, and its place among its siblings. */
 @MappedSuperclass
 public abstract class MenuEntry extends BaseEntity {
     private String code;

@@ -11,7 +11,6 @@ public final class TokenClaims {
     public static final String OFFICE = "office";
     /** The name OpenID Connect gives it. */
     public static final String TIME_ZONE = "zoneinfo";
-    public static final String PERMISSIONS = "permissions";
 
     private TokenClaims() {}
 }

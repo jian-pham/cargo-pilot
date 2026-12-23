@@ -1,12 +1,40 @@
 package dev.cargopilot.platform.repository;
 
 import dev.cargopilot.common.signin.AccountRepository;
+import dev.cargopilot.platform.dto.UserRight;
 import dev.cargopilot.platform.entity.AppUser;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface AppUserRepository extends AccountRepository<AppUser> {
-    boolean existsByRoleCodeAndActiveTrue(String roleCode);
+    boolean existsByRolesCodeAndActiveTrue(String roleCode);
+
+    boolean existsByRolesId(long roleId);
+
+    long countByRolesCodeAndActiveTrue(String roleCode);
+
+    long countByActiveTrue();
+
+    /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
+    @Query("select u from AppUser u where u.loginId ilike :pattern escape '\\' or u.displayName ilike :pattern escape '\\'")
+    Page<AppUser> search(String pattern, Pageable page);
+
+    boolean existsByLoginIdAndActiveTrueAndRolesSystemTrue(String loginId);
+
+    /**
+     * What an active user may do, whatever the company has bought, and where they work. One statement, because it runs on every
+     * request. No row for a login that does not exist or is not active.
+     */
+    @Query("""
+            select new dev.cargopilot.platform.dto.UserRight(o.code, o.timeZone, c.code, c.programCode)
+            from AppUser u join Office o on o.code = u.officeCode left join ProgramControl c
+              on c.code in (select p from AppUser g join g.roles r join r.permissions p where g.loginId = :loginId)
+              or exists (select 1 from AppUser a join a.roles s where a.loginId = :loginId and s.system = true)
+            where u.loginId = :loginId and u.active = true""")
+    List<UserRight> findRights(String loginId);
 
     @Override
     @Modifying

@@ -119,10 +119,11 @@ keeps its own tables and makes a `SignIn` for them.
 
 | Part | State |
 | --- | --- |
-| Sign-in of levels 2 and 3, one role and one office for each user | Built |
+| Sign-in of levels 2 and 3, several roles and one office for each user | Built |
 | Catalog tables, registering, activating and suspending a tenant | Built, without screens |
 | System calls for customers, packages, tenants, subscriptions and the log | Built, without screens |
-| Check of the package on each request | Built, but not the most users of a package |
+| Check of the package on each request, and the most users of a package | Built |
+| Calls for users, roles and their controls ([as built](roles-and-controls.md#as-built)) | Built, without screens. Not the calls for offices |
 | Sign-in and management of system administrators, the two kinds of token | Built, without screens |
 | First office and first administrator of a tenant | Built, without screens |
 | Everything else in this file | Not built |

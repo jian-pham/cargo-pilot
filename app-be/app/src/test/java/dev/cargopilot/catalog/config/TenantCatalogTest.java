@@ -332,7 +332,7 @@ class TenantCatalogTest extends RunningApplication {
         assertThat(context.path("office").toString()).isEqualTo("{\"code\":\"MAIN\",\"name\":\"Main office\",\"timeZone\":\"America/Mexico_City\"}");
         assertThat(context.path("permissions").toString()).contains("user:write");
         assertThat(inside("tyrell", "select count(*) from platform.office")).isEqualTo("1");
-        assertThat(inside("tyrell", "select login_id || ' ' || role_code || ' ' || email || ' ' || created_by from platform.app_user"))
+        assertThat(inside("tyrell", "select login_id || ' ' || r.code || ' ' || email || ' ' || u.created_by from platform.app_user u join platform.user_role l on l.user_id = u.id join platform.role r on r.id = l.role_id"))
                 .isEqualTo("fay ADMIN fay@example.com sysadmin");
         assertThat(audit.findByTenantCodeOrderById("tyrell")).extracting(AuditLog::getAction)
                 .containsExactly(AuditAction.REGISTER, AuditAction.ACTIVATE, AuditAction.FIRST_ADMINISTRATOR_LINK);

@@ -17,6 +17,8 @@ public class Office extends BaseEntity {
 
     /** A name such as America/Toronto, never an offset: an offset is wrong for half of the year there. */
     private ZoneId timeZone;
+    /** Never deleted, because records name it. Nobody can be put in an inactive one. */
+    private boolean active = true;
 
     public String getCode() {
         return code;
@@ -24,6 +26,10 @@ public class Office extends BaseEntity {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isActive() {
+        return active;
     }
 
     /** Nobody changed it since a migration made it. */

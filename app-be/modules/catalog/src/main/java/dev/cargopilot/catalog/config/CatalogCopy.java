@@ -12,6 +12,7 @@ import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -33,10 +34,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class CatalogCopy implements TenantPackages {
     private static final Logger log = LoggerFactory.getLogger(CatalogCopy.class);
     private static final int READ_ONLY_DAYS = 14;
+    private static final Subscribed NO_SUBSCRIPTION = new Subscribed(PackageUse.NOT_IN_PACKAGE, 0);
 
-    record Period(LocalDate startsOn, LocalDate endsOn, Set<String> programs) {
+    record Period(LocalDate startsOn, LocalDate endsOn, Set<String> programs, int maxUsers) {
         static Period of(Subscription s) {
-            return new Period(s.getStartsOn(), s.getEndsOn(), s.getSubscribed().getPrograms().stream().map(Program::getCode).collect(Collectors.toUnmodifiableSet()));
+            return new Period(s.getStartsOn(), s.getEndsOn(), s.getSubscribed().getPrograms().stream().map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
+                    s.getSubscribed().getMaxUsers());
         }
 
         private boolean isOver(LocalDate day) {
@@ -49,20 +52,28 @@ public class CatalogCopy implements TenantPackages {
             return new Company(tenant.getName(), ZoneId.of(tenant.getTimeZone()), subscriptions.stream().map(Period::of).toList());
         }
 
-        /** @param today on the clock of the company */
-        PackageUse useOf(String program, LocalDate today) {
-            var begun = periods.stream().filter(period -> !period.startsOn().isAfter(today)).max(Comparator.comparing(Period::startsOn)).orElse(null);
-            if (begun == null) {
-                return PackageUse.NOT_IN_PACKAGE;
-            }
-            // Periods never overlap, so when the latest one is over, no other is in force.
+        /** The one that began last. Periods never overlap, so when it is over, no other is in force. */
+        private Optional<Period> latest(LocalDate today) {
+            return periods.stream().filter(period -> !period.startsOn().isAfter(today)).max(Comparator.comparing(Period::startsOn));
+        }
+
+        private static PackageUse useOf(Period begun, LocalDate today) {
             if (begun.isOver(today.minusDays(READ_ONLY_DAYS))) {
                 return PackageUse.ENDED;
             }
-            if (!begun.programs().contains(program)) {
-                return PackageUse.NOT_IN_PACKAGE;
-            }
             return begun.isOver(today) ? PackageUse.READ_ONLY : PackageUse.FULL;
+        }
+
+        /** @param today on the clock of the company */
+        PackageUse useOf(String program, LocalDate today) {
+            return latest(today).map(begun -> {
+                var use = useOf(begun, today);
+                return use == PackageUse.ENDED || begun.programs().contains(program) ? use : PackageUse.NOT_IN_PACKAGE;
+            }).orElse(PackageUse.NOT_IN_PACKAGE);
+        }
+
+        Subscribed subscriptionOn(LocalDate today) {
+            return latest(today).map(begun -> new Subscribed(useOf(begun, today), begun.maxUsers())).orElse(NO_SUBSCRIPTION);
         }
     }
 
@@ -85,6 +96,12 @@ public class CatalogCopy implements TenantPackages {
     public PackageUse useOf(String tenant, String program) {
         var company = tenant == null ? null : companies.get(tenant);
         return company == null ? PackageUse.NOT_IN_PACKAGE : company.useOf(program, LocalDate.now(company.zone()));
+    }
+
+    @Override
+    public Subscribed subscriptionOf(String tenant) {
+        var company = tenant == null ? null : companies.get(tenant);
+        return company == null ? NO_SUBSCRIPTION : company.subscriptionOn(LocalDate.now(company.zone()));
     }
 
     /** Null for a company that nobody knows. */

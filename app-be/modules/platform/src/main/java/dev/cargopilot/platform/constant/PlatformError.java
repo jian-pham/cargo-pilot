@@ -7,7 +7,15 @@ public enum PlatformError implements ErrorCode {
     /** The company has an active administrator, who adds the others. We only help that one back in. */
     ADMINISTRATOR_EXISTS(409, "administratorExists"),
     /** The login belongs to somebody without the role ADMIN, or to somebody inactive. */
-    NOT_ADMINISTRATOR(409, "notAdministrator");
+    NOT_ADMINISTRATOR(409, "notAdministrator"),
+    /** Nobody changes or deletes ADMIN. */
+    ROLE_IS_SYSTEM(409, "roleIsSystem"),
+    ROLE_IN_USE(409, "roleInUse"),
+    /** The caller lacks a right that they try to give to a role or a user. */
+    NOT_YOURS_TO_GIVE(409, "notYoursToGive"),
+    /** The value of its text is the most active users the package allows. */
+    USER_LIMIT_REACHED(409, "userLimitReached"),
+    USER_INACTIVE(409, "userInactive");
 
     private final int status;
     private final String code;

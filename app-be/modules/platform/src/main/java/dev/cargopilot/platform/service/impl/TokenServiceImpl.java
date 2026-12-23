@@ -8,7 +8,6 @@ import dev.cargopilot.platform.api.SystemTokens;
 import dev.cargopilot.platform.config.TokenProperties;
 import dev.cargopilot.platform.entity.AppUser;
 import dev.cargopilot.platform.repository.OfficeRepository;
-import dev.cargopilot.platform.repository.RoleRepository;
 import dev.cargopilot.platform.service.TokenService;
 import java.time.Instant;
 import java.util.List;
@@ -26,13 +25,11 @@ class TokenServiceImpl implements TokenService, SystemTokens {
     /** The only program that signs people in today, as client_id. */
     private static final String CLIENT = "cargopilot-web";
 
-    private final RoleRepository roles;
     private final OfficeRepository offices;
     private final JwtEncoder encoder;
     private final TokenProperties properties;
 
-    TokenServiceImpl(RoleRepository roles, OfficeRepository offices, JwtEncoder encoder, TokenProperties properties) {
-        this.roles = roles;
+    TokenServiceImpl(OfficeRepository offices, JwtEncoder encoder, TokenProperties properties) {
         this.offices = offices;
         this.encoder = encoder;
         this.properties = properties;
@@ -44,8 +41,7 @@ class TokenServiceImpl implements TokenService, SystemTokens {
         return sign(JwtKeys.AUDIENCE, user.getLoginId(), user.getDisplayName(), session, claims -> claims
                 .claim(TokenClaims.TENANT, TenantContext.current())
                 .claim(TokenClaims.OFFICE, office.getCode())
-                .claim(TokenClaims.TIME_ZONE, office.getTimeZone().getId())
-                .claim(TokenClaims.PERMISSIONS, roles.findPermissions(user.getRoleCode())));
+                .claim(TokenClaims.TIME_ZONE, office.getTimeZone().getId()));
     }
 
     @Override

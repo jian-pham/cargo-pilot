@@ -26,4 +26,4 @@ rendering any data on the server.
 ## Consequences
 
 An injected script could read every signed-in account's tokens. A Content-Security-Policy is needed before real use.
-**Not done.** A revoked permission works until the access token expires, at most 15 minutes.
+**Not done.** A revoked permission no longer works until the token expires: rights left the token ([ADR 0008](0008-gateway-and-token-revocation.md)).

@@ -1,6 +1,7 @@
 package dev.cargopilot.common.security;
 
 import dev.cargopilot.common.error.CommonError;
+import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.TenantPackages;
 import java.util.Set;
@@ -41,6 +42,18 @@ public class PackageCheck {
         }
         var use = packages.useOf(tenant, program);
         return use == PackageUse.FULL || use == PackageUse.READ_ONLY;
+    }
+
+    /**
+     * For a service whose calls belong to no program, such as the roles: after the end of the subscription they only read, like
+     * everything else. The few things that stay possible do not ask (users-and-offices.md, rule 9).
+     */
+    public void requireSaving(String tenant) {
+        switch (packages.subscriptionOf(tenant).use()) {
+            case FULL -> { }
+            case READ_ONLY -> throw Problem.of(CommonError.SUBSCRIPTION_READ_ONLY, "the subscription has ended, only reading works");
+            case ENDED, NOT_IN_PACKAGE -> throw Problem.of(CommonError.SUBSCRIPTION_ENDED, "the company has no subscription, or it ended");
+        }
     }
 
     /** @throws RefusedException when the package does not allow the call */

@@ -61,6 +61,8 @@ A test fails when a class is in another package, or when an arrow goes another w
 3. A line in `access-rules/<module>.yml`. Without it the application does not start. For the users of a company it names the `program`
    the call belongs to, as the catalog lists it, or `none` when it belongs to no package.
    `action` when the history should not call it `SAVE`, or for a `GET` that prints or exports.
+   A permission that is new is a row in `platform.program_control` first, with its names and its program, in a migration of `platform`.
+   `ADMIN` has it at once; other roles get it from the administrator of each company.
 4. A row in [API](api.md). Without it a test fails.
 5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.
 
@@ -79,8 +81,8 @@ One moment, with its hour, minute, second and millisecond, in three places:
 | Java | `Instant` |
 | Answer | `{ "epoch": 1784116800123, "local": "2026-07-15T08:00:00.123-04:00", "zone": "America/Toronto", "offset": "-04:00" }` |
 
-The zone is the one of the user's office. It is in the token, so a user who moves to another office sees the new clock after
-the token is renewed, at most 15 minutes later.
+The zone is the one of the user's office. It is read with the rights of the user on every request, so a user who moves to another
+office sees the new clock at the next one.
 
 Before adding a time field, decide which kind it is ([ADR 0014](decisions/0014-time-and-office-time-zone.md)):
 

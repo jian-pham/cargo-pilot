@@ -33,16 +33,36 @@ Refusals: `roleIsSystem`, `roleInUse`, `lastAdministrator`, `notYoursToGive`, `n
 
 A change therefore works from the next request.
 
+## As built
+
+- **A control has its full code**, such as `partner:write`, in `program_control.code`, and that is the permission. Its program is a
+  column beside it, because the two differ: `activity:read` is on `ADM_LOG_ACT`. The program is null while there is no screen, as for
+  `user:*` and `role:*` today. The migration that adds the screen sets it.
+- **`ADMIN` has no rows in `role_permission`.** `system` means every control, so a control that a release adds needs none.
+- `user_role` holds the two numbers only, like `role_permission`. The history shows it as the list `roles` of the user.
+- **Two calls more:** PUT and DELETE `/api/roles/{id}`, to rename and delete, which rules 1 and 6 of the business file ask for. A copy is
+  a new role with the controls of another.
+- **`notInPackage` is 403**, not 409. The code exists already for a call outside the package, and one code has one status.
+- **Rule 4 also covers links and coming back.** Whoever makes a link for a user can sign in as that user, and making somebody active
+  again gives back all their rights. Both are refused with `notYoursToGive` when the user has more rights than the caller. Only an `ADMIN`
+  gives `ADMIN`. Taking a right away needs no more than `role:write` or `user:write`.
+- The office and its clock come with the rights, from the same query, so a move works from the next request too.
+- After the end of a subscription roles and users are read only. Making a user inactive and making a link still work
+  ([users](../01-business/users-and-offices.md), rule 9).
+- The most active users of a package is checked when one is added or made active again. `userLimitReached`, 409.
+
 ## Risks
 
-- One more query for each call. Measure it first; a short cache would delay taking a right away.
+- One more query for each call. Measured on 2026-12-24 with `CallCostTest` on a developer's machine, opening one partner, one call after
+  the other: a median of 4.7 ms before and 7.0 ms after. Not measured: many users at once, and a company with hundreds of controls.
+  There is no cache, because a short one would delay taking a right away.
 - An administrator who removes their own rights. Rule 2 of the business file covers the last one.
 
 ## Tasks
 
-- [ ] 1. Controls and their names, with a migration (AC-5)
-- [ ] 2. Permissions from the database instead of the token (AC-3)
-- [ ] 3. Calls for roles and controls, with the rules of who may give what (AC-1, AC-7, AC-8)
-- [ ] 4. Calls for users
-- [ ] 5. Limit by package (AC-4)
+- [x] 1. Controls and their names, with a migration (AC-5)
+- [x] 2. Permissions from the database instead of the token (AC-3)
+- [x] 3. Calls for roles and controls, with the rules of who may give what (AC-1, AC-7, AC-8)
+- [x] 4. Calls for users (users AC-1, AC-3, AC-6 to AC-8)
+- [x] 5. Limit by package (AC-4)
 - [ ] 6. Screens
