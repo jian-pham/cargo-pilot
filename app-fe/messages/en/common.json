@@ -1,1 +1,3 @@
-{ "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "loading": "Loading…", "previous": "Previous", "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again" }
+{ "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "loading": "Loading…", "previous": "Previous", "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again",
+  "readOnly": "You can view this record but not change it."
+}

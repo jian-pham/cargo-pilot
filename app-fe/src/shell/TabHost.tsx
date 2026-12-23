@@ -1,11 +1,14 @@
 'use client';
+import { cn } from 'cn';
+import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { matchRoute } from './routes';
-import { MAX_TABS, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
-import type { AppContext } from '@/modules/platform/types';
-import { cn } from '@/common/ui/cn';
+import { Notice } from '@/common/components/Notice';
 import { AppLink, useNavigate } from '@/common/navigation/links';
+import { MAX_TABS, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
+import { Button } from '@/common/ui/button';
+import type { AppContext } from '@/modules/platform/types';
+import { matchRoute } from './routes';
 
 /**
  * The URL says which tab is active; the store only lists the open ones. Every open tab stays mounted and is
@@ -79,17 +82,19 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
     <>
       <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-border bg-sunken">
         {shown.map((tab) => (
-          <div key={tab.key} className={cn('flex items-center border-r border-border', tab.path === path && 'bg-background font-medium')}>
-            <AppLink role="tab" aria-selected={tab.path === path} href={tab.path + tab.search} className="py-2 pr-1 pl-3 whitespace-nowrap">{title(tab)}</AppLink>
-            <button type="button" aria-label={t('closeTab', { name: title(tab) })} onClick={() => close(tab)} className="
-              mr-1 rounded-sm px-1.5 text-muted-foreground
-              hover:bg-accent
-            ">×</button>
+          <div key={tab.key} className={cn('relative flex h-9 shrink-0 items-center border-r border-border', tab.path === path
+            ? 'bg-background text-selected-foreground before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-current'
+            : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+            <AppLink role="tab" aria-selected={tab.path === path} href={tab.path + tab.search} data-testid={`tab-${tab.path || 'HOME'}`} className="
+              max-w-56 truncate py-2 pr-1 pl-3 font-medium
+              focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
+            ">{title(tab)}</AppLink>
+            <Button variant="ghost" size="icon-xs" className="mr-1" aria-label={t('closeTab', { name: title(tab) })} onClick={() => close(tab)}><XIcon aria-hidden /></Button>
           </div>
         ))}
       </div>
-      {limitHit && <p role="alert" className="border-b border-border p-3 text-destructive">{t('tabLimit', { max: MAX_TABS })}</p>}
-      {route && !allowed && <p role="alert" className="p-6">{t('forbidden')}</p>}
+      {limitHit && <div className="border-b border-border p-2"><Notice tone="error">{t('tabLimit', { max: MAX_TABS })}</Notice></div>}
+      {route && !allowed && <div className="p-6"><Notice tone="error">{t('forbidden')}</Notice></div>}
       {shown.map((tab) => (
         <section key={tab.key} role="tabpanel" hidden={tab.path !== path} className="min-h-0 flex-1 overflow-auto p-6">
           <TabScreen tab={tab} search={tab.path === path ? search : tab.search} permissions={context.permissions} />

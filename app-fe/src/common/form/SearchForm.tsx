@@ -1,0 +1,27 @@
+'use client';
+import { SearchIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Button } from '@/common/ui/button';
+import { Input } from '@/common/ui/input';
+
+/** The search box above a list. It follows `q` when that changes (Back, a typed link), and is otherwise the user's own. */
+export function SearchForm({ q, onSearch, children }: { q: string; onSearch: (q: string) => void; children?: ReactNode }) {
+  const t = useTranslations('common');
+  const box = useRef<HTMLInputElement>(null);
+  const shown = useRef(q);
+  useEffect(() => {
+    if (shown.current === q) return;
+    shown.current = q;
+    if (box.current) box.current.value = q;
+  }, [q]);
+  return (
+    <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onSearch(box.current?.value ?? ''); }}>
+      <Input ref={box} data-testid="search" name="q" type="search" maxLength={100} defaultValue={q} aria-label={t('search')} placeholder={t('search')} className="
+        w-72
+      " />
+      <Button type="submit" variant="outline"><SearchIcon aria-hidden />{t('search')}</Button>
+      {children && <div className="ml-auto flex gap-2">{children}</div>}
+    </form>
+  );
+}

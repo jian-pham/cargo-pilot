@@ -1,10 +1,13 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 /* The names are shadcn/ui's, so its components need no change. Each colour holds its light and its dark value. */
 @theme {
   --color-*: initial;
   --color-transparent: transparent;
   --color-current: currentColor;
+  /* Only for the layer behind a dialog. */
+  --color-black: #000000;
 
   /* Surfaces, from the back to the front. */
   --color-sunken: light-dark(#f7f8f9, #161a1d);
@@ -45,13 +48,37 @@
   --color-info: light-dark(#0055cc, #85b8ff);
   --color-info-subtle: light-dark(#e9f2ff, #1c2b41);
 
-  --radius-sm: 0.1875rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.5rem;
+  /* shadcn/ui rounds its controls with `lg` and its cards and dialogs with `xl`. */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.5rem;
   --shadow-card: 0 1px 1px light-dark(#091e4240, #03040480), 0 0 1px light-dark(#091e424f, #03040480);
   --shadow-popover: 0 8px 12px light-dark(#091e4226, #0304045c), 0 0 1px light-dark(#091e424f, #03040480);
 
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  /* The whole scale. A size or weight that is not here does not exist, so the lint refuses it. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+}
+
+/* Inline, because next/font sets --font-inter on <html>, below :root's own values. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
 }
 
 /* No data-theme follows the device. The server writes the attribute from a cookie, so the first paint is right. */
@@ -66,10 +93,20 @@
   }
 }
 
+/* The states shadcn/ui's components are written against. From shadcn/tailwind.css, reduced to what Base UI sets. */
+@custom-variant data-open (&:where([data-open]));
+@custom-variant data-closed (&:where([data-closed]));
+@custom-variant data-checked (&:where([data-checked]));
+@custom-variant data-disabled (&:where([data-disabled]));
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
+
 @layer base {
   :root { color-scheme: light dark; }
   [data-theme='light'] { color-scheme: light; }
   [data-theme='dark'] { color-scheme: dark; }
   * { border-color: var(--color-border); }
-  body { background: var(--color-background); color: var(--color-foreground); font-size: 14px; line-height: 20px; }
+  body { background: var(--color-background); color: var(--color-foreground); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+  /* Digits of one width, so amounts and dates line up under each other. */
+  table, input { font-variant-numeric: tabular-nums; }
 }

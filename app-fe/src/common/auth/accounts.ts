@@ -24,8 +24,22 @@ export function listAccounts(): Account[] {
   }
 }
 
+const listeners = new Set<() => void>();
+
 function store(accounts: Account[]) {
   localStorage.setItem(KEY, JSON.stringify(accounts.sort((a, b) => a.slot - b.slot)));
+  listeners.forEach((listener) => listener());
+}
+
+/** Tells about every change of the list, also one made in another tab of the browser. */
+export function subscribeAccounts(listener: () => void) {
+  const other = (event: StorageEvent) => { if (event.key === KEY || event.key === null) listener(); };
+  listeners.add(listener);
+  window.addEventListener('storage', other);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', other);
+  };
 }
 
 function update(slot: number, change: Partial<Account>) {

@@ -3,7 +3,7 @@ import type { Grid as GridApi, GridNovaProps, ReactColumnDef } from 'gridnova-re
 import { useLocale } from 'next-intl';
 import dynamic from 'next/dynamic';
 import type { ReactElement, Ref } from 'react';
-import { cn } from '@/common/ui/cn';
+import { cn } from 'cn';
 
 export type { GridApi, ReactColumnDef as ColumnDef };
 

@@ -1,7 +1,7 @@
 # 0011. How the frontend calls the backend, and what its components are built on
 
 - **Date:** 2026-12-23
-- **Status:** Accepted. The calls are built; no shadcn/ui component is installed yet.
+- **Status:** Accepted. Built.
 
 ## Context
 
@@ -35,4 +35,4 @@ The shapes and the files are described in [Frontend](../frontend.md).
 ## Consequences
 
 Types are still written by hand and can drift from the backend until they are generated (ADR 0007).
-Open: the size of Base UI in this application is measured when the first component is added.
+Open: the size of Base UI in this application is not measured yet.

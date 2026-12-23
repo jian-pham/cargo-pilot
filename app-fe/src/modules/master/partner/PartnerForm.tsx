@@ -1,27 +1,38 @@
 'use client';
-import { useForm } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { z } from 'zod';
+import { useErrorText } from '@/common/api/errors';
+import { Notice } from '@/common/components/Notice';
+import { StatusLabel } from '@/common/components/StatusLabel';
+import { useAppForm } from '@/common/form';
+import { required } from '@/common/form/validators';
 import { tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import { Button } from '@/common/ui/button';
-import { Field } from '@/common/ui/field';
-import { useErrorText } from '@/common/api/errors';
-import { usePartner, useSavePartner } from './hooks';
 import { useTabs } from '@/common/navigation/tabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
+import { FieldSet } from '@/common/ui/field';
+import { usePartner, useSavePartner } from './hooks';
 import type { Partner } from './types';
 
-const FIELDS = ['code', 'name', 'taxId', 'address', 'email'] as const;
-const LIMITS = { code: 20, name: 200, taxId: 30, address: 500, email: 200 };
-const required = z.string().trim().min(1);
+const GROUPS = [
+  { title: 'general', fields: ['code', 'taxId', 'name'] },
+  { title: 'contact', fields: ['address', 'email'] },
+] as const;
+/** The backend's limits. `wide` takes the whole line. */
+const FIELDS = {
+  code: { maxLength: 20, upperCase: true, required: true, wide: false },
+  taxId: { maxLength: 30, upperCase: false, required: false, wide: false },
+  name: { maxLength: 200, upperCase: false, required: true, wide: true },
+  address: { maxLength: 500, upperCase: false, required: false, wide: true },
+  email: { maxLength: 200, upperCase: false, required: false, wide: true },
+};
 
 export function PartnerForm({ id, tabKey, canWrite }: { id: string; tabKey: string; canWrite: boolean }) {
   const t = useTranslations();
   const isNew = id === 'new';
   const errorText = useErrorText();
   const { data, error } = usePartner(id);
-  if (error) return <p role="alert" className="text-destructive">{errorText.message(error)}</p>;
+  if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
   if (!isNew && !data) return <p className="text-muted-foreground">{t('common.loading')}</p>;
   return <Editor partner={data?.data ?? null} tabKey={tabKey} canWrite={canWrite} />;
 }
@@ -52,7 +63,7 @@ function Editor({ partner, tabKey, canWrite }: { partner: Partner | null; tabKey
     setSaved(record);
   };
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       code: partner?.code ?? '', name: partner?.name ?? '', taxId: partner?.taxId ?? '',
       address: partner?.address ?? '', email: partner?.email ?? '', active: partner?.active ?? true,
@@ -63,31 +74,42 @@ function Editor({ partner, tabKey, canWrite }: { partner: Partner | null; tabKey
   });
 
   return (
-    <form className="grid max-w-xl gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit(); }}>
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <fieldset disabled={!canWrite} className="grid gap-4">
-        {FIELDS.map((name) => (
-          <form.Field key={name} name={name}
-            validators={name === 'code' || name === 'name' ? { onSubmit: ({ value }) => (required.safeParse(value).success ? undefined : 'required') } : undefined}>
-            {(field) => (
-              <Field label={t(`partner.${name}`)} name={name} maxLength={LIMITS[name]} value={field.state.value} onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(name === 'code' ? e.target.value.toUpperCase() : e.target.value)}
-                error={field.state.meta.errors.length ? t('common.required') : errorText.field(save.error, name)} />
-            )}
-          </form.Field>
-        ))}
-        <form.Field name="active">
-          {(field) => (
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={field.state.value} onChange={(e) => field.handleChange(e.target.checked)} />
-              {t('partner.active')}
-            </label>
-          )}
-        </form.Field>
-      </fieldset>
-      {save.isError && <p role="alert" className="text-destructive">{errorText.message(save.error)}</p>}
-      {save.isSuccess && <p role="status">{t('common.saved')}</p>}
-      {canWrite && <Button type="submit" className="justify-self-start" disabled={save.isPending}>{t('common.save')}</Button>}
-    </form>
+    <form.AppForm>
+      <form.Frame refusal={save.error} className="grid max-w-3xl gap-4">
+        <header>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold">{title}</h1>
+            {saved && <StatusLabel tone={saved.active ? 'success' : 'neutral'}>{t(saved.active ? 'partner.active' : 'partner.inactive')}</StatusLabel>}
+          </div>
+          {saved && <p className="mt-1 text-muted-foreground">{saved.name}</p>}
+        </header>
+        {!canWrite && <Notice tone="info">{t('common.readOnly')}</Notice>}
+        <FieldSet disabled={!canWrite} className="min-w-0">
+          {GROUPS.map((group) => (
+            <Card key={group.title}>
+              <CardHeader><CardTitle role="heading" aria-level={2}>{t(`partner.${group.title}`)}</CardTitle></CardHeader>
+              <CardContent className="grid grid-cols-2 gap-4">
+                {group.fields.map((name) => (
+                  <form.AppField key={name} name={name} validators={FIELDS[name].required ? { onSubmit: required } : undefined}>
+                    {(field) => (
+                      <field.TextInput label={t(`partner.${name}`)} maxLength={FIELDS[name].maxLength} upperCase={FIELDS[name].upperCase}
+                        className={FIELDS[name].wide ? 'col-span-2' : undefined} />
+                    )}
+                  </form.AppField>
+                ))}
+                {group.title === 'general' && (
+                  <form.AppField name="active">{(field) => <field.CheckInput label={t('partner.active')} disabled={!canWrite} className="
+                    col-span-2
+                  " />}</form.AppField>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </FieldSet>
+        {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
+        {save.isSuccess && <Notice tone="success">{t('common.saved')}</Notice>}
+        {canWrite && <form.SubmitButton className="justify-self-start">{t('common.save')}</form.SubmitButton>}
+      </form.Frame>
+    </form.AppForm>
   );
 }

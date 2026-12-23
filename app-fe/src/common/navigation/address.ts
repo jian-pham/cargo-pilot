@@ -7,12 +7,14 @@
  */
 export const LANGUAGES = ['en', 'vi'] as const;
 export type Language = (typeof LANGUAGES)[number];
+/** Each in its own language, so that its speakers find it. */
+export const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', vi: 'Tiếng Việt' };
 /** Remembers the last choice, for the sign-in page and for an address without a language. The address wins over it. */
 export const LANGUAGE_COOKIE = 'locale';
 
 export const parseLanguage = (value: string | undefined): Language | null => LANGUAGES.find((known) => known === value) ?? null;
 
-// {tab}. The owner has not confirmed this form: only these two functions build and read it.
+// {tab}. Only these two functions build and read it.
 
 /** `PARTNER` is the list, `PARTNER_5` a record, `PARTNER_new` a record that does not exist yet. */
 export const tabName = (code: string, id: string | number = '') => (id === '' ? code : `${code}_${id}`);

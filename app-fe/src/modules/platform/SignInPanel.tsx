@@ -1,72 +1,107 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type FormEvent, useEffect, useState } from 'react';
-import { type Account, listAccounts, signIn } from '@/common/auth/accounts';
+import { useRef, useState } from 'react';
+import { type Account, signIn } from '@/common/auth/accounts';
+import { Notice } from '@/common/components/Notice';
+import { useAppForm } from '@/common/form';
+import { required } from '@/common/form/validators';
 import { formatAddress, parseAddress } from '@/common/navigation/address';
 import { Button } from '@/common/ui/button';
-import { Field } from '@/common/ui/field';
+import { Input } from '@/common/ui/input';
+import { AccountChooser } from './account/components/AccountChooser';
+import { AccountItem } from './account/components/AccountItem';
+import { useAccounts, useHydrated } from './account/hooks';
+
+/** `account` is the signed-out account being resumed. */
+type View = { name: 'form'; account?: Account } | { name: 'chooser' };
 
 export function SignInPanel({ redirect, add }: { redirect: string; add: boolean }) {
-  const t = useTranslations('login');
-  const errors = useTranslations('errors');
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [form, setForm] = useState<{ tenant: string; loginId: string } | null>({ tenant: '', loginId: '' });
-  const [error, setError] = useState<string | null>(null);
-  // Not ready until hydrated: an earlier submit would be a plain form post, password included.
-  const [busy, setBusy] = useState(true);
-
-  useEffect(() => {
-    const known = listAccounts();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage can only be read after hydration
-    setAccounts(known);
-    if (known.length && !add) setForm(null);
-    setBusy(false);
-  }, [add]);
+  const accounts = useAccounts();
+  // null until the user chooses: then the browser's accounts decide, which the server cannot know.
+  const [chosen, setChosen] = useState<View | null>(null);
+  const view: View = chosen ?? { name: accounts.length && !add ? 'chooser' : 'form' };
 
   // A full page load, because the account changes (ADR 0003).
   const open = (slot: number) => location.assign(formatAddress({ ...parseAddress(redirect), account: slot }));
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setBusy(true);
-    setError(null);
-    try {
-      const slot = await signIn(String(data.get('tenant')).trim(), String(data.get('loginId')).trim(), String(data.get('password')));
-      if (slot !== null) return open(slot);
-      setError(errors('badCredentials'));
-    } catch {
-      setError(errors('unknown'));
-    }
-    setBusy(false);
-  }
-
-  if (!form) {
+  if (view.name === 'chooser') {
     return (
-      <>
-        <h1 className="mb-4 text-xl font-semibold">{t('chooseAccount')}</h1>
-        <ul className="mb-4 divide-y divide-border border-y border-border">
-          {accounts.map((a) => (
-            <li key={a.slot}>
-              <button type="button" className="w-full px-2 py-3 text-left hover:bg-sunken" onClick={() => (a.refreshToken ? open(a.slot) : setForm(a))}>
-                <span className="block font-medium">{a.displayName}</span>
-                <span className="text-muted-foreground">{a.tenant} / {a.loginId}{!a.refreshToken && ` · ${t('signedOut')}`}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Button variant="outline" className="w-full" onClick={() => setForm({ tenant: '', loginId: '' })}>{t('useAnother')}</Button>
-      </>
+      <AccountChooser
+        accounts={accounts}
+        focusHeading={chosen !== null}
+        onPick={(a) => (a.refreshToken ? open(a.slot) : setChosen({ name: 'form', account: a }))}
+        onAnother={() => setChosen({ name: 'form' })}
+      />
     );
   }
   return (
-    <form method="post" onSubmit={submit} className="grid gap-4">
-      <h1 className="text-xl font-semibold">{t('title')}</h1>
-      <Field label={t('tenant')} name="tenant" defaultValue={form.tenant} autoComplete="organization" required />
-      <Field label={t('loginId')} name="loginId" defaultValue={form.loginId} autoComplete="username" required />
-      <Field label={t('password')} name="password" type="password" autoComplete="current-password" required />
-      {error && <p role="alert" className="text-destructive">{error}</p>}
-      <Button type="submit" disabled={busy}>{t('submit')}</Button>
-    </form>
+    <SignInForm
+      account={view.account}
+      focus={chosen !== null}
+      // Signing in adds an account, which must not turn this form into the chooser on the way out.
+      onSubmit={() => setChosen(view)}
+      onSignedIn={open}
+      onBack={accounts.length ? () => setChosen({ name: 'chooser' }) : undefined}
+    />
+  );
+}
+
+type FormProps = { account?: Account; focus: boolean; onSubmit: () => void; onSignedIn: (slot: number) => void; onBack?: () => void };
+
+function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps) {
+  const t = useTranslations('login');
+  const errors = useTranslations('errors');
+  const password = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Until then a submit would be a plain form post, password included.
+  const ready = useHydrated();
+  const form = useAppForm({
+    defaultValues: { tenant: account?.tenant ?? '', loginId: account?.loginId ?? '', password: '' },
+    onSubmit: async ({ value }) => {
+      onSubmit();
+      setError(null);
+      try {
+        const slot = await signIn(value.tenant.trim(), value.loginId.trim(), value.password);
+        if (slot !== null) {
+          onSignedIn(slot);
+          // The page is being left: the button stays off until it is gone.
+          return await new Promise<never>(() => {});
+        }
+        setError(errors('badCredentials'));
+        password.current?.select();
+      } catch {
+        setError(errors('unknown'));
+      }
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <form.Frame method="post" className="grid gap-4">
+        <h1 className="text-xl font-semibold">{t('title')}</h1>
+        {error && <Notice tone="error">{error}</Notice>}
+        {account ? (
+          <div className="flex rounded-md border border-border p-3">
+            <AccountItem account={account} active={false} />
+            {/* Out of sight but not type="hidden": a password manager needs it to find the right password. */}
+            <Input name="loginId" value={account.loginId} autoComplete="username" readOnly tabIndex={-1} aria-hidden className="sr-only" />
+          </div>
+        ) : (
+          <>
+            <form.AppField name="tenant" validators={{ onSubmit: required }}>
+              {(field) => <field.TextInput label={t('tenant')} autoComplete="organization" autoFocus={focus} />}
+            </form.AppField>
+            <form.AppField name="loginId" validators={{ onSubmit: required }}>
+              {(field) => <field.TextInput label={t('loginId')} autoComplete="username" />}
+            </form.AppField>
+          </>
+        )}
+        <form.AppField name="password" validators={{ onSubmit: required }}>
+          {(field) => <field.TextInput ref={password} label={t('password')} type="password" autoComplete="current-password" autoFocus={!!account} />}
+        </form.AppField>
+        <form.SubmitButton size="lg" disabled={!ready}>{t('submit')}</form.SubmitButton>
+        {onBack && <Button variant="ghost" data-testid="action-back" onClick={onBack}>{t('backToAccounts')}</Button>}
+      </form.Frame>
+    </form.AppForm>
   );
 }

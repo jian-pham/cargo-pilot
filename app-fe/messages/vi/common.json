@@ -1,1 +1,3 @@
-{ "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "loading": "Đang tải…", "previous": "Trước", "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại" }
+{ "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "loading": "Đang tải…", "previous": "Trước", "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại",
+  "readOnly": "Bạn chỉ được xem bản ghi này, không được sửa."
+}

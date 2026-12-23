@@ -1,1 +1,4 @@
-{ "code": "Code", "name": "Name", "taxId": "Tax ID", "address": "Address", "email": "Email", "active": "Active", "newTitle": "New partner" }
+{ "code": "Code", "name": "Name", "taxId": "Tax ID", "address": "Address", "email": "Email", "active": "Active", "newTitle": "New partner",
+  "status": "Status", "inactive": "Inactive", "general": "General", "contact": "Contact",
+  "empty": "No partners yet.", "noMatch": "No partner matches “{q}”."
+}

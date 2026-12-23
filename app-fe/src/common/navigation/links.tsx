@@ -7,6 +7,12 @@ const SlotContext = createContext(0);
 export const SlotProvider = SlotContext.Provider;
 
 /**
+ * Next follows the History API only after it has put its own functions on `history`, which it does in an effect. Before
+ * that a change of the address could leave the screen behind, so the page is loaded instead.
+ */
+const nextFollows = () => Object.hasOwn(window.history, 'pushState');
+
+/**
  * Inside the app a target is `{tab}?{search}`, such as PARTNER_5, never /u/0/vi/PARTNER_5. The rest is added here only.
  * The History API changes the address without asking the server; Next keeps usePathname and useSearchParams in step.
  */
@@ -21,9 +27,14 @@ export function useNavigate() {
     href,
     /** Going where the user already is adds no step to Back. */
     push: (target: string) => {
-      if (href(target) !== window.location.pathname + window.location.search) window.history.pushState(null, '', href(target));
+      if (href(target) === window.location.pathname + window.location.search) return;
+      if (nextFollows()) window.history.pushState(null, '', href(target));
+      else window.location.assign(href(target));
     },
-    replace: (target: string) => window.history.replaceState(null, '', href(target)),
+    replace: (target: string) => {
+      if (nextFollows()) window.history.replaceState(null, '', href(target));
+      else window.location.replace(href(target));
+    },
   };
 }
 

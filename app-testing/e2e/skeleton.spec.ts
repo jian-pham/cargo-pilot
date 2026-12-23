@@ -31,7 +31,7 @@ test('the server renders the screen with its data', async ({ page }) => {
   expect(markup).toContain('Trade partners');
   // The first HTML is already searched: the box and the rows.
   expect(markup).toMatch(/<input[^>]*value="blue"/);
-  expect(markup.match(/<tbody>.*<\/tbody>/s)![0].match(/<tr/g)).toHaveLength(1);
+  expect(markup.match(/<tbody[^>]*>.*<\/tbody>/s)![0].match(/<tr/g)).toHaveLength(1);
   await expect(async () => expect((await page.request.get('/u/0/en/nothing-here', { headers: { cookie } })).status()).toBe(404)).toPass({ timeout: 5000 });
 });
 
@@ -85,8 +85,9 @@ test('two companies in one browser stay apart, and signing out ends both', async
   await other.goto('/u/0/en/PARTNER');
   await expect(other.getByText('Blue Ocean Garments (cargopilot_acme)')).toBeVisible();
 
-  await other.getByText('Administrator · acme').click();
-  await other.getByRole('button', { name: 'Sign out of all accounts' }).click();
+  await other.getByRole('button', { name: 'Administrator · acme' }).click();
+  await expect(other.getByRole('menuitem', { name: /globex \/ admin/ })).toBeVisible();
+  await other.getByRole('menuitem', { name: 'Sign out of all accounts' }).click();
   await expect(other.getByText('globex / admin · Signed out')).toBeVisible();
   await page.goto('/u/1/en/PARTNER');
   await expect(page).toHaveURL(/\/login/);
@@ -126,7 +127,9 @@ test('the language in the address wins over the remembered one', async ({ page }
 
   await page.getByRole('link', { name: 'BLUEOCEAN' }).click();
   await expect(page.getByRole('tab')).toHaveCount(2);
-  await page.getByLabel('Ngôn ngữ').selectOption('en');
+  await page.getByTestId('account-menu').click();
+  await page.getByRole('menuitem', { name: 'Ngôn ngữ' }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/u\/0\/en\/PARTNER_\d+$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('tab')).toHaveCount(2);

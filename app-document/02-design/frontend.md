@@ -89,7 +89,7 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 
 ## Text
 
-**On a branch**, not merged. One typeface, **Inter**, for English and Vietnamese. It is made for small text on screens and has digits of one width. It is
+**Built.** One typeface, **Inter**, for English and Vietnamese. It is made for small text on screens and has digits of one width. It is
 downloaded when the application is built and served by us, so no user's browser calls Google; the build needs the internet.
 
 | Use | Class | Size / line |
@@ -134,20 +134,19 @@ An address without account or language is redirected to the complete one, with i
 | `screens.ts` of a module | Names the program's code, and says if the screen is the list or the record |
 | A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
 
-Open question: the owner has not yet confirmed the form of `{tab}`.
-
 ## Components
 
-shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md)), in `src/common/ui`. **Planned**: today
-there are only our own `Button`, `Field` and `LocaleSwitch`.
+shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md)). **Built**, and every screen uses only these.
 
-| Order | Component | Needed by |
-| --- | --- | --- |
-| 1 | The base, then `Button` and `Field` moved onto it | Everything |
-| 2 | Menu | The account menu |
-| 3 | Dialog, select, combobox, date picker | Shipment |
+| Where | What is there |
+| --- | --- |
+| `common/ui` | As shadcn/ui writes them: alert, avatar, badge, button, card, checkbox, dialog, dropdown menu, empty, field, input, label, native select, select, separator, skeleton, spinner, table, textarea, tooltip |
+| `common/components` | Ours, made of those: `Notice` (a message), `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `TextField` |
+| `common/form` | `useAppForm` with `TextInput`, `CheckInput`, `Frame`, `SubmitButton`; `SearchForm` above a list; `required` and later checks |
 
-Icons come from `lucide-react` only (on a branch, not merged). An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
+**Planned**: combobox, date picker, toast, popover, tabs, confirm dialog, side sheet, radio, switch.
+
+Icons come from `lucide-react` only. An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
 is decoration. Logos and drawings are in `src/common/art`.
 
 ## Data grid
