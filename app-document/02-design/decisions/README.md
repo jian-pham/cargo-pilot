@@ -24,3 +24,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0016](0016-refusals-and-languages.md) | Refusals and languages | Partly | Backend and gateway |
 | [0017](0017-logging.md) | Logging | Yes | Yes |
 | [0018](0018-openapi-per-module.md) | API documentation by module | The split | The page |
+| [0019](0019-history-of-changes.md) | History of changes and actions | No | No |

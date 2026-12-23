@@ -84,7 +84,7 @@ Every business table has `created_by`, `created_at`, `updated_by` and `updated_a
 - Technical tables are exempt: `outbox_event`, `refresh_token` and the migration history.
 - A test reads the real database and fails when a table lacks a column.
 
-This records the last change only. A history of every change is not included and needs its own decision.
+This records the last change only. The history of every change is a draft: [History](history.md).
 
 ## Following one request
 
@@ -108,5 +108,5 @@ Traces go to a collector only when its address is configured. None is chosen yet
 
 ## Not designed yet
 
-Calls that are safe to repeat, limits on the number of calls, files, money and rounding, a history of changes. Each is
+Calls that are safe to repeat, limits on the number of calls, files, money and rounding. Each is
 designed with the first feature that needs it.
