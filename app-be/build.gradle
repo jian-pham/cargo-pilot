@@ -16,6 +16,9 @@ subprojects {
 
     dependencies {
         api platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        // Describes the cargopilot.* properties, so the editor knows the names and types in application.yml.
+        annotationProcessor platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     }
 
     tasks.withType(JavaCompile).configureEach {

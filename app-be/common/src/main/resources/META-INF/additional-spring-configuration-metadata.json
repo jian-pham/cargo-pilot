@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "cargopilot.outbox.poll-delay",
+      "type": "java.lang.Long",
+      "description": "Milliseconds between two runs of the outbox relay."
+    }
+  ]
+}

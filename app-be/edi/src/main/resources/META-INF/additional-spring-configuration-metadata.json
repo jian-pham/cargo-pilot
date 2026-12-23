@@ -1,0 +1,9 @@
+{
+  "properties": [
+    {
+      "name": "cargopilot.edi.output-directory",
+      "type": "java.nio.file.Path",
+      "description": "Where the messages for partners are written."
+    }
+  ]
+}
