@@ -54,7 +54,7 @@ class SecurityConfig {
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((req, res, e) ->
-                                write(res, json, new ApiError(401, "unauthenticated", "a valid access token is required", List.of()))))
+                                write(res, json, ApiError.of(401, "unauthenticated", "a valid access token is required"))))
                 .addFilterAfter(new TenantFilter(), BearerTokenAuthenticationFilter.class)
                 .build();
     }
