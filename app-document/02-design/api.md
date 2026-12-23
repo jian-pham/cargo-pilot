@@ -12,7 +12,7 @@ or names another access than the `access-rules` files.
 | POST | `/api/auth/logout-everywhere` | signed-in | | 204, every session of the caller is over | 503 `unavailable` |
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
-| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area` and `group` | |
+| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group` and the `controls` this user has on it, `[{code, name}]` | |
 | GET | `/api/activities` | `activity:read` | `?from=&to=&loginId=&screen=&action=&result=&page=0&size=50`. Days as `2026-12-23` in the reader's office, both included; `result` is `done`, `refused` or a code | 200, one page of what users did, newest first | |
 | GET | `/api/activities/{id}` | `activity:read` | | 200 `{activity, changes}` | 404 `notFound` |
 | GET | `/api/partners` | `partner:read` | `?q=&page=0&size=50` | 200, one page | |

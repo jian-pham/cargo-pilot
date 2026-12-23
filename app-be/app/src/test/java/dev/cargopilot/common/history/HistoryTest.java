@@ -296,31 +296,31 @@ class HistoryTest extends RunningApplication {
     @Test
     void ac8TakingARightNamesTheRoleTheRightAndWho() {
         in("acme", () -> jdbc.sql("insert into platform.role (code, name) values ('HIS_ROLE', 'x')").update());
-        as("boss", manager -> roles.findForUpdate("HIS_ROLE").orElseThrow().getPermissions().addAll(List.of("a:read", "b:write", "c:read")));
+        as("boss", manager -> roles.findForUpdate("HIS_ROLE").orElseThrow().getPermissions().addAll(List.of("partner:read", "partner:write", "user:read")));
         assertThat(lastChange("HIS_ROLE").path("changes").path("permissions").get(1)).hasSize(3);
 
         as("boss", manager -> {
             var rights = roles.findForUpdate("HIS_ROLE").orElseThrow().getPermissions();
-            rights.remove("b:write");
+            rights.remove("partner:write");
             manager.flush();
             // Taken and given back in one save: nothing happened to it.
-            rights.remove("c:read");
+            rights.remove("user:read");
             manager.flush();
-            rights.add("c:read");
+            rights.add("user:read");
         });
         var taken = lastChange("HIS_ROLE");
         assertThat(taken.path("entity").asString()).isEqualTo("Role");
         assertThat(taken.path("loginId").asString()).isEqualTo("boss");
-        assertThat(taken.path("changes").toString()).isEqualTo("{\"permissions\":[[\"b:write\"],[]]}");
+        assertThat(taken.path("changes").toString()).isEqualTo("{\"permissions\":[[\"partner:write\"],[]]}");
 
         // A set that takes the place of the old one says the same. Nobody may do so without having read the old one.
         as("boss", manager -> {
             var role = roles.findForUpdate("HIS_ROLE").orElseThrow();
             assertThat(role.getPermissions()).hasSize(2);
-            ReflectionTestUtils.setField(role, "permissions", new HashSet<>(Set.of("a:read", "d:read")));
+            ReflectionTestUtils.setField(role, "permissions", new HashSet<>(Set.of("partner:read", "role:read")));
         });
-        assertThat(lastChange("HIS_ROLE").path("changes").toString()).isEqualTo("{\"permissions\":[[\"c:read\"],[\"d:read\"]]}");
-        assertThatThrownBy(() -> as("boss", manager -> ReflectionTestUtils.setField(roles.findForUpdate("HIS_ROLE").orElseThrow(), "permissions", new HashSet<>(Set.of("z:read")))))
+        assertThat(lastChange("HIS_ROLE").path("changes").toString()).isEqualTo("{\"permissions\":[[\"user:read\"],[\"role:read\"]]}");
+        assertThatThrownBy(() -> as("boss", manager -> ReflectionTestUtils.setField(roles.findForUpdate("HIS_ROLE").orElseThrow(), "permissions", new HashSet<>(Set.of("role:write")))))
                 .hasStackTraceContaining("do not replace it unread");
 
         // Deleting keeps all old values, also of a list that nobody had read.
