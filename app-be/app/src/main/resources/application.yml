@@ -29,6 +29,7 @@ cargopilot:
     password: ${DB_PASSWORD:cargopilot}
     pool-size: ${DB_POOL_SIZE:15}
     migration-locations: classpath:db/migration
+    migrate-out-of-order: false
     tenants:
       acme: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_acme
       globex: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_globex
@@ -44,4 +45,5 @@ cargopilot:
 spring.config.activate.on-profile: dev
 cargopilot:
   datasource.migration-locations: classpath:db/migration,classpath:db/migration-dev
+  datasource.migrate-out-of-order: true
   jwt.generate-keys: true

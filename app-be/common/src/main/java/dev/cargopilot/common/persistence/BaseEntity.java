@@ -14,10 +14,13 @@ import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-/** Id, optimistic lock, and who created and changed the row. */
+/**
+ * The base of every entity, without exception: id, optimistic lock, and who created and changed the row, and when.
+ * All of it is set here, never by a caller. ModuleBoundariesTest fails when an entity does not extend this.
+ */
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
-public abstract class StampedEntity {
+public abstract class BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -45,5 +48,21 @@ public abstract class StampedEntity {
 
     public int getVersion() {
         return version;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }
