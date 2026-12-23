@@ -20,6 +20,8 @@
     "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "gridnova": "file:vendor/gridnova-1.0.0-55757a0.tgz",
+    "gridnova-react": "file:vendor/gridnova-react-1.0.0-55757a0.tgz",
     "next": "^16.5.3",
     "next-intl": "^4.17.4",
     "react": "^19.3.1",

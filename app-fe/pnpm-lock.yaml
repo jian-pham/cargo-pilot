@@ -181,6 +181,12 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      gridnova:
+        specifier: file:vendor/gridnova-1.0.0-55757a0.tgz
+        version: file:vendor/gridnova-1.0.0-55757a0.tgz
+      gridnova-react:
+        specifier: file:vendor/gridnova-react-1.0.0-55757a0.tgz
+        version: file:vendor/gridnova-react-1.0.0-55757a0.tgz(gridnova@file:vendor/gridnova-1.0.0-55757a0.tgz)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.21)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1780,6 +1786,18 @@ packages:
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
+  gridnova-react@file:vendor/gridnova-react-1.0.0-55757a0.tgz:
+    resolution: {integrity: sha512-U6fsrgBrPnJVUSp7zSKZQa/vub7loSLzesoOdeNx0oLyOrTpPU4LlNPWhypDmzKLsQn5qAch91ags9xw9DLHbw==, tarball: file:vendor/gridnova-react-1.0.0-55757a0.tgz}
+    version: 1.0.0
+    peerDependencies:
+      gridnova: ^1.0.0
+      react: '>=17'
+      react-dom: '>=17'
+
+  gridnova@file:vendor/gridnova-1.0.0-55757a0.tgz:
+    resolution: {integrity: sha512-Egn6LCbomQLAphUicGw7LjEIy2Af8Of2YIzOHBSomzhlefgLwgjWSrKSoCuQCkYyOvWN8GH1/if25YM8oiYm7g==, tarball: file:vendor/gridnova-1.0.0-55757a0.tgz}
+    version: 1.0.0
 
   has-bigints@1.1.0:
     resolution: {integrity: sha512-R3pbpkcIqv2Pm3dUwgjclDRVmWpTJW2DcMzcIhEXEx1oh/CEMObMm3KLmRJOdvhM7o4uQBnwr8pzRK2sJWIqfg==}
@@ -4207,6 +4225,14 @@ snapshots:
   gopd@1.2.0: {}
 
   graceful-fs@4.2.12: {}
+
+  gridnova-react@file:vendor/gridnova-react-1.0.0-55757a0.tgz(gridnova@file:vendor/gridnova-1.0.0-55757a0.tgz)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      gridnova: file:vendor/gridnova-1.0.0-55757a0.tgz
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  gridnova@file:vendor/gridnova-1.0.0-55757a0.tgz: {}
 
   has-bigints@1.1.0: {}
 
