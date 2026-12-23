@@ -100,14 +100,16 @@ and use a link are with the [screens](administration-screens.md).
 | --- | --- |
 | Sign-in of levels 2 and 3, one role and one office for each user | Built |
 | Catalog tables, registering, activating and suspending a tenant | Built, without calls or screens |
+| System calls for customers, packages, tenants, subscriptions and the log | Built, without screens |
+| Check of the package on each request | Built, but not the most users of a package |
 | Everything else in this file | Not built |
 
 ## Tasks
 
 - [ ] 1. Join the catalog to the application (tenants AC-1, AC-7, AC-8)
 - [ ] 2. Sign-in of system administrators and the two values of `aud` (tenants AC-6)
-- [ ] 3. System calls for customers, tenants, packages and subscriptions (tenants AC-3, AC-4)
-- [ ] 4. Check of state and package on each request (tenants AC-2, AC-5)
+- [x] 3. System calls for customers, tenants, packages and subscriptions (tenants AC-3, AC-4)
+- [x] 4. Check of state and package on each request (tenants AC-2, AC-5)
 - [ ] 5. First administrator by link
 - [ ] 6. Users, offices, roles and controls: the tasks of [Roles and controls](roles-and-controls.md)
 - [ ] 7. Screens of level 1, then of level 2

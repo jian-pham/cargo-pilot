@@ -12,16 +12,19 @@ class CatalogStartup implements SmartInitializingSingleton {
     private final ObjectProvider<DevelopmentSeed> seed;
     private final TenantDatabaseRepository databases;
     private final TenantPools pools;
+    private final CatalogCopy copy;
 
-    CatalogStartup(ObjectProvider<DevelopmentSeed> seed, TenantDatabaseRepository databases, TenantPools pools) {
+    CatalogStartup(ObjectProvider<DevelopmentSeed> seed, TenantDatabaseRepository databases, TenantPools pools, CatalogCopy copy) {
         this.seed = seed;
         this.databases = databases;
         this.pools = pools;
+        this.copy = copy;
     }
 
     @Override
     public void afterSingletonsInstantiated() {
         seed.ifAvailable(DevelopmentSeed::run);
+        copy.load();
         pools.openAll(databases.findByTenantState(TenantState.ACTIVE).stream().map(TenantConnection::of).toList());
     }
 }

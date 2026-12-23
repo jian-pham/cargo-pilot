@@ -51,7 +51,8 @@ erDiagram
     program ||--o{ package_program : "is in"
 ```
 
-Nothing enforces packages and subscriptions yet.
+The application keeps packages and subscriptions in memory and checks them on each request. The most users of a package is not
+enforced yet.
 
 `migration-dev` adds demo users, offices and partners, and in the catalog one customer with `acme` and `globex`. It runs only
 in the `dev` profile. The two connections are written by the application at each start, encrypted with that machine's key.

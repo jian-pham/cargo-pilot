@@ -81,6 +81,9 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 | --- | --- | --- |
 | 400 | `validation`, `malformed`, `badRequest` | A field, the body or the request itself is wrong |
 | 401 | `unauthenticated` | No valid access token |
+| 403 | `notInPackage` | The package of the company does not have the program the call belongs to |
+| 403 | `subscriptionReadOnly` | The subscription ended at most 14 days ago: reading works, saving does not |
+| 403 | `subscriptionEnded` | The subscription ended longer ago |
 | 403 | `forbidden` | The permission is missing, or the address is not in the list |
 | 405, 413, 415 | `methodNotAllowed`, `tooLarge`, `unsupportedMediaType` | |
 | 500 | `internal` | A fault of ours. The log has it under the `X-Trace-Id` of the answer |

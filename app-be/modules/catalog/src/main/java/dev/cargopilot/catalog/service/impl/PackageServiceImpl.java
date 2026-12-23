@@ -1,5 +1,6 @@
 package dev.cargopilot.catalog.service.impl;
 
+import dev.cargopilot.catalog.config.CatalogCopy;
 import dev.cargopilot.catalog.constant.AuditAction;
 import dev.cargopilot.catalog.constant.CatalogDatabase;
 import dev.cargopilot.catalog.dto.NewPackage;
@@ -33,13 +34,16 @@ class PackageServiceImpl implements PackageService {
     private final SubscriptionsToday today;
     private final AuditTrail audit;
     private final PackageMapper mapper;
+    private final CatalogCopy copy;
 
-    PackageServiceImpl(SubscriptionPackageRepository packages, SoldProgramRepository programs, SubscriptionsToday today, AuditTrail audit, PackageMapper mapper) {
+    PackageServiceImpl(SubscriptionPackageRepository packages, SoldProgramRepository programs, SubscriptionsToday today, AuditTrail audit,
+            PackageMapper mapper, CatalogCopy copy) {
         this.packages = packages;
         this.programs = programs;
         this.today = today;
         this.audit = audit;
         this.mapper = mapper;
+        this.copy = copy;
     }
 
     @Override
@@ -74,6 +78,7 @@ class PackageServiceImpl implements PackageService {
         Problem.checkVersion(body.version(), changed.getVersion());
         var before = AuditTrail.PackageFacts.of(changed);
         changed.change(TextCleaner.clean(body.name()), body.maxUsers(), known(body.programs()));
+        copy.loadAfterCommit();
         audit.add(AuditAction.CHANGE_PACKAGE, null, before, AuditTrail.PackageFacts.of(changed));
         // Flushed here so that the answer carries the new version.
         packages.flush();

@@ -51,7 +51,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules, PackageCheck packages) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(TokenClaims.PERMISSIONS);
         authorities.setAuthorityPrefix("");
@@ -72,16 +72,21 @@ class SecurityConfig {
                         } else if (rule.isSystem()) {
                             api.access(tokenFor(JwtKeys.SYSTEM_AUDIENCE));
                         } else if (rule.isSignedIn()) {
-                            api.access(tokenFor(JwtKeys.AUDIENCE));
+                            api.access(AuthorizationManagers.allOf(tokenFor(JwtKeys.AUDIENCE), inPackage(packages, rule)));
                         } else {
-                            api.access(AuthorizationManagers.allOf(tokenFor(JwtKeys.AUDIENCE),
+                            api.access(AuthorizationManagers.allOf(tokenFor(JwtKeys.AUDIENCE), inPackage(packages, rule),
                                     AuthorityAuthorizationManager.hasAnyAuthority(rule.access().toArray(String[]::new))));
                         }
                     }
                     a.anyRequest().denyAll();
                 })
-                .exceptionHandling(e -> e.accessDeniedHandler((req, res, denied) ->
-                        errors.write(req, res, CommonError.FORBIDDEN, "the permission is missing")))
+                .exceptionHandling(e -> e.accessDeniedHandler((req, res, denied) -> {
+                    if (denied instanceof PackageCheck.RefusedException refused) {
+                        errors.write(req, res, refused.error(), refused.getMessage());
+                    } else {
+                        errors.write(req, res, CommonError.FORBIDDEN, "the permission is missing");
+                    }
+                }))
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((req, res, e) ->
@@ -99,6 +104,14 @@ class SecurityConfig {
             if (!token.getToken().getAudience().equals(List.of(audience))) {
                 throw new InvalidBearerTokenException("the token is for " + token.getToken().getAudience());
             }
+            return new AuthorizationDecision(true);
+        };
+    }
+
+    /** After the token and before the permission: what the company has not bought, no role can give. */
+    private static AuthorizationManager<RequestAuthorizationContext> inPackage(PackageCheck packages, AccessRule rule) {
+        return (authentication, request) -> {
+            packages.require(((JwtAuthenticationToken) authentication.get()).getToken().getClaimAsString(TokenClaims.TENANT), rule);
             return new AuthorizationDecision(true);
         };
     }

@@ -13,6 +13,10 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     @EntityGraph(attributePaths = "subscribed")
     List<Subscription> findByTenantIdOrderByStartsOnDesc(Long tenantId);
 
+    @EntityGraph(attributePaths = {"tenant", "subscribed", "subscribed.programs"})
+    @Query("select s from Subscription s")
+    List<Subscription> findAllWithPrograms();
+
     /** Those that touch the period. "Today" is another date for another company, so the caller looks at each one's clock. */
     @EntityGraph(attributePaths = {"tenant", "subscribed"})
     @Query("select s from Subscription s where s.tenant.id in :tenants and s.startsOn <= :to and (s.endsOn is null or s.endsOn >= :from)")
