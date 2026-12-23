@@ -5,7 +5,7 @@
 What `src/common` gives every module, and how a feature calls the backend. Reasons are in the [decisions](decisions/).
 The backend's side is in [Architecture](architecture.md). States: **Built**, **Planned**.
 More: [structure, tabs and tests](frontend-structure.md), [failures, logs and reports](frontend-errors.md),
-[screens for administration](administration-screens.md), [history](history.md).
+[screens for administration](administration-screens.md), [history](history.md), [menu](menu.md).
 
 ## A call, from the screen to the backend
 
@@ -141,7 +141,7 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 
 | Where | What is there |
 | --- | --- |
-| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, button, calendar, card, checkbox, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
+| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, button, calendar, card, checkbox, collapsible, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
 | `common/components` | Ours, made of those: `Notice` (a message), `Loading`, `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog` |
 | `common/form` | `useAppForm` with the fields below, `Frame` and `SubmitButton`; `SearchForm` above a list; the checks `required`, `date`, `requiredDate` |
 
