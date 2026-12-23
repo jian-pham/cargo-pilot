@@ -1,34 +1,22 @@
 {
-  // Java: BE là Gradle multi-module, trỏ import vào đúng thư mục.
   "java.import.gradle.enabled": true,
   "java.import.gradle.wrapper.enabled": true,
   "java.configuration.updateBuildConfiguration": "automatic",
-  "java.format.settings.profile": "GoogleStyle",
+  "java.compile.nullAnalysis.mode": "automatic",
 
-  // Blueprint 03: schema do Flyway quản, Hibernate chỉ validate.
-  // Nhắc để không ai bật ddl-auto: update.
-  "files.associations": {
-    "*.sql": "sql",
-    "application*.yml": "spring-boot-properties-yaml"
-  },
+  // The project has no formatter config yet, so formatting on save would rewrite whole files in a tool's own style.
+  "editor.formatOnSave": false,
 
   "[java]": { "editor.defaultFormatter": "redhat.java" },
-  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
-  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
-  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
-  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "files.associations": { "application*.yml": "spring-boot-properties-yaml" },
+  "typescript.tsdk": "app-fe/node_modules/typescript/lib",
 
-  "editor.formatOnSave": true,
-  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
-  "eslint.workingDirectories": [
-    { "directory": "app-fe", "changeProcessCWD": true }
-  ],
+  // Tailwind 4 is configured in CSS.
+  "tailwindCSS.experimental.configFile": "app-fe/app/globals.css",
 
-  // Tailwind chỉ bật trong FE.
-  "tailwindCSS.includeLanguages": { "typescriptreact": "javascript" },
-  "tailwindCSS.experimental.configFile": "app-fe/tailwind.config.ts",
+  "playwright.env": { "BASE_URL": "http://localhost:3000" },
 
-  "playwright.env": { "E2E_BASE_URL": "http://localhost:3000" },
+  "git.addAICoAuthor": "off",
 
   "search.exclude": {
     "**/node_modules": true,
@@ -40,9 +28,8 @@
   },
   "files.exclude": {
     "**/.gradle": true,
-    // Class files the Java extension compiles for itself; gitignored, never read by Gradle.
-    "app-be/*/bin": true,
+    // Class files the Java extension compiles for itself; Gradle never reads them.
+    "app-be/**/bin": true,
     "**/*.tsbuildinfo": true
-  },
-  "java.compile.nullAnalysis.mode": "automatic"
+  }
 }

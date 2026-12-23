@@ -3,8 +3,6 @@
     "vscjava.vscode-java-pack",
     "vmware.vscode-spring-boot",
     "vscjava.vscode-gradle",
-    "dbaeumer.vscode-eslint",
-    "esbenp.prettier-vscode",
     "bradlc.vscode-tailwindcss",
     "ms-playwright.playwright",
     "ms-azuretools.vscode-docker",

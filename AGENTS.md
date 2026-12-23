@@ -1,5 +1,8 @@
 # Cargo Pilot
 
+The rules for every AI tool. This file is the only copy: `CLAUDE.md` and `.gemini/settings.json` point here, and Codex,
+Cursor and Copilot read it by themselves. Change a rule here only.
+
 One git repository (ADR 0001). Read `README.md` for the layout and `app-document/README.md` for the stages, commands
 and state of each feature.
 
@@ -20,3 +23,15 @@ and state of each feature.
 - The pre-commit hook runs `scripts/check.sh`; never bypass it. Run E2E yourself for a user-visible change.
 - Never credit an AI in a commit or PR: no co-author, "Generated with" line or session link. The owner is the only author.
 - Commit each finished task. Report what ran and its result, and what was not checked.
+
+## Language
+
+Code, comments, file names, logs, commits and documents are in **English**. Vietnamese appears only in `messages/vi.json`, in
+the `name_vi` column of `platform.program`, and in conversation with the owner.
+
+## Commits
+
+- Conventional Commits: `type(scope): subject`. Imperative, no capital, no full stop, 72 characters or less.
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `revert`.
+- The body says why, what was rejected, and what was verified. Lines of 72 characters. `Refs: ADR 0005` when one applies.
+- One subject per commit. Never `--no-verify`. Force push only when the owner asks for it.

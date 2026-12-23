@@ -1,4 +1,4 @@
-﻿{
+{
   // BE is a single Spring Boot process, FE is a Next server.
   // Docker compose is NOT started from here: run the "docker: infra up" task once
   // (see tasks.json), then use the compounds below.
@@ -51,12 +51,6 @@
       "configurations": ["BE - Spring Boot", "FE - Next dev"],
       "stopAll": true,
       "presentation": { "group": "0-compound", "order": 1 }
-    },
-    {
-      "name": "FE + BE",
-      "configurations": ["BE - Spring Boot", "FE - Next dev"],
-      "stopAll": true,
-      "presentation": { "group": "0-compound", "order": 2 }
     }
   ]
 }
