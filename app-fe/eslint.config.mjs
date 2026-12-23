@@ -22,6 +22,12 @@ export default defineConfig([
     },
     settings: { 'better-tailwindcss': { entryPoint: 'app/globals.css' } },
   },
+  {
+    // ADR 0012: screens use the wrapper, which sets the theme, the language and the late loading.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['src/common/grid/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^gridnova', message: 'Use @/common/grid/DataGrid.' }] }] },
+  },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   globalIgnores(['.next/**', 'next-env.d.ts']),
 ]);
