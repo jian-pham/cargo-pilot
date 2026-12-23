@@ -56,5 +56,5 @@ export default defineConfig([
   // Logos and drawings. No icon set has them.
   { files: ['src/common/art/**'], rules: { 'no-restricted-syntax': 'off' } },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
-  globalIgnores(['.next/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', '.next-system/**', 'next-env.d.ts']),
 ]);

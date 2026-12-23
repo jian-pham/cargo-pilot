@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { type Account, MAX_ACCOUNTS, signIn, TooManyAccounts } from '@/common/auth/accounts';
 import { Notice } from '@/common/components/Notice';
+import { useHydrated } from '@/common/components/useHydrated';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { formatAddress, parseAddress } from '@/common/navigation/address';
@@ -10,7 +11,7 @@ import { Button } from '@/common/ui/button';
 import { Input } from '@/common/ui/input';
 import { AccountChooser } from './account/components/AccountChooser';
 import { AccountItem } from './account/components/AccountItem';
-import { useAccounts, useHydrated } from './account/hooks';
+import { useAccounts } from './account/hooks';
 
 /** `account` is the signed-out account being resumed. */
 type View = { name: 'form'; account?: Account } | { name: 'chooser' };

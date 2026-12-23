@@ -7,6 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "system:dev": "node scripts/system.mjs dev -p 3001",
+    "system:build": "node scripts/system.mjs build",
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix .",
     "typecheck": "next typegen && tsc --noEmit",

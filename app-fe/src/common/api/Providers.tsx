@@ -1,7 +1,7 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { ApiFailure } from './client';
+import { ApiFailure } from './http';
 
 const CACHE = 5 * 60_000;
 

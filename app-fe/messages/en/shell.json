@@ -2,9 +2,9 @@
   "menu": "Menu", "searchMenu": "Search the menu",
   "home": "Home", "welcome": "Hello, {name}", "pickScreen": "Pick a screen from the menu to start.",
   "signOutAll": "Sign out of all accounts", "addAccount": "Add another account", "closeTab": "Close {name}",
-  "language": "Language", "tabLimit": "Close a tab first: at most {max} can be open.",
-  "notFound": "This page does not exist.", "forbidden": "You do not have access to this screen.",
-  "unsavedTitle": "Close without saving?", "unsavedText": "What you typed in “{name}” will be lost.",
-  "discard": "Close without saving", "signOutTitle": "Sign out without saving?",
-  "signOutText": "Text that is not saved in the open tabs will be lost.", "signOutAnyway": "Sign out"
+  "tabLimit": "Close a tab first: at most {max} can be open.", "notFound": "This page does not exist.",
+  "forbidden": "You do not have access to this screen.", "unsavedTitle": "Close without saving?",
+  "unsavedText": "What you typed in “{name}” will be lost.", "discard": "Close without saving",
+  "signOutTitle": "Sign out without saving?", "signOutText": "Text that is not saved in the open tabs will be lost.",
+  "signOutAnyway": "Sign out"
 }

@@ -1,0 +1,7 @@
+{
+  "new": "Khách hàng mới", "contact": "Liên hệ", "tenants": "Số công ty", "empty": "Chưa có khách hàng.",
+  "noMatch": "Không có khách hàng khớp “{q}”.", "suspend": "Tạm ngưng", "activate": "Kích hoạt",
+  "suspendTitle": "Tạm ngưng khách hàng này?",
+  "suspendText": "Mọi công ty đang hoạt động của “{name}” sẽ dừng ngay. Kích hoạt lại khách hàng không tự mở lại các công ty đó.",
+  "seeTenants": "Xem các công ty"
+}

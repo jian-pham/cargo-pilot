@@ -1,6 +1,6 @@
 # Screens for administration: design
 
-- **Status:** Draft. The business files are not approved, so no screen here may be built yet.
+- **Status:** Draft. The owner asked on 2026-12-23 to build level 1. Level 2 waits for the approval of its business files.
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md),
   [users and offices](../01-business/users-and-offices.md), [roles](../01-business/roles-and-permissions.md)
 - **Module:** frontend `catalog` for level 1, `platform` for level 2
@@ -38,12 +38,12 @@ A saved connection shows host, database and user. The password field is always e
 A link is shown once with a copy button, and the text says that it works for 24 hours. It opens a page without tabs where
 the person chooses a password.
 
-## Calls these screens need besides those of the other files
+The calls of level 1 are in [Calls for system administrators](system-api.md).
+
+## Calls these screens need for level 2
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET, POST, PUT | `/api/system/administrators` | System administrators |
-| GET | `/api/system/log` | Read the log |
 | POST | `/api/users/{id}/password-link` | A new link for a user |
 | POST | `/api/auth/password-link` | Choose a password with the link, without being signed in |
 | POST | `/api/auth/password` | Change one's own password |

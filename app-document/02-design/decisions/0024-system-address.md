@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner decided on 2026-12-23 that system administration has its own address, rights and screens. How it is
-  done below (points 2 to 5) is proposed. Nothing here is built.
+  done below (points 2 to 7, except 5) is proposed. Nothing here is built.
 
 ## Context
 
@@ -20,7 +20,10 @@ tenant.
 3. **Each build holds only its own part.** The customers' build has no system screen, and `/system` answers 404 there.
 4. **Each server forwards only its own calls**: the system one `/api/system`, the customers' one everything else. The backend still
    checks `aud` on each call; this is a second lock.
-5. **Its rights are a list of its own** in the catalog. They are no programs or controls of a tenant and cannot be given by one.
+5. **One account at a time**, as the owner decided: no list of accounts and no number in the address.
+6. **The refresh token stays with the server**, in an `HttpOnly` cookie, and the access token in memory. Stealing this account is worth
+   the most, and nothing here needs a readable token as [ADR 0003](0003-tokens-and-server-rendering.md) does.
+7. **Its rights are a list of its own** in the catalog. They are no programs or controls of a tenant and cannot be given by one.
 
 ## Rejected alternatives
 

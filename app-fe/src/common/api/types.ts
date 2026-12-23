@@ -5,7 +5,7 @@ export type PageMeta = { page: number; size: number; total: number };
 export type Envelope<T> = { data: T; meta: PageMeta | null };
 
 /** What every list accepts. The backend fills in what is left out: page 0, 50 rows. */
-export type PageQuery = { q?: string; page?: number; size?: number };
+export type PageQuery = { q?: string; page?: number; size?: number; [filter: string]: string | number | undefined };
 
 /** Every refusal body. `message` is for the user, in the language of the request; `detail` is for logs. */
 export type ApiError = { status: number; code: string; message: string; detail: string; fields: { name: string; code: string; message: string }[] };

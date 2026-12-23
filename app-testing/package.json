@@ -5,6 +5,7 @@
   "packageManager": "pnpm@12.15.0",
   "scripts": {
     "e2e": "playwright test",
+    "e2e:system": "playwright test -c playwright.system.config.ts",
     "load:smoke": "node load/run.mjs smoke",
     "load": "node load/run.mjs load"
   },
