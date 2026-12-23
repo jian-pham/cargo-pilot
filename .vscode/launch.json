@@ -1,7 +1,7 @@
 {
   // BE is a single Spring Boot process, FE is a Next server.
-  // Docker compose is NOT started from here: run the "docker: infra up" task once
-  // (see tasks.json), then use the compounds below.
+  // Every BE config first runs the "docker: infra up" task (see tasks.json): it starts the database
+  // and RabbitMQ if they are down, and waits until both are healthy. Docker itself must be running.
   //
   // The run configs use node-terminal (plain `gradlew` / `pnpm` in a terminal) so they do not
   // depend on the Java extension having imported the Gradle project first. Use
@@ -14,6 +14,7 @@
       "request": "launch",
       "cwd": "${workspaceFolder}/app-be",
       "command": ".\\gradlew.bat :app:bootRun --args=--spring.profiles.active=dev",
+      "preLaunchTask": "docker: infra up",
       "presentation": { "group": "1-run", "order": 1 }
     },
     {
@@ -30,6 +31,7 @@
       "request": "launch",
       "mainClass": "dev.cargopilot.CargoPilotApplication",
       "projectName": "app",
+      "preLaunchTask": "docker: infra up",
       "presentation": { "group": "2-debug", "order": 1 }
     },
     {
