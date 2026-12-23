@@ -22,11 +22,10 @@ Resetting a forgotten password by e-mail, single sign-on, and importing users fr
 
 1. A user belongs to exactly one office, and reads every time on its clock
    ([ADR 0014](../02-design/decisions/0014-time-and-office-time-zone.md)).
-2. A tenant [starts](tenants-and-subscriptions.md) with one office and one administrator. There can be several administrators:
-   each is a user with the role `ADMIN`.
-3. A new user gets a link, shown once to the administrator, who passes it on. It works once, for 24 hours, and lets the user
-   choose a password.
-4. An administrator can make a new link for somebody who forgot the password. Nobody else ever sees or chooses a password.
+2. A tenant starts with one office and one administrator, made when it is [activated](tenants-and-subscriptions.md). There can
+   be several administrators: each is a user with the role `ADMIN`.
+3. A new user gets a temporary password, shown once to the administrator. It opens only the page that changes it.
+4. An administrator can give a new temporary password, but never sees or chooses the one in use.
 5. Users and offices are never deleted, because records name them. They are made inactive.
 6. Making a user inactive ends all of their sign-ins: their next request is refused.
 7. An office with active users cannot be made inactive. Move the users first.
@@ -41,15 +40,15 @@ Resetting a forgotten password by e-mail, single sign-on, and importing users fr
 
 ## Acceptance criteria
 
-- **AC-1** Given an administrator, when they add a user with an office and a role, then that user opens the link, chooses a
-  password, signs in and sees the menu of the role. The same link does not work again.
+- **AC-1** Given an administrator, when they add a user with an office and a role, then that user signs in with the temporary
+  password, must change it, and only then sees the menu of the role.
 - **AC-2** Given users in Toronto and Vancouver, when both open one record, then each reads its time on their own office's clock.
 - **AC-3** Given a signed-in user, when they are made inactive, then their next request is refused.
 - **AC-4** Given an office with an active user, when somebody makes it inactive, then it is refused.
 - **AC-5** Given a time zone written `-5`, when an office is saved, then it is refused.
 - **AC-6** Given a tenant at its limit of users, when one is made inactive, then another can be added.
 - **AC-7** Given a user without `user:write`, when they call it directly, then it is refused.
-- **AC-8** Given any answer or log line, then it holds no password, and no link except in the one answer that makes it.
+- **AC-8** Given any answer or log line, then it holds no password, except the one answer that shows a temporary one.
 
 ## Open questions
 

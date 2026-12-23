@@ -44,8 +44,8 @@ Online payment, invoices to customers, self-registration, single sign-on, and re
 5. After the end date the tenant is read-only for 14 days, then suspended.
 6. Suspending a customer suspends all of its tenants.
 7. Every change by a system administrator is logged: who, when, before and after.
-8. Activating a tenant makes its first office. The system administrator then names the first administrator and passes on a
-   link that lets them choose a password. From then on the tenant [runs itself](users-and-offices.md).
+8. Activating a tenant for the first time also makes its first office and its first administrator, from what the system
+   administrator entered. The temporary password is shown once. From then on the tenant [runs itself](users-and-offices.md).
 9. The screens for offices, users and roles belong to every tenant. They are not in a package, so none can be sold without them.
 10. System administrators sign in at an address of their own, with no company code, and never in the tenants' screens.
 
@@ -72,9 +72,8 @@ The system administrator has the highest rights over the service, but does not s
   and the reason is shown.
 - **AC-8** Given any answer or log line, then it holds no database password.
 - **AC-9** Given a package with 5 users, when a sixth is added, then it is refused.
-- **AC-10** Given an activated tenant, when its first administrator opens the link and chooses a password, then they can sign
-  in, and the tenant has one office.
-- **AC-11** Given an activation that failed halfway, when it is repeated, then there is still one first office.
+- **AC-10** Given a tenant activated for the first time, then its first administrator can sign in, and it has one office.
+- **AC-11** Given an activation that failed halfway, when it is repeated, then there is still one first administrator.
 
 ## Open questions
 
@@ -86,6 +85,6 @@ The system administrator has the highest rights over the service, but does not s
 3. May the system administrator enter a tenant's data to give support? **Recommended: not in this version.** Later, only
    with the tenant's consent, for a limited time, and logged.
 4. Are 14 read-only days right? **Recommended: yes**, so a late payment does not stop a shipment under way.
-5. The only administrator of a tenant forgets the password. May the system administrator make a new link?
+5. The only administrator of a tenant forgets the password. May the system administrator give a new temporary one?
    **Recommended: yes, for a user with the role `ADMIN` only**, logged where the tenant can see it. Without it such a
    tenant is locked out, but it lets a system administrator sign in as that user, so it weakens the answer to question 3.
