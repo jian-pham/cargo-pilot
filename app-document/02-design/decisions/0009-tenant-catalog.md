@@ -1,7 +1,7 @@
 # 0009. A catalog database that knows every company
 
 - **Date:** 2026-12-23
-- **Status:** Proposed, waiting for the owner. Nothing here is built. Replaces the configured company list of ADR 0002.
+- **Status:** Accepted: on 2026-12-23 the owner asked to build it. Being built. Replaces the configured company list of ADR 0002.
 
 ## Context
 
