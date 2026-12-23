@@ -18,7 +18,7 @@ and state of each feature.
   `ServiceImpl`; JPA first; MapStruct; enums and constants before literals.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
   and its text in `messages/en` and `messages/vi`.
-- A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean.
+- A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean. `catalog` has none: its schema is in the catalog database only.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
 - Paths inside the frontend have no account prefix; only `src/common/navigation/links.tsx` adds `/u/{n}` to them.
 - A new screen: a row in `platform.program` (migration), and an entry in its module's `screens.ts`. A new module also adds its list to

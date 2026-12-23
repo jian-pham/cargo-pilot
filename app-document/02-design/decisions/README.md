@@ -15,7 +15,7 @@ The file of a decision has its exact status. This table is the overview.
 | [0006](0006-documents-before-code.md) | Documents before code | Yes | Yes |
 | [0007](0007-technology-stack.md) | Technology stack | Yes, data row replaced by 0015 | Partly |
 | [0008](0008-gateway-and-token-revocation.md) | Gateway, key pairs, revocation | Partly | Gateway alone, not joined |
-| [0009](0009-tenant-catalog.md) | Tenant catalog | Yes | Being built |
+| [0009](0009-tenant-catalog.md) | Tenant catalog | Yes | Database layer. No calls, and the package is not checked |
 | [0010](0010-access-rules.md) | Roles in the database, API rules in a file | Yes | The file |
 | [0011](0011-frontend-calls-and-components.md) | Frontend calls and components | Yes | Partly |
 | 0012, 0013 | Taken by frontend work that is not merged yet | | |
