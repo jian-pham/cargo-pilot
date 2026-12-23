@@ -1,7 +1,7 @@
 package dev.cargopilot.catalog.entity;
 
-import dev.cargopilot.catalog.crypto.EncryptedPassword;
 import dev.cargopilot.common.persistence.BaseEntity;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToOne;
@@ -18,8 +18,10 @@ public class TenantDatabase extends BaseEntity {
     private int port;
     private String databaseName;
     private String username;
-    private String encryptedPassword;
-    private String keyId;
+
+    @Embedded
+    private EncryptedPassword password;
+
     private int poolSize;
 
     protected TenantDatabase() {}
@@ -37,8 +39,7 @@ public class TenantDatabase extends BaseEntity {
 
     public void signInAs(String username, EncryptedPassword password) {
         this.username = username;
-        this.encryptedPassword = password.ciphertext();
-        this.keyId = password.keyId();
+        this.password = password;
     }
 
     public Tenant getTenant() {
@@ -62,7 +63,7 @@ public class TenantDatabase extends BaseEntity {
     }
 
     public EncryptedPassword getPassword() {
-        return new EncryptedPassword(keyId, encryptedPassword);
+        return password;
     }
 
     public int getPoolSize() {

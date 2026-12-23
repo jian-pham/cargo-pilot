@@ -1,5 +1,6 @@
 package dev.cargopilot.catalog.entity;
 
+import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

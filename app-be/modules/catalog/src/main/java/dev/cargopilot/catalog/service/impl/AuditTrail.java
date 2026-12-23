@@ -1,5 +1,6 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.service.impl;
 
+import dev.cargopilot.catalog.constant.AuditAction;
 import dev.cargopilot.catalog.entity.AuditLog;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
@@ -31,7 +32,7 @@ class AuditTrail {
         this.json = json;
     }
 
-    void add(String action, String tenant, Object before, Object after) {
+    void add(AuditAction action, String tenant, Object before, Object after) {
         log.save(new AuditLog(action, tenant, text(before), text(after)));
     }
 

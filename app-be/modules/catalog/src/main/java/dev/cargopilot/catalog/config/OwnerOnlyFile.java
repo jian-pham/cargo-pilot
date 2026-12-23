@@ -1,4 +1,4 @@
-package dev.cargopilot.catalog.crypto;
+package dev.cargopilot.catalog.config;
 
 import java.io.IOException;
 import java.nio.file.Files;

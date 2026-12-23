@@ -1,6 +1,6 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
-import dev.cargopilot.catalog.entity.TenantState;
+import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;

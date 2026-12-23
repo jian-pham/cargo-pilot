@@ -1,4 +1,4 @@
-package dev.cargopilot.catalog.crypto;
+package dev.cargopilot.catalog.config;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,13 +14,13 @@ import org.springframework.stereotype.Component;
 
 /** The key pairs of the companies' database passwords, and of nothing else: the token keys are another pair. */
 @Component
-class DatabaseKeys {
+public class DatabaseKeys {
     private static final int BITS = 3072;
 
     private final Path directory;
     private final String currentId;
 
-    DatabaseKeys(KeyProperties properties) {
+    public DatabaseKeys(KeyProperties properties) {
         this.directory = properties.directory();
         this.currentId = properties.currentId();
         if (currentId == null || currentId.isBlank()) {
@@ -33,11 +33,11 @@ class DatabaseKeys {
         requireUsable();
     }
 
-    String currentId() {
+    public String currentId() {
         return currentId;
     }
 
-    RSAPublicKey publicKey(String id) {
+    public RSAPublicKey publicKey(String id) {
         try {
             return (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Files.readAllBytes(publicFile(id))));
         } catch (IOException | GeneralSecurityException e) {
@@ -45,7 +45,7 @@ class DatabaseKeys {
         }
     }
 
-    RSAPrivateKey privateKey(String id) {
+    public RSAPrivateKey privateKey(String id) {
         try {
             return (RSAPrivateKey) KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(Files.readAllBytes(privateFile(id))));
         } catch (IOException | GeneralSecurityException e) {

@@ -1,4 +1,4 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
  * The connections of one company, and whether its database answers. While it does not, callers are refused at once
  * instead of each waiting for a timeout.
  */
-class TenantPool implements AutoCloseable {
+public class TenantPool implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(TenantPool.class);
 
     private final String tenant;

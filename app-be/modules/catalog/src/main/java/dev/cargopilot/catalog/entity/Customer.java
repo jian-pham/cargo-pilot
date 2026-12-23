@@ -1,5 +1,6 @@
 package dev.cargopilot.catalog.entity;
 
+import dev.cargopilot.catalog.constant.CustomerState;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,14 +11,12 @@ import jakarta.persistence.Table;
 @Entity
 @Table(schema = "catalog")
 public class Customer extends BaseEntity {
-    public enum State { ACTIVE, SUSPENDED }
-
     private String code;
     private String name;
     private String contact;
 
     @Enumerated(EnumType.STRING)
-    private State state = State.ACTIVE;
+    private CustomerState state = CustomerState.ACTIVE;
 
     protected Customer() {}
 
@@ -39,7 +38,7 @@ public class Customer extends BaseEntity {
         return contact;
     }
 
-    public State getState() {
+    public CustomerState getState() {
         return state;
     }
 }

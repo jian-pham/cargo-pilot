@@ -1,5 +1,8 @@
-package dev.cargopilot.catalog.crypto;
+package dev.cargopilot.catalog.service.impl;
 
+import dev.cargopilot.catalog.config.DatabaseKeys;
+import dev.cargopilot.catalog.entity.EncryptedPassword;
+import dev.cargopilot.catalog.service.PasswordCipherService;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.Key;
@@ -8,21 +11,21 @@ import java.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-/** Encrypts a database password to store it, and decrypts it to open a pool. Not a hash: PostgreSQL needs the real one. */
-@Component
-public class PasswordCipher {
+@Service
+class PasswordCipherServiceImpl implements PasswordCipherService {
     /** Said in full: with the algorithm name alone, Java takes SHA-1 for MGF1, and other tools would not agree. */
     private static final OAEPParameterSpec OAEP =
             new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
 
     private final DatabaseKeys keys;
 
-    PasswordCipher(DatabaseKeys keys) {
+    PasswordCipherServiceImpl(DatabaseKeys keys) {
         this.keys = keys;
     }
 
+    @Override
     public EncryptedPassword encrypt(String password) {
         String keyId = keys.currentId();
         try {
@@ -33,6 +36,7 @@ public class PasswordCipher {
         }
     }
 
+    @Override
     public String decrypt(EncryptedPassword password) {
         try {
             byte[] encrypted = Base64.getDecoder().decode(password.ciphertext());

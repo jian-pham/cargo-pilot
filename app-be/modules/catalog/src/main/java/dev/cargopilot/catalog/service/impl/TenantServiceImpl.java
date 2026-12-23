@@ -1,46 +1,63 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.service.impl;
 
-import dev.cargopilot.catalog.crypto.EncryptedPassword;
-import dev.cargopilot.catalog.crypto.PasswordCipher;
+import dev.cargopilot.catalog.entity.EncryptedPassword;
+import dev.cargopilot.catalog.service.PasswordCipherService;
+import dev.cargopilot.catalog.config.FailureReason;
+import dev.cargopilot.catalog.config.TenantConnection;
+import dev.cargopilot.catalog.config.TenantPool;
+import dev.cargopilot.catalog.config.TenantPools;
+import dev.cargopilot.catalog.constant.AuditAction;
+import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.dto.NewTenant;
 import dev.cargopilot.catalog.dto.TenantStatus;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
-import dev.cargopilot.catalog.entity.TenantState;
 import dev.cargopilot.catalog.repository.CustomerRepository;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
+import dev.cargopilot.catalog.service.TenantService;
 import dev.cargopilot.common.web.Problem;
+import java.time.ZoneId;
+import java.util.Currency;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.validation.annotation.Validated;
 
 /**
- * Adds companies and changes how they are served, without a restart. Opening a database takes long and may fail, so it
+ * Opening a database takes long and may fail, so it
  * happens outside the transactions; the pools change only after the catalog did.
  */
 @Service
-public class TenantAdministration {
+@Validated
+class TenantServiceImpl implements TenantService {
+    private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
+    private static final Set<String> CURRENCIES =
+            Currency.getAvailableCurrencies().stream().map(Currency::getCurrencyCode).collect(Collectors.toUnmodifiableSet());
+
     private final CustomerRepository customers;
     private final TenantRepository tenants;
     private final TenantDatabaseRepository databases;
-    private final PasswordCipher cipher;
+    private final PasswordCipherService cipher;
     private final TenantPools pools;
     private final AuditTrail audit;
     private final TransactionTemplate tx;
     // Without this, a slow activation could put a company back that was suspended in the meantime.
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
-    TenantAdministration(CustomerRepository customers, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipher cipher,
+    TenantServiceImpl(CustomerRepository customers, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipherService cipher,
             TenantPools pools, AuditTrail audit, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.customers = customers;
         this.tenants = tenants;
@@ -53,8 +70,9 @@ public class TenantAdministration {
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    /** Records the company and its connection. Nothing is opened, and nobody can use it, until it is activated. */
+    @Override
     public TenantStatus register(NewTenant request, DatabaseConnection connection) {
+        requireKnown(request);
         return tx.execute(status -> {
             var customer = customers.findByCode(request.customerCode()).orElseThrow(() -> Problem.notFound("customer", request.customerCode()));
             var tenant = tenants.save(new Tenant(request.code(), request.name(), customer, request.country(), request.currency(),
@@ -62,12 +80,12 @@ public class TenantAdministration {
             var database = new TenantDatabase(tenant);
             apply(connection, cipher.encrypt(connection.password()), database);
             databases.save(database);
-            audit.add("REGISTER", request.code(), null, AuditTrail.Connection.of(database));
+            audit.add(AuditAction.REGISTER, request.code(), null, AuditTrail.Connection.of(database));
             return TenantStatus.of(tenant);
         });
     }
 
-    /** Tests the connection and migrates the database first. When that fails the state stays, and the answer says why. */
+    @Override
     public TenantStatus activate(String code) {
         return alone(code, () -> {
             var connection = tx.execute(status -> {
@@ -79,16 +97,16 @@ public class TenantAdministration {
             try {
                 pool = pools.open(connection);
             } catch (RuntimeException e) {
-                return change("ACTIVATION_FAILED", code, tenant -> tenant.activationFailed(FailureReason.of(e)));
+                return change(AuditAction.ACTIVATION_FAILED, code, tenant -> tenant.activationFailed(FailureReason.of(e)));
             }
-            return serve(code, pool, () -> change("ACTIVATE", code, Tenant::activate));
+            return serve(code, pool, () -> change(AuditAction.ACTIVATE, code, Tenant::activate));
         });
     }
 
-    /** From the moment this returns every request of the company is refused, also with a token that is still valid. */
+    @Override
     public TenantStatus suspend(String code) {
         return alone(code, () -> {
-            var status = change("SUSPEND", code, tenant -> {
+            var status = change(AuditAction.SUSPEND, code, tenant -> {
                 requireState(tenant, TenantState.ACTIVE);
                 tenant.suspend();
             });
@@ -97,7 +115,7 @@ public class TenantAdministration {
         });
     }
 
-    /** An active company moves only when the new database works, and otherwise stays on the old one. */
+    @Override
     public TenantStatus changeConnection(String code, DatabaseConnection connection) {
         return alone(code, () -> {
             var password = cipher.encrypt(connection.password());
@@ -137,12 +155,12 @@ public class TenantAdministration {
             var database = find(code);
             var before = AuditTrail.Connection.of(database);
             apply(connection, password, database);
-            audit.add("CHANGE_CONNECTION", code, before, AuditTrail.Connection.of(database));
+            audit.add(AuditAction.CHANGE_CONNECTION, code, before, AuditTrail.Connection.of(database));
             return TenantStatus.of(database.getTenant());
         });
     }
 
-    private TenantStatus change(String action, String code, Consumer<Tenant> change) {
+    private TenantStatus change(AuditAction action, String code, Consumer<Tenant> change) {
         return tx.execute(status -> {
             var tenant = find(code).getTenant();
             var before = AuditTrail.State.of(tenant);
@@ -159,6 +177,18 @@ public class TenantAdministration {
     private static void apply(DatabaseConnection connection, EncryptedPassword password, TenantDatabase database) {
         database.connectTo(connection.host(), connection.port(), connection.databaseName(), connection.poolSize());
         database.signInAs(connection.username(), password);
+    }
+
+    private static void requireKnown(NewTenant request) {
+        require(COUNTRIES.contains(request.country()), "country");
+        require(CURRENCIES.contains(request.currency()), "currency");
+        require(ZoneId.getAvailableZoneIds().contains(request.timeZone()), "timeZone");
+    }
+
+    private static void require(boolean known, String field) {
+        if (!known) {
+            throw Problem.field(field, "invalid");
+        }
     }
 
     private static void requireState(Tenant tenant, TenantState... allowed) {

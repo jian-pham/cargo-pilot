@@ -1,6 +1,6 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
-import dev.cargopilot.catalog.crypto.PasswordCipher;
+import dev.cargopilot.catalog.service.PasswordCipherService;
 import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
@@ -32,9 +32,9 @@ class DevelopmentSeed {
     private final SeedProperties properties;
     private final TenantRepository tenants;
     private final TenantDatabaseRepository databases;
-    private final PasswordCipher cipher;
+    private final PasswordCipherService cipher;
 
-    DevelopmentSeed(SeedProperties properties, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipher cipher) {
+    DevelopmentSeed(SeedProperties properties, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipherService cipher) {
         this.properties = properties;
         this.tenants = tenants;
         this.databases = databases;

@@ -1,7 +1,7 @@
 package dev.cargopilot.catalog.repository;
 
 import dev.cargopilot.catalog.entity.TenantDatabase;
-import dev.cargopilot.catalog.entity.TenantState;
+import dev.cargopilot.catalog.constant.TenantState;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;

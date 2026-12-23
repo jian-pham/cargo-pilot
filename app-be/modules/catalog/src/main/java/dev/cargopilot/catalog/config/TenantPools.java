@@ -1,7 +1,7 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
 import com.zaxxer.hikari.HikariDataSource;
-import dev.cargopilot.catalog.crypto.PasswordCipher;
+import dev.cargopilot.catalog.service.PasswordCipherService;
 import dev.cargopilot.common.tenancy.SchemaMigrations;
 import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
@@ -28,17 +28,17 @@ import org.springframework.stereotype.Component;
  * served, so a request costs no catalog query and goes on while the catalog itself is down.
  */
 @Component
-class TenantPools implements TenantRegistry {
+public class TenantPools implements TenantRegistry {
     private static final Logger log = LoggerFactory.getLogger(TenantPools.class);
 
     private final Map<String, TenantPool> pools = new ConcurrentHashMap<>();
     // One thread for each database: one that hangs must not hold up the others, nor the scheduler.
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
     private final PoolProperties properties;
-    private final PasswordCipher cipher;
+    private final PasswordCipherService cipher;
     private final SchemaMigrations migrations;
 
-    TenantPools(PoolProperties properties, PasswordCipher cipher, SchemaMigrations migrations) {
+    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations) {
         this.properties = properties;
         this.cipher = cipher;
         this.migrations = migrations;
@@ -85,7 +85,7 @@ class TenantPools implements TenantRegistry {
     }
 
     /** Opens and migrates a database without serving it yet. Fails with the reason, and then leaves nothing open. */
-    TenantPool open(TenantConnection connection) {
+    public TenantPool open(TenantConnection connection) {
         var pool = poolFor(connection);
         try {
             pool.prepare();
@@ -96,14 +96,14 @@ class TenantPools implements TenantRegistry {
         }
     }
 
-    void replace(String tenant, TenantPool pool) {
+    public void replace(String tenant, TenantPool pool) {
         var previous = pools.put(tenant, pool);
         if (previous != null) {
             previous.close();
         }
     }
 
-    void remove(String tenant) {
+    public void remove(String tenant) {
         var pool = pools.remove(tenant);
         if (pool != null) {
             pool.close();

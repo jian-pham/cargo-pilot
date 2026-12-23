@@ -1,4 +1,4 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

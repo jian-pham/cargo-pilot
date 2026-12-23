@@ -1,8 +1,11 @@
-package dev.cargopilot.catalog.crypto;
+package dev.cargopilot.catalog.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.cargopilot.catalog.config.DatabaseKeys;
+import dev.cargopilot.catalog.config.KeyProperties;
+import dev.cargopilot.catalog.entity.EncryptedPassword;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.AclFileAttributeView;
@@ -26,7 +29,7 @@ class PasswordCipherTest {
 
     @Test
     void turnsAPasswordBackAndNeverEncryptsItTheSameWayTwice() {
-        var cipher = new PasswordCipher(keys("one", true));
+        var cipher = new PasswordCipherServiceImpl(keys("one", true));
         var first = cipher.encrypt(PASSWORD);
         assertThat(cipher.decrypt(first)).isEqualTo(PASSWORD);
         assertThat(cipher.encrypt(PASSWORD).ciphertext()).isNotEqualTo(first.ciphertext());
@@ -34,8 +37,8 @@ class PasswordCipherTest {
 
     @Test
     void aReplacedKeyStillOpensTheRowsThatNameIt() {
-        var old = new PasswordCipher(keys("one", true)).encrypt(PASSWORD);
-        var cipher = new PasswordCipher(keys("two", true));
+        var old = new PasswordCipherServiceImpl(keys("one", true)).encrypt(PASSWORD);
+        var cipher = new PasswordCipherServiceImpl(keys("two", true));
         var fresh = cipher.encrypt(PASSWORD);
         assertThat(old.keyId()).isEqualTo("one");
         assertThat(fresh.keyId()).isEqualTo("two");
@@ -44,8 +47,8 @@ class PasswordCipherTest {
 
     @Test
     void theWrongKeyOpensNothingAndTheFailureHoldsNoPassword() {
-        var encrypted = new PasswordCipher(keys("one", true)).encrypt(PASSWORD);
-        var cipher = new PasswordCipher(keys("two", true));
+        var encrypted = new PasswordCipherServiceImpl(keys("one", true)).encrypt(PASSWORD);
+        var cipher = new PasswordCipherServiceImpl(keys("two", true));
         for (String id : new String[] {"two", "gone", "../one"}) {
             assertThatThrownBy(() -> cipher.decrypt(new EncryptedPassword(id, encrypted.ciphertext())))
                     .as(id).isInstanceOf(IllegalStateException.class).hasMessageNotContaining(PASSWORD);
@@ -56,7 +59,7 @@ class PasswordCipherTest {
     @Test
     void bothDigestsAreSha256() throws Exception {
         var keys = keys("one", true);
-        var encrypted = new PasswordCipher(keys).encrypt(PASSWORD);
+        var encrypted = new PasswordCipherServiceImpl(keys).encrypt(PASSWORD);
         var javaDefault = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
         javaDefault.init(Cipher.DECRYPT_MODE, keys.privateKey("one"));
         assertThatThrownBy(() -> javaDefault.doFinal(Base64.getDecoder().decode(encrypted.ciphertext()))).isInstanceOf(java.security.GeneralSecurityException.class);

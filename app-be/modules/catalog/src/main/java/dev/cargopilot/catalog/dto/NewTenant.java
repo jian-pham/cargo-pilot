@@ -1,28 +1,16 @@
 package dev.cargopilot.catalog.dto;
 
-import dev.cargopilot.common.web.Problem;
-import java.time.ZoneId;
-import java.util.Currency;
-import java.util.Locale;
-import java.util.Set;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
-/** A company to add. The code can never be changed later. */
-public record NewTenant(String code, String name, String customerCode, String country, String currency, String timeZone, String language) {
-    private static final Set<String> LANGUAGES = Set.of("en", "vi");
-
-    public NewTenant {
-        require(code != null && code.matches("[a-z][a-z0-9-]{1,29}"), "code");
-        require(name != null && !name.isBlank() && name.length() <= 200, "name");
-        require(customerCode != null, "customerCode");
-        require(country != null && Set.of(Locale.getISOCountries()).contains(country), "country");
-        require(currency != null && Currency.getAvailableCurrencies().stream().anyMatch(c -> c.getCurrencyCode().equals(currency)), "currency");
-        require(timeZone != null && ZoneId.getAvailableZoneIds().contains(timeZone), "timeZone");
-        require(language != null && LANGUAGES.contains(language), "language");
-    }
-
-    private static void require(boolean valid, String field) {
-        if (!valid) {
-            throw Problem.field(field, "invalid");
-        }
-    }
-}
+/** A company to add. The code can never be changed later. The service checks that country, currency and time zone exist. */
+public record NewTenant(
+        @NotNull @Size(min = 2, max = 30) @Pattern(regexp = "[a-z][a-z0-9-]*") String code,
+        @NotBlank @Size(max = 200) String name,
+        @NotBlank String customerCode,
+        @NotNull String country,
+        @NotNull String currency,
+        @NotNull String timeZone,
+        @NotNull @Pattern(regexp = "en|vi") String language) {}

@@ -1,14 +1,14 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
 import java.sql.SQLException;
 
 /** One line that says why a database could not be used. Drivers name hosts and users in it, never a password. */
-final class FailureReason {
+public final class FailureReason {
     private static final int MAX_LENGTH = 500;
 
     private FailureReason() {}
 
-    static String of(Throwable failure) {
+    public static String of(Throwable failure) {
         String reason = failure.getMessage();
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             // The deepest one is what the server or the network said; those above it only wrap it.

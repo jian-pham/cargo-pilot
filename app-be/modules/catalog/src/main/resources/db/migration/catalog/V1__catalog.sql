@@ -128,7 +128,7 @@ CREATE TABLE system_account (
 -- created_by and created_at say who and when. Rows are only added.
 CREATE TABLE audit_log (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    action       varchar(40) NOT NULL,
+    action       varchar(40) NOT NULL CHECK (action IN ('REGISTER', 'ACTIVATE', 'ACTIVATION_FAILED', 'SUSPEND', 'CHANGE_CONNECTION')),
     tenant_code  varchar(30) NOT NULL,
     before_value text,
     after_value  text,

@@ -1,4 +1,4 @@
-package dev.cargopilot.catalog.crypto;
+package dev.cargopilot.catalog.config;
 
 import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -9,4 +9,4 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param generate development only: create the current pair when it does not exist
  */
 @ConfigurationProperties("cargopilot.catalog.keys")
-record KeyProperties(Path directory, String currentId, boolean generate) {}
+public record KeyProperties(Path directory, String currentId, boolean generate) {}

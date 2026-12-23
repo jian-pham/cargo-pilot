@@ -1,22 +1,25 @@
-package dev.cargopilot.catalog.service;
+package dev.cargopilot.catalog.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.RunningApplication;
-import dev.cargopilot.catalog.crypto.PasswordCipher;
+import dev.cargopilot.catalog.service.PasswordCipherService;
+import dev.cargopilot.catalog.constant.AuditAction;
+import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.dto.NewTenant;
 import dev.cargopilot.catalog.entity.AuditLog;
 import dev.cargopilot.catalog.entity.Subscription;
-import dev.cargopilot.catalog.entity.TenantState;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
 import dev.cargopilot.catalog.repository.SubscriptionPackageRepository;
 import dev.cargopilot.catalog.repository.SubscriptionRepository;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
+import dev.cargopilot.catalog.service.TenantService;
 import dev.cargopilot.common.web.Problem;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.validation.ConstraintViolationException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.nio.file.Files;
@@ -39,7 +42,7 @@ class TenantCatalogTest extends RunningApplication {
     private static final Duration PATIENCE = Duration.ofSeconds(20);
 
     @Autowired
-    TenantAdministration administration;
+    TenantService administration;
 
     @Autowired
     TenantPools pools;
@@ -60,7 +63,7 @@ class TenantCatalogTest extends RunningApplication {
     AuditLogRepository audit;
 
     @Autowired
-    PasswordCipher cipher;
+    PasswordCipherService cipher;
 
     @Autowired
     EntityManagerFactory companyEntities;
@@ -130,7 +133,7 @@ class TenantCatalogTest extends RunningApplication {
         assertThat(call("GET", "/api/partners?q=ONLYINI", token, null).body().path("meta").path("total").asInt()).isEqualTo(1);
         assertThat(call("GET", "/api/partners?q=ONLYINI", token("acme", "admin"), null).body().path("meta").path("total").asInt()).isZero();
 
-        assertThat(audit.findByTenantCodeOrderById("initech")).extracting(AuditLog::getAction).containsExactly("REGISTER", "ACTIVATE");
+        assertThat(audit.findByTenantCodeOrderById("initech")).extracting(AuditLog::getAction).containsExactly(AuditAction.REGISTER, AuditAction.ACTIVATE);
         assertThat(audit.findByTenantCodeOrderById("initech")).allSatisfy(row -> assertThat(row.getCreatedBy()).isEqualTo("system"));
     }
 
@@ -277,6 +280,19 @@ class TenantCatalogTest extends RunningApplication {
         subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2027, 1, 1), null));
         assertThatThrownBy(() -> subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2026, 12, 31), LocalDate.of(2026, 12, 31))))
                 .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("one_subscription_in_force");
+    }
+
+    @Test
+    void refusesAnAddressThatCarriesMoreThanAnAddress() {
+        for (String host : new String[] {"db.example/x?socketFactory=Evil&a=", "db.example:5432", " ", ""}) {
+            assertThatThrownBy(() -> register("evil", new DatabaseConnection(host, 5432, "evil", "evil", "x", 3)))
+                    .as(host).isInstanceOf(ConstraintViolationException.class);
+        }
+        assertThatThrownBy(() -> register("evil", new DatabaseConnection("db.example", 5432, "evil?ssl=false", "evil", "x", 3)))
+                .isInstanceOf(ConstraintViolationException.class);
+        assertThatThrownBy(() -> administration.register(new NewTenant("evil", "Evil", "DEMO", "MX", "XQQ", "America/Mexico_City", "en"),
+                new DatabaseConnection("db.example", 5432, "evil", "evil", "x", 3))).isInstanceOf(Problem.class).hasMessageContaining("currency");
+        assertThat(tenants.findByCode("evil")).isEmpty();
     }
 
     @Test
