@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "tasks": [
-    { "label": "docker: full stack up", "type": "shell", "command": "docker compose up -d --build --wait", "options": { "cwd": "${workspaceFolder}/app-document/05-deployment" }, "problemMatcher": [] },
+    { "label": "docker: full stack up", "type": "shell", "command": "docker compose up -d --build --wait", "options": { "cwd": "${workspaceFolder}/deploy" }, "problemMatcher": [] },
     { "label": "docker: infra up", "type": "shell", "command": "docker compose up -d --wait", "options": { "cwd": "${workspaceFolder}/app-be" }, "problemMatcher": [] },
     { "label": "BE: test", "type": "shell", "command": ".\\gradlew.bat test", "options": { "cwd": "${workspaceFolder}/app-be" }, "group": "test", "problemMatcher": "$gradle" },
     { "label": "FE: check", "type": "shell", "command": "pnpm run check", "options": { "cwd": "${workspaceFolder}/app-fe" }, "problemMatcher": "$tsc" },

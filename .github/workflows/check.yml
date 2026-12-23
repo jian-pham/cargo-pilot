@@ -37,6 +37,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: docker compose up -d --build --wait
-        working-directory: app-document/05-deployment
+        working-directory: deploy
       - run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && pnpm run e2e
         working-directory: app-testing
