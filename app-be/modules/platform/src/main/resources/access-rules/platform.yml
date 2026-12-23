@@ -12,5 +12,11 @@ rules:
   - { method: POST, path: "/api/auth/logout-everywhere", access: signed-in, program: none, action: SIGN_OUT }
   - { method: DELETE, path: "/api/users/{loginId}/sessions", access: "user:write", program: none, action: END_SESSIONS }
   - { method: GET, path: "/api/context", access: signed-in, program: none }
+  - { method: GET, path: "/api/roles", access: ["role:read"], program: none }
+  - { method: POST, path: "/api/roles", access: ["role:write"], program: none }
+  - { method: PUT, path: "/api/roles/{id}", access: ["role:write"], program: none }
+  - { method: DELETE, path: "/api/roles/{id}", access: ["role:write"], program: none }
+  - { method: GET, path: "/api/roles/{id}/controls", access: ["role:read"], program: none }
+  - { method: PUT, path: "/api/roles/{id}/controls", access: ["role:write"], program: none }
   - { method: GET, path: "/api/activities", access: ["activity:read"], program: none }
   - { method: GET, path: "/api/activities/{id}", access: ["activity:read"], program: none }

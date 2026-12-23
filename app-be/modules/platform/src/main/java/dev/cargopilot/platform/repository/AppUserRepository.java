@@ -10,6 +10,10 @@ import org.springframework.data.jpa.repository.Query;
 public interface AppUserRepository extends AccountRepository<AppUser> {
     boolean existsByRolesCodeAndActiveTrue(String roleCode);
 
+    boolean existsByRolesId(long roleId);
+
+    boolean existsByLoginIdAndActiveTrueAndRolesSystemTrue(String loginId);
+
     /**
      * What an active user may do, whatever the company has bought, and where they work. One statement, because it runs on every
      * request. No row for a login that does not exist or is not active.

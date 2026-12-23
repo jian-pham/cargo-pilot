@@ -13,6 +13,12 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
 | GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group` and the `controls` this user has on it, `[{code, name}]` | |
+| GET | `/api/roles` | `role:read` | `?q=&page=0&size=50` | 200, one page of `Role` | |
+| POST | `/api/roles` | `role:write` | `{code, name, controls}`. A copy sends the controls of the other role | 201 `RoleControls` | 403 `notInPackage`, 409 `conflict`, `notYoursToGive` |
+| PUT | `/api/roles/{id}` | `role:write` | `{name, version}` | 200 `Role` | 404 `notFound`, 409 `roleIsSystem`, `staleVersion` |
+| DELETE | `/api/roles/{id}` | `role:write` | | 204 | 404 `notFound`, 409 `roleIsSystem`, `roleInUse` |
+| GET | `/api/roles/{id}/controls` | `role:read` | | 200 `RoleControls` | 404 `notFound` |
+| PUT | `/api/roles/{id}/controls` | `role:write` | `{controls, version}`, the codes of all controls the role shall have | 200 `RoleControls`. In force from the next request | 403 `notInPackage`, 404 `notFound`, 409 `roleIsSystem`, `notYoursToGive`, `staleVersion` |
 | GET | `/api/activities` | `activity:read` | `?from=&to=&loginId=&screen=&action=&result=&page=0&size=50`. Days as `2026-12-23` in the reader's office, both included; `result` is `done`, `refused` or a code | 200, one page of what users did, newest first | |
 | GET | `/api/activities/{id}` | `activity:read` | | 200 `{activity, changes}` | 404 `notFound` |
 | GET | `/api/partners` | `partner:read` | `?q=&page=0&size=50` | 200, one page | |
@@ -69,6 +75,17 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
   language of `Accept-Language` (`en`, `vi`). Programs read `code`. `detail` is English, for developers.
 - A time in a request: epoch milliseconds. In an answer: `{ "epoch": 1766480400000, "local": "2025-12-23T04:00:00-05:00", "zone": "America/Toronto", "offset": "-05:00" }`
   ([ADR 0014](decisions/0014-time-and-office-time-zone.md)).
+
+## Bodies of roles
+
+| Name | Fields |
+| --- | --- |
+| `Role` | `{id, code, name, system, version}`. A `system` role has every control and cannot be changed |
+| `RoleControls` | `{role, controls}`. `controls` are `{code, name, programCode, programName, given}` of the whole package, in the order of the menu. The program is null for a right that has no screen yet |
+
+- Saving a control of a screen also gives the one that opens it.
+- A control that the package lost is not shown. The role keeps it without effect, whatever is saved.
+- After the end of the subscription roles are read only: 403 `subscriptionReadOnly`, later `subscriptionEnded`.
 
 ## Bodies of the system calls
 

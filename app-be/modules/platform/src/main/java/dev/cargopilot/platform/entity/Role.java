@@ -7,6 +7,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -32,6 +33,23 @@ public class Role extends BaseEntity {
             joinColumns = @JoinColumn(name = "role_code", referencedColumnName = "code"))
     @Column(name = "permission")
     private Set<String> permissions = new HashSet<>();
+
+    protected Role() {}
+
+    public Role(String code, String name) {
+        this.code = code;
+        this.name = name;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
+    /** Changes the set in place, so that the history sees what was taken away and what was added. */
+    public void allowOnly(Collection<String> permissions) {
+        this.permissions.retainAll(permissions);
+        this.permissions.addAll(permissions);
+    }
 
     public String getCode() {
         return code;
