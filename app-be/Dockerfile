@@ -1,4 +1,4 @@
-# One file for both services: docker build --build-arg MODULE=app|edi
+# One file for every service: docker build --build-arg MODULE=app|edi|gateway
 FROM eclipse-temurin:21-jdk AS build
 ARG MODULE
 WORKDIR /src
@@ -8,6 +8,7 @@ COPY common common
 COPY modules modules
 COPY app app
 COPY edi edi
+COPY gateway gateway
 RUN --mount=type=cache,target=/root/.gradle sed -i "s/\r$//" gradlew && chmod +x gradlew && ./gradlew :${MODULE}:bootJar --no-daemon -q
 
 FROM eclipse-temurin:21-jre

@@ -1,0 +1,45 @@
+spring:
+  application.name: cargopilot-gateway
+  threads.virtual.enabled: true
+  # Would read the body of form requests that are only passed on.
+  mvc.formcontent.filter.enabled: false
+  cloud.gateway.server.webmvc:
+    # trusted-proxies stays unset, so Forwarded and X-Forwarded-* of a caller are dropped and never reach the application.
+    # The first match wins: the route of a module that left the monolith goes above this one.
+    routes:
+      - id: application
+        uri: ${cargopilot.gateway.backend-url}
+        predicates:
+          - Path=/api/**
+  http.clients:
+    connect-timeout: 2s
+    # Covers the whole answer, including its body.
+    read-timeout: ${BACKEND_READ_TIMEOUT:60s}
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    connect-timeout: 500ms
+    timeout: 500ms
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: none
+management:
+  endpoints.web.exposure.include: health
+  # Sign-in works without Redis and every other call explains itself with a 503, so Redis is not part of health.
+  health.redis.enabled: false
+  tracing.sampling.probability: 1.0
+  otlp.metrics.export.enabled: false
+cargopilot.gateway:
+  backend-url: ${BACKEND_URL:http://localhost:8082}
+  jwks-url: ${JWKS_URL:${cargopilot.gateway.backend-url}/.well-known/jwks.json}
+  # Exact paths that need neither a token nor Redis.
+  open-paths:
+    - /actuator/health
+    - /api/auth/login
+    - /api/auth/refresh
+    - /api/auth/logout
+---
+spring.config.activate.on-profile: "!dev"
+logging.structured.format.console: ecs
