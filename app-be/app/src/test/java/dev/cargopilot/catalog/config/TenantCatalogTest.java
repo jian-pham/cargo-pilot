@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.catalog.service.PasswordCipherService;
+import dev.cargopilot.catalog.TestDatabases;
 import dev.cargopilot.catalog.constant.AuditAction;
+import dev.cargopilot.catalog.constant.ConnectionFailure;
 import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.dto.NewTenant;
@@ -23,8 +25,6 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.nio.file.Files;
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -76,37 +76,17 @@ class TenantCatalogTest extends RunningApplication {
     @Qualifier("catalog")
     DataSource catalog;
 
-    private static Connection connect(String database, String user, String password) throws SQLException {
-        return DriverManager.getConnection("jdbc:postgresql://" + DB.getHost() + ":" + DB.getMappedPort(5432) + "/" + database, user, password);
-    }
-
-    /** What the operator does by hand before a company is registered. */
-    private static void server(String... statements) throws SQLException {
-        try (var connection = connect("postgres", DB.getUsername(), DB.getPassword()); var statement = connection.createStatement()) {
-            for (String sql : statements) {
-                statement.execute(sql);
-            }
-        }
-    }
-
-    private static DatabaseConnection emptyDatabase(String name) throws SQLException {
-        String password = "secret-" + UUID.randomUUID();
-        server("create role " + name + " login password '" + password + "'", "create database " + name + " owner " + name,
-                "revoke all on database " + name + " from public");
-        return new DatabaseConnection(DB.getHost(), DB.getMappedPort(5432), name, name, password, 3);
-    }
-
-    private static void kill(String database) throws SQLException {
-        server("alter database " + database + " allow_connections false",
-                "select pg_terminate_backend(pid) from pg_stat_activity where datname = '" + database + "'");
-    }
-
     private void register(String code, DatabaseConnection connection) {
-        administration.register(new NewTenant(code, code + " inc", "DEMO", "MX", "MXN", "America/Mexico_City", "en"), connection);
+        administration.register(new NewTenant(code, code + " inc", "DEMO", "MX", "MXN", "America/Mexico_City", "en",
+                connection, "BASIC", LocalDate.of(2026, 1, 1), LocalDate.of(2099, 12, 31)));
     }
 
     private void activate(String code) {
-        assertThat(administration.activate(code)).extracting("state", "reason").containsExactly(TenantState.ACTIVE, null);
+        assertThat(administration.activate(code)).extracting("state", "stateReason").containsExactly(TenantState.ACTIVE, null);
+    }
+
+    private ConnectionFailure reason(String code) {
+        return tenants.findByCode(code).orElseThrow().getStateReason();
     }
 
     private int partners(String token) throws Exception {
@@ -124,7 +104,7 @@ class TenantCatalogTest extends RunningApplication {
     /** AC-1 */
     @Test
     void aCompanyAddedWhileRunningWorksAndKeepsItsDataApart() throws Exception {
-        register("initech", emptyDatabase("initech"));
+        register("initech", TestDatabases.empty("initech"));
         assertThat(tryLogin("initech", "admin", "cargopilot").status()).as("not active yet").isEqualTo(401);
         activate("initech");
 
@@ -140,7 +120,7 @@ class TenantCatalogTest extends RunningApplication {
     /** AC-4 */
     @Test
     void aSuspendedCompanyIsRefusedAtOnceAndLooksLikeAWrongPassword() throws Exception {
-        register("umbrella", emptyDatabase("umbrella"));
+        register("umbrella", TestDatabases.empty("umbrella"));
         activate("umbrella");
         String token = token("umbrella", "admin");
         assertThat(partners(token)).isEqualTo(200);
@@ -158,12 +138,12 @@ class TenantCatalogTest extends RunningApplication {
 
     @Test
     void aDeadDatabaseStopsOnlyItsOwnCompanyAndComesBackByItself() throws Exception {
-        register("hooli", emptyDatabase("hooli"));
+        register("hooli", TestDatabases.empty("hooli"));
         activate("hooli");
         String hooli = token("hooli", "admin");
         String acme = token("acme", "admin");
 
-        kill("hooli");
+        TestDatabases.kill("hooli");
         // From the first call on, also one that was given a connection that had just died.
         var refused = call("GET", "/api/partners", hooli, null);
         assertThat(refused.status()).isEqualTo(503);
@@ -180,14 +160,14 @@ class TenantCatalogTest extends RunningApplication {
         assertThat(partners(hooli)).isEqualTo(503);
         assertThat(partners(acme)).isEqualTo(200);
 
-        server("alter database hooli allow_connections true");
+        TestDatabases.server("alter database hooli allow_connections true");
         awaitStatus(200, hooli);
     }
 
     /** AC-7 */
     @Test
     void aCompanyThatCannotBeOpenedStaysInPreparationAndSaysWhy() throws Exception {
-        var good = emptyDatabase("soylent");
+        var good = TestDatabases.empty("soylent");
         try (var silent = new ServerSocket(0, 5, InetAddress.getLoopbackAddress())) {
             int closedPort;
             try (var free = new ServerSocket(0)) {
@@ -196,14 +176,15 @@ class TenantCatalogTest extends RunningApplication {
             register("soylent", new DatabaseConnection("localhost", closedPort, "soylent", "soylent", good.password(), 3));
             var refused = administration.activate("soylent");
             assertThat(refused.state()).isEqualTo(TenantState.PREPARING);
-            assertThat(refused.reason()).contains("refused");
+            assertThat(refused.stateReason()).isNotBlank();
+            assertThat(reason("soylent")).isEqualTo(ConnectionFailure.NOT_REACHABLE);
 
             administration.changeConnection("soylent", new DatabaseConnection("localhost", silent.getLocalPort(), "soylent", "soylent", good.password(), 3));
             long start = System.nanoTime();
             var hanging = administration.activate("soylent");
             assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(15));
             assertThat(hanging.state()).isEqualTo(TenantState.PREPARING);
-            assertThat(hanging.reason()).isNotBlank();
+            assertThat(reason("soylent")).isEqualTo(ConnectionFailure.NOT_REACHABLE);
         }
         assertThat(tryLogin("soylent", "admin", "cargopilot").status()).isEqualTo(401);
 
@@ -214,14 +195,14 @@ class TenantCatalogTest extends RunningApplication {
 
     @Test
     void anActiveCompanyMovesOnlyToADatabaseThatWorks() throws Exception {
-        register("stark", emptyDatabase("stark"));
+        register("stark", TestDatabases.empty("stark"));
         activate("stark");
         String token = token("stark", "admin");
         call("POST", "/api/partners", token, "{\"code\":\"OLDPLACE\",\"name\":\"x\",\"active\":true,\"version\":0}");
 
-        var target = emptyDatabase("stark_moved");
+        var target = TestDatabases.empty("stark_moved");
         var wrong = new DatabaseConnection(target.host(), target.port(), target.databaseName(), target.username(), "wrong", 3);
-        assertThatThrownBy(() -> administration.changeConnection("stark", wrong)).isInstanceOf(Problem.class).hasMessageContaining("authentication failed");
+        assertThatThrownBy(() -> administration.changeConnection("stark", wrong)).isInstanceOf(Problem.class).hasMessageContaining("SIGN_IN_REFUSED");
         assertThat(call("GET", "/api/partners?q=OLDPLACE", token, null).body().path("meta").path("total").asInt()).isEqualTo(1);
 
         administration.changeConnection("stark", target);
@@ -231,11 +212,12 @@ class TenantCatalogTest extends RunningApplication {
     /** AC-8 */
     @Test
     void noPasswordIsReadableInTheCatalogTheLogOrTheHealth() throws Exception {
-        var connection = emptyDatabase("wayne");
+        var connection = TestDatabases.empty("wayne");
         register("wayne", connection);
         String wrong = "wrong-" + UUID.randomUUID();
         administration.changeConnection("wayne", new DatabaseConnection(connection.host(), connection.port(), "wayne", "wayne", wrong, 3));
-        assertThat(administration.activate("wayne").reason()).contains("authentication failed").doesNotContain(wrong);
+        administration.activate("wayne");
+        assertThat(reason("wayne")).isEqualTo(ConnectionFailure.SIGN_IN_REFUSED);
         administration.changeConnection("wayne", connection);
         activate("wayne");
 
@@ -257,7 +239,7 @@ class TenantCatalogTest extends RunningApplication {
     }
 
     private static String inside(String database, String query) throws SQLException {
-        try (var connection = connect(database, DB.getUsername(), DB.getPassword()); var statement = connection.createStatement()) {
+        try (var connection = TestDatabases.connect(database, DB.getUsername(), DB.getPassword()); var statement = connection.createStatement()) {
             if (!statement.execute(query)) {
                 return null;
             }
@@ -271,7 +253,7 @@ class TenantCatalogTest extends RunningApplication {
     /** AC-11: the failure comes after the office was made. Then what the company changed itself is kept. */
     @Test
     void anActivationThatIsRepeatedLeavesOneFirstOffice() throws Exception {
-        register("duff", emptyDatabase("duff"));
+        register("duff", TestDatabases.empty("duff"));
         // The catalog cannot store that it worked, which is the last step.
         var jdbc = JdbcClient.create(catalog);
         jdbc.sql("""
@@ -298,14 +280,15 @@ class TenantCatalogTest extends RunningApplication {
 
     @Test
     void aFirstOfficeThatCannotBeMadeStopsTheActivation() throws Exception {
-        register("acmebrick", emptyDatabase("acmebrick"));
+        register("acmebrick", TestDatabases.empty("acmebrick"));
         activate("acmebrick");
         administration.suspend("acmebrick");
         inside("acmebrick", "update platform.office set version = 0, time_zone = 'UTC' where code = 'MAIN'");
         inside("acmebrick", "alter table platform.office add constraint no_mexico check (time_zone <> 'America/Mexico_City')");
         var refused = administration.activate("acmebrick");
         assertThat(refused.state()).isEqualTo(TenantState.SUSPENDED);
-        assertThat(refused.reason()).contains("no_mexico");
+        assertThat(reason("acmebrick")).isEqualTo(ConnectionFailure.OTHER);
+        assertThat(Files.readString(LOG)).contains("no_mexico");
         assertThat(tryLogin("acmebrick", "admin", "cargopilot").status()).isEqualTo(401);
     }
 
@@ -326,14 +309,13 @@ class TenantCatalogTest extends RunningApplication {
         return link.substring(start.length());
     }
 
-    /** AC-10. The development seed adds users to every company, so they are taken out of the way first. */
+    /** AC-10. The company has no sample data, as in production. */
     @Test
     void theFirstAdministratorChoosesAPasswordAndTheCompanyHasOneOffice() throws Exception {
-        register("tyrell", emptyDatabase("tyrell"));
+        register("tyrell", TestDatabases.empty("tyrell"));
         assertThat(invite("tyrell", "fay").body().path("code").asString()).isEqualTo("tenantState");
         activate("tyrell");
-        inside("tyrell", "delete from platform.app_user");
-        inside("tyrell", "delete from platform.office where code <> 'MAIN'");
+        assertThat(inside("tyrell", "select (select count(*) from platform.app_user) + (select count(*) from master.trade_partner)")).isEqualTo("0");
 
         String token = tokenOf(invite("tyrell", "fay"), "tyrell");
         assertThat(tryLogin("tyrell", "fay", "a good password").status()).isEqualTo(401);
@@ -364,7 +346,7 @@ class TenantCatalogTest extends RunningApplication {
 
     @Test
     void anAdministratorWhoLostThePasswordGetsANewLinkAndNobodyElseDoes() throws Exception {
-        register("oscorp", emptyDatabase("oscorp"));
+        register("oscorp", TestDatabases.empty("oscorp"));
         activate("oscorp");
         String before = login("oscorp", "admin").path("refreshToken").asString();
         // A user without the role, a second administrator, and a company that does not exist.
@@ -386,9 +368,9 @@ class TenantCatalogTest extends RunningApplication {
 
     @Test
     void oneCompanysUserCannotOpenAnothersDatabase() throws Exception {
-        connect("cargopilot_acme", "cargopilot_acme", "acme-dev-password").close();
+        TestDatabases.connect("cargopilot_acme", "cargopilot_acme", "acme-dev-password").close();
         for (String other : new String[] {"cargopilot_globex", "cargopilot_catalog"}) {
-            assertThatThrownBy(() -> connect(other, "cargopilot_acme", "acme-dev-password"))
+            assertThatThrownBy(() -> TestDatabases.connect(other, "cargopilot_acme", "acme-dev-password"))
                     .as(other).isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("42501"));
         }
     }
@@ -401,12 +383,12 @@ class TenantCatalogTest extends RunningApplication {
 
     @Test
     void aCompanyHasOneSubscriptionInForceAndKeepsTheOldOnes() throws Exception {
-        register("pied", emptyDatabase("pied"));
+        register("pied", TestDatabases.empty("pied"));
         var tenant = tenants.findByCode("pied").orElseThrow();
         var basic = packages.findByCode("BASIC").orElseThrow();
-        subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31)));
-        subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2027, 1, 1), null));
-        assertThatThrownBy(() -> subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2026, 12, 31), LocalDate.of(2026, 12, 31))))
+        subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2100, 1, 1), LocalDate.of(2100, 12, 31)));
+        subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2101, 1, 1), null));
+        assertThatThrownBy(() -> subscriptions.saveAndFlush(new Subscription(tenant, basic, LocalDate.of(2100, 12, 31), LocalDate.of(2100, 12, 31))))
                 .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("one_subscription_in_force");
     }
 
@@ -418,8 +400,8 @@ class TenantCatalogTest extends RunningApplication {
         }
         assertThatThrownBy(() -> register("evil", new DatabaseConnection("db.example", 5432, "evil?ssl=false", "evil", "x", 3)))
                 .isInstanceOf(ConstraintViolationException.class);
-        assertThatThrownBy(() -> administration.register(new NewTenant("evil", "Evil", "DEMO", "MX", "XQQ", "America/Mexico_City", "en"),
-                new DatabaseConnection("db.example", 5432, "evil", "evil", "x", 3))).isInstanceOf(Problem.class).hasMessageContaining("currency");
+        assertThatThrownBy(() -> administration.register(new NewTenant("evil", "Evil", "DEMO", "MX", "XQQ", "America/Mexico_City", "en",
+                new DatabaseConnection("db.example", 5432, "evil", "evil", "x", 3), "BASIC", LocalDate.of(2026, 1, 1), null))).isInstanceOf(Problem.class).hasMessageContaining("currency");
         assertThat(tenants.findByCode("evil")).isEmpty();
     }
 

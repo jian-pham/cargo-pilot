@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
+import { PopupShortcuts } from "@/common/shortcuts"
 import { CloseLabel } from "@/common/ui/close-label"
 import { useInTab, usePopups } from "@/common/ui/in-tab"
 
@@ -60,7 +61,7 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <PopupShortcuts>{children}</PopupShortcuts>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

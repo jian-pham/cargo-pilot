@@ -1,0 +1,56 @@
+import axios, { type InternalAxiosRequestConfig, isAxiosError } from 'axios';
+import type { ApiError, Envelope, PageQuery } from './types';
+
+export class ApiFailure extends Error {
+  constructor(readonly error: ApiError) {
+    super(error.detail);
+  }
+}
+
+/** Where a client gets its access token. Tenants and system administrators each keep it in their own way. */
+export type Session = {
+  token: () => Promise<string | null>;
+  /** A new token instead of the one the backend refused, or null when the session is over. */
+  renew: (rejected: string) => Promise<string | null>;
+  /** Leaves the page, so the caller never gets an answer. */
+  leave: () => Promise<never>;
+};
+
+type Config = InternalAxiosRequestConfig & { renewed?: boolean };
+
+/**
+ * Every browser call to the backend goes through what this returns: it attaches, renews and gives up on the token.
+ * A success is the backend's Envelope; a refusal is thrown as ApiFailure.
+ */
+export function createApi(baseURL: string, session: Session) {
+  const http = axios.create({ baseURL });
+
+  http.interceptors.request.use(async (config) => {
+    const token = await session.token();
+    if (!token) return session.leave();
+    config.headers.set('Authorization', `Bearer ${token}`);
+    config.headers.set('Accept-Language', document.documentElement.lang);
+    return config;
+  });
+
+  http.interceptors.response.use(undefined, async (error: unknown) => {
+    // No answer at all: a network failure, which the query may try again.
+    if (!isAxiosError(error) || !error.response || !error.config) throw error;
+    const config: Config = error.config;
+    const { status, data } = error.response;
+    if (status === 401) {
+      const rejected = String(config.headers.get('Authorization')).slice('Bearer '.length);
+      if (config.renewed || !(await session.renew(rejected))) return session.leave();
+      const again: Config = { ...config, renewed: true };
+      return http.request(again);
+    }
+    const known = typeof data === 'object' && data !== null && 'code' in data;
+    throw new ApiFailure(known ? (data as ApiError) : { status, code: 'unknown', message: '', detail: '', fields: [] });
+  });
+
+  return {
+    get: async <T>(path: string, query?: PageQuery) => (await http.get<Envelope<T>>(path, { params: query })).data,
+    post: async <T>(path: string, body: object = {}) => (await http.post<Envelope<T>>(path, body)).data,
+    put: async <T>(path: string, body: object) => (await http.put<Envelope<T>>(path, body)).data,
+  };
+}

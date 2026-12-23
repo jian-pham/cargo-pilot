@@ -11,4 +11,6 @@ export async function signIn(page: Page, tenant: string, loginId: string, passwo
   await page.getByLabel('Login ID').fill(loginId);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  // The HTML of the server shows buttons a moment before its scripts answer them. A refused sign-in stays on its page.
+  await page.locator('[data-ready=true]').or(page.getByRole('alert').filter({ hasText: /\S/ })).first().waitFor();
 }

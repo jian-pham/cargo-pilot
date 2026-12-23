@@ -61,5 +61,11 @@ What was decided while building the database layer:
 - The catalog is needed at the start only. While it is down later, companies go on working from the copy in memory.
 - Keys are files, `{key id}.public.der` and `{key id}.private.der`, in a directory of their own.
 
-Not built: the calls and sign-in of system administrators (6), and checking the package (10). Until then a company can be
-added by code only, so outside development there is no way to add the first one.
+- Why a database cannot be used is one of five reasons for people. The words of the driver are in the log of the server only.
+- The access rules name the program of each call (ADR 0010), and the catalog answers from memory whether the company has it.
+  The copy is read again after each change, before the change is answered.
+- **With several processes, only the one that made a change knows it.** The others keep the old package, and go on serving a
+  suspended company, until they start again. This must be solved before a second process runs: by a message to all, or by
+  reading the copy again every few seconds.
+
+Not built: the first system administrator outside development, and the most users of a package.

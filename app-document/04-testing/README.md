@@ -7,6 +7,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 | Backend, real PostgreSQL and RabbitMQ | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
 | Frontend checks | Types, lint, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
 | E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
+| E2E of `/system`, stack running | The screens of system administrators | `cd app-testing && SYSTEM_URL=http://localhost:3000 SYSTEM_DB_CONTAINER=cargo-pilot-db-1 pnpm run e2e:system` | By hand |
 | Load, stack running | Response times | `cd app-testing && pnpm run load:smoke`, or `pnpm run load` | By hand |
 
 `MEASURE=save ./gradlew :app:test --tests '*SaveCostTest' --rerun` in `app-be` measures one save and writes `app/build/tmp/save-cost.txt`.
@@ -15,6 +16,10 @@ Compare two versions on one machine, one after the other.
 `bash scripts/check.sh` runs the first two together. The hook runs only the parts a commit touches.
 
 E2E and load tests leave `E2E-` and `K6-` partners behind. Delete the data and reseed to remove them.
+
+The tests of `/system` leave customers, tenants and databases behind, so run them on a stack that may be thrown away. The container
+is where they make the database of a tenant. Without `SYSTEM_DB_CONTAINER` they expect the mock: a frontend with
+`BACKEND_URL=http://localhost:8099`, its address in `SYSTEM_URL`.
 
 The tests of the shared components and of the grid need a frontend built with `NEXT_PUBLIC_TRIAL=on`, and `TRIAL=on` when they run.
 Without it they are skipped, also in CI.

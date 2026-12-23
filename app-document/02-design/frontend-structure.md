@@ -23,6 +23,9 @@ src/
       hooks.ts       the only way to the backend
       queries.ts  types.ts  columns.ts
   shell/             frame, menu, tabs; joins the modules
+  system/            /system, for system administrators: imports only common (ADR 0024)
+    session/  shell/  password/
+    <feature>/       tenants, customers, packages, administrators, log
 ```
 
 - A folder exists only when it has a file. No feature gets empty ones.
@@ -34,6 +37,9 @@ src/
 
 **Built.** `modules/platform/account` holds `AccountItem`, `AccountChooser`, `AccountMenu` and `useAccounts()`, which also follows
 changes made in another browser tab.
+
+The menu of the account names the company and the office, and leads to `PROFILE`: who is signed in, and the language and theme of this
+browser. It is a screen for every signed-in user, so the backend has no program for it. Changing the password there waits for its call.
 
 ## One component for each purpose
 
@@ -49,6 +55,9 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | At most 12 tabs, kept for each account over a reload | Built |
 | **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. An open dialog leaves the menu and the other tabs usable; a question that must be answered blocks the page, and waits while its tab is hidden | Built |
 | Closing a tab, reloading, signing out, or changing account or language asks first when something is not saved. Every form reports itself through `Frame` | Built |
+| Tabs change places by dragging, or with Ctrl+Shift+Left and Right on the tab. The order survives a reload | Built |
+| The right button on a tab: refresh, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text | Built |
+| Refresh loads the data of that tab's screen again and draws it anew. The other tabs are not touched | Built |
 | Two new records of one kind at once: `PARTNER_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 
 ## Menu
@@ -69,7 +78,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Save button | `action-submit`. Set by `useAppForm` |
 | Any other button | `action-<verb>`, such as `action-confirm` |
 | Tab | `tab-<address>`, such as `tab-PARTNER_5` |
-| Row of a list | `row-<id>` |
+| Row of a list | gridnova's own `data-row-id="<key>"` |
 | Icon of a menu area, and a screen in the menu | `area-<code>`, `menu-<code>` |
 
 - Tests look inside the active tab, because hidden tabs hold the same names.
@@ -78,7 +87,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 
 ## The grid, before freight is built on it
 
-gridnova is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md). On 2026-12-23 the page `FREIGHT_TRIAL` and its tests showed, in
+gridnova is decided in [ADR 0012](decisions/0012-gridnova-data-grid.md). On 2026-12-23 the page `FREIGHT_TRIAL` and its tests showed, in
 Chromium:
 
 | Need | Result |

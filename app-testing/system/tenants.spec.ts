@@ -1,0 +1,181 @@
+import { expect, type Page, test } from '@playwright/test';
+import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, uniqueCode } from './session';
+
+const field = (page: Page, name: string) => page.getByTestId(`field-${name}`);
+const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`).first();
+
+/** Types in a list that is searched, and takes the entry with that text. */
+async function choose(page: Page, name: string, text: string) {
+  await field(page, name).fill(text);
+  await page.getByRole('option', { name: text }).first().click();
+}
+
+async function fillConnection(page: Page, host: string, database: string) {
+  await field(page, 'connection.host').fill(host);
+  await field(page, 'connection.databaseName').fill(database);
+  await field(page, 'connection.username').fill(database);
+  await field(page, 'connection.password').fill(DB_PASSWORD);
+}
+
+/** Adds a tenant through the screen and ends on its page. */
+async function addTenant(page: Page, host = DB_HOST) {
+  const code = uniqueCode('t');
+  await open(page, '/system/tenants/new');
+  await choose(page, 'customerCode', 'Demo Logistics Group');
+  await field(page, 'code').fill(code);
+  await field(page, 'name').fill('Northwind Canada');
+  await choose(page, 'country', 'Canada');
+  await choose(page, 'currency', 'CAD');
+  await choose(page, 'timeZone', 'America/Toronto');
+  await fillConnection(page, host, `cargopilot_${code}`);
+  await choose(page, 'packageCode', 'Basic');
+  await field(page, 'startsOn').fill('01/01/2026');
+  await page.getByTestId('action-submit').click();
+  await expect(page).toHaveURL(`/system/tenants/${code}`);
+  await expect(page.getByRole('heading', { name: 'Northwind Canada' })).toBeVisible();
+  return code;
+}
+
+test('a new tenant is checked before it is sent', async ({ page }) => {
+  await open(page, '/system/tenants/new');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('Required', { exact: true })).toHaveCount(12);
+  await field(page, 'code').fill('Not Good');
+  await field(page, 'startsOn').fill('10/01/2027');
+  await field(page, 'endsOn').fill('09/01/2027');
+  await field(page, 'connection.port').fill('70000');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('Start with a letter a-z')).toBeVisible();
+  await expect(page.getByText('The end is before the start.')).toBeVisible();
+  await expect(page.getByText('Not valid.')).toBeVisible();
+});
+
+test('the time zones have the names of today', async ({ page }) => {
+  await open(page, '/system/tenants/new');
+  await choose(page, 'timeZone', 'Asia/Ho_Chi_Minh');
+  await expect(field(page, 'timeZone')).toHaveValue('Asia/Ho_Chi_Minh');
+});
+
+test('a connection is tried without the rest of the form', async ({ page }) => {
+  await open(page, '/system/tenants/new');
+  await page.getByTestId('action-test').click();
+  await expect(page.getByText('Required', { exact: true })).toHaveCount(4);
+  const database = `cargopilot_${uniqueCode('x')}`;
+  createDatabase(database);
+  await fillConnection(page, 'bad.example', database);
+  await page.getByTestId('action-test').click();
+  await expect(page.getByText('No database server answers at this address.')).toBeVisible();
+  await field(page, 'connection.host').fill(DB_HOST);
+  await expect(page.getByText('No database server answers at this address.')).toBeHidden();
+  await page.getByTestId('action-test').click();
+  await expect(page.getByText('The connection works.')).toBeVisible();
+});
+
+test('a code in use is refused', async ({ page }) => {
+  const code = await addTenant(page);
+  await page.goto('/system/tenants/new');
+  await choose(page, 'customerCode', 'Demo Logistics Group');
+  await field(page, 'code').fill(code);
+  await field(page, 'name').fill('Twice');
+  await choose(page, 'country', 'Canada');
+  await choose(page, 'currency', 'CAD');
+  await choose(page, 'timeZone', 'America/Toronto');
+  await fillConnection(page, DB_HOST, 'twice');
+  await choose(page, 'packageCode', 'Basic');
+  await field(page, 'startsOn').fill('01/01/2026');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText(CODE_IN_USE)).toBeVisible();
+});
+
+// AC-7
+test('AC-7: a failed activation shows its reason, and works after the connection is changed', async ({ page }) => {
+  createDatabase(`cargopilot_${await addTenant(page, 'bad.example')}`);
+  await expect(page.getByTestId('action-first-administrator')).toHaveCount(0);
+  await page.getByTestId('action-activate').click();
+  await expect(page.getByText('The last activation failed: No database server answers at this address.')).toBeVisible();
+  await expect(page.getByText('Preparing')).toBeVisible();
+
+  await page.getByTestId('action-change-connection').click();
+  const dialog = page.getByTestId('dialog-change-connection');
+  await expect(dialog.getByTestId('field-connection.host')).toHaveValue('bad.example');
+  await expect(dialog.getByTestId('field-connection.password')).toHaveValue('');
+  await dialog.getByTestId('field-connection.host').fill(DB_HOST);
+  await dialog.getByTestId('action-submit').click();
+  await expect(dialog.getByText('Required', { exact: true })).toBeVisible();
+  await dialog.getByTestId('field-connection.password').fill(DB_PASSWORD);
+  await dialog.getByTestId('action-submit').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(`${DB_HOST}:5432`)).toBeVisible();
+
+  await page.getByTestId('action-activate').click();
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
+  await expect(page.getByText('The last activation failed')).toBeHidden();
+});
+
+test('an active tenant gets its first administrator, and is suspended', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const code = await addTenant(page);
+  createDatabase(`cargopilot_${code}`);
+  await page.getByTestId('action-activate').click();
+  await page.getByTestId('action-first-administrator').click();
+  await field(page, 'loginId').fill('anna');
+  await field(page, 'displayName').fill('Anna Smith');
+  await field(page, 'email').fill('anna@northwind.example');
+  await page.getByTestId('dialog-first-administrator').getByTestId('action-submit').click();
+  await expect(page.getByTestId('password-link')).toHaveValue(new RegExp(`/password#${code}\\.`));
+  await expect(page.getByText('It works for 24 hours.')).toBeVisible();
+  await page.getByTestId('action-copy').click();
+  await expect(page.getByTestId('action-copy')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.getByTestId('password-link').inputValue());
+  await page.keyboard.press('Escape');
+  await page.getByTestId('action-first-administrator').click();
+  await expect(page.getByTestId('password-link')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('action-suspend').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(page.getByText('Suspended')).toBeVisible();
+  await expect(page.getByTestId('action-activate')).toBeVisible();
+});
+
+test('the name is changed, and a subscription follows another', async ({ page }) => {
+  const code = await addTenant(page);
+  await field(page, 'name').fill('Northwind Toronto');
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByRole('status')).toHaveText('Saved.');
+  await expect(page.getByRole('heading', { name: 'Northwind Toronto' })).toBeVisible();
+
+  const dialog = page.getByTestId('dialog-add-subscription');
+  await page.getByTestId('action-add-subscription').click();
+  await choose(page, 'packageCode', 'Professional');
+  await field(page, 'startsOn').fill('01/01/2026');
+  await dialog.getByTestId('action-submit').click();
+  await expect(dialog.getByText('The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.')).toBeVisible();
+  await field(page, 'startsOn').fill('01/01/2030');
+  await dialog.getByTestId('action-submit').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('31/12/2029')).toBeVisible();
+  await expect(page.getByText('01/01/2030')).toBeVisible();
+
+  await page.getByTestId('menu-tenants').click();
+  await page.getByTestId('search').fill(code);
+  await page.getByTestId('search').press('Enter');
+  await expect(row(page, code)).toContainText('Northwind Toronto');
+  await expect(row(page, code)).toContainText('31/12/2029');
+});
+
+test('the list is filtered by state and by customer', async ({ page }) => {
+  const code = await addTenant(page);
+  await page.goto(`/system/tenants?customer=DEMO&q=${code}`);
+  await expect(row(page, code)).toBeVisible();
+  await page.getByTestId('filter-state').click();
+  await page.getByRole('option', { name: 'Active', exact: true }).click();
+  await expect(page).toHaveURL(`/system/tenants?q=${code}&state=ACTIVE&customer=DEMO`);
+  await expect(page.getByText('No tenant matches.')).toBeVisible();
+  await page.getByTestId('filter-state').click();
+  await page.getByRole('option', { name: 'Preparing' }).click();
+  await expect(row(page, code)).toBeVisible();
+  await page.getByTestId('action-clear-customer').click();
+  await expect(page).toHaveURL(`/system/tenants?q=${code}&state=PREPARING`);
+  await expect(page.getByTestId('action-clear-customer')).toHaveCount(0);
+});

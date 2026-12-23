@@ -10,7 +10,11 @@ public record TenantConnection(String tenant, String url, String username, Encry
     }
 
     public static TenantConnection of(String tenant, TenantDatabase database) {
-        String url = "jdbc:postgresql://" + database.getHost() + ":" + database.getPort() + "/" + database.getDatabaseName();
+        String url = url(database.getHost(), database.getPort(), database.getDatabaseName());
         return new TenantConnection(tenant, url, database.getUsername(), database.getPassword(), database.getPoolSize());
+    }
+
+    static String url(String host, int port, String database) {
+        return "jdbc:postgresql://" + host + ":" + port + "/" + database;
     }
 }

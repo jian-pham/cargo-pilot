@@ -1,15 +1,23 @@
 'use client';
 import { createFormHook } from '@tanstack/react-form';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode } from 'react';
+import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
 import { useReportUnsaved } from '../navigation/unsaved';
-import { CheckInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
+import { CheckInput, CheckListInput, NumberInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
 
 function ReportUnsaved({ changed }: { changed: boolean }) {
   useReportUnsaved(changed);
+  return null;
+}
+
+/** Ctrl+S, where a form has a button to send it. */
+function SubmitShortcut({ send }: { send: () => void }) {
+  useShortcuts([{ keys: 'mod+s', name: useTranslations('common')('save'), run: send }]);
   return null;
 }
 
@@ -33,7 +41,12 @@ function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
   const form = useFormContext();
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
-      {(busy) => <Button type="submit" data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>}
+      {(busy) => (
+        <>
+          <Button type="submit" data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>
+          {!busy && !props.disabled && <SubmitShortcut send={() => void form.handleSubmit()} />}
+        </>
+      )}
     </form.Subscribe>
   );
 }
@@ -44,10 +57,10 @@ const SelectInput = dynamic(() => import('./SelectInput').then((m) => m.SelectIn
 const ComboInput = dynamic(() => import('./ComboInput').then((m) => m.ComboInput), { loading });
 const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), { loading });
 
-/** Every form of the app is made with this. A new kind of input is added here, once. */
-export const { useAppForm } = createFormHook({
+/** Every form of the app is made with this. A new kind of input is added here, once. `withFieldGroup` makes fields that several forms share. */
+export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, SwitchInput },
+  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, CheckListInput, SwitchInput },
   formComponents: { Frame, SubmitButton },
 });

@@ -18,20 +18,27 @@ function keysOf(value, path, key) {
   });
 }
 
-/** File name to keys, or to null when it cannot be read. src/i18n.ts loads messages/{locale}/*.json and nothing else. */
-function load(locale) {
-  const files = new Map();
-  for (const entry of readdirSync(new URL(`${locale}/`, root), { withFileTypes: true })) {
-    const path = `messages/${locale}/${entry.name}`;
+/**
+ * File name to keys, or to null when it cannot be read. src/i18n.ts loads messages/{locale}/*.json, and on the pages of system
+ * administrators messages/{locale}/system/*.json too. Nothing else is loaded.
+ */
+function load(locale, folder = '', files = new Map()) {
+  for (const entry of readdirSync(new URL(`${locale}/${folder}`, root), { withFileTypes: true })) {
+    const name = folder + entry.name;
+    const path = `messages/${locale}/${name}`;
+    if (entry.isDirectory() && name === 'system') {
+      load(locale, 'system/', files);
+      continue;
+    }
     if (!entry.isFile() || !/^[A-Za-z][\w-]*\.json$/.test(entry.name)) {
       problems.push(`${path}: not a {namespace}.json file`);
       continue;
     }
-    files.set(entry.name, null);
+    files.set(name, null);
     try {
-      const content = JSON.parse(readFileSync(new URL(`${locale}/${entry.name}`, root), 'utf8'));
+      const content = JSON.parse(readFileSync(new URL(`${locale}/${name}`, root), 'utf8'));
       if (typeof content === 'string') problems.push(`${path}: must hold an object`);
-      else files.set(entry.name, new Set(keysOf(content, path, entry.name.slice(0, -'.json'.length))));
+      else files.set(name, new Set(keysOf(content, path, entry.name.slice(0, -'.json'.length))));
     } catch (error) {
       problems.push(`${path}: not valid JSON (${error.message})`);
     }
@@ -41,7 +48,7 @@ function load(locale) {
 
 for (const name of readdirSync(root)) if (!locales.includes(name)) problems.push(`messages/${name}: never loaded`);
 
-const [en, ...others] = locales.map(load);
+const [en, ...others] = locales.map((locale) => load(locale));
 others.forEach((other, i) => {
   for (const file of new Set([...en.keys(), ...other.keys()])) {
     const path = `messages/${locales[i + 1]}/${file}`;
@@ -55,6 +62,8 @@ others.forEach((other, i) => {
     }
   }
 });
+
+for (const file of en.keys()) if (file.startsWith('system/') && en.has(file.slice('system/'.length))) problems.push(`messages/en/${file}: the name is taken outside system/`);
 
 if (problems.length) {
   console.error(`i18n: ${problems.length} problem(s)\n${problems.map((problem) => `  ${problem}`).join('\n')}`);

@@ -21,11 +21,11 @@ test('the server renders the screen with its data', async ({ page }) => {
   const cookie = (await page.context().cookies(new URL('/u/0', page.url()).href)).map((c) => `${c.name}=${c.value}`).join('; ');
   const html = await (await page.request.get('/u/0/en/PARTNER?q=blue', { headers: { cookie } })).text();
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, '');
-  expect(markup).toContain('Blue Ocean Garments');
   expect(markup).toContain('Trade partners');
-  // The first HTML is already searched: the box and the rows.
+  // The first HTML is already searched. The rows are in its data, and the grid draws them in the browser (ADR 0012).
   expect(markup).toMatch(/<input[^>]*value="blue"/);
-  expect(markup.match(/<tbody[^>]*>.*<\/tbody>/s)![0].match(/<tr/g)).toHaveLength(1);
+  expect(html).toContain('Blue Ocean Garments');
+  expect(html).not.toContain('SEED');
   await expect(async () => expect((await page.request.get('/u/0/en/nothing-here', { headers: { cookie } })).status()).toBe(404)).toPass({ timeout: 5000 });
 });
 

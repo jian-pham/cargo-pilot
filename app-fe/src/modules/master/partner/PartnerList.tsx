@@ -1,68 +1,37 @@
 'use client';
-import { PlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useErrorText } from '@/common/api/errors';
-import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
-import { Pager } from '@/common/components/Pager';
+import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { NewButton } from '@/common/components/NewButton';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { formatListSearch, type ListSearch, parseListSearch, tabName } from '@/common/navigation/address';
 import { AppLink, useNavigate } from '@/common/navigation/links';
 import { freeNewRecord } from '@/common/navigation/tabs';
-import { Button } from '@/common/ui/button';
-import { Card } from '@/common/ui/card';
-import { Empty, EmptyDescription } from '@/common/ui/empty';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/common/ui/table';
 import { usePartnerList } from './hooks';
-
-const COLUMNS = ['code', 'name', 'taxId', 'email', 'status'] as const;
+import type { Partner } from './types';
 
 export function PartnerList({ search: address, canWrite }: { search: string; canWrite: boolean }) {
   const t = useTranslations();
   const nav = useNavigate();
-  const errorText = useErrorText();
   const search = parseListSearch(address);
   const setSearch = (next: ListSearch) => nav.push(tabName('PARTNER') + formatListSearch(next));
-  const { data, error, refetch, isPlaceholderData } = usePartnerList(search);
-
+  const columns: ListColumn<Partner>[] = [
+    { key: 'code', header: t('partner.code'), cell: (p) => <AppLink href={tabName('PARTNER', p.id)} className="
+      font-medium text-primary
+      hover:underline
+    ">{p.code}</AppLink> },
+    { key: 'name', header: t('partner.name'), cell: (p) => p.name },
+    { key: 'taxId', header: t('partner.taxId'), cell: (p) => p.taxId },
+    { key: 'email', header: t('partner.email'), cell: (p) => p.email },
+    { key: 'status', header: t('partner.status'), cell: (p) => <StatusLabel tone={p.active ? 'success' : 'neutral'}>{t(p.active ? 'partner.active' : 'partner.inactive')}</StatusLabel> },
+  ];
   return (
     <div className="grid gap-4">
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
-        {canWrite && <Button data-testid="action-new" onClick={() => nav.push(freeNewRecord('PARTNER'))}><PlusIcon aria-hidden />{t('common.new')}</Button>}
+        {canWrite && <NewButton onClick={() => nav.push(freeNewRecord('PARTNER'))} />}
       </SearchForm>
-      {error && (
-        <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{errorText.message(error)}</Notice>
-      )}
-      {(data || !error) && (
-        <Card className="gap-0 py-0">
-          <Table aria-busy={!data || isPlaceholderData} className={isPlaceholderData ? 'opacity-60' : undefined}>
-            <TableHeader className="bg-sunken">
-              <TableRow>
-                {COLUMNS.map((c) => <TableHead key={c} scope="col" className="h-8 px-3 text-xs text-muted-foreground">{t(`partner.${c}`)}</TableHead>)}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data?.data.map((p) => (
-                <TableRow key={p.id} data-testid={`row-${p.id}`}>
-                  <TableCell className="px-3"><AppLink href={tabName('PARTNER', p.id)} className="font-medium text-primary hover:underline">{p.code}</AppLink></TableCell>
-                  <TableCell className="px-3 whitespace-normal">{p.name}</TableCell>
-                  <TableCell className="px-3">{p.taxId}</TableCell>
-                  <TableCell className="px-3">{p.email}</TableCell>
-                  <TableCell className="px-3">
-                    <StatusLabel tone={p.active ? 'success' : 'neutral'}>{t(p.active ? 'partner.active' : 'partner.inactive')}</StatusLabel>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {!data && <Loading />}
-          {data?.data.length === 0 && (
-            <Empty><EmptyDescription>{search.q ? t('partner.noMatch', { q: search.q }) : t('partner.empty')}</EmptyDescription></Empty>
-          )}
-        </Card>
-      )}
-      {data?.meta && data.meta.total > 0 && <Pager meta={data.meta} onPage={(page) => setSearch({ ...search, page })} />}
+      <ListTable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} onPage={(page) => setSearch({ ...search, page })}
+        empty={search.q ? t('partner.noMatch', { q: search.q }) : t('partner.empty')} />
     </div>
   );
 }

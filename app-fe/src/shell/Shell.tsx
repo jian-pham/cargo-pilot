@@ -5,11 +5,13 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/common/art/SignInArt';
 import { Loading } from '@/common/components/Loading';
+import { useHydrated } from '@/common/components/useHydrated';
 import { Notice } from '@/common/components/Notice';
 import type { Theme } from '@/common/components/theme';
 import { parseAddress } from '@/common/navigation/address';
 import { SlotProvider } from '@/common/navigation/links';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
+import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { Button } from '@/common/ui/button';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext } from '@/modules/platform/hooks';
@@ -29,7 +31,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
 
   return (
     <SlotProvider value={slot}>
-      <div className="grid h-screen grid-cols-[3rem_1fr] grid-rows-[3rem_1fr]">
+      <div data-ready={useHydrated()} className="grid h-screen grid-cols-[3rem_1fr] grid-rows-[3rem_1fr]">
         <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
           <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('app.name')}</strong>
           {context && <AccountMenu slot={slot} theme={theme} user={context} />}
@@ -46,6 +48,7 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
             ) : <Loading />}
         </main>
       </div>
+      <ShortcutHelp />
       <Toaster />
     </SlotProvider>
   );

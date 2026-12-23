@@ -1,5 +1,6 @@
 package dev.cargopilot.catalog.entity;
 
+import dev.cargopilot.catalog.constant.ConnectionFailure;
 import dev.cargopilot.catalog.constant.TenantState;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
@@ -9,6 +10,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 /** One company of a customer. */
 @Entity
@@ -31,7 +34,8 @@ public class Tenant extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private TenantState state = TenantState.PREPARING;
 
-    private String stateReason;
+    @Enumerated(EnumType.STRING)
+    private ConnectionFailure stateReason;
 
     protected Tenant() {}
 
@@ -45,13 +49,23 @@ public class Tenant extends BaseEntity {
         this.language = language;
     }
 
+    public void change(String name, String language) {
+        this.name = name;
+        this.language = language;
+    }
+
+    /** The date on the company's own clock. Its subscriptions start and end by it. */
+    public LocalDate today() {
+        return LocalDate.now(ZoneId.of(timeZone));
+    }
+
     public void activate() {
         state = TenantState.ACTIVE;
         stateReason = null;
     }
 
     /** The state stays as it was: a company that cannot be opened is not served. */
-    public void activationFailed(String reason) {
+    public void activationFailed(ConnectionFailure reason) {
         stateReason = reason;
     }
 
@@ -92,7 +106,7 @@ public class Tenant extends BaseEntity {
         return state;
     }
 
-    public String getStateReason() {
+    public ConnectionFailure getStateReason() {
         return stateReason;
     }
 }

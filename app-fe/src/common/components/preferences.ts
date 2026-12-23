@@ -1,7 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { inLanguage, type Language, LANGUAGE_COOKIE } from '../navigation/address';
-import type { Theme } from './theme';
+import { parseTheme, type Theme } from './theme';
 
 const remember = (name: string, value: string) => {
   document.cookie = `${name}=${value}; Path=/; Max-Age=31536000; SameSite=Lax`;
@@ -13,14 +13,23 @@ export function changeLanguage(language: Language) {
   location.assign(inLanguage(location.pathname + location.search, language));
 }
 
-/** Light, dark, or as the device is set. Kept in a cookie so the server draws the right one at once. */
+const themeUsers = new Set<() => void>();
+function subscribeTheme(user: () => void) {
+  themeUsers.add(user);
+  return () => { themeUsers.delete(user); };
+}
+
+/**
+ * Light, dark, or as the device is set. Kept in a cookie so the server draws the right one at once; `initial` is what the server
+ * knew. The page itself holds the value, so every switch on it shows the same.
+ */
 export function useTheme(initial: Theme) {
-  const [theme, setTheme] = useState(initial);
+  const theme = useSyncExternalStore(subscribeTheme, () => parseTheme(document.documentElement.dataset.theme), () => initial);
   function choose(next: Theme) {
-    setTheme(next);
     if (next === 'system') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = next;
     remember('theme', next);
+    themeUsers.forEach((user) => user());
   }
   return [theme, choose] as const;
 }

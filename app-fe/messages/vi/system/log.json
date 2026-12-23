@@ -1,0 +1,19 @@
+{
+  "at": "Thời điểm", "by": "Người làm", "action": "Việc", "tenant": "Công ty", "tenantCode": "Mã công ty", "changes": "Giá trị", "yes": "Có", "no": "Không",
+  "empty": "Chưa có gì trong nhật ký.", "noMatch": "Chưa có gì trong nhật ký của công ty “{tenant}”.",
+  "actions": {
+    "REGISTER": "Thêm công ty", "CHANGE_TENANT": "Sửa công ty", "ACTIVATE": "Kích hoạt công ty", "ACTIVATION_FAILED": "Kích hoạt không thành công",
+    "SUSPEND": "Tạm ngưng công ty", "TEST_CONNECTION": "Thử kết nối", "CHANGE_CONNECTION": "Đổi kết nối",
+    "ADD_SUBSCRIPTION": "Thêm đăng ký gói", "FIRST_ADMINISTRATOR_LINK": "Liên kết cho quản trị viên đầu tiên",
+    "CREATE_CUSTOMER": "Thêm khách hàng", "CHANGE_CUSTOMER": "Sửa khách hàng", "SUSPEND_CUSTOMER": "Tạm ngưng khách hàng",
+    "ACTIVATE_CUSTOMER": "Kích hoạt khách hàng", "CREATE_PACKAGE": "Thêm gói", "CHANGE_PACKAGE": "Sửa gói",
+    "CREATE_ADMINISTRATOR": "Thêm quản trị viên", "CHANGE_ADMINISTRATOR": "Sửa quản trị viên",
+    "ADMINISTRATOR_PASSWORD_LINK": "Liên kết mật khẩu mới"
+  },
+  "fields": {
+    "code": "Mã", "name": "Tên", "state": "Trạng thái", "contact": "Liên hệ", "host": "Máy chủ", "port": "Cổng", "databaseName": "Cơ sở dữ liệu",
+    "username": "Người dùng", "poolSize": "Số kết nối", "maxUsers": "Số người dùng tối đa", "programs": "Chương trình", "loginId": "Tên đăng nhập",
+    "displayName": "Tên", "active": "Hoạt động",
+    "packageCode": "Gói", "startsOn": "Bắt đầu", "endsOn": "Kết thúc", "customerCode": "Khách hàng", "language": "Ngôn ngữ", "email": "Email"
+  }
+}

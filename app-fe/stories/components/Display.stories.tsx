@@ -12,7 +12,6 @@ import { Progress, ProgressLabel } from '@/common/ui/progress';
 import { Separator } from '@/common/ui/separator';
 import { Skeleton } from '@/common/ui/skeleton';
 import { Spinner } from '@/common/ui/spinner';
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/common/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 
 const meta = { title: 'Basic/Display', component: Card, decorators: [(Story) => <div className="max-w-xl"><Story /></div>] } satisfies Meta<typeof Card>;
@@ -23,18 +22,6 @@ export const InACard: Story = {
   render: () => (
     <Card><CardHeader><CardTitle>Shipment</CardTitle><CardDescription>From Hamburg to Singapore</CardDescription></CardHeader>
       <CardContent>Two containers, 24 tonnes.</CardContent><CardFooter><Button variant="outline">Open</Button></CardFooter></Card>
-  ),
-};
-export const InATable: Story = {
-  render: () => (
-    <Table>
-      <TableHeader><TableRow><TableHead>Charge</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-      <TableBody>
-        <TableRow><TableCell>Ocean freight</TableCell><TableCell className="text-right">1,200.00</TableCell></TableRow>
-        <TableRow><TableCell>Documents</TableCell><TableCell className="text-right">30.00</TableCell></TableRow>
-      </TableBody>
-      <TableFooter><TableRow><TableCell>Total</TableCell><TableCell className="text-right">1,230.00</TableCell></TableRow></TableFooter>
-    </Table>
   ),
 };
 export const InTabs: Story = {

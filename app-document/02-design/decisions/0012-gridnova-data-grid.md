@@ -1,7 +1,7 @@
 # 0012. gridnova is the data grid, from packed files in the repository
 
 - **Date:** 2026-12-23
-- **Status:** Proposed, waiting for the owner
+- **Status:** Decided by the owner on 2026-12-23: "every data grid uses gridnova". Points 2 to 4 are how that is done
 
 ## Context
 
@@ -11,7 +11,7 @@ not want to publish it yet. Docker, CI and other machines must still be able to 
 
 ## Decision
 
-1. **gridnova** is the grid for data that is sorted, edited or totalled.
+1. **gridnova** draws every table, short lists included: `ListTable` to read, `DataGrid` to edit or total.
 2. Its two packages are packed with `pnpm pack` and committed in `app-fe/vendor`, with the gridnova commit in the file name.
    `package.json` names them with `file:`. The steps to update are in `app-fe/vendor/README.md`.
 3. Screens use `DataGrid` in `src/common/grid`, never gridnova itself; ESLint refuses the import. The wrapper sets the
@@ -47,6 +47,9 @@ The packages add 5.2 MB to the repository, and as much again at each update. Two
   his own grid to use.
 
 ## Consequences
+
+- The rows of a list are not in the first HTML, only their data: gridnova draws in the browser. The heading and search are.
+- The first list a person opens loads the 264 KB once; the sign-in page does not.
 
 A defect in gridnova is ours to fix there, then to pack again. An alias in the build is one more thing to know.
 When gridnova is published, `file:` becomes a version and `vendor` is deleted; screens do not change.

@@ -4,6 +4,7 @@ import nextTypescript from 'eslint-config-next/typescript';
 import tailwind from 'eslint-plugin-better-tailwindcss';
 
 const GRID = { regex: '^gridnova', message: 'Use @/common/grid/DataGrid.' };
+const TABLE = { regex: '^@/common/ui/table$', message: 'Every table is a grid (ADR 0012): ListTable to read, DataGrid to edit.' };
 const BASE_UI = { group: ['@base-ui/*'], message: 'Only src/common/ui builds on Base UI.' };
 const ICONS = {
   group: ['react-icons', 'react-icons/*', '@heroicons/*', '@tabler/*', '@radix-ui/react-icons', '@phosphor-icons/*'],
@@ -19,7 +20,7 @@ export default defineConfig([
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     // A forgotten promise loses its error. Write `void` where that is intended.
-    rules: { '@typescript-eslint/no-floating-promises': 'error', ...noImports(GRID, BASE_UI, ICONS, UI_ONLY) },
+    rules: { '@typescript-eslint/no-floating-promises': 'error', ...noImports(GRID, TABLE, BASE_UI, ICONS, UI_ONLY) },
   },
   {
     // Sorts and wraps class names, and refuses unknown or conflicting ones. `eslint --fix` does the formatting.

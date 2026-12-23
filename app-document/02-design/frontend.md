@@ -166,8 +166,9 @@ is decoration. Logos and drawings are in `src/common/art`.
 
 ## Data grid
 
-`DataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built**; no screen uses
-it yet. It is for data that is sorted, edited or totalled; a short list stays a plain table.
+`DataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built.** By the
+owner's rule of 2026-12-23 **every table is this grid**, short lists too: `ListTable` for a list to read, `DataGrid` itself for one
+that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 
 - Import only `DataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
 - The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates

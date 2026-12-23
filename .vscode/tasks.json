@@ -3,6 +3,10 @@
   "tasks": [
     { "label": "docker: full stack up", "type": "shell", "command": "docker compose up -d --build --wait", "options": { "cwd": "${workspaceFolder}/deploy" }, "problemMatcher": [] },
     { "label": "docker: infra up", "type": "shell", "command": "docker compose up -d --wait", "options": { "cwd": "${workspaceFolder}/app-be" }, "problemMatcher": [] },
+    // The containers of the whole stack hold 8080, 8082 and 3000. Stopped, not removed: "docker: full stack up" brings them back.
+    { "label": "docker: stop the backend containers", "type": "shell", "command": "docker compose stop web gateway app edi", "options": { "cwd": "${workspaceFolder}/deploy" }, "problemMatcher": [] },
+    { "label": "docker: stop the web container", "type": "shell", "command": "docker compose stop web", "options": { "cwd": "${workspaceFolder}/deploy" }, "problemMatcher": [] },
+    { "label": "docker: ready for a local backend", "dependsOrder": "sequence", "dependsOn": ["docker: stop the backend containers", "docker: infra up"], "problemMatcher": [] },
     { "label": "BE: test", "type": "shell", "command": ".\\gradlew.bat test", "options": { "cwd": "${workspaceFolder}/app-be" }, "group": "test", "problemMatcher": "$gradle" },
     { "label": "FE: check", "type": "shell", "command": "pnpm run check", "options": { "cwd": "${workspaceFolder}/app-fe" }, "problemMatcher": "$tsc" },
     { "label": "Testing: e2e", "type": "shell", "command": "pnpm run e2e", "options": { "cwd": "${workspaceFolder}/app-testing" }, "problemMatcher": [] },

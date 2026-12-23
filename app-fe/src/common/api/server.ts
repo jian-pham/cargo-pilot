@@ -11,7 +11,7 @@ export async function serverFetcher(slot: number): Promise<Fetcher | null> {
   if (!token) return null;
   const locale = await getLocale();
   return async <T,>(path: string, query: PageQuery = {}) => {
-    const search = new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)]));
+    const search = new URLSearchParams(Object.entries(query).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])));
     const answer = await fetch(`${backendUrl()}/api${path}?${search}`, {
       headers: { authorization: `Bearer ${token}`, 'accept-language': locale },
       cache: 'no-store',

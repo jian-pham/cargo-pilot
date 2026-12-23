@@ -13,9 +13,9 @@
     "i18n:check": "node scripts/i18n-check.mjs",
     "boundaries:check": "node scripts/boundaries-check.mjs",
     "check": "pnpm run i18n:check && pnpm run boundaries:check && pnpm run lint && pnpm run typecheck",
-    "storybook": "storybook dev -c .storybook/components -p 6007 --no-open",
+    "storybook": "storybook dev -c .storybook/components -p 6007",
     "storybook:build": "storybook build -c .storybook/components -o storybook-static/components",
-    "storybook:screens": "storybook dev -c .storybook/screens -p 6008 --no-open",
+    "storybook:screens": "storybook dev -c .storybook/screens -p 6008",
     "storybook:screens:build": "storybook build -c .storybook/screens -o storybook-static/screens"
   },
   "dependencies": {

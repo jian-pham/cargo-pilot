@@ -37,7 +37,7 @@ class CatalogPersistence {
         pool.setMaximumPoolSize(POOL_SIZE);
         pool.setMinimumIdle(1);
         try {
-            migrations.migrate(pool, CATALOG);
+            migrations.migrateCatalog(pool, CATALOG);
         } catch (RuntimeException e) {
             pool.close();
             throw new CatalogUnusableException(e);

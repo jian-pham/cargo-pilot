@@ -1,0 +1,269 @@
+// Stands in for the backend of system administration until app-be has it: app-document/02-design/system-api.md.
+// Usage: node mock/system.mjs [port]. Everything is in memory; POST /reset puts the first data back. Not for production.
+import { createServer } from 'node:http';
+
+/** The backend's own texts, from its messages/ files, so that the tests expect the same words from both. */
+const TEXTS = {
+  badCredentials: ['The sign-in details are wrong, or the login is locked.', 'Thông tin đăng nhập không đúng, hoặc tài khoản đang bị khóa.'],
+  badRefreshToken: ['Your session has ended. Please sign in again.', 'Phiên làm việc đã kết thúc. Vui lòng đăng nhập lại.'],
+  unauthenticated: ['Please sign in again.', 'Vui lòng đăng nhập lại.'],
+  badLink: ['This link was already used or is too old. Ask for a new one.', 'Liên kết này đã được dùng hoặc đã hết hạn. Hãy xin một liên kết mới.'],
+  notFound: ['The record does not exist.', 'Bản ghi không tồn tại.'],
+  conflict: ['This conflicts with existing data, such as a code already in use.', 'Dữ liệu bị trùng hoặc xung đột với dữ liệu đã có, ví dụ mã đã được dùng.'],
+  staleVersion: ['Someone else changed this record. Reload it and try again.', 'Bản ghi đã được người khác thay đổi. Hãy tải lại rồi thử lại.'],
+  validation: ['Some fields are invalid.', 'Một số trường chưa hợp lệ.'],
+  connectionFailed: ['The database cannot be used. No database server answers at this address.', 'Không dùng được cơ sở dữ liệu. Không có máy chủ cơ sở dữ liệu nào trả lời ở địa chỉ này.'],
+  tenantState: ["This is not possible in the company's current state.", 'Không thể thực hiện khi công ty đang ở trạng thái hiện tại.'],
+  customerState: ["This is not possible in the customer's current state.", 'Không thể thực hiện khi khách hàng đang ở trạng thái hiện tại.'],
+  subscriptionOverlap: ['The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.', 'Công ty đã có gói đăng ký trong một số ngày này. Gói không có ngày kết thúc chỉ được đóng bởi gói bắt đầu sau nó.'],
+  lastAdministrator: ['This is the last active administrator. Add or activate another one first.', 'Đây là quản trị viên cuối cùng còn hoạt động. Hãy thêm hoặc kích hoạt một người khác trước.'],
+  ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
+};
+const REQUIRED = ['Required.', 'Bắt buộc.'];
+class Refusal extends Error {
+  constructor(status, code, fields = []) { super(code); Object.assign(this, { status, code, fields }); }
+}
+const refuse = (status, code) => { throw new Refusal(status, code); };
+
+let db;
+function reset() {
+  db = {
+    next: 100, sessions: new Map(), log: [],
+    accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
+    links: new Map([['expired', null]]),
+    programs: [['PARTNER', 'Trade partners'], ['SHIPMENT', 'Shipments'], ['FREIGHT', 'Freight'], ['INVOICE', 'Invoices']].map(([code, name]) => ({ code, name })),
+    customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
+      ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
+    packages: [{ id: 1, code: 'BASIC', name: 'Basic', maxUsers: 5, programs: ['PARTNER'], version: 0 }, { id: 2, code: 'PROFESSIONAL', name: 'Professional', maxUsers: 50, programs: ['PARTNER', 'SHIPMENT', 'FREIGHT', 'INVOICE'], version: 0 }],
+    tenants: [tenant('acme', 'Acme Forwarding', 'CA', 'CAD', 'America/Toronto', 'PROFESSIONAL'), tenant('globex', 'Globex Forwarding', 'MX', 'MXN', 'America/Mexico_City', 'BASIC')],
+  };
+  add('REGISTER', 'acme', null, { host: 'postgres', port: 5432, databaseName: 'cargopilot_acme' });
+  add('ACTIVATE', 'acme', { state: 'PREPARING' }, { state: 'ACTIVE' });
+}
+function tenant(code, name, country, currency, timeZone, packageCode) {
+  return { code, name, customerCode: 'DEMO', country, currency, timeZone, language: 'en', state: 'ACTIVE', stateReason: null, version: 0,
+    connection: { host: 'postgres', port: 5432, databaseName: `cargopilot_${code}`, username: `cargopilot_${code}`, poolSize: 5 },
+    subscriptions: [{ id: code === 'acme' ? 1 : 2, packageCode, startsOn: '2026-01-01', endsOn: null }] };
+}
+let actor = 'seed';
+function add(action, tenantCode, before, after) {
+  const now = new Date();
+  db.log.unshift({ id: db.next++, at: { epoch: now.getTime(), local: now.toISOString().replace(/\.\d+Z/, '+00:00'), zone: 'UTC', offset: '+00:00' }, by: actor, action, tenantCode, before, after });
+}
+const day = () => new Date().toISOString().slice(0, 10);
+const before = (date) => new Date(Date.parse(date) - 864e5).toISOString().slice(0, 10);
+const current = (t) => t.subscriptions.find((s) => s.startsOn <= day() && (!s.endsOn || s.endsOn >= day()));
+const packageOf = (code) => db.packages.find((p) => p.code === code);
+const showCustomer = (c) => ({ ...c, tenants: db.tenants.filter((t) => t.customerCode === c.code).length });
+const showPackage = (p) => ({ ...p, tenants: db.tenants.filter((t) => current(t)?.packageCode === p.code).length });
+const showAccount = ({ password, ...a }) => a;
+const customerName = (t) => db.customers.find((c) => c.code === t.customerCode).name;
+const showTenant = (t) => ({ ...t, customerName: customerName(t),
+  subscriptions: [...t.subscriptions].sort((a, b) => b.startsOn.localeCompare(a.startsOn)).map((s) => ({ ...s, packageName: packageOf(s.packageCode).name })) });
+const showRow = (t) => ({ code: t.code, name: t.name, customerName: customerName(t), country: t.country, packageName: packageOf(current(t)?.packageCode)?.name ?? null, endsOn: current(t)?.endsOn ?? null, state: t.state });
+
+const find = (list, test) => list.find(test) ?? refuse(404, 'notFound');
+const need = (body, ...names) => {
+  const missing = names.filter((n) => body[n] === undefined || body[n] === null || String(body[n]).trim() === '');
+  if (missing.length) throw new Refusal(400, 'validation', missing.map((name) => ({ name, code: 'NotBlank' })));
+};
+const unique = (list, key, value) => list.some((x) => x[key] === value) && refuse(409, 'conflict');
+const fresh = (record, body) => record.version !== body.version && refuse(409, 'staleVersion');
+const connect = (c) => {
+  need(c, 'host', 'port', 'databaseName', 'username', 'password', 'poolSize');
+  // Any host whose name starts with "bad" cannot be reached.
+  return c.host.startsWith('bad') ? refuse(409, 'connectionFailed') : undefined;
+};
+const strip = ({ password, ...c }) => c;
+const page = (list, query, ...keys) => {
+  const q = (query.get('q') ?? '').toLowerCase(), size = Number(query.get('size') ?? 50), n = Number(query.get('page') ?? 0);
+  const found = list.filter((x) => !q || keys.some((k) => String(x[k] ?? '').toLowerCase().includes(q)));
+  return { data: found.slice(n * size, (n + 1) * size), meta: { page: n, size, total: found.length } };
+};
+const link = (owner) => {
+  const token = `t${db.next++}`;
+  db.links.set(token, owner);
+  return { link: `http://localhost:3001/system/password#${token}`, expiresAt: { epoch: Date.now() + 864e5, local: new Date(Date.now() + 864e5).toISOString().replace(/\.\d+Z/, '+00:00'), zone: 'UTC', offset: '+00:00' } };
+};
+function session(account) {
+  const id = db.next++;
+  db.sessions.set(`access-${id}`, account.id).set(`refresh-${id}`, account.id);
+  return { accessToken: `access-${id}`, expiresIn: 900, refreshToken: `refresh-${id}`, displayName: account.displayName };
+}
+const endSessions = (id) => { for (const [token, owner] of db.sessions) if (owner === id) db.sessions.delete(token); };
+function subscribe(t, body) {
+  need(body, 'packageCode', 'startsOn');
+  packageOf(body.packageCode) ?? refuse(404, 'notFound');
+  const open = t.subscriptions.find((s) => !s.endsOn);
+  if (open && body.startsOn > open.startsOn) open.endsOn = before(body.startsOn);
+  if (t.subscriptions.some((s) => s.startsOn <= (body.endsOn || '9999') && (s.endsOn ?? '9999') >= body.startsOn)) refuse(409, 'subscriptionOverlap');
+  t.subscriptions.push({ id: db.next++, packageCode: body.packageCode, startsOn: body.startsOn, endsOn: body.endsOn || null });
+}
+
+/** [method, path, handler, is it public]. The answer is [status, data] or a page. */
+const ROUTES = [
+  ['POST', '/auth/login', ({ body }) => {
+    const account = db.accounts.find((a) => a.loginId === body.loginId && a.password === body.password && a.active) ?? refuse(401, 'badCredentials');
+    return [200, session(account)];
+  }, true],
+  ['POST', '/auth/refresh', ({ body }) => {
+    const id = db.sessions.get(body.refreshToken) ?? refuse(401, 'badRefreshToken');
+    db.sessions.delete(body.refreshToken);
+    return [200, session(db.accounts.find((a) => a.id === id))];
+  }, true],
+  ['POST', '/auth/logout', ({ body }) => { db.sessions.delete(body.refreshToken); return [204]; }, true],
+  ['POST', '/auth/password', ({ body }) => {
+    const account = db.accounts.find((a) => a.id === db.links.get(body.token)) ?? refuse(401, 'badLink');
+    need(body, 'password');
+    account.password = body.password;
+    db.links.delete(body.token);
+    return [204];
+  }, true],
+  ['GET', '/context', ({ me }) => [200, { loginId: me.loginId, displayName: me.displayName }]],
+  ['GET', '/customers', ({ query }) => page(db.customers.map(showCustomer), query, 'code', 'name')],
+  ['GET', '/customers/:id', ({ id }) => [200, showCustomer(find(db.customers, (c) => c.id === Number(id)))]],
+  ['POST', '/customers', ({ body }) => {
+    need(body, 'code', 'name');
+    unique(db.customers, 'code', body.code);
+    const c = { id: db.next++, code: body.code, name: body.name, contact: body.contact ?? null, state: 'ACTIVE', version: 0 };
+    db.customers.unshift(c);
+    add('CREATE_CUSTOMER', null, null, { code: c.code, name: c.name });
+    return [201, showCustomer(c)];
+  }],
+  ['PUT', '/customers/:id', ({ id, body }) => {
+    const c = find(db.customers, (x) => x.id === Number(id));
+    need(body, 'name');
+    fresh(c, body);
+    add('CHANGE_CUSTOMER', null, { code: c.code, name: c.name }, { code: c.code, name: body.name });
+    Object.assign(c, { name: body.name, contact: body.contact ?? null, version: c.version + 1 });
+    return [200, showCustomer(c)];
+  }],
+  ...['suspend', 'activate'].map((action) => ['POST', `/customers/:id/${action}`, ({ id }) => {
+    const c = find(db.customers, (x) => x.id === Number(id));
+    const state = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
+    add(`${action.toUpperCase()}_CUSTOMER`, null, { code: c.code, state: c.state }, { code: c.code, state });
+    Object.assign(c, { state, version: c.version + 1 });
+    if (action === 'suspend') for (const t of db.tenants) if (t.customerCode === c.code && t.state === 'ACTIVE') t.state = 'SUSPENDED';
+    return [200, showCustomer(c)];
+  }]),
+  ['GET', '/programs', () => [200, db.programs]],
+  ['GET', '/packages', ({ query }) => page(db.packages.map(showPackage), query, 'code', 'name')],
+  ['GET', '/packages/:id', ({ id }) => [200, showPackage(find(db.packages, (p) => p.id === Number(id)))]],
+  ['POST', '/packages', ({ body }) => {
+    need(body, 'code', 'name', 'maxUsers');
+    unique(db.packages, 'code', body.code);
+    const p = { id: db.next++, code: body.code, name: body.name, maxUsers: body.maxUsers, programs: body.programs ?? [], version: 0 };
+    db.packages.unshift(p);
+    return [201, showPackage(p)];
+  }],
+  ['PUT', '/packages/:id', ({ id, body }) => {
+    const p = find(db.packages, (x) => x.id === Number(id));
+    need(body, 'name', 'maxUsers');
+    fresh(p, body);
+    add('CHANGE_PACKAGE', null, { code: p.code, programs: p.programs.join(', ') }, { code: p.code, programs: body.programs.join(', ') });
+    Object.assign(p, { name: body.name, maxUsers: body.maxUsers, programs: body.programs, version: p.version + 1 });
+    return [200, showPackage(p)];
+  }],
+  ['POST', '/tenants/connection-test', ({ body }) => { connect(body); return [204]; }],
+  ['GET', '/tenants', ({ query }) => page(db.tenants.filter((t) => (!query.get('state') || t.state === query.get('state')) && (!query.get('customer') || t.customerCode === query.get('customer'))).map(showRow), query, 'code', 'name', 'customerName')],
+  ['GET', '/tenants/:id', ({ id }) => [200, showTenant(find(db.tenants, (t) => t.code === id))]],
+  ['POST', '/tenants', ({ body }) => {
+    need(body, 'code', 'name', 'customerCode', 'country', 'currency', 'timeZone', 'language', 'packageCode', 'startsOn');
+    need(body.connection ?? {}, 'host', 'port', 'databaseName', 'username', 'password', 'poolSize');
+    unique(db.tenants, 'code', body.code);
+    if (find(db.customers, (c) => c.code === body.customerCode).state !== 'ACTIVE') refuse(409, 'customerState');
+    const { packageCode, startsOn, endsOn, connection, code, name, customerCode, country, currency, timeZone, language } = body;
+    const t = { code, name, customerCode, country, currency, timeZone, language, state: 'PREPARING', stateReason: null, version: 0, connection: strip(connection), subscriptions: [] };
+    subscribe(t, { packageCode, startsOn, endsOn });
+    db.tenants.unshift(t);
+    add('REGISTER', code, null, t.connection);
+    return [201, showTenant(t)];
+  }],
+  ['PUT', '/tenants/:id', ({ id, body }) => {
+    const t = find(db.tenants, (x) => x.code === id);
+    need(body, 'name', 'language');
+    fresh(t, body);
+    Object.assign(t, { name: body.name, language: body.language, version: t.version + 1 });
+    return [200, showTenant(t)];
+  }],
+  ['PUT', '/tenants/:id/connection', ({ id, body }) => {
+    const t = find(db.tenants, (x) => x.code === id);
+    if (t.state === 'ACTIVE') connect(body); else need(body, 'host', 'port', 'databaseName', 'username', 'password', 'poolSize');
+    add('CHANGE_CONNECTION', id, t.connection, strip(body));
+    Object.assign(t, { connection: strip(body), version: t.version + 1 });
+    return [200, showTenant(t)];
+  }],
+  ['POST', '/tenants/:id/activate', ({ id }) => {
+    const t = find(db.tenants, (x) => x.code === id);
+    if (!['PREPARING', 'SUSPENDED'].includes(t.state)) refuse(409, 'tenantState');
+    if (db.customers.find((c) => c.code === t.customerCode).state !== 'ACTIVE') refuse(409, 'customerState');
+    const failed = t.connection.host.startsWith('bad');
+    add(failed ? 'ACTIVATION_FAILED' : 'ACTIVATE', id, { state: t.state }, { state: failed ? t.state : 'ACTIVE' });
+    Object.assign(t, failed ? { stateReason: 'No database server answers at this address.' } : { state: 'ACTIVE', stateReason: null }, { version: t.version + 1 });
+    return [200, showTenant(t)];
+  }],
+  ['POST', '/tenants/:id/suspend', ({ id }) => {
+    const t = find(db.tenants, (x) => x.code === id);
+    if (t.state !== 'ACTIVE') refuse(409, 'tenantState');
+    add('SUSPEND', id, { state: 'ACTIVE' }, { state: 'SUSPENDED' });
+    Object.assign(t, { state: 'SUSPENDED', version: t.version + 1 });
+    return [200, showTenant(t)];
+  }],
+  ['POST', '/tenants/:id/subscriptions', ({ id, body }) => { const t = find(db.tenants, (x) => x.code === id); subscribe(t, body); return [201, showTenant(t)]; }],
+  ['POST', '/tenants/:id/first-administrator', ({ id, body }) => {
+    if (find(db.tenants, (x) => x.code === id).state !== 'ACTIVE') refuse(409, 'tenantState');
+    need(body, 'loginId', 'displayName', 'email');
+    const made = link(null);
+    return [201, { ...made, link: made.link.replace('3001/system', '3000').replace('#', `#${id}.`) }];
+  }],
+  ['GET', '/administrators', ({ query }) => page(db.accounts.map(showAccount), query, 'loginId', 'displayName')],
+  ['POST', '/administrators', ({ body }) => {
+    need(body, 'loginId', 'displayName');
+    unique(db.accounts, 'loginId', body.loginId);
+    const a = { id: db.next++, loginId: body.loginId, displayName: body.displayName, active: true, version: 0, password: null };
+    db.accounts.push(a);
+    add('CREATE_ADMINISTRATOR', null, null, { loginId: a.loginId });
+    return [201, { administrator: showAccount(a), ...link(a.id) }];
+  }],
+  ['PUT', '/administrators/:id', ({ id, body, me }) => {
+    const a = find(db.accounts, (x) => x.id === Number(id));
+    need(body, 'displayName');
+    fresh(a, body);
+    if (!body.active && a.id === me.id) refuse(409, 'ownAccount');
+    Object.assign(a, { displayName: body.displayName, active: body.active, version: a.version + 1 });
+    if (!a.active) endSessions(a.id);
+    return [200, showAccount(a)];
+  }],
+  ['POST', '/administrators/:id/password-link', ({ id }) => {
+    const a = find(db.accounts, (x) => x.id === Number(id));
+    endSessions(a.id);
+    return [201, link(a.id)];
+  }],
+  ['GET', '/log', ({ query }) => page(db.log.filter((l) => !query.get('tenant') || l.tenantCode === query.get('tenant')), query, 'action', 'by')],
+].map(([method, path, handler, open]) => ({ method, handler, open, path: new RegExp(`^/api/system${path.replace(':id', '(?<id>[^/]+)')}$`) }));
+
+reset();
+createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://mock');
+  const language = request.headers['accept-language']?.startsWith('vi') ? 1 : 0;
+  const send = (status, value) => {
+    response.writeHead(status, { 'content-type': 'application/json', 'x-trace-id': 'mock' });
+    response.end(status === 204 ? undefined : JSON.stringify(value));
+  };
+  try {
+    if (url.pathname === '/reset') { reset(); return send(204); }
+    let text = '';
+    for await (const chunk of request) text += chunk;
+    const route = ROUTES.find((r) => r.method === request.method && r.path.test(url.pathname)) ?? refuse(404, 'notFound');
+    const me = db.accounts.find((a) => a.id === db.sessions.get(request.headers.authorization?.slice('Bearer '.length)));
+    if (!route.open && !me?.active) refuse(401, 'unauthenticated');
+    actor = me?.loginId ?? 'anonymous';
+    const id = route.path.exec(url.pathname).groups?.id;
+    const answer = route.handler({ id: id && decodeURIComponent(id), query: url.searchParams, body: text ? JSON.parse(text) : {}, me });
+    return Array.isArray(answer) ? send(answer[0], { data: answer[1], meta: null }) : send(200, answer);
+  } catch (error) {
+    if (!(error instanceof Refusal)) { console.error(error); return send(500, { status: 500, code: 'internal', message: 'Internal error', detail: '', fields: [] }); }
+    const message = TEXTS[error.code][language];
+    return send(error.status, { status: error.status, code: error.code, message, detail: error.code, fields: error.fields.map((f) => ({ ...f, message: REQUIRED[language] })) });
+  }
+}).listen(Number(process.argv[2] ?? 8099), () => console.log('mock of the system calls is ready'));

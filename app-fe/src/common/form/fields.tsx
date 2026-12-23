@@ -20,6 +20,20 @@ export function TextInput({ label, className, upperCase = false, ...props }: Omi
   );
 }
 
+/** A whole number, or null while the box is empty. Anything that is no digit is not taken. */
+export function NumberInput({ label, className, ...props }: Omit<ComponentProps<typeof Input>, Own | 'type'> & Common) {
+  const { field, error, control } = useLabelled<number | null>();
+  return (
+    <Labelled label={label} className={className} error={error} id={control.id}>
+      <Input {...control} name={field.name} inputMode="numeric" autoComplete="off" maxLength={9} value={field.state.value ?? ''} onBlur={field.handleBlur}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '');
+          field.handleChange(digits ? Number(digits) : null);
+        }} {...props} />
+    </Labelled>
+  );
+}
+
 export function TextAreaInput({ label, className, ...props }: Omit<ComponentProps<typeof Textarea>, Own> & Common) {
   const { field, error, control } = useLabelled<string>();
   return (
@@ -56,6 +70,31 @@ export function CheckInput({ label, disabled, className }: Common) {
       <Checkbox {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
       <FieldLabel htmlFor={control.id}>{label}</FieldLabel>
     </Field>
+  );
+}
+
+/** Several to tick out of a short list. The value holds those ticked, in the order of `options`; one that is not in the list is kept. */
+export function CheckListInput({ label, className, disabled, options }: Common & { options: Option[] }) {
+  const { field, error, control } = useLabelled<string[]>();
+  const chosen = field.state.value;
+  const change = (value: string, checked: boolean) => field.handleChange([
+    ...chosen.filter((code) => !options.some((option) => option.value === code)),
+    ...options.map((option) => option.value).filter((code) => (code === value ? checked : chosen.includes(code))),
+  ]);
+  return (
+    <FieldSet className={className} data-testid={control['data-testid']} aria-describedby={control['aria-describedby']}>
+      <FieldLegend variant="label">{label}</FieldLegend>
+      <div data-slot="checkbox-group" className="grid grid-cols-2 gap-2">
+        {options.map((option) => (
+          <Field key={option.value} orientation="horizontal">
+            <Checkbox id={`${control.id}-${option.value}`} data-testid={`${control['data-testid']}-${option.value}`} disabled={disabled}
+              checked={chosen.includes(option.value)} onCheckedChange={(checked) => change(option.value, checked)} />
+            <FieldLabel htmlFor={`${control.id}-${option.value}`}>{option.label}</FieldLabel>
+          </Field>
+        ))}
+      </div>
+      {error && <FieldError id={`${control.id}-error`}>{error}</FieldError>}
+    </FieldSet>
   );
 }
 

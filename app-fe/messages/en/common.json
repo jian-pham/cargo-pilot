@@ -3,5 +3,7 @@
   "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again",
   "readOnly": "You can view this record but not change it.", "close": "Close", "cancel": "Cancel", "choose": "Choose…",
   "nothingFound": "Nothing found.", "datePattern": "dd/mm/yyyy", "openCalendar": "Open the calendar of {name}",
+  "language": "Language", "signOut": "Sign out", "leaveTitle": "Leave without saving?",
+  "leaveText": "What you typed on this page will be lost.", "leave": "Leave without saving",
   "copy": "Copy", "copied": "Copied"
 }

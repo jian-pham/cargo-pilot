@@ -28,6 +28,9 @@ subprojects {
 
     tasks.named('test') {
         useJUnitPlatform()
+        // On Windows the test JVM often dies with 0xC0000005 and no report. It has not since virtual threads are threads of the system
+        // here. The cause is not proven; the serial collector did not help.
+        jvmArgs '-XX:+UnlockExperimentalVMOptions', '-XX:-VMContinuations'
         testLogging { events 'failed'; exceptionFormat = 'full' }
     }
 }

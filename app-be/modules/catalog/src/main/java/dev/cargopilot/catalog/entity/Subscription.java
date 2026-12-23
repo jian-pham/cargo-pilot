@@ -8,7 +8,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 
-/** The package a company has for a period. The database refuses two that overlap. Nothing enforces the package yet. */
+/** The package a company has for a period. The database refuses two that overlap. */
 @Entity
 @Table(schema = "catalog")
 public class Subscription extends BaseEntity {
@@ -30,6 +30,19 @@ public class Subscription extends BaseEntity {
         this.subscribed = subscribed;
         this.startsOn = startsOn;
         this.endsOn = endsOn;
+    }
+
+    /** {@code day} is one on the clock of the company, see {@link Tenant#today()}. */
+    public boolean isInForceOn(LocalDate day) {
+        return !startsOn.isAfter(day) && (endsOn == null || !endsOn.isBefore(day));
+    }
+
+    public boolean overlaps(LocalDate from, LocalDate to) {
+        return (to == null || !startsOn.isAfter(to)) && (endsOn == null || !endsOn.isBefore(from));
+    }
+
+    public void endOn(LocalDate lastDay) {
+        endsOn = lastDay;
     }
 
     public Tenant getTenant() {

@@ -15,7 +15,7 @@ export const PARTNERS = [
 const FIRST = PARTNERS[1]!;
 
 export const CONTEXT: AppContext = {
-  tenant: 'DEMO', loginId: 'anna', displayName: 'Anna Berg', permissions: ['partner:write'],
+  tenant: 'DEMO', loginId: 'anna', displayName: 'Anna Berg', office: { code: 'SGN', name: 'Ho Chi Minh City', timeZone: 'Asia/Ho_Chi_Minh' }, permissions: ['partner:write'],
   programs: [{ code: 'PARTNER', name: 'Partners', area: { code: 'MASTER', name: 'Master data' }, group: { code: 'MASTER_PARTY', name: 'Parties' } }],
 };
 export const READER: AppContext = { ...CONTEXT, permissions: [] };

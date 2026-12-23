@@ -6,5 +6,5 @@ export type TabPlace = { key: string; active: boolean; popups: HTMLElement | nul
 
 export const TabContext = createContext<TabPlace | null>(null);
 
-/** null outside a tab: the menu bar and the sign-in page. */
+/** null outside a tab: the menu bar and the sign-in page. A page of the system application counts as one tab without `popups`. */
 export const useTab = () => useContext(TabContext);

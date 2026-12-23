@@ -99,7 +99,9 @@ springdoc:
   swagger-ui.enabled: true
 cargopilot:
   migration:
-    locations: classpath:db/migration,classpath:db/migration-dev
+    sample-locations: classpath:db/migration-dev
+    # A company added on a screen starts empty, as it does in production.
+    sample-tenants: acme,globex
     out-of-order: true
   jwt:
     current-id: ${JWT_KEY_ID:dev}
