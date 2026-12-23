@@ -13,7 +13,9 @@ spring:
     host: ${BROKER_HOST:localhost}
     username: ${BROKER_USER:cargopilot}
     password: ${BROKER_PASSWORD:cargopilot}
+    # The outbox relay needs both: a confirm says the broker has the event, a return says no queue took it.
     publisher-confirm-type: correlated
+    publisher-returns: true
 server:
   port: 8080
   shutdown: graceful
