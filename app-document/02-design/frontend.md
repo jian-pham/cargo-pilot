@@ -141,8 +141,8 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 
 | Where | What is there |
 | --- | --- |
-| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, button, calendar, card, checkbox, collapsible, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
-| `common/components` | Ours, made of those: `Notice` (a message), `Loading`, `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog` |
+| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, breadcrumb, button, calendar, card, checkbox, collapsible, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, progress, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
+| `common/components` | Ours, made of those: `Notice` (a message), `Loading`, `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog`, `CopyField`, `DetailList` |
 | `common/form` | `useAppForm` with the fields below, `Frame` and `SubmitButton`; `SearchForm` above a list; the checks `required`, `date`, `requiredDate` |
 
 | Field | For |
@@ -157,6 +157,7 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 - Select, combobox and date are fetched when a form draws one, about 85 KB that sign-in does not load.
 - Our changes to the files of shadcn/ui: each popup takes its container from `in-tab.ts`, texts are translated, and the toast
   does without `next-themes`. Keep them when a component is updated.
+- **Storybook** draws every component and every state of a screen, without a backend ([ADR 0025](decisions/0025-storybook.md)).
 - **Trial pages** for developers show every component, `COMPONENTS`, and the grid with freight lines, `FREIGHT_TRIAL`. They exist only
   in a build with `NEXT_PUBLIC_TRIAL=on`.
 
