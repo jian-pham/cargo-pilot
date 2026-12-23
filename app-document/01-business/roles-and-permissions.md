@@ -1,6 +1,7 @@
 # Roles and permissions in a tenant
 
-- **Status:** Draft. Everything here is a proposal until the owner approves it.
+- **Status:** Approved (2026-12-23), except the limit by office: the third question below, the offices of a role, rule 10
+  and AC-6 are kept for later and are not built now
 
 ## Goal
 
@@ -79,11 +80,9 @@ An example, one screen and three roles:
 
 1. A user can have several roles.
 
-## Open questions
+## Later: the limit by office
 
-1. Limit by office from the first version? The owner did not decide, as the business is not settled. **Recommended: wait.** Nothing
-   is limited by office until shipment is more than a demo. Rule and criterion about offices above stay proposals.
-   When it is built, two lessons from existing forwarding systems: check the limit in one place for all screens, or one list is
-   forgotten; and compare the office itself, never the first letters of its code, or similar codes see each other.
+Nothing is limited by office until shipment is more than a demo; the owner agreed on 2026-12-23. When it is built, two lessons from existing forwarding systems: check the limit in one place for all screens, or one list is
+forgotten; and compare the office itself, never the first letters of its code, or similar codes see each other.
 
 Rules 9 and 10 and the guard in rule 4 are how the first version worked.

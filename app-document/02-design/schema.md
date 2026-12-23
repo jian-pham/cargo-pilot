@@ -6,7 +6,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | Schema | Tables |
 | --- | --- |
 | `common` | `outbox_event` |
-| `platform` | `office`, `app_user`, `role`, `role_permission`, `refresh_token`, `program` |
+| `platform` | `office`, `app_user`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program` |
 | `master` | `trade_partner` |
 
 ```mermaid
@@ -15,6 +15,8 @@ erDiagram
     role ||--o{ app_user : has
     office ||--o{ app_user : "sets the clock of"
     app_user ||--o{ refresh_token : holds
+    menu_area ||--o{ menu_group : holds
+    menu_group ||--o{ program : holds
     program { varchar permission "shown to roles that hold it" }
     trade_partner { int version "optimistic lock" }
     outbox_event {

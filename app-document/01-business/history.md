@@ -1,7 +1,6 @@
 # History: who did what, and what changed
 
-- **Status:** Draft. The owner asked on 2026-12-23 for the actions of users, each change from the old value to the new one, the
-  screen, the API and the time, and agreed the same day to the answers at the end. The file as a whole is not approved yet.
+- **Status:** Approved (2026-12-23)
 
 ## Goal
 

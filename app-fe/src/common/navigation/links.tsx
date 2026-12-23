@@ -38,12 +38,13 @@ export function useNavigate() {
   };
 }
 
-export function AppLink({ href, ...props }: ComponentProps<'a'> & { href: string }) {
+export function AppLink({ href, onClick, ...props }: ComponentProps<'a'> & { href: string }) {
   const nav = useNavigate();
   return (
     <a
       href={nav.href(href)}
       onClick={(e) => {
+        onClick?.(e);
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
         nav.push(href);

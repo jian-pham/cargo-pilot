@@ -1,4 +1,5 @@
 {
+  "menu": "Menu", "searchMenu": "Search the menu",
   "home": "Home", "welcome": "Hello, {name}", "pickScreen": "Pick a screen from the menu to start.",
   "signOutAll": "Sign out of all accounts", "addAccount": "Add another account", "closeTab": "Close {name}",
   "language": "Language", "tabLimit": "Close a tab first: at most {max} can be open.",

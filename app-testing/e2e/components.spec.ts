@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './session';
+import { openScreen, signIn } from './session';
 
 // The trial page exists only in a build with NEXT_PUBLIC_TRIAL=on. TRIAL=on says that this is one.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
@@ -47,7 +47,7 @@ for (const kind of ['Dialog', 'Sheet']) {
     const popup = page.getByRole('dialog');
     await expect(popup).toBeVisible();
     if (kind === 'Dialog') await popup.getByLabel('In the dialog').fill('kept');
-    await page.getByTestId('menu-PARTNER').click();
+    await openScreen(page, 'PARTNER');
     await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
     await expect(popup).toBeHidden();
     // The other tab works, and an Escape in it does not reach the hidden one.
@@ -64,7 +64,7 @@ for (const kind of ['Dialog', 'Sheet']) {
 }
 
 test('a question waits when the user goes back to another tab', async ({ page }) => {
-  await page.getByTestId('menu-PARTNER').click();
+  await openScreen(page, 'PARTNER');
   await page.getByTestId('tab-COMPONENTS').click();
   await page.getByRole('button', { name: 'Confirm' }).click();
   const question = page.getByRole('alertdialog');

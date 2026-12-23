@@ -25,9 +25,11 @@ The file of a decision has its exact status. This table is the overview.
 | [0016](0016-refusals-and-languages.md) | Refusals and languages | Partly | Backend and gateway |
 | [0017](0017-logging.md) | Logging | Yes | Yes |
 | [0018](0018-openapi-per-module.md) | API documentation by module | The split | The page |
-| [0019](0019-history-of-changes.md) | History of changes and actions | No | No |
+| [0019](0019-history-of-changes.md) | History of changes and actions | Yes | No |
 | [0020](0020-money-and-exchange-rates.md) | Money and exchange rates | No | No |
 | [0021](0021-document-numbers.md) | Document numbers | No | No |
 | [0022](0022-weights-and-measures.md) | Weights and measures | No | No |
-| [0023](0023-saving-twice.md) | Saving twice makes one record | No | No |
+| [0023](0023-saving-twice.md) | Saving twice makes one record | Yes | No |
 | [0024](0024-system-address.md) | System administrators have their own address | The address | No |
+| [0025](0025-storybook.md) | Designs are kept in Storybook | Yes | Yes |
+| [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | The form | No |
