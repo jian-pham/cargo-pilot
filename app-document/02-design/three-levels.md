@@ -29,7 +29,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Is | Us, who sell the service | A user with the role `ADMIN` | Anybody else in the tenant |
 | Account in | Catalog, `system_account` | Tenant's database, `app_user` | Tenant's database, `app_user` |
-| Signs in at | `/system`, with a login and password | `/login`, with company, login and password | The same |
+| Signs in at | An address of its own ([ADR 0024](decisions/0024-system-address.md)), with a login and password | `/login`, with company, login and password | The same |
 | Token for (`aud`) | `cargopilot-system`, names no tenant | `cargopilot-api`, names the tenant | The same |
 | Manages | Customers, tenants, connections, packages, subscriptions, other system administrators | Users, offices, roles and their controls | Nothing for others |
 | Never | Sees a tenant's shipments or invoices | Goes beyond the package, or sees another tenant | Gives rights |
