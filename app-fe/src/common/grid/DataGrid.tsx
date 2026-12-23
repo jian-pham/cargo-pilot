@@ -12,9 +12,11 @@ export type DataGridProps<T> = Omit<GridNovaProps<T>, 'className' | 'style' | 't
   ref?: Ref<GridApi<T>>;
   /** The grid scrolls inside a box, so the box needs a height: `h-96` unless given here. */
   className?: string;
+  /** In pixels, when it depends on the rows. */
+  height?: number;
 };
 
-type Loaded = <T>(props: Omit<DataGridProps<T>, 'className'> & { locale: string }) => ReactElement;
+type Loaded = <T>(props: Omit<DataGridProps<T>, 'className' | 'height'> & { locale: string }) => ReactElement;
 
 // Loaded when a grid is first drawn, never on the server. Only Vietnamese needs texts: gridnova's own are English.
 const loading = () => <div aria-busy="true" className="h-full rounded-md border border-border bg-sunken" />;
@@ -31,11 +33,11 @@ const Vietnamese = dynamic(
  * The table for data that is sorted, edited or totalled. Keep `columns` and `rowData` stable: a new array replaces them.
  * Editing writes into the row objects, so give an editable grid copies, never the objects of the query cache.
  */
-export function DataGrid<T>({ className, ...props }: DataGridProps<T>) {
+export function DataGrid<T>({ className, height, ...props }: DataGridProps<T>) {
   const locale = useLocale();
   const Localized = locale === 'vi' ? Vietnamese : English;
   return (
-    <div className={cn('h-96', className)}>
+    <div className={cn('h-96', className)} style={{ height }}>
       <Localized<T> {...props} locale={locale} />
     </div>
   );

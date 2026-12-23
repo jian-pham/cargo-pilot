@@ -69,7 +69,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Save button | `action-submit`. Set by `useAppForm` |
 | Any other button | `action-<verb>`, such as `action-confirm` |
 | Tab | `tab-<address>`, such as `tab-PARTNER_5` |
-| Row of a list | `row-<id>` |
+| Row of a list | gridnova's own `data-row-id="<key>"` |
 | Icon of a menu area, and a screen in the menu | `area-<code>`, `menu-<code>` |
 
 - Tests look inside the active tab, because hidden tabs hold the same names.
@@ -78,7 +78,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 
 ## The grid, before freight is built on it
 
-gridnova is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md). On 2026-12-23 the page `FREIGHT_TRIAL` and its tests showed, in
+gridnova is decided in [ADR 0012](decisions/0012-gridnova-data-grid.md). On 2026-12-23 the page `FREIGHT_TRIAL` and its tests showed, in
 Chromium:
 
 | Need | Result |
