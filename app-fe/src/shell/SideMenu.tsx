@@ -1,6 +1,6 @@
 'use client';
 import { cn } from 'cn';
-import { ChevronRightIcon, DatabaseIcon, FolderIcon, HouseIcon, type LucideIcon, SearchIcon } from 'lucide-react';
+import { ChevronRightIcon, DatabaseIcon, FolderIcon, HouseIcon, type LucideIcon, SearchIcon, ShieldIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, type ReactElement, type ReactNode, useState } from 'react';
 import { parseTab } from '@/common/navigation/address';
@@ -17,7 +17,7 @@ import { buildTree, searchPrograms } from './menu-tree';
 import { trialPrograms } from './trial/screens';
 
 /** By the code of the area. One without an icon here gets a folder. */
-const ICONS: Record<string, LucideIcon> = { MASTER: DatabaseIcon };
+const ICONS: Record<string, LucideIcon> = { MASTER: DatabaseIcon, ADM: ShieldIcon };
 
 const SEARCH = 'SEARCH';
 const SELECTED = 'bg-selected text-selected-foreground hover:bg-selected hover:text-selected-foreground';

@@ -2,7 +2,8 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner set the form on 2026-12-23, with the examples `ACC_OPR_INV` and `OCE_MST_OEM`. The details marked
-  "ours" are a proposal. Not built: the one screen of today is still `PARTNER`.
+  "ours" are a proposal. Built only for
+  `ADM_LOG_ACT`; the other screen of today is still `PARTNER`.
 
 ## Context
 

@@ -1,0 +1,25 @@
+{
+  "title": "History", "noChanges": "Nothing has been recorded for this record yet.", "yes": "Yes", "no": "No", "removed": "removed", "added": "added",
+  "at": "When", "user": "User", "office": "Office", "screen": "Screen", "action": "Action", "record": "Record", "result": "Result",
+  "from": "From", "to": "To", "loginId": "Login ID", "all": "All", "empty": "No action matches.",
+  "done": "Done", "refused": "Refused", "refusedWhy": "Refused: {reason}",
+  "oneAction": "One action", "api": "API", "duration": "Took", "milliseconds": "{ms} ms", "clientIp": "Network address", "changes": "Changes",
+  "nothingChanged": "This action changed no data.", "traceId": "Trace ID", "traceNote": "Finds this action in the logs of the server.",
+  "changed": { "CREATE": "Created", "UPDATE": "Changed", "DELETE": "Deleted" },
+  "actions": {
+    "SIGN_IN": "Signed in", "SIGN_OUT": "Signed out", "END_SESSIONS": "Ended a user's sessions", "MAKE_LINK": "Made a password link",
+    "CHOOSE_PASSWORD": "Chose a password", "SAVE": "Saved", "CONFIRM": "Confirmed", "PRINT": "Printed", "EXPORT": "Exported"
+  },
+  "reasons": {
+    "staleVersion": "changed by somebody else", "forbidden": "no permission", "badCredentials": "wrong sign-in or locked",
+    "badLink": "link used or too old", "validation": "invalid fields", "malformed": "unreadable value", "conflict": "conflicts with other data",
+    "notFound": "record does not exist", "notInPackage": "not in the package", "subscriptionReadOnly": "subscription ended",
+    "subscriptionEnded": "subscription ended", "internal": "error in the system", "unavailable": "system not available"
+  },
+  "entities": { "TradePartner": "Trade partner", "AppUser": "User", "Role": "Role", "Office": "Office" },
+  "fields": {
+    "AppUser": { "loginId": "Login ID", "displayName": "Name", "email": "Email", "active": "Active", "roleCode": "Role", "officeCode": "Office" },
+    "Role": { "code": "Code", "name": "Name", "permissions": "Rights" },
+    "Office": { "code": "Code", "name": "Name", "timeZone": "Time zone" }
+  }
+}

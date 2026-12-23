@@ -13,6 +13,7 @@ import type { ScreenProps } from '@/common/navigation/screen';
 import { useTabs } from '@/common/navigation/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { FieldSet } from '@/common/ui/field';
+import { HistoryButton } from '@/modules/platform/api';
 import { usePartner, useSavePartner } from './hooks';
 import type { Partner } from './types';
 
@@ -89,6 +90,7 @@ function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; n
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-semibold">{title}</h1>
             {saved && <StatusLabel tone={saved.active ? 'success' : 'neutral'}>{t(saved.active ? 'partner.active' : 'partner.inactive')}</StatusLabel>}
+            {saved && <div className="ml-auto"><HistoryButton path={`/partners/${saved.id}/history`} name={saved.code} /></div>}
           </div>
           {saved && <p className="mt-1 text-muted-foreground">{saved.name}</p>}
         </header>

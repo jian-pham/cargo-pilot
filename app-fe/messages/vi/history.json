@@ -1,0 +1,25 @@
+{
+  "title": "Lịch sử", "noChanges": "Chưa có thay đổi nào được ghi cho bản ghi này.", "yes": "Có", "no": "Không", "removed": "bỏ", "added": "thêm",
+  "at": "Thời gian", "user": "Người dùng", "office": "Văn phòng", "screen": "Màn hình", "action": "Thao tác", "record": "Bản ghi", "result": "Kết quả",
+  "from": "Từ ngày", "to": "Đến ngày", "loginId": "Tên đăng nhập", "all": "Tất cả", "empty": "Không có thao tác nào khớp.",
+  "done": "Thành công", "refused": "Bị từ chối", "refusedWhy": "Bị từ chối: {reason}",
+  "oneAction": "Chi tiết thao tác", "api": "API", "duration": "Mất", "milliseconds": "{ms} ms", "clientIp": "Địa chỉ mạng", "changes": "Thay đổi",
+  "nothingChanged": "Thao tác này không thay đổi dữ liệu.", "traceId": "Mã truy vết", "traceNote": "Dùng để tìm thao tác này trong log của máy chủ.",
+  "changed": { "CREATE": "Tạo mới", "UPDATE": "Sửa", "DELETE": "Xóa" },
+  "actions": {
+    "SIGN_IN": "Đăng nhập", "SIGN_OUT": "Đăng xuất", "END_SESSIONS": "Kết thúc phiên của người dùng", "MAKE_LINK": "Tạo liên kết mật khẩu",
+    "CHOOSE_PASSWORD": "Đặt mật khẩu", "SAVE": "Lưu", "CONFIRM": "Xác nhận", "PRINT": "In", "EXPORT": "Xuất dữ liệu"
+  },
+  "reasons": {
+    "staleVersion": "người khác đã sửa", "forbidden": "không có quyền", "badCredentials": "sai thông tin hoặc bị khóa",
+    "badLink": "liên kết đã dùng hoặc quá cũ", "validation": "có ô không hợp lệ", "malformed": "giá trị không đọc được", "conflict": "trùng với dữ liệu khác",
+    "notFound": "bản ghi không tồn tại", "notInPackage": "không có trong gói", "subscriptionReadOnly": "gói đã hết hạn",
+    "subscriptionEnded": "gói đã hết hạn", "internal": "lỗi hệ thống", "unavailable": "hệ thống không sẵn sàng"
+  },
+  "entities": { "TradePartner": "Đối tác", "AppUser": "Người dùng", "Role": "Vai trò", "Office": "Văn phòng" },
+  "fields": {
+    "AppUser": { "loginId": "Tên đăng nhập", "displayName": "Tên", "email": "Email", "active": "Đang dùng", "roleCode": "Vai trò", "officeCode": "Văn phòng" },
+    "Role": { "code": "Mã", "name": "Tên", "permissions": "Quyền" },
+    "Office": { "code": "Mã", "name": "Tên", "timeZone": "Múi giờ" }
+  }
+}

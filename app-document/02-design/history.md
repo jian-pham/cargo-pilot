@@ -99,8 +99,10 @@ which fields need another right, and turns the id of a partner into a name. A ti
 
 - **`X-Screen`** is set in one place, the axios instance, from the tab in the address. `/api` of the Next server passes it on.
 - **On a record:** a button "History" opens a panel at the side: time, user, action, and `old → new` for each field. One
-  component in `src/modules/platform/history`, given a path and the labels of the form, so a field has one name.
-- **Screen `ACTIVITY`:** the data grid with filters in the address: user, dates, screen, action, result. A row opens the changes,
+  component in `src/modules/platform/history`, given the path; other modules take `HistoryButton` from `platform/api`.
+  The fields of a record are named by the texts of its form,
+  which `Changes.tsx` finds by the entity, so a field has one name. A record without a form yet has its names in `history.json`.
+- **Screen `ADM_LOG_ACT`:** the data grid with filters in the address: user, dates, screen, action, result. A row opens the changes,
   the API, the duration and the trace id with a copy button.
 - Old values are struck out as well as coloured, so the difference does not depend on seeing colours.
 
@@ -116,9 +118,9 @@ which fields need another right, and turns the id of a partner into a name. A ti
 ## Tasks
 
 - [x] 1. `change_log`, the listeners, `@NotInHistory` and their tests (AC-1, AC-3, AC-4, AC-6, AC-8)
-- [ ] 2. `X-Screen` through the frontend and the proxy (AC-1, AC-10). The backend reads it; the frontend does not send it yet
+- [x] 2. `X-Screen` through the frontend and the proxy (AC-1, AC-10)
 - [x] 3. `activity_log`, the filter and sign-ins (AC-2, AC-6, AC-10)
-- [ ] 4. History of a partner: call and panel (AC-1, AC-5). The call is built, the panel is not
-- [ ] 5. Screen `ACTIVITY` (AC-2, AC-9). The calls and the right are built. Its row in `program` comes with the screen, because an
-  entry without one opens nothing
+- [x] 4. History of a partner: call and panel (AC-1, AC-5)
+- [x] 5. Screen `ADM_LOG_ACT` (AC-2, AC-9)
 - [ ] 6. Fields that need another right, with the first screen that has one (AC-7)
+- [ ] 7. The name of another record instead of its number, with the first record that refers to one
