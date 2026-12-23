@@ -44,5 +44,22 @@ is in the application's configuration. Adding a company needs a deployment, and 
 A copy of the catalog alone reveals no password; a copy together with the private key reveals all. While one process both
 saves and opens connections it holds both keys, so the pair protects more than a single key only after they are separated.
 Losing the private key means entering every password again. Each active company costs a connection pool, so pools are
-small and close when idle. The catalog becomes necessary for starting. With several application instances, a change must
-reach all of them: to be designed when there is a second one.
+small and shrink when idle. They do not reach zero: the outbox relay reads every company's database each second. The
+catalog becomes necessary for starting. With several application instances, a change must reach all of them: to be designed when there is a second one.
+
+## As built
+
+What was decided while building the database layer:
+
+- A connection is stored in parts (host, port, name, user), not as a JDBC address, whose parameters can load classes. There
+  is no place yet for TLS settings: they are needed before a company's database is on another server.
+- Two companies cannot name the same database or the same user of one server. The catalog compares the text of the address,
+  so one server under two names is not noticed.
+- An active company moves to another connection only after the new one was opened and migrated.
+- A company whose database fails is marked, answers 503 at once, and is tried again every 15 seconds.
+- Health is down only when no company can work, so one dead database does not stop the service for the others.
+- The catalog is needed at the start only. While it is down later, companies go on working from the copy in memory.
+- Keys are files, `{key id}.public.der` and `{key id}.private.der`, in a directory of their own.
+
+Not built: the calls and sign-in of system administrators (6), and checking the package (10). Until then a company can be
+added by code only, so outside development there is no way to add the first one.

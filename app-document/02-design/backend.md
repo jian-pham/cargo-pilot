@@ -63,6 +63,7 @@ A test fails when a class is in another package, or when an arrow goes another w
 ## Add a module
 
 The directory with the packages above, a line in `settings.gradle` and in `app/build.gradle`, and a `ModuleSchema` bean.
+`catalog` has no such bean: its schema is in a database of its own.
 
 ## Time
 

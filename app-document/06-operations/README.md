@@ -11,9 +11,36 @@ Restore into a new directory: `git clone -b master <file>.bundle cargo-pilot`, t
 
 Not built. Local data is seed data and can be made again.
 
+## The database of a new company
+
+The application never creates databases. In `psql`, as the server's administrator:
+
+```sql
+CREATE ROLE cargopilot_initech LOGIN PASSWORD '...';
+CREATE DATABASE cargopilot_initech OWNER cargopilot_initech;
+REVOKE ALL ON DATABASE cargopilot_initech FROM PUBLIC;
+```
+
+The last line matters: without it every other company's user can connect to this database.
+
+## Replacing the key of the database passwords
+
+Make a pair, at least 3072 bits, with a new id. Keep the private file readable by the application only.
+
+```sh
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 | openssl pkcs8 -topk8 -nocrypt -outform DER -out 2027a.private.der
+openssl pkey -in 2027a.private.der -inform DER -pubout -outform DER -out 2027a.public.der
+```
+
+Put both files beside the old ones, set `CATALOG_KEY_ID=2027a` and restart. New passwords use it, and old rows still open
+with the old pair. Enter each company's connection again, then remove the old pair when this finds nothing:
+`SELECT 1 FROM catalog.tenant_database WHERE key_id <> '2027a'`.
+
 ## Problems seen
 
 | Problem | Fix |
 | --- | --- |
 | Gradle cannot find Java 21 | Set `JAVA_HOME` to a complete JDK 21 |
+| The backend stops with "The catalog database cannot be opened", on a volume made before the catalog | The init script runs on an empty volume only. Run it again, in `app-be`; it keeps the data: `docker compose up -d db`, then `docker compose exec db psql -U cargopilot -d postgres -f /docker-entrypoint-initdb.d/init.sql` (in Git Bash the path starts with `//`) |
+| One company gets 503 `unavailable` | Its own database cannot be used. The log line "Database of ... is unavailable" says why. It comes back by itself |
 | Tests cannot find Docker on Engine 29 | Put `api.version=1.44` in `~/.docker-java.properties` |
