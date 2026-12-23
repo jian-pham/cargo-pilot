@@ -48,6 +48,7 @@ public abstract class RunningApplication {
         registry.add("DB_HOST", () -> DB.getHost() + ":" + DB.getMappedPort(5432));
         registry.add("BROKER_HOST", () -> "broker.invalid");
         registry.add("cargopilot.jwt.key-directory", () -> KEYS.resolve("jwt").toString());
+        registry.add("cargopilot.catalog.keys.directory", () -> KEYS.resolve("tenant-db-keys").toString());
     }
 
     protected record Reply(int status, JsonNode body) {}

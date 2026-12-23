@@ -36,6 +36,11 @@ cargopilot:
     tenants:
       acme: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_acme
       globex: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_globex
+  catalog:
+    keys:
+      directory: ${CATALOG_KEY_DIRECTORY:config/tenant-db-keys}
+      current-id: ${CATALOG_KEY_ID:}
+      generate: false
   jwt:
     key-directory: ${JWT_KEY_DIRECTORY:config/jwt}
     generate-keys: false
@@ -50,6 +55,10 @@ cargopilot:
   datasource.migration-locations: classpath:db/migration,classpath:db/migration-dev
   datasource.migrate-out-of-order: true
   jwt.generate-keys: true
+  catalog:
+    keys:
+      current-id: ${CATALOG_KEY_ID:dev}
+      generate: true
 ---
 # Everywhere else a log collector reads the lines, so each one is a JSON object.
 spring.config.activate.on-profile: "!dev"

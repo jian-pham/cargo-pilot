@@ -4,6 +4,7 @@ dependencies {
     implementation project(':common')
     implementation project(':platform')
     implementation project(':master')
+    implementation project(':catalog')
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.testcontainers:testcontainers-postgresql'
