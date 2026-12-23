@@ -1,7 +1,7 @@
 package dev.cargopilot.common.outbox;
 
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.common.tenancy.TenantProperties;
+import dev.cargopilot.common.tenancy.TenantRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -33,9 +33,9 @@ class OutboxRelay {
     private final JdbcClient jdbc;
     private final RabbitTemplate rabbit;
     private final TransactionTemplate tx;
-    private final TenantProperties tenants;
+    private final TenantRegistry tenants;
 
-    OutboxRelay(JdbcClient jdbc, RabbitTemplate rabbit, TransactionTemplate tx, TenantProperties tenants) {
+    OutboxRelay(JdbcClient jdbc, RabbitTemplate rabbit, TransactionTemplate tx, TenantRegistry tenants) {
         this.jdbc = jdbc;
         this.rabbit = rabbit;
         this.tx = tx;
@@ -49,7 +49,7 @@ class OutboxRelay {
 
     @Scheduled(fixedDelayString = "${cargopilot.outbox.poll-delay}")
     void relay() {
-        for (String tenant : tenants.tenants().keySet()) {
+        for (String tenant : tenants.available()) {
             try {
                 TenantContext.call(tenant, () -> tx.execute(status -> relayBatch(tenant)));
             } catch (RuntimeException e) {

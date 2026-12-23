@@ -25,17 +25,27 @@ import tools.jackson.databind.json.JsonMapper;
  * The application over real HTTP with one real PostgreSQL, started once for all classes that extend this. Keep every
  * property here: a class with its own would start a second application. The broker is absent on purpose.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    // Logging starts before the dynamic properties exist, so its settings are here. The libraries that see a
+    // database password are at their most talkative: a leak would show.
+    "logging.file.name=build/tmp/app-under-test.log",
+    "logging.level.com.zaxxer.hikari=DEBUG",
+    "logging.level.org.flywaydb=DEBUG"
+})
 @ActiveProfiles("dev")
 public abstract class RunningApplication {
     public static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17-alpine")
             .withUsername("cargopilot").withPassword("cargopilot")
             .withCopyFileToContainer(MountableFile.forHostPath("../docker/init-databases.sql"), "/docker-entrypoint-initdb.d/init.sql");
 
+    /** The log of this run, from the first line of the start. */
+    protected static final Path LOG = Path.of("build/tmp/app-under-test.log");
+
     private static final Path KEYS = newDirectory();
 
     private static Path newDirectory() {
         try {
+            Files.deleteIfExists(LOG);
             return Files.createTempDirectory(Files.createDirectories(Path.of("build/tmp")), "app-under-test");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -49,6 +59,8 @@ public abstract class RunningApplication {
         registry.add("BROKER_HOST", () -> "broker.invalid");
         registry.add("cargopilot.jwt.key-directory", () -> KEYS.resolve("jwt").toString());
         registry.add("cargopilot.catalog.keys.directory", () -> KEYS.resolve("tenant-db-keys").toString());
+        registry.add("cargopilot.catalog.pools.connect-timeout", () -> "3s");
+        registry.add("cargopilot.catalog.pools.retry-delay", () -> "500ms");
     }
 
     protected record Reply(int status, JsonNode body) {}

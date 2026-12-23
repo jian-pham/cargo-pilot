@@ -1,5 +1,6 @@
 package dev.cargopilot.common.web;
 
+import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
@@ -76,8 +77,28 @@ public class ApiExceptionHandler {
             return ResponseEntity.status(status).headers(headers)
                     .body(ApiError.of(status.value(), code, known.getBody().getDetail()));
         }
+        if (isUnavailable(e)) {
+            return answer(ApiError.of(503, "unavailable", "the company's database cannot be reached, try again later"));
+        }
         log.error("Unhandled failure", e);
         return answer(ApiError.of(500, "internal", "unexpected failure"));
+    }
+
+    /** Transactions and JPA wrap the failure differently, so the whole chain is looked at. */
+    private static boolean isUnavailable(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TenantUnavailableException || cause instanceof SQLException sql && isConnectionLost(sql)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The connection broke while a request was using it. */
+    private static boolean isConnectionLost(SQLException e) {
+        // SQLSTATE 08: the network broke it. 57P: the server ended it. The rollback after either fails on the pool's
+        // closed connection, replaces the first failure, and has no state but only this message.
+        return String.valueOf(e.getSQLState()).matches("08.*|57P.*") || "Connection is closed".equals(e.getMessage());
     }
 
     private static ResponseEntity<ApiError> answer(ApiError error) {

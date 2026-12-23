@@ -1,0 +1,58 @@
+package dev.cargopilot.catalog.config;
+
+import com.zaxxer.hikari.HikariDataSource;
+import dev.cargopilot.catalog.entity.Tenant;
+import dev.cargopilot.catalog.repository.TenantRepository;
+import dev.cargopilot.common.tenancy.SchemaMigrations;
+import jakarta.persistence.EntityManagerFactory;
+import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.jpa.EntityManagerFactoryBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+
+/**
+ * The catalog's own database, persistence unit and transactions. None of them is a default candidate, so code that
+ * asks for a data source or a transaction without naming one always gets the company's.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableJpaRepositories(basePackageClasses = TenantRepository.class,
+        entityManagerFactoryRef = "catalogEntityManagerFactory", transactionManagerRef = "catalogTransactionManager")
+class CatalogPersistence {
+    private static final String CATALOG = "catalog";
+    private static final int POOL_SIZE = 5;
+
+    @Bean(defaultCandidate = false)
+    @Qualifier(CATALOG)
+    HikariDataSource catalogDataSource(CatalogProperties properties, SchemaMigrations migrations) {
+        var pool = new HikariDataSource();
+        pool.setPoolName(CATALOG);
+        pool.setJdbcUrl(properties.url());
+        pool.setUsername(properties.username());
+        pool.setPassword(properties.password());
+        pool.setMaximumPoolSize(POOL_SIZE);
+        pool.setMinimumIdle(1);
+        try {
+            migrations.migrate(pool, CATALOG);
+        } catch (RuntimeException e) {
+            pool.close();
+            throw new CatalogUnusableException(e);
+        }
+        return pool;
+    }
+
+    @Bean(defaultCandidate = false)
+    @Qualifier(CATALOG)
+    LocalContainerEntityManagerFactoryBean catalogEntityManagerFactory(EntityManagerFactoryBuilder builder, @Qualifier(CATALOG) DataSource database) {
+        return builder.dataSource(database).packages(Tenant.class).persistenceUnit(CATALOG).build();
+    }
+
+    @Bean(defaultCandidate = false)
+    @Qualifier(CATALOG)
+    JpaTransactionManager catalogTransactionManager(@Qualifier(CATALOG) EntityManagerFactory entities) {
+        return new JpaTransactionManager(entities);
+    }
+}

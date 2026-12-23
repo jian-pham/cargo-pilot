@@ -1,7 +1,7 @@
 package dev.cargopilot.common.security;
 
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.common.tenancy.TenantProperties;
+import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.web.ApiError;
 import dev.cargopilot.common.web.RequestLogFilter;
 import jakarta.servlet.DispatcherType;
@@ -119,13 +119,13 @@ class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(JwtKeys keys, TenantProperties tenants) {
+    JwtDecoder jwtDecoder(JwtKeys keys, TenantRegistry tenants) {
         var decoder = NimbusJwtDecoder.withPublicKey(keys.publicKey()).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(
                 JwtValidators.createDefaultWithIssuer(JwtKeys.ISSUER),
-                jwt -> tenants.tenants().containsKey(String.valueOf(jwt.getClaimAsString("tenant")))
+                jwt -> tenants.isActive(jwt.getClaimAsString("tenant"))
                         ? OAuth2TokenValidatorResult.success()
-                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "unknown tenant", null))));
+                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "the tenant is unknown or not active", null))));
         return decoder;
     }
 }

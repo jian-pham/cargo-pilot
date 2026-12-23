@@ -2,7 +2,7 @@ package dev.cargopilot.platform.auth;
 
 import dev.cargopilot.common.security.JwtKeys;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.common.tenancy.TenantProperties;
+import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.web.Problem;
 import dev.cargopilot.platform.auth.AuthController.TokenResponse;
 import java.nio.charset.StandardCharsets;
@@ -39,11 +39,11 @@ class TokenService {
     private final PasswordEncoder passwords;
     private final JwtEncoder encoder;
     private final TokenProperties properties;
-    private final TenantProperties tenants;
+    private final TenantRegistry tenants;
     private final SecureRandom random = new SecureRandom();
     private final String decoyHash;
 
-    TokenService(JdbcClient jdbc, PasswordEncoder passwords, JwtEncoder encoder, TokenProperties properties, TenantProperties tenants) {
+    TokenService(JdbcClient jdbc, PasswordEncoder passwords, JwtEncoder encoder, TokenProperties properties, TenantRegistry tenants) {
         this.jdbc = jdbc;
         this.passwords = passwords;
         this.encoder = encoder;
@@ -52,9 +52,10 @@ class TokenService {
         this.decoyHash = passwords.encode("no user has this password");
     }
 
-    /** An unknown company answers exactly like a wrong password. */
+    /** An unknown or inactive company answers exactly like a wrong password, and takes as long. */
     void checkTenant(String tenant) {
-        if (!tenants.tenants().containsKey(tenant)) {
+        if (!tenants.isActive(tenant)) {
+            passwords.matches("", decoyHash);
             throw badCredentials();
         }
     }

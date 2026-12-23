@@ -2,28 +2,25 @@ package dev.cargopilot.common.tenancy;
 
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+/**
+ * One company's dead database must not take the application out of service for the others, so this is down only
+ * when no company can work. The outbox relay uses every database each second, so the marks read here are fresh.
+ */
 @Component
 class TenantsHealthIndicator implements HealthIndicator {
-    private final TenantProperties properties;
-    private final JdbcClient jdbc;
+    private final TenantRegistry tenants;
 
-    TenantsHealthIndicator(TenantProperties properties, JdbcClient jdbc) {
-        this.properties = properties;
-        this.jdbc = jdbc;
+    TenantsHealthIndicator(TenantRegistry tenants) {
+        this.tenants = tenants;
     }
 
     @Override
     public Health health() {
-        try {
-            for (String tenant : properties.tenants().keySet()) {
-                TenantContext.call(tenant, () -> jdbc.sql("select 1").query(Integer.class).single());
-            }
-            return Health.up().build();
-        } catch (RuntimeException e) {
-            return Health.down(e).build();
-        }
+        int active = tenants.active().size();
+        int available = tenants.available().size();
+        var health = active > 0 && available == 0 ? Health.down() : Health.up();
+        return health.withDetail("active", active).withDetail("available", available).build();
     }
 }

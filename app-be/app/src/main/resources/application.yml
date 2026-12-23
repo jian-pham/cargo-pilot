@@ -27,20 +27,24 @@ management:
   # Save must keep working while the broker is down, so the broker is not part of health.
   health.rabbit.enabled: false
 cargopilot:
-  datasource:
-    username: ${DB_USER:cargopilot}
-    password: ${DB_PASSWORD:cargopilot}
-    pool-size: ${DB_POOL_SIZE:15}
-    migration-locations: classpath:db/migration
-    migrate-out-of-order: false
-    tenants:
-      acme: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_acme
-      globex: jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_globex
+  migration:
+    locations: classpath:db/migration
+    out-of-order: false
+  # The companies and their connections are rows in the catalog (ADR 0009). Only the catalog's own connection is here.
   catalog:
+    datasource:
+      url: ${CATALOG_DB_URL:}
+      username: ${CATALOG_DB_USER:}
+      password: ${CATALOG_DB_PASSWORD:}
     keys:
       directory: ${CATALOG_KEY_DIRECTORY:config/tenant-db-keys}
       current-id: ${CATALOG_KEY_ID:}
       generate: false
+    pools:
+      start-wait: 20s
+      connect-timeout: 5s
+      idle-timeout: 1m
+      retry-delay: 15s
   jwt:
     key-directory: ${JWT_KEY_DIRECTORY:config/jwt}
     generate-keys: false
@@ -52,13 +56,25 @@ cargopilot:
 # Local development and demo: seed data with known passwords, key pair generated on first start.
 spring.config.activate.on-profile: dev
 cargopilot:
-  datasource.migration-locations: classpath:db/migration,classpath:db/migration-dev
-  datasource.migrate-out-of-order: true
+  migration:
+    locations: classpath:db/migration,classpath:db/migration-dev
+    out-of-order: true
   jwt.generate-keys: true
+  # One PostgreSQL holds every database; the users are made by docker/init-databases.sql.
   catalog:
+    datasource:
+      url: ${CATALOG_DB_URL:jdbc:postgresql://${DB_HOST:localhost:5432}/cargopilot_catalog}
+      username: ${CATALOG_DB_USER:cargopilot_catalog}
+      password: ${CATALOG_DB_PASSWORD:catalog-dev-password}
     keys:
       current-id: ${CATALOG_KEY_ID:dev}
       generate: true
+    seed:
+      server: ${DB_HOST:localhost:5432}
+      pool-size: 10
+      tenants:
+        acme: { database: cargopilot_acme, username: cargopilot_acme, password: acme-dev-password }
+        globex: { database: cargopilot_globex, username: cargopilot_globex, password: globex-dev-password }
 ---
 # Everywhere else a log collector reads the lines, so each one is a JSON object.
 spring.config.activate.on-profile: "!dev"
