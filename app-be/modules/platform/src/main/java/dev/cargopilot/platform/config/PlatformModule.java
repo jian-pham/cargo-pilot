@@ -1,4 +1,4 @@
-package dev.cargopilot.platform;
+package dev.cargopilot.platform.config;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;

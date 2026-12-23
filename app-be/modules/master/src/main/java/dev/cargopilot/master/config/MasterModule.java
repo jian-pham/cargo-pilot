@@ -1,4 +1,4 @@
-package dev.cargopilot.master;
+package dev.cargopilot.master.config;
 
 import dev.cargopilot.common.tenancy.ModuleSchema;
 import org.springframework.context.annotation.Bean;
