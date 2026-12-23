@@ -141,10 +141,10 @@ One table in the tenant's database, `platform.setting_value`. Only differences a
 | `name` | `first-currency`, `field.dueDate.required`, `columns` |
 | `login_id` | Empty for the tenant, else the user it belongs to |
 | `value` | `jsonb`, checked against the declaration |
-| `valid_from` | Only for a rule |
+| `valid_from` | Only for a rule: a date, compared with the day it is in the time zone of the office |
 | `locked` | Users follow the tenant |
 
-`place`, `name`, `login_id` and `valid_from` are unique together. Each change is in the [history](history.md). The configuration file of the business
+`place`, `name`, `login_id` and `valid_from` are unique together, with `NULLS NOT DISTINCT` because the last two can be empty. Each change is in the [history](history.md). The configuration file of the business
 document is made from this table at each change, and backed up weekly and monthly.
 
 ## Loading, when a screen opens
