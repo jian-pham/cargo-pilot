@@ -10,8 +10,9 @@ is in the application's configuration. Adding a company needs a deployment, and 
 
 ## Decision
 
-1. **One catalog database**, `cargopilot_catalog`, for system administrators. It holds the companies and their state, the
-   connection of each company's database, the system administrators, and a log of what they did. It holds no business data.
+1. **One catalog database**, `cargopilot_catalog`, for system administrators. It holds customers, their companies
+   (tenants), the connection of each tenant's database, programs, packages, subscriptions, the system administrators, and a
+   log of what they did. The rules are in [their file](../../01-business/tenants-and-subscriptions.md). It holds no business data.
 2. **Company databases stay separate**, each with its own database user, so one leaked password opens one company.
 3. **Connection passwords are encrypted, not hashed.** The application must send the real password to PostgreSQL, and a
    hash cannot be turned back. The public key encrypts (RSA-OAEP, SHA-256) when a connection is saved; the private key
@@ -25,6 +26,10 @@ is in the application's configuration. Adding a company needs a deployment, and 
    the connection, runs the migrations, and only then activates the company. Suspending one refuses its requests.
 8. A company whose database cannot be reached is unavailable alone. The application starts and serves the others.
 9. The code is a module, `catalog`. `common` declares what it needs to know about companies, and the module supplies it.
+
+10. **The package is checked in the application on each request**, from a copy of the catalog kept in memory. It is not in
+    the token, which would keep an old package until it is renewed.
+11. A tenant's database may be on any server, so a country that requires its data to stay there can have it.
 
 ## Rejected alternatives
 
