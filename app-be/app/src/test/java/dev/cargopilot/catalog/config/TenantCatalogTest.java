@@ -304,6 +304,13 @@ class TenantCatalogTest extends RunningApplication {
     }
 
     @Test
+    void theLogTakesEveryActionAlsoWithoutACompany() {
+        for (AuditAction action : AuditAction.values()) {
+            assertThat(audit.saveAndFlush(new AuditLog(action, null, null, "{}")).getId()).as(action.name()).isNotNull();
+        }
+    }
+
+    @Test
     void entitiesOfTheCatalogAndOfTheCompaniesNeverMeet() {
         var ours = catalogEntities.getMetamodel().getEntities();
         var theirs = companyEntities.getMetamodel().getEntities();
