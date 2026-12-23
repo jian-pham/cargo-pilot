@@ -2,13 +2,10 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { matchRoute } from './routes';
-import { MAX_TABS, newTab, type Tab, useTabs } from '@/common/tabs';
+import { MAX_TABS, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import type { AppContext } from '@/modules/platform/types';
-import { cn } from '@/common/utils';
-import { HomeScreen } from '@/modules/platform/HomeScreen';
-import { PartnerForm } from '@/modules/master/partner/PartnerForm';
-import { PartnerList } from '@/modules/master/partner/PartnerList';
-import { AppLink, useNavigate } from '@/common/navigation';
+import { cn } from '@/common/ui/cn';
+import { AppLink, useNavigate } from '@/common/navigation/links';
 
 /**
  * The URL says which tab is active; the store only lists the open ones. Every open tab stays mounted and is
@@ -23,7 +20,7 @@ export function TabHost({ context, path }: { context: AppContext; path: string }
   const storageKey = `cargo-pilot.tabs.${context.tenant}/${context.loginId}`;
 
   const route = matchRoute(path);
-  const allowed = route !== null && (route.program === null || context.programs.some((p) => p.code === route.program));
+  const allowed = route !== null && (route.screen.program === null || context.programs.some((p) => p.code === route.screen.program));
 
   // The saved list is read after hydration: the server cannot know it.
   useEffect(() => {
@@ -35,7 +32,7 @@ export function TabHost({ context, path }: { context: AppContext; path: string }
     saved = saved.map((tab) => ({ ...tab, key: newTab(tab.path).key }));
     const match = saved.find((tab) => tab.path === first.path);
     set(match ? saved.map((tab) => (tab === match ? { ...tab, key: first.key } : tab)) : [...saved.slice(0, MAX_TABS - 1), ...(allowed ? [first] : [])]);
-    // Only once, for the tab list this page started with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, for the tab list this page started with
   }, []);
 
   useEffect(() => {
@@ -51,6 +48,7 @@ export function TabHost({ context, path }: { context: AppContext; path: string }
     if (!allowed || tabs.some((tab) => tab.path === path)) return;
     if (tabs.length < MAX_TABS) {
       set([...tabs, newTab(path)]);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is outside React (Back, a typed link); its effect on the tabs is known only here
       setLimitHit(false);
     } else {
       setLimitHit(true);
@@ -58,7 +56,7 @@ export function TabHost({ context, path }: { context: AppContext; path: string }
     }
   }, [path, tabs, allowed, set, nav]);
 
-  const title = (tab: Tab) => tab.title ?? context.programs.find((p) => p.code === matchRoute(tab.path)?.program)?.name ?? t('home');
+  const title = (tab: Tab) => tab.title ?? context.programs.find((p) => p.code === matchRoute(tab.path)?.screen.program)?.name ?? t('home');
 
   function close(tab: Tab) {
     const index = tabs.indexOf(tab);
@@ -86,20 +84,17 @@ export function TabHost({ context, path }: { context: AppContext; path: string }
       {route && !allowed && <p role="alert" className="p-6">{t('forbidden')}</p>}
       {shown.map((tab) => (
         <section key={tab.key} role="tabpanel" hidden={tab.path !== path} className="min-h-0 flex-1 overflow-auto p-6">
-          <Screen tab={tab} context={context} />
+          <TabScreen tab={tab} permissions={context.permissions} />
         </section>
       ))}
     </>
   );
 }
 
-function Screen({ tab, context }: { tab: Tab; context: AppContext }) {
+function TabScreen({ tab, permissions }: { tab: Tab; permissions: string[] }) {
   const route = matchRoute(tab.path);
-  const canWrite = context.permissions.includes('partner:write');
-  switch (route?.screen) {
-    case 'home': return <HomeScreen name={context.displayName} />;
-    case 'partnerList': return <PartnerList canWrite={canWrite} />;
-    case 'partnerForm': return <PartnerForm id={route.id!} tabKey={tab.key} canWrite={canWrite} />;
-    default: return null;
-  }
+  if (!route) return null;
+  // The same component for /partners/new and /partners/5, so saving a new record does not mount the form again.
+  const { component: Component, write } = route.screen;
+  return <Component id={route.id} tabKey={tab.key} canWrite={write !== undefined && permissions.includes(write)} />;
 }

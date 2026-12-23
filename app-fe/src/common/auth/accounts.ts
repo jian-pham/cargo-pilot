@@ -1,4 +1,4 @@
-import type { Envelope } from './types';
+import type { Envelope } from '../api/types';
 
 /**
  * Accounts signed in on this browser, one per slot, chosen by the URL: /u/{slot}/... (ADR 0003).

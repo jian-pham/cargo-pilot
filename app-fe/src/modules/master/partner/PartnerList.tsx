@@ -1,9 +1,10 @@
+'use client';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { AppLink, useNavigate } from '@/common/navigation';
+import { AppLink, useNavigate } from '@/common/navigation/links';
 import { Button } from '@/common/ui/button';
-import { api } from '@/common/api';
+import { api } from '@/common/api/client';
 import { partnerListQuery } from './queries';
 
 export function PartnerList({ canWrite }: { canWrite: boolean }) {

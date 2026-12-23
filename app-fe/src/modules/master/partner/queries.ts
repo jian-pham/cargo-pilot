@@ -1,4 +1,4 @@
-import type { Fetcher } from '@/common/types';
+import type { Fetcher } from '@/common/api/types';
 import type { Partner } from './types';
 
 export const partnerListQuery = (get: Fetcher, q = '', page = 0) => ({

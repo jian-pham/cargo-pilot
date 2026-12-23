@@ -1,23 +1,25 @@
-import type { Fetcher } from '@/common/types';
-import { partnerListQuery, partnerQuery } from '@/modules/master/partner/queries';
+import type { Fetcher } from '@/common/api/types';
+import type { Screen } from '@/common/navigation/screen';
+import { masterScreens } from '@/modules/master/screens';
 import { contextQuery } from '@/modules/platform/queries';
+import { platformScreens } from '@/modules/platform/screens';
 
-export type Route = { screen: 'home' | 'partnerList' | 'partnerForm'; program: string | null; id?: string };
+/** Every screen of the app. A new module adds its list here; a new screen is added in its module only. */
+const screens: Screen[] = [
+  ...platformScreens,
+  ...masterScreens,
+];
 
-/** The one place that knows which path is which screen. null is a 404. */
+export type Route = { screen: Screen; id: string };
+
+/** Which path is which screen, for the server and the browser. null is a 404. */
 export function matchRoute(path: string): Route | null {
-  if (path === '/') return { screen: 'home', program: null };
-  if (path === '/partners') return { screen: 'partnerList', program: 'PARTNER' };
-  const partner = /^\/partners\/(new|[1-9]\d{0,17})$/.exec(path);
-  if (partner) return { screen: 'partnerForm', program: 'PARTNER', id: partner[1] };
+  for (const screen of screens) {
+    const match = screen.path.exec(path);
+    if (match) return { screen, id: match[1] ?? '' };
+  }
   return null;
 }
 
-/** What the server loads so the first HTML already holds the screen's data. */
-export function queriesFor(route: Route | null, get: Fetcher) {
-  switch (route?.screen) {
-    case 'partnerList': return [contextQuery(get), partnerListQuery(get)];
-    case 'partnerForm': return route.id === 'new' ? [contextQuery(get)] : [contextQuery(get), partnerQuery(get, route.id!)];
-    default: return [contextQuery(get)];
-  }
-}
+/** What the server loads before the first HTML: the shell's own data and the screen's. */
+export const queriesFor = (route: Route | null, get: Fetcher) => [contextQuery(get), ...(route?.screen.queries?.(get, route.id) ?? [])];

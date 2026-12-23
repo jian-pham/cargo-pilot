@@ -1,7 +1,7 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { ApiFailure } from '@/common/api';
+import { ApiFailure } from './client';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(

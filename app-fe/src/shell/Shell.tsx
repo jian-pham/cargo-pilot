@@ -3,12 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
-import { type Account, listAccounts, signOutAll } from '@/common/accounts';
-import { api } from '@/common/api';
+import { type Account, listAccounts, signOutAll } from '@/common/auth/accounts';
+import { api } from '@/common/api/client';
 import { contextQuery } from '@/modules/platform/queries';
-import { cn } from '@/common/utils';
-import { LocaleSwitch } from '@/common/LocaleSwitch';
-import { AppLink, SlotProvider } from '@/common/navigation';
+import { cn } from '@/common/ui/cn';
+import { LocaleSwitch } from '@/common/ui/LocaleSwitch';
+import { AppLink, SlotProvider } from '@/common/navigation/links';
 import { TabHost } from './TabHost';
 import { Button } from '@/common/ui/button';
 
@@ -50,6 +50,7 @@ export function Shell({ slot, children }: { slot: number; children: ReactNode })
 function AccountMenu({ slot, name, tenant }: { slot: number; name: string; tenant: string }) {
   const t = useTranslations('shell');
   const [others, setOthers] = useState<Account[]>([]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage can only be read after hydration
   useEffect(() => setOthers(listAccounts().filter((a) => a.slot !== slot && a.refreshToken)), [slot]);
   const item = 'block w-full px-3 py-2 text-left hover:bg-surface';
   return (
@@ -59,6 +60,7 @@ function AccountMenu({ slot, name, tenant }: { slot: number; name: string; tenan
         {/* Plain links: changing account must be a full page load, so no data crosses over. */}
         {others.map((a) => <a key={a.slot} href={`/u/${a.slot}`} className={item}>{a.displayName} · {a.tenant}</a>)}
         <a href="/login?add=1" className={item}>{t('addAccount')}</a>
+        {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the data of the signed-out accounts */}
         <button type="button" className={item} onClick={async () => { await signOutAll(); location.assign('/login'); }}>{t('signOutAll')}</button>
       </div>
     </details>

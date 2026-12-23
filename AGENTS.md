@@ -16,8 +16,9 @@ and state of each feature.
   another only through its `api` package. No SQL or foreign key crosses schemas. `common` holds no business rule.
 - A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
-- Paths inside the frontend have no account prefix; only `src/common/navigation.tsx` adds `/u/{n}`.
-- A new screen: a row in `platform.program` (migration), a case in `src/shell/routes.ts`, a case in `src/shell/TabHost.tsx`.
+- Paths inside the frontend have no account prefix; only `src/common/navigation/links.tsx` adds `/u/{n}` to them.
+- A new screen: a row in `platform.program` (migration), and an entry in its module's `screens.ts`. A new module also adds its list to
+  `src/shell/routes.ts`.
 - User-visible strings go in `messages/en.json` and `messages/vi.json`; screen names come from the backend.
 - Never edit an applied migration; add one.
 - The pre-commit hook runs `scripts/check.sh`; never bypass it. Run E2E yourself for a user-visible change.
