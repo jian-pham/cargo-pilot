@@ -101,7 +101,24 @@ there are only our own `Button`, `Field` and `LocaleSwitch`.
 | 2 | Menu | The account menu |
 | 3 | Dialog, select, combobox, date picker | Shipment |
 
-The grid for freight is still open.
+## Data grid
+
+`DataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built**; no screen uses
+it yet. It is for data that is sorted, edited or totalled; a short list stays a plain table.
+
+- Import only `DataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
+- The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
+  follow the language of the application.
+- The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
+- Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
+- **Editing writes into the row objects.** Give an editable grid copies, or it changes the query cache.
+- A refused value keeps its editor open with a red ring. The reason shows only when the mouse rests on it, so a screen
+  should also show the text it gets in `onValidationError`.
+- Excel, PDF, charts and pivot are left out until a screen needs them.
+
+Tried on 2026-12-23 in Chromium with a test page of 10,000 rows: sorting, editing, totals, a refused value, both themes
+and languages, and a grid hidden, resized and shown again, or created while hidden. Not checked: other browsers, a screen
+reader, touch, pasting from Excel, saving to the backend, and twelve tabs with a grid each.
 
 ## Known defects
 
