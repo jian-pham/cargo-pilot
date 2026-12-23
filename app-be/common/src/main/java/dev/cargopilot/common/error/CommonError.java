@@ -17,6 +17,8 @@ public enum CommonError implements ErrorCode {
     METHOD_NOT_ALLOWED(405, "methodNotAllowed"),
     CONFLICT(409, "conflict"),
     STALE_VERSION(409, "staleVersion"),
+    /** Of a company, or of the system: somebody must be left who can let the others in. */
+    LAST_ADMINISTRATOR(409, "lastAdministrator"),
     TOO_LARGE(413, "tooLarge"),
     UNSUPPORTED_MEDIA_TYPE(415, "unsupportedMediaType"),
     INTERNAL(500, "internal"),

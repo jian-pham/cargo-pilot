@@ -4,6 +4,8 @@ import dev.cargopilot.common.signin.AccountRepository;
 import dev.cargopilot.platform.dto.UserRight;
 import dev.cargopilot.platform.entity.AppUser;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -11,6 +13,14 @@ public interface AppUserRepository extends AccountRepository<AppUser> {
     boolean existsByRolesCodeAndActiveTrue(String roleCode);
 
     boolean existsByRolesId(long roleId);
+
+    long countByRolesCodeAndActiveTrue(String roleCode);
+
+    long countByActiveTrue();
+
+    /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
+    @Query("select u from AppUser u where u.loginId ilike :pattern escape '\\' or u.displayName ilike :pattern escape '\\'")
+    Page<AppUser> search(String pattern, Pageable page);
 
     boolean existsByLoginIdAndActiveTrueAndRolesSystemTrue(String loginId);
 

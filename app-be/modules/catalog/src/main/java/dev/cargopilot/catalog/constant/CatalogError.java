@@ -12,8 +12,7 @@ public enum CatalogError implements ErrorCode {
     CONNECTION_FAILED(409, "connectionFailed"),
     /** The company already has a package on one of these days. */
     SUBSCRIPTION_OVERLAP(409, "subscriptionOverlap"),
-    OWN_ACCOUNT(409, "ownAccount"),
-    LAST_ADMINISTRATOR(409, "lastAdministrator");
+    OWN_ACCOUNT(409, "ownAccount");
 
     private final int status;
     private final String code;

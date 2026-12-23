@@ -48,7 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
     // database password are at their most talkative: a leak would show.
     // The companies whose tests sign in as a user of the samples. Every other one starts empty.
     "cargopilot.migration.sample-tenants=acme,globex,initech,umbrella,hooli,soylent,stark,oscorp,"
-            + "bundled,upgraded,lapsed,expired,titled,twofold-ca,twofold-mx,paused,grouped-a,broken,roled,rolelapsed",
+            + "bundled,upgraded,lapsed,expired,titled,twofold-ca,twofold-mx,paused,grouped-a,broken,roled,rolelapsed,peopled,userlapsed,lastone",
     "logging.file.name=build/tmp/app-under-test.log",
     "logging.level.com.zaxxer.hikari=DEBUG",
     "logging.level.org.flywaydb=DEBUG"

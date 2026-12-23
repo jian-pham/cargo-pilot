@@ -3,6 +3,7 @@ package dev.cargopilot.platform.service.impl;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.history.ActivityAction;
 import dev.cargopilot.common.history.ActivityLog;
+import dev.cargopilot.common.i18n.Language;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.signin.PasswordLinks;
 import dev.cargopilot.common.signin.SignIn;
@@ -66,6 +67,6 @@ class TenantSetupServiceImpl implements TenantSetupService {
         if (users.existsByRolesCodeAndActiveTrue(Role.ADMINISTRATOR)) {
             throw Problem.of(PlatformError.ADMINISTRATOR_EXISTS, "the company has an active administrator");
         }
-        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Office.FIRST, List.of(administrators)));
+        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Office.FIRST, List.of(administrators), Language.DEFAULT.tag()));
     }
 }

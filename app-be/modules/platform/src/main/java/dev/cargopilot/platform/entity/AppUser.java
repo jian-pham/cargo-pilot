@@ -20,6 +20,9 @@ public class AppUser extends Account {
 
     private String officeCode;
 
+    /** The tag of a common.i18n.Language. For what is sent to the user; the screens have theirs in the address. */
+    private String language;
+
     // One query for the roles of a whole page of users.
     @BatchSize(size = PageLimits.MAX_SIZE)
     @ManyToMany
@@ -29,11 +32,23 @@ public class AppUser extends Account {
     protected AppUser() {}
 
     /** Without a password: a link lets the user choose one. */
-    public AppUser(String loginId, String displayName, String email, String officeCode, Collection<Role> roles) {
+    public AppUser(String loginId, String displayName, String email, String officeCode, Collection<Role> roles, String language) {
         super(loginId, displayName);
         this.email = email;
         this.officeCode = officeCode;
         this.roles.addAll(roles);
+        this.language = language;
+    }
+
+    /** The roles change in place, so that the history sees which were taken away and which were added. */
+    public void change(String displayName, String email, String officeCode, Collection<Role> roles, String language, boolean active) {
+        rename(displayName);
+        this.email = email;
+        this.officeCode = officeCode;
+        this.roles.retainAll(roles);
+        this.roles.addAll(roles);
+        this.language = language;
+        setActive(active);
     }
 
     public String getEmail() {
@@ -43,6 +58,10 @@ public class AppUser extends Account {
     @Override
     public String getOfficeCode() {
         return officeCode;
+    }
+
+    public String getLanguage() {
+        return language;
     }
 
     public Set<Role> getRoles() {

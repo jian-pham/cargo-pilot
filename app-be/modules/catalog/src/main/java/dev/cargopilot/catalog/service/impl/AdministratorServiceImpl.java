@@ -12,6 +12,7 @@ import dev.cargopilot.catalog.entity.SystemRefreshToken;
 import dev.cargopilot.catalog.mapper.AdministratorMapper;
 import dev.cargopilot.catalog.repository.SystemAccountRepository;
 import dev.cargopilot.catalog.service.AdministratorService;
+import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
@@ -72,7 +73,7 @@ class AdministratorServiceImpl implements AdministratorService {
             throw Problem.of(CatalogError.OWN_ACCOUNT, "nobody makes their own account inactive");
         }
         if (stops && active.size() == 1) {
-            throw Problem.of(CatalogError.LAST_ADMINISTRATOR, account.getLoginId() + " is the last active administrator");
+            throw Problem.of(CommonError.LAST_ADMINISTRATOR, account.getLoginId() + " is the last active administrator");
         }
         if (stops) {
             signIn.endAll(account);

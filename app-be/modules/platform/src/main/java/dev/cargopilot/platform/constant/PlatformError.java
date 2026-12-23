@@ -12,7 +12,10 @@ public enum PlatformError implements ErrorCode {
     ROLE_IS_SYSTEM(409, "roleIsSystem"),
     ROLE_IN_USE(409, "roleInUse"),
     /** The caller lacks a right that they try to give to a role or a user. */
-    NOT_YOURS_TO_GIVE(409, "notYoursToGive");
+    NOT_YOURS_TO_GIVE(409, "notYoursToGive"),
+    /** The value of its text is the most active users the package allows. */
+    USER_LIMIT_REACHED(409, "userLimitReached"),
+    USER_INACTIVE(409, "userInactive");
 
     private final int status;
     private final String code;

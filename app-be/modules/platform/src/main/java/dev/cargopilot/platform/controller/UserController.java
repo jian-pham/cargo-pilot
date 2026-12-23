@@ -1,0 +1,60 @@
+package dev.cargopilot.platform.controller;
+
+import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.web.Envelope;
+import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.dto.NewUser;
+import dev.cargopilot.platform.dto.PasswordLinkResponse;
+import dev.cargopilot.platform.dto.UserChange;
+import dev.cargopilot.platform.dto.UserCreated;
+import dev.cargopilot.platform.dto.UserResponse;
+import dev.cargopilot.platform.service.UserService;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The users of the company. Their sessions are ended by UserSessionController. */
+@RestController
+@RequestMapping("/api/users")
+class UserController {
+    private final UserService users;
+
+    UserController(UserService users) {
+        this.users = users;
+    }
+
+    @GetMapping
+    Envelope<List<UserResponse>> list(@Valid PageQuery query) {
+        return Envelope.page(users.list(query));
+    }
+
+    @GetMapping("/{id}")
+    Envelope<UserResponse> get(@PathVariable long id) {
+        return Envelope.of(users.get(id));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    Envelope<UserCreated> create(@Valid @RequestBody NewUser body, RequestContext caller) {
+        return Envelope.of(users.create(body, caller));
+    }
+
+    @PutMapping("/{id}")
+    Envelope<UserResponse> change(@PathVariable long id, @Valid @RequestBody UserChange body, RequestContext caller) {
+        return Envelope.of(users.change(id, body, caller));
+    }
+
+    @PostMapping("/{id}/password-link")
+    @ResponseStatus(HttpStatus.CREATED)
+    Envelope<PasswordLinkResponse> makeLink(@PathVariable long id, RequestContext caller) {
+        return Envelope.of(users.makeLink(id, caller));
+    }
+}
