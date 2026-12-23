@@ -78,9 +78,9 @@ gridnova is proposed in [ADR 0012](decisions/0012-gridnova-data-grid.md). It was
 One test page must do all of this first: edit in the cell, paste several rows from Excel, lock single rows, a heading of two
 levels, and a row of totals.
 
-## Open questions
+## Answered by the owner on 2026-12-23
 
-1. May a user have two new records of one kind open? **Recommended: yes**, because an entry is often interrupted by another.
-2. The form of `{tab}` in the address, `PARTNER_5` and `PARTNER_new`. **Recommended: yes**, see [ADR 0013](decisions/0013-addresses.md).
-3. Errors in the words of the backend's `message`, or our own? **Recommended: the backend's**, so a text is written once. Our own
-   stay for the case without an answer.
+1. A user may have two new records of one kind open.
+2. The form of `{tab}` in the address is `PARTNER_5` and `PARTNER_new` ([ADR 0013](decisions/0013-addresses.md)).
+3. Both sides have texts of errors: a refusal shows the backend's `message`, and the frontend has its own for what never
+   reached the backend, such as no answer.
