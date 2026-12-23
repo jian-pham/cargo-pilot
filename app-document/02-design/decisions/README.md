@@ -2,3 +2,31 @@
 
 One file per decision. To change one, write a new file and mark the old one superseded. Numbering restarted at 0001 on
 2026-12-23 together with the code; the 51 records of the first version were lost, except old 0050 and 0051.
+
+The file of a decision has its exact status. This table is the overview.
+
+| # | Decision | Agreed | Built |
+| --- | --- | --- | --- |
+| [0001](0001-one-repository.md) | One repository | To be confirmed | Yes |
+| [0002](0002-one-database-per-company.md) | One database per company | Yes | Yes |
+| [0003](0003-tokens-and-server-rendering.md) | Several accounts, readable tokens, server rendering | Yes | Yes |
+| [0004](0004-outbox-and-edi-service.md) | EDI behind an outbox | Yes | Partly |
+| [0005](0005-modular-monolith.md) | Modular monolith | Yes | Yes |
+| [0006](0006-documents-before-code.md) | Documents before code | Yes | Yes |
+| [0007](0007-technology-stack.md) | Technology stack | Yes, data row replaced by 0015 | Partly |
+| [0008](0008-gateway-and-token-revocation.md) | Gateway, key pairs, revocation | Partly | Gateway alone, not joined |
+| [0009](0009-tenant-catalog.md) | Tenant catalog | Yes | Database layer. No calls, and the package is not checked |
+| [0010](0010-access-rules.md) | Roles in the database, API rules in a file | Yes | The file |
+| [0011](0011-frontend-calls-and-components.md) | Frontend calls and components | Yes | Partly |
+| [0012](0012-gridnova-data-grid.md) | The gridnova data grid | No | On a branch only |
+| [0013](0013-addresses.md) | Addresses | No | On a branch only |
+| [0014](0014-time-and-office-time-zone.md) | Time as an epoch, shown on the office's clock | Partly | Backend |
+| [0015](0015-backend-module-layout.md) | The same packages in every backend module | Yes | Yes |
+| [0016](0016-refusals-and-languages.md) | Refusals and languages | Partly | Backend and gateway |
+| [0017](0017-logging.md) | Logging | Yes | Yes |
+| [0018](0018-openapi-per-module.md) | API documentation by module | The split | The page |
+| [0019](0019-history-of-changes.md) | History of changes and actions | No | No |
+| [0020](0020-money-and-exchange-rates.md) | Money and exchange rates | No | No |
+| [0021](0021-document-numbers.md) | Document numbers | No | No |
+| [0022](0022-weights-and-measures.md) | Weights and measures | No | No |
+| [0023](0023-saving-twice.md) | Saving twice makes one record | No | No |

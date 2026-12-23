@@ -1,0 +1,146 @@
+package dev.cargopilot.catalog.config;
+
+import com.zaxxer.hikari.HikariDataSource;
+import dev.cargopilot.catalog.service.PasswordCipherService;
+import dev.cargopilot.common.tenancy.SchemaMigrations;
+import dev.cargopilot.common.tenancy.TenantRegistry;
+import dev.cargopilot.common.tenancy.TenantUnavailableException;
+import jakarta.annotation.PreDestroy;
+import java.sql.Connection;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * The active companies of the catalog, in memory, each with its connections. A company that is not in here is not
+ * served, so a request costs no catalog query and goes on while the catalog itself is down.
+ */
+@Component
+public class TenantPools implements TenantRegistry {
+    private static final Logger log = LoggerFactory.getLogger(TenantPools.class);
+
+    private final Map<String, TenantPool> pools = new ConcurrentHashMap<>();
+    // One thread for each database: one that hangs must not hold up the others, nor the scheduler.
+    private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
+    private final PoolProperties properties;
+    private final PasswordCipherService cipher;
+    private final SchemaMigrations migrations;
+
+    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations) {
+        this.properties = properties;
+        this.cipher = cipher;
+        this.migrations = migrations;
+    }
+
+    @Override
+    public boolean isActive(String tenant) {
+        return tenant != null && pools.containsKey(tenant);
+    }
+
+    @Override
+    public Set<String> active() {
+        return Set.copyOf(pools.keySet());
+    }
+
+    @Override
+    public Set<String> available() {
+        return pools.entrySet().stream().filter(e -> e.getValue().isAvailable()).map(Map.Entry::getKey).collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public Connection connect(String tenant) {
+        var pool = pools.get(tenant);
+        if (pool == null) {
+            throw new TenantUnavailableException(tenant, null);
+        }
+        return pool.connect();
+    }
+
+    /** At the start: every active company at the same time, and never longer than the configured wait. */
+    void openAll(Collection<TenantConnection> connections) {
+        connections.forEach(connection -> replace(connection.tenant(), poolFor(connection)));
+        var attempts = pools.values().stream().map(pool -> CompletableFuture.runAsync(pool::tryPrepare, background)).toArray(CompletableFuture[]::new);
+        try {
+            CompletableFuture.allOf(attempts).get(properties.startWait().toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            log.warn("Some databases are still not ready, serving the others");
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while opening databases", e);
+        }
+    }
+
+    /** Opens and migrates a database without serving it yet. Fails with the reason, and then leaves nothing open. */
+    public TenantPool open(TenantConnection connection) {
+        var pool = poolFor(connection);
+        try {
+            pool.prepare();
+            return pool;
+        } catch (RuntimeException e) {
+            pool.close();
+            throw e;
+        }
+    }
+
+    public void replace(String tenant, TenantPool pool) {
+        var previous = pools.put(tenant, pool);
+        if (previous != null) {
+            previous.close();
+        }
+    }
+
+    public void remove(String tenant) {
+        var pool = pools.remove(tenant);
+        if (pool != null) {
+            pool.close();
+        }
+    }
+
+    @Scheduled(fixedDelayString = "${cargopilot.catalog.pools.retry-delay}")
+    void retryUnavailable() {
+        pools.values().stream().filter(pool -> !pool.isAvailable()).forEach(pool -> background.execute(pool::tryPrepare));
+    }
+
+    @PreDestroy
+    void closeAll() {
+        background.shutdownNow();
+        pools.keySet().forEach(this::remove);
+    }
+
+    private TenantPool poolFor(TenantConnection connection) {
+        return new TenantPool(connection.tenant(), () -> dataSource(connection), migrations::migrateTenant);
+    }
+
+    private HikariDataSource dataSource(TenantConnection connection) {
+        long timeout = properties.connectTimeout().toMillis();
+        long seconds = Math.max(1, properties.connectTimeout().toSeconds() - 1);
+        var pool = new HikariDataSource();
+        pool.setPoolName("tenant-" + connection.tenant());
+        pool.setJdbcUrl(connection.url());
+        pool.setUsername(connection.username());
+        pool.setPassword(cipher.decrypt(connection.password()));
+        pool.setMaximumPoolSize(connection.poolSize());
+        pool.setMinimumIdle(0);
+        pool.setIdleTimeout(properties.idleTimeout().toMillis());
+        pool.setConnectionTimeout(timeout);
+        // Shorter than the pool's own limit, so that the failure says why. loginTimeout covers a server that accepts and stays silent.
+        pool.addDataSourceProperty("connectTimeout", String.valueOf(seconds));
+        pool.addDataSourceProperty("loginTimeout", String.valueOf(seconds));
+        pool.addDataSourceProperty("tcpKeepAlive", "true");
+        return pool;
+    }
+}

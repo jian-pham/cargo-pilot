@@ -28,3 +28,14 @@ subprojects {
         testLogging { events 'failed'; exceptionFormat = 'full' }
     }
 }
+
+// The business modules map between entities and DTOs with MapStruct. A field nobody mapped fails the build.
+configure(subprojects.findAll { it.projectDir.parentFile.name == 'modules' }) {
+    dependencies {
+        implementation 'org.mapstruct:mapstruct:1.6.3'
+        annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+    }
+    tasks.named('compileJava') {
+        options.compilerArgs += ['-Amapstruct.defaultComponentModel=spring', '-Amapstruct.unmappedTargetPolicy=ERROR']
+    }
+}

@@ -11,7 +11,8 @@ services:
       - pg-data:/var/lib/postgresql/data
       - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "psql -U cargopilot -d cargopilot_globex -c 'select 1'"]
+      # Over TCP, which opens only after the init script has finished.
+      test: ["CMD-SHELL", "psql -h 127.0.0.1 -U cargopilot -d cargopilot_globex -c 'select 1'"]
       interval: 3s
       retries: 20
   broker:

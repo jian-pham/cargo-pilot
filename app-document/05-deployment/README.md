@@ -9,12 +9,24 @@ and seed data. It is for demos and tests.
 | Stop | `docker compose down` |
 | Delete all data and reseed | `docker compose down -v` |
 
+## Settings outside the `dev` profile
+
+The application does not start without these. There is no default, on purpose.
+
+| Variable | Meaning |
+| --- | --- |
+| `CATALOG_DB_URL`, `CATALOG_DB_USER`, `CATALOG_DB_PASSWORD` | The catalog's connection, such as `jdbc:postgresql://host:5432/cargopilot_catalog` |
+| `CATALOG_KEY_ID` | The key pair that encrypts new database passwords |
+| `CATALOG_KEY_DIRECTORY` | Where the pairs are. Default `config/tenant-db-keys`. Losing the private file means entering every password again |
+
 ## Needed before a real environment
 
 - [ ] Choose where it runs, and write that decision
 - [ ] HTTPS, and a Content-Security-Policy (ADR 0003: scripts can read the tokens)
 - [ ] Passwords from a secret store, and no `dev` profile
 - [ ] A signing key pair kept outside the container: now a new container makes a new pair and signs everyone out
+- [ ] A way to add the first company: the catalog has no API yet (ADR 0009)
+- [ ] The database key pair kept outside the container as well, and backed up apart from the databases
 - [ ] First administrator account: users come only from the development seed
 - [ ] Daily database backup, with a restore that was tried
 - [ ] Images tagged by commit, so going back is starting the previous tag. Migrations only add, so old code still runs

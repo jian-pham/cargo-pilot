@@ -1,22 +1,51 @@
 # Schema
 
-Each company has a database, and each module a schema in it (ADR 0005). The migrations in
+Each company has a database, and each module but `catalog` a schema in it (ADR 0005). The migrations in
 `src/main/resources/db/migration/{module}` of each module are the source of truth.
 
 | Schema | Tables |
 | --- | --- |
 | `common` | `outbox_event` |
-| `platform` | `app_user`, `role`, `role_permission`, `refresh_token`, `program` |
+| `platform` | `office`, `app_user`, `role`, `role_permission`, `refresh_token`, `program` |
 | `master` | `trade_partner` |
 
 ```mermaid
 erDiagram
     role ||--o{ role_permission : grants
     role ||--o{ app_user : has
+    office ||--o{ app_user : "sets the clock of"
     app_user ||--o{ refresh_token : holds
     program { varchar permission "shown to roles that hold it" }
     trade_partner { int version "optimistic lock" }
     outbox_event { timestamptz sent_at "null until the broker confirms" }
 ```
 
-`migration-dev` adds demo users and partners. It runs only in the `dev` profile.
+## The catalog
+
+One more database, `cargopilot_catalog`, with one schema, `catalog` (ADR 0009). It belongs to the `catalog` module alone and has
+its own connection pool, persistence unit and migration history.
+
+| Table | Holds |
+| --- | --- |
+| `customer` | Who pays |
+| `tenant` | A company: a code that never changes, its country, currency, time zone, language and state |
+| `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
+| `program`, `package`, `package_program` | What can be sold, and in which package |
+| `subscription` | A tenant's package for a period. The database refuses two that overlap |
+| `system_account` | System administrators. Empty: their sign-in is not built |
+| `audit_log` | Each change of a tenant or its connection, before and after, without the password |
+
+```mermaid
+erDiagram
+    customer ||--o{ tenant : owns
+    tenant ||--o| tenant_database : "is stored in"
+    tenant ||--o{ subscription : has
+    package ||--o{ subscription : "is sold as"
+    package ||--o{ package_program : lists
+    program ||--o{ package_program : "is in"
+```
+
+Nothing enforces packages and subscriptions yet.
+
+`migration-dev` adds demo users, offices and partners, and in the catalog one customer with `acme` and `globex`. It runs only
+in the `dev` profile. The two connections are written by the application at each start, encrypted with that machine's key.

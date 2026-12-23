@@ -1,17 +1,13 @@
 package dev.cargopilot.common.tenancy;
 
-import com.zaxxer.hikari.HikariDataSource;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.sql.Connection;
 import javax.sql.DataSource;
-import org.flywaydb.core.Flyway;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.datasource.lookup.AbstractRoutingDataSource;
+import org.springframework.jdbc.datasource.AbstractDataSource;
 
-/** One database per company, one schema per module in it. All are migrated before the pools are handed out. */
+/** One database per company, one schema per module in it. */
 @Configuration
 class TenantDataSourceConfig {
     @Bean
@@ -19,39 +15,32 @@ class TenantDataSourceConfig {
         return new ModuleSchema("common");
     }
 
+    /** The registry is looked up late: it reads companies through JPA, whose setup asks for this data source first. */
     @Bean
-    DataSource dataSource(TenantProperties properties, List<ModuleSchema> modules) {
-        Map<Object, Object> targets = new HashMap<>();
-        properties.tenants().forEach((tenant, url) -> {
-            var pool = new HikariDataSource();
-            pool.setPoolName("tenant-" + tenant);
-            pool.setJdbcUrl(url);
-            pool.setUsername(properties.username());
-            pool.setPassword(properties.password());
-            pool.setMaximumPoolSize(properties.poolSize());
-            for (ModuleSchema module : modules) {
-                String[] locations = Arrays.stream(properties.migrationLocations()).map(l -> l + "/" + module.name()).toArray(String[]::new);
-                Flyway.configure().dataSource(pool).schemas(module.name()).locations(locations)
-                        .outOfOrder(properties.migrateOutOfOrder()).load().migrate();
-            }
-            targets.put(tenant, pool);
-        });
-        var routing = new RoutingDataSource();
-        routing.setTargetDataSources(targets);
-        // No default and no fallback: a query without a company must fail, never read someone else's data.
-        routing.setLenientFallback(false);
-        return routing;
+    DataSource dataSource(ObjectProvider<TenantRegistry> tenants) {
+        return new RoutingDataSource(tenants);
     }
 
-    private static class RoutingDataSource extends AbstractRoutingDataSource implements AutoCloseable {
-        @Override
-        protected Object determineCurrentLookupKey() {
-            return TenantContext.current();
+    private static class RoutingDataSource extends AbstractDataSource {
+        private final ObjectProvider<TenantRegistry> tenants;
+
+        RoutingDataSource(ObjectProvider<TenantRegistry> tenants) {
+            this.tenants = tenants;
         }
 
         @Override
-        public void close() {
-            getResolvedDataSources().values().forEach(pool -> ((HikariDataSource) pool).close());
+        public Connection getConnection() {
+            String tenant = TenantContext.current();
+            if (tenant == null) {
+                // No default and no fallback: a query without a company must fail, never read someone else's data.
+                throw new IllegalStateException("no company is set for this work");
+            }
+            return tenants.getObject().connect(tenant);
+        }
+
+        @Override
+        public Connection getConnection(String username, String password) {
+            throw new UnsupportedOperationException("the catalog decides which user opens a database");
         }
     }
 }

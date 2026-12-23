@@ -75,10 +75,15 @@ An example, one screen and three roles:
 - **AC-9** Given two roles with different controls on one screen, then each user sees their own buttons and nothing else.
 - **AC-10** Given a user without `shipment:cost`, then the answer of the call holds no cost.
 
+## Answered by the owner on 2026-12-23
+
+1. A user can have several roles.
+
 ## Open questions
 
-1. Limit by office from the first version? **Recommended: put the office on shipments and roles now, build the limit with
-   shipment.** Adding the office to existing records later is the expensive part.
-2. Can one user have several roles? **Recommended: yes.** Today a user has exactly one.
+1. Limit by office from the first version? The owner did not decide, as the business is not settled. **Recommended: wait.** Nothing
+   is limited by office until shipment is more than a demo. Rule and criterion about offices above stay proposals.
+   When it is built, two lessons from existing forwarding systems: check the limit in one place for all screens, or one list is
+   forgotten; and compare the office itself, never the first letters of its code, or similar codes see each other.
 
 Rules 9 and 10 and the guard in rule 4 are how the first version worked.

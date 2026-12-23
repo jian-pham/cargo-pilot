@@ -4,5 +4,6 @@ bin/
 out/
 .idea/
 *.log
-app/config/jwt/
+app/config/
+*.der
 edi-out/

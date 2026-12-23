@@ -14,7 +14,11 @@ and state of each feature.
 - Every success body is an `Envelope`, every refusal a `Problem`; never another shape.
 - Backend is a modular monolith (ADR 0005). A module lives in `app-be/modules/`, owns a schema of its own name, and reaches
   another only through its `api` package. No SQL or foreign key crosses schemas. `common` holds no business rule.
-- A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean.
+- Every backend module has the packages in `app-document/02-design/backend.md` and no others. A service is an interface with a
+  `ServiceImpl`; JPA first; MapStruct; enums and constants before literals.
+- A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
+  and its text in `messages/en` and `messages/vi`.
+- A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean. `catalog` has none: its schema is in the catalog database only.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
 - An address is `/u/{n}/{lang}/{tab}?{search}` (decision 0013). Only `src/common/navigation/address.ts` knows that form. Inside the
   frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.

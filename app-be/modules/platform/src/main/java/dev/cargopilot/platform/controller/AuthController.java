@@ -1,0 +1,47 @@
+package dev.cargopilot.platform.controller;
+
+import dev.cargopilot.common.tenancy.TenantContext;
+import dev.cargopilot.common.web.Envelope;
+import dev.cargopilot.platform.dto.LoginRequest;
+import dev.cargopilot.platform.dto.RefreshRequest;
+import dev.cargopilot.platform.dto.TokenResponse;
+import dev.cargopilot.platform.service.AuthService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+class AuthController {
+    private final AuthService auth;
+
+    AuthController(AuthService auth) {
+        this.auth = auth;
+    }
+
+    @PostMapping("/login")
+    Envelope<TokenResponse> login(@Valid @RequestBody LoginRequest body) {
+        auth.checkTenant(body.tenant());
+        return Envelope.of(TenantContext.call(body.tenant(), () -> auth.login(body.loginId(), body.password())));
+    }
+
+    @PostMapping("/refresh")
+    Envelope<TokenResponse> refresh(@Valid @RequestBody RefreshRequest body) {
+        auth.checkTenant(body.tenant());
+        return Envelope.of(TenantContext.call(body.tenant(), () -> auth.refresh(body.refreshToken())));
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void logout(@Valid @RequestBody RefreshRequest body) {
+        auth.checkTenant(body.tenant());
+        TenantContext.call(body.tenant(), () -> {
+            auth.logout(body.refreshToken());
+            return null;
+        });
+    }
+}

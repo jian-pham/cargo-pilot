@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataAccessException;
@@ -48,7 +49,7 @@ class AccessFilter extends OncePerRequestFilter {
         }
         // The servlet path is decoded and has its ".." resolved, so /api/../x does not pass for /api.
         if (!path.startsWith("/api/") || !req.getServletPath().startsWith("/api/")) {
-            refusals.write(res, 404, "notFound", "no such path");
+            refusals.write(req, res, 404, "notFound", "no such path");
             return;
         }
         String session;
@@ -56,11 +57,11 @@ class AccessFilter extends OncePerRequestFilter {
             session = session(req.getHeader(HttpHeaders.AUTHORIZATION));
         } catch (BadJwtException e) {
             log.debug("Token refused: {}", e.getMessage());
-            refusals.write(res, 401, "unauthenticated", "a valid access token is required");
+            refusals.write(req, res, 401, "unauthenticated", "a valid access token is required");
             return;
         } catch (JwtException e) {
             // Not the token's fault: the application's public keys could not be fetched.
-            refusals.applicationFailed(res, e);
+            refusals.applicationFailed(req, res, e);
             return;
         }
         boolean revoked;
@@ -68,11 +69,11 @@ class AccessFilter extends OncePerRequestFilter {
             revoked = redis.hasKey("revoked:" + session);
         } catch (DataAccessException e) {
             log.warn("Revoked sessions cannot be checked: {}", e.getMessage());
-            refusals.write(res, 503, "unavailable", "revoked sessions cannot be checked");
+            refusals.write(req, res, 503, "unavailable", "revoked sessions cannot be checked");
             return;
         }
         if (revoked) {
-            refusals.write(res, 401, "unauthenticated", "the session was revoked");
+            refusals.write(req, res, 401, "unauthenticated", "the session was revoked");
             return;
         }
         chain.doFilter(req, res);
@@ -82,6 +83,10 @@ class AccessFilter extends OncePerRequestFilter {
         if (authorization == null || !authorization.regionMatches(true, 0, SCHEME, 0, SCHEME.length())) {
             throw new BadJwtException("no bearer token");
         }
-        return tokens.decode(authorization.substring(SCHEME.length()).trim()).getClaimAsString("sid");
+        var token = tokens.decode(authorization.substring(SCHEME.length()).trim());
+        // For the log lines of this request. RequestLogFilter takes them away.
+        MDC.put(RequestLogFilter.TENANT, token.getClaimAsString("tenant"));
+        MDC.put(RequestLogFilter.USER, token.getSubject());
+        return token.getClaimAsString("sid");
     }
 }

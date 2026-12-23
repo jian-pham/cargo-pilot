@@ -1,7 +1,7 @@
 # 0002. One database per company
 
 - **Date:** 2026-12-23
-- **Status:** Accepted (carried over from the first version)
+- **Status:** Accepted (carried over from the first version). The configured list is replaced by [ADR 0009](0009-tenant-catalog.md)
 
 ## Decision
 

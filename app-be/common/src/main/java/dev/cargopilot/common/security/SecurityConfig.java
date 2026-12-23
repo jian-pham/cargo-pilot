@@ -1,9 +1,10 @@
 package dev.cargopilot.common.security;
 
+import dev.cargopilot.common.error.ApiErrors;
+import dev.cargopilot.common.error.CommonError;
+import dev.cargopilot.common.logging.RequestLogFilter;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.common.tenancy.TenantProperties;
-import dev.cargopilot.common.web.ApiError;
-import dev.cargopilot.common.web.RequestLogFilter;
+import dev.cargopilot.common.tenancy.TenantRegistry;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -11,10 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,15 +30,14 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.filter.OncePerRequestFilter;
-import tools.jackson.databind.json.JsonMapper;
 
 /** Checks access tokens. Needs the public key only, so a module split into its own service takes this along unchanged. */
 @Configuration
 class SecurityConfig {
     @Bean
-    SecurityFilterChain api(HttpSecurity http, JsonMapper json, AccessRules rules) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, ApiErrors errors, AccessRules rules) throws Exception {
         var authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName("permissions");
+        authorities.setAuthoritiesClaimName(TokenClaims.PERMISSIONS);
         authorities.setAuthorityPrefix("");
         var converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(authorities);
@@ -64,19 +62,13 @@ class SecurityConfig {
                     a.anyRequest().denyAll();
                 })
                 .exceptionHandling(e -> e.accessDeniedHandler((req, res, denied) ->
-                        write(res, json, ApiError.of(403, "forbidden", "the permission is missing"))))
+                        errors.write(req, res, CommonError.FORBIDDEN, "the permission is missing")))
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(converter))
                         .authenticationEntryPoint((req, res, e) ->
-                                write(res, json, ApiError.of(401, "unauthenticated", "a valid access token is required"))))
+                                errors.write(req, res, CommonError.UNAUTHENTICATED, "a valid access token is required")))
                 .addFilterAfter(new TenantFilter(), BearerTokenAuthenticationFilter.class)
                 .build();
-    }
-
-    private static void write(HttpServletResponse res, JsonMapper json, ApiError error) throws IOException {
-        res.setStatus(error.status());
-        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        res.getOutputStream().write(json.writeValueAsBytes(error));
     }
 
     /** The signed token is the only source of the company: a caller cannot name another one. */
@@ -88,8 +80,8 @@ class SecurityConfig {
                 chain.doFilter(req, res);
                 return;
             }
-            String tenant = token.getToken().getClaimAsString("tenant");
-            RequestLogFilter.identify(tenant, token.getName());
+            String tenant = token.getToken().getClaimAsString(TokenClaims.TENANT);
+            RequestLogFilter.identify(tenant, token.getToken().getClaimAsString(TokenClaims.OFFICE), token.getName());
             try {
                 TenantContext.call(tenant, () -> {
                     try {
@@ -119,13 +111,13 @@ class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(JwtKeys keys, TenantProperties tenants) {
+    JwtDecoder jwtDecoder(JwtKeys keys, TenantRegistry tenants) {
         var decoder = NimbusJwtDecoder.withPublicKey(keys.publicKey()).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<Jwt>(
                 JwtValidators.createDefaultWithIssuer(JwtKeys.ISSUER),
-                jwt -> tenants.tenants().containsKey(String.valueOf(jwt.getClaimAsString("tenant")))
+                jwt -> tenants.isActive(jwt.getClaimAsString(TokenClaims.TENANT))
                         ? OAuth2TokenValidatorResult.success()
-                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "unknown tenant", null))));
+                        : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "the tenant is unknown or not active", null))));
         return decoder;
     }
 }

@@ -4,6 +4,8 @@
 
 What `src/common` gives every module, and how a feature calls the backend. Reasons are in the [decisions](decisions/).
 The backend's side is in [Architecture](architecture.md). States: **Built**, **Planned**.
+More: [structure, tabs and tests](frontend-structure.md), [failures, logs and reports](frontend-errors.md),
+[screens for administration](administration-screens.md), [history](history.md).
 
 ## A call, from the screen to the backend
 
@@ -85,6 +87,22 @@ text of 14 px. The colours are our own set in the same spirit; no Atlassian font
 - Text has a contrast of at least 4.5 to 1 and the outline of a control 3 to 1, in both.
 - ESLint sorts and wraps the class names and refuses unknown or conflicting ones; `pnpm run lint:fix` does the formatting.
 
+## Text
+
+**On a branch**, not merged. One typeface, **Inter**, for English and Vietnamese. It is made for small text on screens and has digits of one width. It is
+downloaded when the application is built and served by us, so no user's browser calls Google; the build needs the internet.
+
+| Use | Class | Size / line |
+| --- | --- | --- |
+| Title of a screen | `text-xl font-semibold` | 20 / 28 |
+| Title of a card or dialog | `text-base font-semibold` | 16 / 24 |
+| Everything else: fields, tables, menus, buttons | none, or `text-sm` | 14 / 20 |
+| Table headings, hints, status labels | `text-xs font-medium` | 12 / 16 |
+
+- `text-lg` and `text-2xl` are for the pages without a tab: sign-in and errors.
+- Weights: normal, medium, semibold. Other sizes and weights do not exist and fail the lint.
+- Digits in tables and inputs have one width, so amounts line up. An amount is aligned to the right.
+
 ## Addresses
 
 **Built**, asked for by the owner on 2026-12-23. Reasons: [decision 0013](decisions/0013-addresses.md).
@@ -128,6 +146,9 @@ there are only our own `Button`, `Field` and `LocaleSwitch`.
 | 1 | The base, then `Button` and `Field` moved onto it | Everything |
 | 2 | Menu | The account menu |
 | 3 | Dialog, select, combobox, date picker | Shipment |
+
+Icons come from `lucide-react` only (on a branch, not merged). An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
+is decoration. Logos and drawings are in `src/common/art`.
 
 ## Data grid
 
