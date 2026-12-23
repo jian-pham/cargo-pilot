@@ -44,8 +44,8 @@ class FlowLog {
         return follow("service", call.getTarget().getClass(), call);
     }
 
-    /** By name of the bean, because the inherited methods such as findById are not declared in our code. */
-    @Around("bean(*Repository)")
+    /** By type and not by name of the bean: the factory that makes a repository has the same name, and must stay as it is. */
+    @Around("execution(* org.springframework.data.repository.Repository+.*(..))")
     Object repository(ProceedingJoinPoint call) throws Throwable {
         return follow("repository", AopProxyUtils.proxiedUserInterfaces(call.getThis())[0], call);
     }

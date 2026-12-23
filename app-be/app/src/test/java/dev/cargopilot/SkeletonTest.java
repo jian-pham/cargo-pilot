@@ -19,15 +19,20 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 /** The rules every later screen relies on. */
 @ExtendWith(OutputCaptureExtension.class)
 class SkeletonTest extends RunningApplication {
+    @Autowired
+    ApplicationContext beans;
+
     @Autowired
     PartnerLookup partnerLookup;
 
@@ -196,6 +201,13 @@ class SkeletonTest extends RunningApplication {
         assertThat(made.path("createdAt").path("local").asString()).endsWith("+07:00");
         assertThat(OffsetDateTime.parse(toronto.path("local").asString()).toInstant()).isEqualTo(Instant.ofEpochMilli(epoch));
         assertThat(call("GET", "/api/context", token("acme", "ops"), null).body().path("data").path("office").path("timeZone").asString()).isEqualTo("America/Toronto");
+    }
+
+    /** Else each start prints a stack trace for every repository that is made before the aspect. */
+    @Test
+    void theLogLeavesTheFactoriesOfRepositoriesAlone() {
+        assertThat(AopUtils.isAopProxy(beans.getBean("tradePartnerRepository"))).isTrue();
+        assertThat(AopUtils.isAopProxy(beans.getBean("&tradePartnerRepository"))).isFalse();
     }
 
     @Test
