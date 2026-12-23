@@ -6,6 +6,7 @@ dependencies {
     implementation project(':master')
 
     // Restarts the application when classes change. Not part of the packaged application.
+    developmentOnly platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
