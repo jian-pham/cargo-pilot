@@ -1,0 +1,53 @@
+/* gridnova's colours in the names of globals.css. Those carry light and dark, so no dark version is needed here. */
+.gn-root.cp-grid {
+  --gn-font: inherit;
+  --gn-font-size: 14px;
+  --gn-header-font-size: 12px;
+
+  --gn-bg: var(--color-background);
+  --gn-bg-alt: var(--color-sunken);
+  --gn-header-bg: var(--color-sunken);
+  --gn-footer-bg: var(--color-sunken);
+  --gn-pinned-bg: var(--color-background);
+  --gn-group-bg: var(--color-muted);
+  --gn-hover: color-mix(in srgb, var(--color-foreground) 5%, transparent);
+
+  --gn-fg: var(--color-foreground);
+  --gn-fg-muted: var(--color-muted-foreground);
+  --gn-fg-subtle: var(--color-muted-foreground);
+  --gn-header-fg: var(--color-muted-foreground);
+
+  --gn-border: var(--color-border);
+  --gn-border-strong: var(--color-input);
+  --gn-grid-line: var(--color-border);
+  --gn-radius: var(--radius-md);
+  --gn-radius-sm: var(--radius-sm);
+
+  --gn-accent: var(--color-primary);
+  --gn-accent-fg: var(--color-primary-foreground);
+  --gn-accent-soft: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --gn-accent-ring: color-mix(in srgb, var(--color-ring) 40%, transparent);
+  --gn-selected: color-mix(in srgb, var(--color-primary) 10%, transparent);
+
+  --gn-added: var(--color-success);
+  --gn-added-bg: color-mix(in srgb, var(--color-success) 8%, transparent);
+  --gn-changed: var(--color-warning);
+  --gn-changed-bg: color-mix(in srgb, var(--color-warning) 8%, transparent);
+  --gn-deleted: var(--color-destructive);
+  --gn-deleted-bg: color-mix(in srgb, var(--color-destructive) 8%, transparent);
+  --gn-invalid: var(--color-destructive);
+
+  --gn-pinned-shadow: light-dark(#091e4226, #03040480);
+  --gn-shadow-lg: var(--shadow-popover);
+  --gn-backdrop: light-dark(#091e427a, #10121499);
+  --gn-scrollbar: var(--color-input);
+  --gn-note-bg: var(--color-warning-subtle);
+  --gn-note-fg: var(--color-foreground);
+  --gn-note-border: var(--color-warning);
+}
+
+/* gridnova 55757a0 marks the refused editor but not the ring drawn around it, so a refused value looked accepted. */
+.gn-root.cp-grid:has(.gn-editor-invalid) .gn-editor-ring {
+  border-color: var(--gn-invalid);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
+}
