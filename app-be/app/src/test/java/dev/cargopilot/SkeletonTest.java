@@ -4,75 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.common.tenancy.TenantContext;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
-/** The rules every later screen relies on, over real HTTP and a real PostgreSQL. The broker is absent on purpose. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("dev")
-class SkeletonTest {
-    static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17-alpine")
-            .withUsername("cargopilot").withPassword("cargopilot")
-            .withCopyFileToContainer(MountableFile.forHostPath("../docker/init-databases.sql"), "/docker-entrypoint-initdb.d/init.sql");
-
-    @TempDir
-    static Path keys;
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        DB.start();
-        registry.add("DB_HOST", () -> DB.getHost() + ":" + DB.getMappedPort(5432));
-        registry.add("BROKER_HOST", () -> "broker.invalid");
-        registry.add("cargopilot.jwt.key-directory", keys::toString);
-    }
-
-    record Reply(int status, JsonNode body) {}
-
-    @LocalServerPort
-    int port;
-
-    @Autowired
-    JsonMapper json;
-
+/** The rules every later screen relies on. */
+class SkeletonTest extends RunningApplication {
     @Autowired
     JdbcClient jdbc;
-
-    final HttpClient http = HttpClient.newHttpClient();
-
-    Reply call(String method, String path, String token, String body) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
-                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
-        if (token != null) {
-            request.header("Authorization", "Bearer " + token);
-        }
-        var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
-        return new Reply(response.statusCode(), json.readTree(response.body().isEmpty() ? "null" : response.body()));
-    }
-
-    JsonNode login(String tenant, String user) throws Exception {
-        var reply = call("POST", "/api/auth/login", null, "{\"tenant\":\"%s\",\"loginId\":\"%s\",\"password\":\"cargopilot\"}".formatted(tenant, user));
-        assertThat(reply.status()).isEqualTo(200);
-        return reply.body().path("data");
-    }
-
-    String token(String tenant, String user) throws Exception {
-        return login(tenant, user).path("accessToken").asString();
-    }
 
     @Test
     void refusesAnonymousAndWrongPasswords() throws Exception {

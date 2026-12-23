@@ -1,0 +1,86 @@
+package dev.cargopilot;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The application over real HTTP with one real PostgreSQL, started once for all classes that extend this. Keep every
+ * property here: a class with its own would start a second application. The broker is absent on purpose.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("dev")
+public abstract class RunningApplication {
+    public static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17-alpine")
+            .withUsername("cargopilot").withPassword("cargopilot")
+            .withCopyFileToContainer(MountableFile.forHostPath("../docker/init-databases.sql"), "/docker-entrypoint-initdb.d/init.sql");
+
+    private static final Path KEYS = newDirectory();
+
+    private static Path newDirectory() {
+        try {
+            return Files.createTempDirectory(Files.createDirectories(Path.of("build/tmp")), "app-under-test");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry registry) {
+        DB.start();
+        registry.add("DB_HOST", () -> DB.getHost() + ":" + DB.getMappedPort(5432));
+        registry.add("BROKER_HOST", () -> "broker.invalid");
+        registry.add("cargopilot.jwt.key-directory", () -> KEYS.resolve("jwt").toString());
+    }
+
+    protected record Reply(int status, JsonNode body) {}
+
+    @LocalServerPort
+    protected int port;
+
+    @Autowired
+    protected JsonMapper json;
+
+    protected final HttpClient http = HttpClient.newHttpClient();
+
+    protected Reply call(String method, String path, String token, String body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return new Reply(response.statusCode(), json.readTree(response.body().isEmpty() ? "null" : response.body()));
+    }
+
+    protected Reply tryLogin(String tenant, String user, String password) throws Exception {
+        return call("POST", "/api/auth/login", null, "{\"tenant\":\"%s\",\"loginId\":\"%s\",\"password\":\"%s\"}".formatted(tenant, user, password));
+    }
+
+    protected JsonNode login(String tenant, String user) throws Exception {
+        var reply = tryLogin(tenant, user, "cargopilot");
+        assertThat(reply.status()).isEqualTo(200);
+        return reply.body().path("data");
+    }
+
+    protected String token(String tenant, String user) throws Exception {
+        return login(tenant, user).path("accessToken").asString();
+    }
+}
