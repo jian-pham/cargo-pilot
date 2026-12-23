@@ -40,6 +40,10 @@ cargopilot.gateway:
     - /api/auth/login
     - /api/auth/refresh
     - /api/auth/logout
+    - /api/system/auth/login
+    - /api/system/auth/refresh
+    - /api/system/auth/logout
+    - /api/system/auth/password
 ---
 spring.config.activate.on-profile: "!dev"
 logging.structured.format.console: ecs

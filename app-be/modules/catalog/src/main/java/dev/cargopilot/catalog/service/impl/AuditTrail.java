@@ -2,6 +2,7 @@ package dev.cargopilot.catalog.service.impl;
 
 import dev.cargopilot.catalog.constant.AuditAction;
 import dev.cargopilot.catalog.entity.AuditLog;
+import dev.cargopilot.catalog.entity.SystemAccount;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
@@ -21,6 +22,12 @@ class AuditTrail {
     record State(String state, String reason) {
         static State of(Tenant tenant) {
             return new State(tenant.getState().name(), tenant.getStateReason());
+        }
+    }
+
+    record Administrator(String loginId, String displayName, boolean active) {
+        static Administrator of(SystemAccount account) {
+            return new Administrator(account.getLoginId(), account.getDisplayName(), account.isActive());
         }
     }
 

@@ -16,6 +16,14 @@ or names another access than the `access-rules` files.
 | GET | `/api/partners/{id}` | `partner:read` | | 200 | 404 `notFound` |
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
+| POST | `/api/system/auth/login` | public | `{loginId, password}` | 200, tokens | 401 `badCredentials` |
+| POST | `/api/system/auth/refresh` | public | `{refreshToken}` | 200, new tokens | 401 `badRefreshToken` |
+| POST | `/api/system/auth/logout` | public | `{refreshToken}` | 204, the session is over at once | 503 `unavailable` |
+| POST | `/api/system/auth/password` | public | `{token, password}`, the token of a link, and at least 12 characters and at most 72 bytes | 204, every session of that person is over | 401 `badLink`, 503 `unavailable` |
+| GET | `/api/system/administrators` | system | `?q=&page=0&size=50` | 200, one page of `{id, loginId, displayName, active, version}` | |
+| POST | `/api/system/administrators` | system | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
+| PUT | `/api/system/administrators/{id}` | system | `{displayName, active, version}` | 200, the administrator | 404 `notFound`, 409 `ownAccount`, `lastAdministrator`, `staleVersion`, 503 `unavailable` |
+| POST | `/api/system/administrators/{id}/password-link` | system | | 201 `{link, expiresAt}`, every session of that person is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/api/system/context` | system | | 200 `{loginId, displayName}` | |
 
 The access `system` needs the token of a system administrator (`aud` `cargopilot-system`), which opens nothing else. Every other

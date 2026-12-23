@@ -1,0 +1,6 @@
+package dev.cargopilot.catalog.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record SystemLoginRequest(@NotBlank String loginId, @NotBlank @Size(max = 72) String password) {}

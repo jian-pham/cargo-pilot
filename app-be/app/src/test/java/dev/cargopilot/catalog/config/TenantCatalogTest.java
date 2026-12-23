@@ -314,7 +314,7 @@ class TenantCatalogTest extends RunningApplication {
     void entitiesOfTheCatalogAndOfTheCompaniesNeverMeet() {
         var ours = catalogEntities.getMetamodel().getEntities();
         var theirs = companyEntities.getMetamodel().getEntities();
-        assertThat(ours).hasSize(8).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
+        assertThat(ours).hasSize(9).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
         assertThat(theirs).isNotEmpty().allSatisfy(e -> assertThat(e.getJavaType().getName()).doesNotStartWith("dev.cargopilot.catalog."));
     }
 

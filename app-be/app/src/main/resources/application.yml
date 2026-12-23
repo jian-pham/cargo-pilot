@@ -61,6 +61,9 @@ cargopilot:
       directory: ${CATALOG_KEY_DIRECTORY:config/tenant-db-keys}
       current-id: ${CATALOG_KEY_ID:}
       generate: false
+    # Of system administrators.
+    sign-in:
+      refresh-ttl: 8h
     pools:
       start-wait: 20s
       connect-timeout: 5s
@@ -74,6 +77,10 @@ cargopilot:
   token:
     access-ttl: 15m
     refresh-ttl: 8h
+  # Links to choose a password lead to the address where people open the frontend.
+  password-links:
+    address: ${PUBLIC_URL:}
+    ttl: 24h
   outbox.poll-delay: 1000
   # From here on a step or a statement is reported even when the flow is not logged.
   logging:
@@ -92,6 +99,7 @@ cargopilot:
   jwt:
     current-id: ${JWT_KEY_ID:dev}
     generate-keys: true
+  password-links.address: ${PUBLIC_URL:http://localhost:3000}
   # One PostgreSQL holds every database; the users are made by docker/init-databases.sql.
   catalog:
     datasource:
