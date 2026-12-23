@@ -1,0 +1,83 @@
+# Menu, programs and who sees them: design
+
+- **Status:** Draft. Its business file is not approved, so nothing here may be built yet.
+- **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
+- **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
+- **Module:** `catalog` for the standard, `platform` for the tenant
+
+## Three layers, the last one wins
+
+```mermaid
+flowchart LR
+    code["Product: areas, groups, programs, buttons<br/>by migration, in each tenant's database"] --> std["Standard: changes by the<br/>system administrator, in the catalog"]
+    std --> own["Tenant: changes by its<br/>administrator, in its database"] --> menu[Menu of a user]
+    rights["Program is on, package, role"] --> menu
+```
+
+A layer holds only differences. A null means "as the layer before". So the tables of [Menu](menu.md) and the keys of the approved
+roles design stay as they are, and nothing is copied from one database to another.
+
+## Tables
+
+| Table | Columns, besides those of `BaseEntity` | In |
+| --- | --- | --- |
+| `menu_setting` | `kind` (`AREA`, `GROUP`, `PROGRAM`), `code`, `parent_code`, `name_en`, `name_vi`, `icon`, `sort_order`, `hidden`. `kind` and `code` unique. An own area or group is a row whose code the product does not have | `catalog` and `platform`, the same shape |
+| `program` | Add `active` | `catalog` |
+| `starting_role_control` | `role_code`, `program_code`, `control_code`. Unique together | `catalog` |
+
+`platform` reads the first and second through the `api` of `catalog`, in the same call that gives the package.
+
+## Calls
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET, PUT | `/api/system/programs`, `/api/system/programs/{code}` | System token | Names, on or off, how many packages have it |
+| GET | `/api/system/menu` | System token | The standard tree, hidden entries too |
+| PUT, DELETE | `/api/system/menu/{kind}/{code}` | System token | Set one entry; remove the setting |
+| GET, PUT | `/api/system/starting-roles/{code}/controls` | System token | The table of one starting role |
+| GET | `/api/menu` | `menu:read` | The tenant's tree with, for each entry, what is its own |
+| PUT, DELETE | `/api/menu/{kind}/{code}` | `menu:write` | Set one entry; back to standard |
+| DELETE | `/api/menu` | `menu:write` | The whole menu back to standard |
+| GET, PUT | `/api/roles/{id}/controls` | `role:read`, `role:write` | Already in [roles and controls](roles-and-controls.md) |
+
+Refusals: 409 `menuNotEmpty`, `menuStandard` for deleting what the tenant did not make, `menuNeeded` for rule 8, `staleVersion`; 403
+`programOff`.
+
+## Screens
+
+| Screen | System administrator | Tenant administrator |
+| --- | --- | --- |
+| Program Management | `/system/programs` | `ADM_MNU_PGM`, only to read |
+| Master Menu | `/system/menu` | `ADM_MNU_MST` |
+| Menu Role Management | `/system/starting-roles` | `ADM_MNU_ROL`, which is the screen of roles |
+
+The codes follow [ADR 0025](decisions/0025-screen-codes.md).
+
+- **Menu**: one grid as a tree of three levels. Order, names and hidden are edited in the cells; a menu on the row moves it to another
+  group. An own value is marked, with "back to standard" beside it. A preview shows the menu as a chosen role sees it.
+- **Rights of a role**: one grid, a row for each program under its area and group, a box to tick for each button. Ticking an area
+  or group ticks what is below. Ticking any button also ticks `read`.
+- Both use the same component for the two administrators, in `src/common`; only the calls differ.
+- Every table is gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)).
+
+## Rejected alternatives
+
+- **One menu in the catalog, copied to each tenant.** A change must reach many databases and can fail halfway.
+- **Editing the product's tables.** The next migration that adds a program would meet names it does not expect, and "back to
+  standard" would have nothing to go back to.
+- **A right for each menu entry, beside that of the program.** Two lists of rights drift apart. The menu follows the role.
+
+## Risks
+
+- A tenant that renamed a program does not recognise the name in our help or in a message from us. The code is shown beside it.
+- Names in the menu come from three layers. The merge lives in one class with unit tests of its own.
+
+## Tasks
+
+- [ ] 1. The merge of the layers, and `menu_setting` in both databases (AC-1, AC-2)
+- [ ] 2. Programs on and off (AC-4)
+- [ ] 3. Calls and screens of the system administrator (AC-5, AC-8)
+- [ ] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7)
+- [ ] 5. The rights grid, used by `ADM_MNU_ROL` and the starting roles
+
+Task 5 for the roles of a tenant belongs to roles and controls, which is approved, and does not wait for this file.
