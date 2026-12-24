@@ -7,7 +7,8 @@ import { PageLink } from '../shell/leave';
 import { useSystemRouter } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
-import { usePackages, usePrograms } from './hooks';
+import { usePrograms } from '../programs/hooks';
+import { usePackages } from './hooks';
 import type { Package } from './types';
 
 export function PackageList() {

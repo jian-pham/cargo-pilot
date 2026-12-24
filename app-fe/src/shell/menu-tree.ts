@@ -1,7 +1,8 @@
+import { plain } from '@/common/menu/tree';
 import type { MenuEntry, Program } from '@/modules/platform/types';
 
 export type MenuGroup = MenuEntry & { programs: Program[] };
-export type MenuArea = MenuEntry & { groups: MenuGroup[] };
+export type MenuArea = Program['area'] & { groups: MenuGroup[] };
 
 /** The backend sends the screens in the order of the menu, each with its area and group. */
 export function buildTree(programs: Program[]): MenuArea[] {
@@ -15,9 +16,6 @@ export function buildTree(programs: Program[]): MenuArea[] {
   }
   return areas;
 }
-
-/** Without accents and capitals, so "doi tac" finds "Đối tác". */
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
 
 /** The screens that hold every typed word in their own name or code, or in the name of a level above. */
 export function searchPrograms(programs: Program[], text: string): Program[] {

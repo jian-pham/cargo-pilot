@@ -1,0 +1,15 @@
+{
+  "nameEn": "Tên tiếng Anh",
+  "nameVi": "Tên tiếng Việt",
+  "controls": "Các quyền có thể cấp",
+  "packages": "Số gói",
+  "on": "Bật",
+  "off": "Tắt",
+  "isOn": "Bật cho mọi công ty đã mua",
+  "fixed": "Màn hình quản trị không thể tắt.",
+  "editText": "Tên này dùng cho mọi công ty chưa tự đặt tên riêng.",
+  "offTitle": "Tắt {name}?",
+  "offText": "Màn hình biến mất khỏi mọi menu và mọi lệnh gọi bị từ chối, ở tất cả công ty. {count, plural, =0 {Chưa gói nào có} other {# gói đang có}} màn hình này. Dữ liệu và quyền vẫn giữ nguyên.",
+  "turnOff": "Tắt",
+  "noMatch": "Không có màn hình nào khớp với “{q}”."
+}

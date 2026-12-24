@@ -12,7 +12,7 @@ type Props = { controls: RoleControl[]; chosen: string[]; disabled: boolean; onC
 
 /** A row for each screen and a box for each thing that can be done there. */
 export function RightsTable({ controls, chosen, disabled, onChange }: Props) {
-  const t = useTranslations('role');
+  const t = useTranslations('rights');
   const id = useId();
   const other = t('otherRights');
   // The grid takes a new array for new rows, so it gets the same one while only the boxes change.

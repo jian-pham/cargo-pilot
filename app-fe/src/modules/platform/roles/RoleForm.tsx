@@ -13,11 +13,11 @@ import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/screen';
 import { freeNewRecord, useTabs } from '@/common/navigation/tabs';
 import { useRecordTab } from '@/common/navigation/useRecordTab';
+import { RightsTable } from '@/common/rights/RightsTable';
 import { Button } from '@/common/ui/button';
 import { Card, CardContent } from '@/common/ui/card';
 import { FieldSet } from '@/common/ui/field';
 import { useDeleteRole, useRoleControls, useSaveRole } from './hooks';
-import { RightsTable } from './RightsTable';
 import type { RoleControls, RoleInput } from './types';
 
 const valuesOf = (table: RoleControls, isNew: boolean): RoleInput => ({

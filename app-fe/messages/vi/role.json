@@ -1,6 +1,6 @@
 {
   "code": "Mã", "name": "Tên", "kind": "Loại", "system": "Luôn có mọi quyền", "own": "Có thể sửa", "newTitle": "Vai trò mới", "noMatch": "Không có vai trò nào khớp với “{q}”.",
-  "screen": "Màn hình", "rights": "Vai trò này được làm gì", "otherRights": "Khác", "copy": "Sao chép", "delete": "Xóa",
+  "copy": "Sao chép", "delete": "Xóa",
   "systemText": "Vai trò này luôn có mọi quyền, kể cả quyền được thêm sau này. Không thể sửa.",
   "deleteTitle": "Xóa vai trò {name}?", "deleteText": "Không thể hoàn tác. Vai trò còn người dùng thì không xóa được."
 }

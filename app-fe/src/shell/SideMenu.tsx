@@ -1,12 +1,10 @@
 'use client';
 import { cn } from 'cn';
-import {
-  BoxesIcon, CalculatorIcon, ChartLineIcon, ChevronRightIcon, DatabaseIcon, FolderIcon, HandshakeIcon, HeadsetIcon, HouseIcon, type LucideIcon,
-  PanelLeftCloseIcon, PanelLeftOpenIcon, PlaneIcon, SearchIcon, ShieldIcon, ShipIcon, TruckIcon, WarehouseIcon,
-} from 'lucide-react';
+import { ChevronRightIcon, HouseIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, type ReactElement, type ReactNode, useRef, useState } from 'react';
 import { rememberMenu } from '@/common/components/preferences';
+import { iconName, MENU_ICONS } from '@/common/menu/icons';
 import { parseTab } from '@/common/navigation/address';
 import { AppLink, useNavigate } from '@/common/navigation/links';
 import { useTabs } from '@/common/navigation/tabs';
@@ -19,12 +17,6 @@ import type { Program } from '@/modules/platform/types';
 import { buildTree, searchPrograms } from './menu-tree';
 import { isBuilt } from './routes';
 import { trialPrograms } from './trial/screens';
-
-/** By the code of the area. One without an icon here gets a folder. */
-const ICONS: Record<string, LucideIcon> = {
-  SAL: HandshakeIcon, OCE: ShipIcon, AIR: PlaneIcon, IVT: BoxesIcon, WHS: WarehouseIcon, TRP: TruckIcon, SUP: HeadsetIcon, ACC: CalculatorIcon,
-  PFM: ChartLineIcon, MDM: DatabaseIcon, ADM: ShieldIcon,
-};
 
 const SEARCH = 'SEARCH';
 const SELECTED = 'bg-selected text-selected-foreground hover:bg-selected hover:text-selected-foreground';
@@ -44,6 +36,7 @@ export function SideMenu({ programs, path, initialWide }: { programs: Program[];
   const [opened, setOpened] = useState(SEARCH);
   const nav = useRef<HTMLElement>(null);
   const all = [...programs, ...trialPrograms];
+  const shown = all.filter((p) => !p.hidden);
   useShortcuts([{ keys: 'mod+k', name: t('searchMenu'), run: () => { setOpened(SEARCH); setOpen(true); } }]);
   const code = parseTab(path)?.code;
   const current = all.find((p) => p.code === code);
@@ -91,8 +84,8 @@ export function SideMenu({ programs, path, initialWide }: { programs: Program[];
               {wide && <span className={NAME}>{t('home')}</span>}
             </AppLink>
           )} />
-          {buildTree(all).map((area) => {
-            const Icon = ICONS[area.code] ?? FolderIcon;
+          {buildTree(shown).map((area) => {
+            const Icon = MENU_ICONS[iconName(area.code, area.icon)]!;
             return opener(area.code, area.name, <Icon aria-hidden />, area.code === current?.area.code);
           })}
           <Hint name={resizeName} off={wide} trigger={(
@@ -107,7 +100,7 @@ export function SideMenu({ programs, path, initialWide }: { programs: Program[];
       <PopoverContent anchor={nav} side="right" align="start" sideOffset={0} collisionPadding={0} aria-label={t('menu')} className="
         h-(--anchor-height) w-max max-w-(--available-width) min-w-72 rounded-none p-0
       ">
-        <Panel key={opened} programs={all} current={current} area={opened === SEARCH ? null : opened} onDone={() => setOpen(false)} />
+        <Panel key={opened} programs={shown} current={current} area={opened === SEARCH ? null : opened} onDone={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

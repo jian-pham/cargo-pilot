@@ -64,8 +64,9 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | `fixed` | Cannot be hidden (rule 8) |
 | `version` | Of the setting in this layer, null while there is none |
 
-- `PUT` takes `{parentCode, nameEn, nameVi, icon, sortOrder, hidden, version}`, the values that shall count. The backend stores only those
-  that differ from the layer before, and no row when none does. The answer is the entry. A code nobody has makes an own area or group: it
+- `PUT` takes `version` and those of `{parentCode, nameEn, nameVi, icon, sortOrder, hidden}` that were changed. One that is absent stays as this
+  layer has it, so that a value nobody touched goes on following the standard. Null means the same as absent. One equal to the layer before removes the own value, and a
+  row without any goes. The answer is the entry. A code nobody has makes an own area or group: it
   starts with `S_` in the standard and with `X_` in a tenant.
 - `DELETE` answers 204. For an own entry it deletes it, or refuses with `menuNotEmpty`; for any other it goes back to the layer before.
 - `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder. The backend checks only the form.
@@ -73,7 +74,7 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | Call | Body or answer |
 | --- | --- |
 | `GET /api/system/programs` | As today, and for each `nameEn`, `nameVi`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
-| `PUT /api/system/programs/{code}` | `{nameEn, nameVi, active, version}`. A `fixed` one cannot be turned off: 409 `menuNeeded` |
+| `PUT /api/system/programs/{code}` | `version` and those of `{nameEn, nameVi, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
 | `GET /api/programs` | `menu:read`. What the tenant bought: `[{code, name, area, group, controls}]` as in `GET /api/context` |
@@ -95,6 +96,16 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
   or group ticks what is below. Ticking any button also ticks `read`.
 - Both use the same component for the two administrators, in `src/common`; only the calls differ.
 - Every table is gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)).
+
+**As built in the frontend**, which differs from the above in three points:
+
+- Names, icon and place are edited in a dialog that the row opens, not in the cells: one save checks both names together, and a move
+  needs a list of groups. Shown or hidden is a switch in the row, and the order goes up or down from the menu of the row.
+- Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
+- The preview offers the roles of the first page of the list of roles.
+
+The editor is `src/common/menu`, the grid of rights `src/common/rights`. The pages of the system administrator run against
+`app-testing/mock/system.mjs` until the backend has these calls.
 
 ## Rejected alternatives
 

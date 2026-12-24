@@ -25,7 +25,7 @@ import { signOut, systemApi } from '../session/client';
 import { LeaveProvider, PageLink, useLeave } from './leave';
 
 /** The whole menu. Each entry is a folder of src/system and of app/system/[lang]. */
-const MENU = ['tenants', 'customers', 'packages', 'administrators', 'log'] as const;
+const MENU = ['tenants', 'customers', 'packages', 'programs', 'menu', 'starting-roles', 'administrators', 'log'] as const;
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 

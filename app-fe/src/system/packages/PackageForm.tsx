@@ -10,8 +10,10 @@ import { positive, required } from '@/common/form/validators';
 import { Card, CardContent } from '@/common/ui/card';
 import { Page } from '../shell/Page';
 import { useSystemRouter } from '../shell/navigation';
-import { usePackage, usePrograms, useSavePackage } from './hooks';
-import type { Package, Program } from './types';
+import { usePrograms } from '../programs/hooks';
+import type { Program } from '../programs/types';
+import { usePackage, useSavePackage } from './hooks';
+import type { Package } from './types';
 
 export function PackageForm({ id }: { id: string }) {
   const errorText = useErrorText();

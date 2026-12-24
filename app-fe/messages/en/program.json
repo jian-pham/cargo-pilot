@@ -1,0 +1,7 @@
+{
+  "code": "Code",
+  "name": "Name",
+  "place": "Place in the menu",
+  "controls": "What can be allowed",
+  "noMatch": "No screen matches “{q}”."
+}

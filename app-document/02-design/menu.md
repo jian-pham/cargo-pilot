@@ -15,7 +15,8 @@
 - Every screen is at level 3. Two tables instead of one that points to itself: the keys alone then refuse a fourth level, a
   screen without a group and a circle.
 - The backend owns the names of all levels, in English and Vietnamese, and their order.
-- The icon belongs to the frontend, by the code of the area, in `ICONS` of `SideMenu.tsx`. An area without one gets a folder.
+- The backend may name an icon for an area, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
+  which also has one for each area of the product. An area without either gets a folder.
 - A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
   ([ADR 0025](decisions/0025-screen-codes.md)). An area or group without any such screen is not shown.
 
@@ -64,7 +65,7 @@ A record belongs to its list, so the list stays marked while a record is open. O
 - **Always 48 px, icons only.** Built first. An icon alone says little to a new user.
 - **A tree that folds.** Built first. Columns show all screens of an area without another click.
 - **Opening when the mouse passes.** It opens by accident on the way to the tabs, and does not exist on a touch screen.
-- **The icon's name in the database.** The frontend would have to ship every icon, or fail on a name it does not know.
+- **Any icon by its name in the database.** The frontend would have to ship every icon. It has a short list, and a name outside it is a folder.
 
 ## Risks
 
@@ -75,4 +76,4 @@ A record belongs to its list, so the list stays marked while a record is open. O
 
 A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as
 `ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). A new area or group is a row in its table, and a new area
-also gets an icon in `ICONS`.
+also gets an icon in `src/common/menu/icons.ts`.
