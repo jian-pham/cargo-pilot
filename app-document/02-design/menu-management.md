@@ -21,9 +21,9 @@ never takes its place. A screen keeps its code wherever it is moved ([ADR 0025](
  A null means "as the layer before". So the tables of [Menu](menu.md) and the keys of the approved
 roles design stay as they are, and nothing is copied from one database to another.
 
-## Added programs (proposal)
+## Added programs
 
-Asked for by the owner on 2026-12-24, and waits for approval. The rules are in [Adding a program](../01-business/menu-and-programs.md#adding-a-program-proposal).
+Asked for and approved by the owner on 2026-12-24. The rules are in [Adding a program](../01-business/menu-and-programs.md#adding-a-program).
 
 ```mermaid
 flowchart LR

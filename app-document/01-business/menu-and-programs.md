@@ -1,8 +1,8 @@
 # Menu, programs and who sees them
 
 - **Status:** Approved (2026-12-24). The owner asked on 2026-12-23 for the three screens Master Menu, Program Management and Menu
-  Role Management, set by both the system administrator and the tenant administrator, and agreed to the rest. The last section,
-  "Names and arranging", was written afterwards; the owner approved it on 2026-12-24.
+  Role Management, set by both the system administrator and the tenant administrator, and agreed to the rest. The section
+  "Names and arranging" was written afterwards; the owner approved it on 2026-12-24.
 
 ## Goal
 
@@ -21,7 +21,7 @@ fits it to their own company and decides which role sees what.
 
 A menu for a single user, favourites, and links to other sites. Writing the page of a program, and what its buttons do: that is always a
 release. Adding the *program* on a screen was in this list too, until the owner asked for it on 2026-12-24: see
-[Adding a program](#adding-a-program-proposal).
+[Adding a program](#adding-a-program).
 
 ## Data
 
@@ -87,10 +87,10 @@ The owner asked for these points on 2026-12-24, and approved the wording and the
 - **AC-15** Given a program that is dragged into another group, then it stands there after the page is loaded again.
 - **AC-16** Given an entry of the menu, when "View" is chosen, then it opens beside the tree, to read first.
 
-## Adding a program (proposal)
+## Adding a program
 
 The owner asked for it on 2026-12-24: releasing a new version is one thing, adding the program to the database is another. The same day the
-owner asked that its buttons are entered too and given to roles. How it is worded here, and the criteria, wait for approval.
+owner asked that its buttons are entered too and given to roles, and approved this section with its criteria.
 
 A program that a release brought is one of the **product**. One that was added on the screen Programs is an **added** one, until a release brings it.
 
@@ -143,3 +143,5 @@ Not decided: whether other records, such as partners and offices, can be deleted
 1. A tenant may add areas and groups of its own. Renaming alone is often not enough, and they touch nobody else.
 2. The system administrator may not open the roles of an existing tenant. It keeps to "never sees a tenant's data", and a wrong
    click would change somebody else's rights.
+3. An added program is seen by a company only when the company's package has it. Shown to everybody at once, it could not be sold in one package and not in another.
+4. A role that had a removed button and was not saved since gets the right again when the same code is entered anew. The right itself ends as soon as the button is removed.
