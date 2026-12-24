@@ -106,6 +106,43 @@ class SystemCallsTest extends RunningApplication {
     }
 
     @Test
+    void aTableOfCustomersIsSavedAsAWhole() throws Exception {
+        long first = customer("WHOLE-1").path("id").asLong();
+        long second = customer("WHOLE-2").path("id").asLong();
+        String row = "{\"id\":%d,\"name\":\"%s\",\"contact\":null,\"version\":%d}";
+        String added = "{\"code\":\"%s\",\"name\":\"New\",\"contact\":\"\"}";
+        String body = "{\"added\":[%s],\"changed\":[%s]}";
+
+        var saved = ok(200, "POST", "/customers/changes", body.formatted(added.formatted("WHOLE-3"), row.formatted(second, "Two", 0) + "," + row.formatted(first, " One ", 0)));
+        assertThat(saved).extracting(one -> one.path("code").asString()).containsExactly("WHOLE-3", "WHOLE-2", "WHOLE-1");
+        assertThat(saved.get(0).path("contact").isNull()).isTrue();
+        assertThat(saved.get(2).path("name").asString()).isEqualTo("One");
+        assertThat(saved.get(2).path("version").asInt()).isEqualTo(1);
+        assertThat(ok(200, "GET", "/customers?q=WHOLE-", null)).hasSize(3);
+        assertThat(ok(200, "GET", "/log?size=3", null)).extracting(entry -> entry.path("action").asString()).containsExactly("CHANGE_CUSTOMER", "CHANGE_CUSTOMER", "CREATE_CUSTOMER");
+
+        // The first row alone would be fine. Each wrong one is named, also a code that is twice in the table.
+        String before = ok(200, "GET", "/customers?q=WHOLE-", null).toString();
+        rowsRefused(400, "validation", body.formatted(added.formatted("WHOLE-4") + "," + added.formatted("WHOLE-1") + "," + added.formatted("WHOLE-4"), row.formatted(first, "Lost", 1)),
+                "added[1].code inUse", "added[2].code inUse");
+        rowsRefused(409, "staleVersion", body.formatted(added.formatted("WHOLE-4"), row.formatted(first, "Lost", 1) + "," + row.formatted(second, "Lost", 0)), "changed[1].version staleVersion");
+        rowsRefused(400, "validation", body.formatted("", row.formatted(first, "", 1)), "changed[0].name NotBlank");
+        rowsRefused(400, "validation", body.formatted("", row.formatted(first, "a", 1) + "," + row.formatted(first, "b", 1) + "," + row.formatted(999999, "c", 0)),
+                "changed[1].id invalid", "changed[2].id invalid");
+        assertThat(ok(200, "GET", "/customers?q=WHOLE-", null).toString()).isEqualTo(before);
+        refused(400, "validation", "POST", "/customers/changes", "{\"added\":[]}");
+        assertThat(ok(200, "POST", "/customers/changes", body.formatted("", ""))).isEmpty();
+    }
+
+    private void rowsRefused(int status, String code, String body, String... fields) throws Exception {
+        var reply = system("POST", "/customers/changes", body).body();
+        assertThat(reply.path("status").asInt()).as(reply.toString()).isEqualTo(status);
+        assertThat(reply.path("code").asString()).isEqualTo(code);
+        assertThat(reply.path("fields")).extracting(field -> field.path("name").asString() + " " + field.path("code").asString()).containsExactlyInAnyOrder(fields);
+        assertThat(reply.path("fields")).allSatisfy(field -> assertThat(field.path("message").asString()).isNotBlank());
+    }
+
+    @Test
     void customersAreAddedFoundAndChanged() throws Exception {
         var made = ok(201, "POST", "/customers", "{\"code\":\"NORTHWIND\",\"name\":\" Northwind Logistics \",\"contact\":\"pat@northwind.example\"}");
         assertThat(made.propertyNames()).containsExactlyInAnyOrder("id", "code", "name", "contact", "state", "tenants", "version");

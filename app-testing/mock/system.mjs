@@ -23,7 +23,7 @@ const TEXTS = {
   programInPackage: ['A package has this program. Take it out of every package first.', 'Có gói đang chứa màn hình này. Hãy bỏ nó khỏi mọi gói trước.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
-const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
+const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], staleVersion: ['Someone else changed this record.', 'Bản ghi đã được người khác thay đổi.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
 /** As the backend is configured. Its call needs no sign-in. */
 const LANGUAGES = [{ code: 'en', name: 'English', default: true }, { code: 'vi', name: 'Tiếng Việt', default: false }];
 class Refusal extends Error {
@@ -205,6 +205,21 @@ const ROUTES = [
     db.customers.unshift(c);
     add('CREATE_CUSTOMER', null, null, { code: c.code, name: c.name });
     return [201, showCustomer(c)];
+  }],
+  ['POST', '/customers/changes', ({ body: { added, changed } }) => {
+    const missing = (list, name) => list.flatMap((row, i) => ['code', 'name'].filter((key) => key in row && !String(row[key] ?? '').trim()).map((key) => ({ name: `${name}[${i}].${key}`, code: 'NotBlank' })));
+    const twice = added.flatMap((row, i) => (db.customers.some((c) => c.code === row.code) || added.findIndex((one) => one.code === row.code) < i ? [{ name: `added[${i}].code`, code: 'inUse' }] : []));
+    const wrong = [...missing(added, 'added'), ...missing(changed, 'changed')];
+    if (wrong.length || twice.length) throw new Refusal(400, 'validation', wrong.length ? wrong : twice);
+    const known = changed.map((row) => find(db.customers, (c) => c.id === row.id));
+    const stale = changed.flatMap((row, i) => (known[i].version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
+    if (stale.length) throw new Refusal(409, 'staleVersion', stale);
+    const made = added.map(({ code, name, contact }) => ({ id: db.next++, code, name, contact: contact ?? null, state: 'ACTIVE', version: 0 }));
+    db.customers.unshift(...made);
+    for (const { code, name } of made) add('CREATE_CUSTOMER', null, null, { code, name });
+    changed.forEach(({ name }, i) => add('CHANGE_CUSTOMER', null, { code: known[i].code, name: known[i].name }, { code: known[i].code, name }));
+    changed.forEach(({ name, contact }, i) => Object.assign(known[i], { name, contact: contact ?? null, version: known[i].version + 1 }));
+    return [200, [...made, ...known].map(showCustomer)];
   }],
   ['PUT', '/customers/:id', ({ id, body }) => {
     const c = find(db.customers, (x) => x.id === Number(id));

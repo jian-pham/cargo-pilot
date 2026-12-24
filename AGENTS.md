@@ -29,6 +29,8 @@ and state of each feature.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.
 - Where the table shows every field that can be changed, a record is added, changed and deleted in its row (ADR 0026):
   `useRowEditing`, given to `CargoListGrid` as `editing`, and `edit` on its columns. The editors are gridnova's, never inputs of our own in a cell.
+  A new such screen saves the whole table at once (ADR 0030): `useTableEditing` and `POST /{records}/changes`, all or nothing, as customers do. Older ones
+  save row by row until the owner has them changed. Actions such as suspend keep a call of their own.
   New, Edit, Save, Cancel and Delete stand in the line of the search box (`EditButtons`) or in the side panel, never in the grid.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   A double click on a row edits or opens it, a right click opens its menu (`actions` of the list, `useRecordActions`), one click only chooses it.

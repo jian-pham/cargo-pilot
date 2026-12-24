@@ -27,8 +27,25 @@ function useCustomerChange<V>(change: (input: V) => ReturnType<typeof systemApi.
   });
 }
 
-/** Creates without a `customer`, otherwise changes that one. */
-export const useSaveCustomer = () => useCustomerChange(({ customer, input: { code, ...rest } }: { customer: Customer | null; input: CustomerInput }) =>
-  (customer ? systemApi.put<Customer>(`/customers/${customer.id}`, { ...rest, version: customer.version }) : systemApi.post<Customer>('/customers', { code, ...rest })));
+/** From the panel. In the list the whole table is saved: `useSaveCustomers`. */
+export const useSaveCustomer = () => useCustomerChange(({ customer, input }: { customer: Customer; input: CustomerInput }) =>
+  systemApi.put<Customer>(`/customers/${customer.id}`, { ...input, version: customer.version }));
+
+/** Everything or nothing. */
+export function useSaveCustomers() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ added, changed }: { added: Customer[]; changed: Customer[] }) => systemApi.post<Customer[]>('/customers/changes', {
+      added: added.map(({ code, name, contact }) => ({ code, name, contact })),
+      changed: changed.map(({ id, name, contact, version }) => ({ id, name, contact, version })),
+    }),
+    // Resolves when the list has it too.
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['system', 'tenants'] });
+      void client.invalidateQueries({ queryKey: [...KEY, 'one'] });
+      return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
+    },
+  });
+}
 
 export const useCustomerState = (id: number) => useCustomerChange((action: 'suspend' | 'activate') => systemApi.post<Customer>(`/customers/${id}/${action}`));

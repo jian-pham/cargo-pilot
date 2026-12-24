@@ -77,6 +77,7 @@ or names another access than the `access-rules` files.
 | GET | `/api/system/customers` | system | `?q=&page=0&size=50` | 200, one page of `Customer` | |
 | GET | `/api/system/customers/{id}` | system | | 200 `Customer` | 404 `notFound` |
 | POST | `/api/system/customers` | system | `{code, name, contact}` | 201 `Customer` | 409 `conflict` |
+| POST | `/api/system/customers/changes` | system | `{added: [{code, name, contact}], changed: [{id, name, contact, version}]}`, at most 200 of each | 200 `[Customer]`, the added ones first. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields`, such as `added[0].code` or `changed[3].version` |
 | PUT | `/api/system/customers/{id}` | system | `{name, contact, version}` | 200 `Customer` | 404 `notFound`, 409 `staleVersion` |
 | POST | `/api/system/customers/{id}/suspend` | system | | 200 `Customer`. Its active tenants are suspended with it | 404 `notFound`, 409 `customerState` |
 | POST | `/api/system/customers/{id}/activate` | system | | 200 `Customer`. Its tenants stay suspended | 404 `notFound`, 409 `customerState` |

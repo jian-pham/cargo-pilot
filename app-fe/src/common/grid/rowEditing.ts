@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
+import type { TableChanges } from './tableEditing';
 
 /** What stands in the editors of a row, by the key of its column. */
 export type Typed = Record<string, string>;
@@ -59,22 +60,24 @@ export type RowEditing<T> = Options<T> & {
   edit: (row: T, key: string | number, column?: string) => boolean;
   /** Without `at` the new row is the first one. */
   add: (row: T, at?: (rows: T[]) => number) => void;
-  /** Saves the open row, or gives it up. */
-  finish: (cancel?: boolean) => void;
+  /** Saves the open row, or gives it up. False when something in it is wrong, so that it stays open. */
+  finish: (cancel?: boolean) => boolean;
+  /** Closed rows wait in the table until all are saved together: `useTableEditing`. */
+  table?: TableChanges<T>;
   /** For the list only. `done` may name the row that the user is on then. */
   done: (key?: string | number | null) => void; stay: () => void; restart: () => void; choose: (key: string | null) => void;
-  bind: (finish: (cancel: boolean) => void) => () => void;
+  bind: (finish: (cancel: boolean) => boolean) => () => void;
 };
 
-/** Which row of a `CargoListGrid` is edited in the grid itself (ADR 0026). One at a time. */
+/** Which row of a `CargoListGrid` is edited in the grid itself (ADR 0026). One at a time, and each is saved alone. A new screen takes `useTableEditing`. */
 export function useRowEditing<T>(options: Options<T>): RowEditing<T> {
   const [{ job, next }, set] = useState<{ job: Job<T> | null; next: Job<T> | null }>({ job: null, next: null });
   const [saving, setSaving] = useState(false);
   const [chosen, choose] = useState<string | null>(null);
   /** The grid, which alone can close a row. */
-  const grid = useRef<((cancel: boolean) => void) | null>(null);
-  const bind = useCallback((finish: (cancel: boolean) => void) => { grid.current = finish; return () => { grid.current = null; }; }, []);
-  const finish = useCallback((cancel = false) => grid.current?.(cancel), []);
+  const grid = useRef<((cancel: boolean) => boolean) | null>(null);
+  const bind = useCallback((finish: (cancel: boolean) => boolean) => { grid.current = finish; return () => { grid.current = null; }; }, []);
+  const finish = useCallback((cancel = false) => grid.current?.(cancel) ?? false, []);
   const ask = (wanted: Job<T>) => {
     if (options.panel?.id) options.panel.close();
     set((now) => (now.job ? { ...now, next: wanted } : { job: wanted, next: null }));

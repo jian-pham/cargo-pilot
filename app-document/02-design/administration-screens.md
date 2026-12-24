@@ -26,7 +26,7 @@ The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). T
 | `/log` | Who did what, with a filter by tenant |
 
 Tenants, customers, packages and administrators open in a side panel over their list ([ADR 0026](decisions/0026-where-a-record-opens.md)). Customers and administrators are added and changed
-in their row; after a new administrator the panel opens with the link for the password. A new tenant
+in their row, and the customers are saved together ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)); after a new administrator the panel opens with the link for the password. A new tenant
 has too many fields for it, so it has a tab, which closes when the tenant is saved. The forms of a tenant, for its connection, a subscription and the first administrator, stand in
 its panel too, one at a time. The buttons of each part are in the bottom right corner of the panel.
 

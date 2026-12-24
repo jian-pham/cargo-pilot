@@ -47,6 +47,11 @@ public class Problem extends RuntimeException {
         return new Problem(CommonError.VALIDATION, fields.stream().map(field -> field.name() + " " + field.code()).collect(Collectors.joining(", ")), List.copyOf(fields));
     }
 
+    /** Several records at once: the fields say which of them somebody else changed first. */
+    public static Problem stale(List<FieldError> rows) {
+        return new Problem(CommonError.STALE_VERSION, rows.size() + " of the records were changed by someone else", List.copyOf(rows));
+    }
+
     public static void checkVersion(int expected, int actual) {
         if (expected != actual) {
             throw of(CommonError.STALE_VERSION, "version " + expected + " was sent, the record is at " + actual);

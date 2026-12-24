@@ -36,3 +36,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0027](0027-storybook.md) | Designs are kept in Storybook | Yes | Yes |
 | [0028](0028-names-by-language.md) | A main name, and others by language in one column | Yes | Yes |
 | [0029](0029-languages-by-configuration.md) | The backend's configuration has the list of languages | Yes | Yes |
+| [0030](0030-a-table-is-saved-as-a-whole.md) | A table that is edited is saved as a whole | Yes | One screen, customers |

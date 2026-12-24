@@ -21,7 +21,7 @@ export function CustomerForm({ customer, onSaved, onReload, onCancel }: Props) {
     defaultValues: { name: start.name, contact: start.contact ?? '' },
     onSubmit: async ({ value }) => {
       try {
-        await save.mutateAsync({ customer: start, input: { code: start.code, name: value.name, contact: value.contact || null } });
+        await save.mutateAsync({ customer: start, input: { name: value.name, contact: value.contact || null } });
         onSaved();
       } catch { /* shown below the fields */ }
     },

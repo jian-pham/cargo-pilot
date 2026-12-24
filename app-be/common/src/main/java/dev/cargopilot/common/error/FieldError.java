@@ -8,6 +8,8 @@ public record FieldError(String name, String code, List<Object> values) {
     public static final String INVALID = "invalid";
     /** Something else has this value already. */
     public static final String IN_USE = "inUse";
+    /** Of a row in a whole table: somebody else changed it first. */
+    public static final String STALE = "staleVersion";
     public static final String MISSING = "NotNull";
 
     public static FieldError of(String name, String code, Object... values) {

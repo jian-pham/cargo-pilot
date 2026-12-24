@@ -1,10 +1,12 @@
 package dev.cargopilot.catalog.service;
 
 import dev.cargopilot.catalog.dto.CustomerChange;
+import dev.cargopilot.catalog.dto.CustomerChanges;
 import dev.cargopilot.catalog.dto.CustomerResponse;
 import dev.cargopilot.catalog.dto.NewCustomer;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import java.util.List;
 
 /** Who signs the contracts. Each change is logged. */
 public interface CustomerService {
@@ -16,6 +18,9 @@ public interface CustomerService {
 
     /** Refused when {@code body.version()} is no longer the version of the record. */
     CustomerResponse update(long id, CustomerChange body);
+
+    /** All of it or nothing. A refusal names every row that is in the way. Answers the added ones first, then the changed ones, in the order given. */
+    List<CustomerResponse> save(CustomerChanges body);
 
     /** Suspends its active companies too: when this returns, none of them is served. */
     CustomerResponse suspend(long id);

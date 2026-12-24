@@ -8,7 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { Notice } from './Notice';
 
 /** Why a save was refused. When somebody else was faster, it offers their version, and asks first: what was typed goes. */
-export function SaveFailure({ error, onReload }: { error: unknown; onReload: () => void }) {
+export function SaveFailure({ error, text, onReload }: { error: unknown; /** What goes, when that is not everything that was typed. */ text?: string; onReload: () => void }) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const [asking, setAsking] = useState(false);
@@ -19,7 +19,7 @@ export function SaveFailure({ error, onReload }: { error: unknown; onReload: () 
       <Notice tone={toneOf(status)} status={status} action={stale && <Button variant="outline" size="xs" data-testid="action-reload" onClick={() => setAsking(true)}>{t('loadNewVersion')}</Button>}>
         {errorText.message(error)}
       </Notice>
-      <ConfirmDialog open={asking} title={t('loadNewVersionTitle')} text={t('loadNewVersionText')} action={t('loadNewVersion')}
+      <ConfirmDialog open={asking} title={t('loadNewVersionTitle')} text={text ?? t('loadNewVersionText')} action={t('loadNewVersion')}
         onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); onReload(); }} />
     </>
   );

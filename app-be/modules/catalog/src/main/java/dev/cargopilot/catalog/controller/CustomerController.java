@@ -1,6 +1,7 @@
 package dev.cargopilot.catalog.controller;
 
 import dev.cargopilot.catalog.dto.CustomerChange;
+import dev.cargopilot.catalog.dto.CustomerChanges;
 import dev.cargopilot.catalog.dto.CustomerResponse;
 import dev.cargopilot.catalog.dto.NewCustomer;
 import dev.cargopilot.catalog.service.CustomerService;
@@ -42,6 +43,11 @@ class CustomerController {
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<CustomerResponse> create(@Valid @RequestBody NewCustomer body) {
         return Envelope.of(customers.create(body));
+    }
+
+    @PostMapping("/changes")
+    public Envelope<List<CustomerResponse>> save(@Valid @RequestBody CustomerChanges body) {
+        return Envelope.of(customers.save(body));
     }
 
     @PutMapping("/{id}")

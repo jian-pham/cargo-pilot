@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, createDatabase, DB_HOST, DB_PASSWORD, editor, open, rowClosed, saveRow, uniqueCode } from './session';
+import { call, createDatabase, DB_HOST, DB_PASSWORD, editor, open, saveRow, uniqueCode } from './session';
 
 const line = (id: number, action: string, tenantCode: string | null, before: object | null, after: object | null) =>
   ({ id, at: { epoch: 1784116800123, local: '2026-07-15T08:00:00.123-04:00', zone: 'America/Toronto', offset: '-04:00' }, by: 'ada', action, tenantCode, before, after });
@@ -39,7 +39,7 @@ test('a change shows on the log at once', async ({ page }) => {
   await editor(page, 'Code').fill(code);
   await editor(page, 'Name').fill('Logged');
   await saveRow(page);
-  await rowClosed(page);
+  await expect(page.getByText('1 row saved.')).toBeVisible();
   await page.getByTestId('menu-log').click();
   await expect(rows.filter({ hasText: code })).toContainText('Customer added');
 });

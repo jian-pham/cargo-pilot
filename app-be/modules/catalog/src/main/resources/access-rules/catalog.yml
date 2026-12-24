@@ -10,6 +10,7 @@ rules:
   - { method: GET, path: "/api/system/customers", access: system }
   - { method: GET, path: "/api/system/customers/{id}", access: system }
   - { method: POST, path: "/api/system/customers", access: system }
+  - { method: POST, path: "/api/system/customers/changes", access: system }
   - { method: PUT, path: "/api/system/customers/{id}", access: system }
   - { method: POST, path: "/api/system/customers/{id}/suspend", access: system }
   - { method: POST, path: "/api/system/customers/{id}/activate", access: system }

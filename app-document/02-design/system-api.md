@@ -37,6 +37,7 @@ How the first system administrator of a real environment is made is not designed
 | GET | `/customers` | page | 200, a page of `Customer` |
 | GET | `/customers/{id}` | | 200 `Customer` |
 | POST | `/customers` | `{code, name, contact}` | 201 `Customer` |
+| POST | `/customers/changes` | `{added: [{code, name, contact}], changed: [{id, name, contact, version}]}` | 200 `[Customer]`. Everything, or nothing; a refusal names the rows in `fields` |
 | PUT | `/customers/{id}` | `{name, contact, version}` | 200 `Customer` |
 | POST | `/customers/{id}/suspend`, `/customers/{id}/activate` | | 200 `Customer`. Suspending also suspends its active tenants; activating does not wake them |
 | GET | `/programs` | | 200, every `Program`, also the `reserved` ones: see [API](api.md) |

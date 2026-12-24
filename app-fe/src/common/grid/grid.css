@@ -55,6 +55,17 @@
 /* In a list the star that says "must be filled in" matters only while a row is open. */
 [data-list] .gn-root:not(:has(.gn-row-editing)) .gn-required { display: none; }
 
+/* A table that is saved as a whole: the rows that wait, and the cells that the backend refused (ADR 0030). */
+.gn-root.cp-grid [role='row']:has([data-draft='added']) {
+  background-color: var(--gn-added-bg);
+  box-shadow: inset 3px 0 0 var(--gn-added);
+}
+.gn-root.cp-grid [role='row']:has([data-draft='changed']) {
+  background-color: var(--gn-changed-bg);
+  box-shadow: inset 3px 0 0 var(--gn-changed);
+}
+.gn-root.cp-grid .gn-cell:has([data-refused]) { box-shadow: inset 0 0 0 2px var(--gn-invalid); }
+
 /*
  * The row that the user is on, in every grid: pressed, or reached with the arrow keys. Until there is one, it is the row of the record
  * that is open beside its list, whose cells say so (CargoListGrid). So one row at most is marked. While several cells are selected no row

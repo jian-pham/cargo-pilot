@@ -1,4 +1,5 @@
 'use client';
+import { Undo2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, type KeyboardEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
@@ -17,6 +18,7 @@ import { Notice } from '@/common/components/Notice';
 import { Pager } from '@/common/components/Pager';
 import type { ColumnEdit, RowEditing } from './rowEditing';
 import { menuItems, type RowActions } from './rowActions';
+import { TableNotices } from './TableNotices';
 import { type EditLook, type Line, lookOf, useOpenRow } from './useOpenRow';
 
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
@@ -74,21 +76,24 @@ function arranged<T extends { key: string; width?: number }>(columns: T[], by: C
 type Shared<T> = {
   columns: ListColumn<T>[]; keyOf: (line: Line<T>) => string | number; drawn: (id: string | number, height: number) => void; isOpen?: (row: T) => boolean;
   shownTyped: (key: string, line: Line<T>, cell: (row: T) => ReactNode) => ReactNode | undefined;
+  /** For a table that is saved as a whole: whether the row waits, and what the backend said about this cell. */
+  waits: (line: Line<T>) => 'added' | 'changed' | undefined; refusal: (line: Line<T>, column: string) => string | undefined;
 };
 const Columns = createContext<Shared<never> | null>(null);
 
 function Cell({ name, line }: { name: string; line: Line<unknown> }) {
-  const { columns, keyOf, drawn, isOpen, shownTyped } = useContext(Columns)! as unknown as Shared<unknown>;
+  const { columns, keyOf, drawn, isOpen, shownTyped, waits, refusal } = useContext(Columns)! as unknown as Shared<unknown>;
   const column = columns.find(({ key }) => key === name);
   const wrap = column?.wrap;
   const key = keyOf(line);
   const text = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (wrap) drawn(key, text.current!.offsetHeight); }, [wrap, drawn, key, line]);
   const content = column && (shownTyped(name, line, column.cell) ?? (line.isNew ? null : column.cell(line.row)));
-  // The grid draws the row itself, so its cells say that the record is open (grid.css).
-  return <span ref={text} data-open={(!line.isNew && isOpen?.(line.row)) || undefined} className={wrap ? 'block py-2 whitespace-normal' : `
-    block truncate
-  `}>{content}</span>;
+  const refused = refusal(line, name);
+  // The grid draws the row itself, so its cells say that the record is open, or not saved yet (grid.css).
+  return <span ref={text} data-draft={waits(line)} data-refused={refused !== undefined || undefined} title={refused} data-open={(!line.isNew && isOpen?.(line.row)) || undefined} className={wrap ? `
+    block py-2 whitespace-normal
+  ` : `block truncate`}>{content}</span>;
 }
 
 /**
@@ -99,7 +104,9 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
-  const rows = data?.data ?? NONE;
+  const table = editing?.table;
+  const merge = table?.merge;
+  const rows = useMemo(() => (data ? merge?.(data.data) ?? data.data : NONE), [data, merge]);
 
   // The grid starts anew with every new array of columns, so it gets another one only when the headings change.
   const moves = onMove !== undefined;
@@ -122,7 +129,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
     for (const end of ends) window.addEventListener(end, letGo);
     return () => { for (const end of ends) window.removeEventListener(end, letGo); };
   }, [pressing]);
-  const drawsGrid = held || (data?.data.length !== 0 && (data !== undefined || error == null));
+  const drawsGrid = held || ((!data || rows.length !== 0) && (data !== undefined || error == null));
   // For the same reason it does not follow the arrangement that the user makes in it: it shows that one already. A grid that comes back
   // after nothing was found is a new one, and starts from what is kept by then.
   const now = { headings, ready, drawsGrid, columns: settings?.columns };
@@ -200,25 +207,33 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
     e.preventDefault();
     e.stopPropagation();
   }
-  const latest = useRef({ actions, lines, keyOf, editing });
-  useEffect(() => { latest.current = { actions, lines, keyOf, editing }; });
+  /** A row that waits can be taken back alone. A new one has no record yet to view. */
+  const entriesOf = (line: Line<T>) => {
+    const key = String(keyOf(line));
+    const state = table?.stateOf(key);
+    return [...(state ? [{ key: 'undo', label: t(state === 'added' ? 'undoNew' : 'undoChange'), icon: Undo2Icon, run: () => table!.undo(key) }] : []), ...(state === 'added' ? [] : actions!.of(line.row))];
+  };
+  const latest = useRef({ entriesOf, lines, keyOf, editing });
+  useEffect(() => { latest.current = { entriesOf, lines, keyOf, editing }; });
   const hasMenu = actions !== undefined;
   /** Ours, then those of gridnova, which has some only with options that no list uses yet. Its ways to move a row know nothing of the levels of a tree. */
   const cellMenu = useCallback(({ row: line, items }: CellMenuParams<Line<T>>): MenuItem[] => {
-    const { actions, lines, keyOf, editing } = latest.current;
+    const { entriesOf, lines, keyOf, editing } = latest.current;
     const key = keyOf(line);
     // Within several selected cells the grid leaves the mark where it was.
     if (grid.current?.getFocusedCell()?.rowId !== String(key)) grid.current?.setFocusedCell(lines.findIndex((one) => keyOf(one) === key), 0);
     editing?.choose(String(key));
-    const own = menuItems(actions!.of(line.row), (chosen) => {
-      const { actions: now, lines, keyOf } = latest.current;
-      const row = lines.find((one) => keyOf(one) === key)?.row;
-      if (row) now!.of(row).find((one) => one.key === chosen && !one.disabled)?.run();
+    const own = menuItems(entriesOf(line), (chosen) => {
+      const { entriesOf, lines, keyOf } = latest.current;
+      const now = lines.find((one) => keyOf(one) === key);
+      if (now) entriesOf(now).find((one) => one.key === chosen && !one.disabled)?.run();
     });
     const others = items.filter((item) => item === 'separator' || !item.id?.startsWith('moveRow'));
     return own.length && others.length ? [...own, 'separator', ...others] : [...own, ...others];
   }, []);
-  const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: opened.shownTyped };
+  const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: opened.shownTyped,
+    waits: (line) => (line.isNew ? undefined : table?.stateOf(String(keyOf(line)))),
+    refusal: (line, column) => table?.refusals.find(({ key }) => key === String(keyOf(line)))?.fields.find(({ field }) => field === (columns.find((one) => one.key === column)?.edit?.field ?? column))?.message };
 
   const paged = onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
   // Nothing on a row shows what a double click and a right click do, and the owner wants no button there.
@@ -230,7 +245,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       )}
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {opened.notices}
-      {data?.data.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
+      {table && <TableNotices table={table} headers={new Map(columns.map(({ key, header, edit }) => [edit?.field ?? key, header]))} onReload={() => { table.dropStale(); void refetch(); }} />}
+      {data && rows.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list {...opened.watch} onPointerDownCapture={() => { if (!held) setResting(lines); }} onKeyDownCapture={held ? opened.watch.onKeyDownCapture : openWithKey}>
           <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading && !held} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
