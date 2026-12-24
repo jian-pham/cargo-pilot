@@ -14,7 +14,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 `MEASURE=save ./gradlew :app:test --tests '*SaveCostTest' --rerun` in `app-be` measures one save and writes `app/build/tmp/save-cost.txt`.
 Compare two versions on one machine, one after the other.
 
-The plan for load on both sides is [round 1](load-round-1.md), approved and not run yet.
+The plan for load on both sides is [round 1](load-round-1.md), run on 2026-12-24, with its results.
 
 `bash scripts/check.sh` runs the first three together. The hook runs the first on every commit, and the backend and the frontend when a commit
 touches them. The first is no proof that a test is right, only that one carries the number. Write the feature before a number where the

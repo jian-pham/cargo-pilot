@@ -21,7 +21,7 @@ Machine: 32 CPU, 15 GB for Docker. Every run passed. No call failed, no company 
 1. **Normal load: every target is met**, most of them with five times to spare or more.
 2. **It gives way between twice and three times normal.** At twice, the calls are still fast, but pages from the server have a slow tail and
    38 of 2250 could not be started. At three times nothing meets its target: about 270 lists a second are done instead of 450, and k6
-   could not start the rest, so the times above three times normal are only a sign of the direction.
+   could not start the rest, so the times from there on only show the direction.
 3. **It comes back.** The smoke run passed at once after the stress.
 4. **30 minutes at half load:** all targets met while tokens were renewed. The highest memory was that left by the stress run (application
    1.7 GB, gateway 1.3 GB, web 1.6 GB) and hardly rose. Only the highest value is kept, so a slow leak that stays below it would not be seen.
