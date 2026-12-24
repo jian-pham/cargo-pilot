@@ -72,6 +72,11 @@ A record belongs to its list, so the list stays marked while a record is open. O
 - When small, the names show with a mouse only, not on a touch screen.
 - Most entries of an administrator open a page that says "not built yet". They must be hidden before a customer signs in.
 
+## In system administration
+
+The same strip, `src/common/menu/SideBar.tsx`, stands at the side of `/system`, and the cookie is one for both. Its entries are links, without a
+panel and a search: there are eight pages and no areas.
+
 ## Adding to it
 
 A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as

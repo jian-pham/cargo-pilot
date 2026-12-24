@@ -1,7 +1,8 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { cn } from 'cn';
-import { ChevronDownIcon, LogOutIcon } from 'lucide-react';
+import {
+  AppWindowIcon, Building2Icon, ChevronDownIcon, HandshakeIcon, ListTreeIcon, LogOutIcon, PackageIcon, ScrollTextIcon, ShieldCheckIcon, UserCogIcon,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -13,6 +14,7 @@ import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { PreferenceMenus } from '@/common/components/PreferenceMenus';
 import type { Theme } from '@/common/components/theme';
+import { SideBar, SideBarItem } from '@/common/menu/SideBar';
 import { parseSystem } from '@/common/navigation/address';
 import { TabContext } from '@/common/navigation/tab-context';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
@@ -25,16 +27,21 @@ import { signOut, systemApi } from '../session/client';
 import { LeaveProvider, PageLink, useLeave } from './leave';
 
 /** The whole menu. Each entry is a folder of src/system and of app/system/[lang]. */
-const MENU = ['tenants', 'customers', 'packages', 'programs', 'menu', 'starting-roles', 'administrators', 'log'] as const;
+const MENU = [
+  ['tenants', Building2Icon], ['customers', HandshakeIcon], ['packages', PackageIcon], ['programs', AppWindowIcon], ['menu', ListTreeIcon],
+  ['starting-roles', ShieldCheckIcon], ['administrators', UserCogIcon], ['log', ScrollTextIcon],
+] as const;
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 
-export function SystemShell({ theme, children }: { theme: Theme; children: ReactNode }) {
+type Props = { theme: Theme; wideMenu: boolean; children: ReactNode };
+
+export function SystemShell(props: Props) {
   useAskBeforeLeaving();
-  return <LeaveProvider><Frame theme={theme}>{children}</Frame></LeaveProvider>;
+  return <LeaveProvider><Frame {...props} /></LeaveProvider>;
 }
 
-function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
+function Frame({ theme, wideMenu, children }: Props) {
   const t = useTranslations('system');
   const common = useTranslations('common');
   const errorText = useErrorText();
@@ -46,7 +53,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
   const user = data?.data;
   const { page } = parseSystem(path);
   return (
-    <div className="grid h-screen grid-cols-[13rem_1fr] grid-rows-[3rem_1fr]">
+    <div className="grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]">
       <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
         <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('name')}</strong>
         {user && (
@@ -66,24 +73,15 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
           </DropdownMenu>
         )}
       </header>
-      <nav className="overflow-y-auto border-r border-border bg-sunken p-2">
-        {MENU.map((name) => {
+      <SideBar initialWide={wideMenu}>
+        {MENU.map(([name, Icon]) => {
           const selected = page === name || page.startsWith(`${name}/`);
           return (
-            <PageLink key={name} href={name} data-testid={`menu-${name}`} aria-current={selected ? (page === name ? 'page' : true) : undefined}
-              className={cn(`
-                mb-0.5 block rounded-md px-3 py-1.5
-                focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
-              `,
-                selected ? 'bg-selected font-medium text-selected-foreground' : `
-                  text-muted-foreground
-                  hover:bg-accent hover:text-foreground
-                `)}>
-              {t(name)}
-            </PageLink>
+            <SideBarItem key={name} name={t(name)} icon={<Icon aria-hidden />} selected={selected}
+              render={(item) => <PageLink href={name} data-testid={`menu-${name}`} aria-current={selected ? (page === name ? 'page' : true) : undefined} {...item} />} />
           );
         })}
-      </nav>
+      </SideBar>
       <main className="min-h-0 min-w-0 overflow-auto p-6">
         {user ? <TabContext value={place}>{children}</TabContext>
           : error ? <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>

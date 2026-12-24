@@ -5,14 +5,14 @@ import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { useAppForm } from '@/common/form';
 import { RightsTable } from '@/common/rights/RightsTable';
+import { PageFailure } from '../shell/Failures';
 import { Page } from '../shell/Page';
 import { useSaveStartingRights, useStartingRights } from './hooks';
 import type { StartingRights } from './types';
 
 export function StartingRoleForm({ code }: { code: string }) {
-  const errorText = useErrorText();
-  const { data, error } = useStartingRights(code);
-  if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
+  const { data, error, refetch } = useStartingRights(code);
+  if (error) return <PageFailure error={error} onRetry={refetch} />;
   if (!data) return <Loading />;
   return <Editor saved={data.data} />;
 }
