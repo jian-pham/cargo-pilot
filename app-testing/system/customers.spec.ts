@@ -16,6 +16,20 @@ async function customers(page: Page, letter: string, count: number) {
   return { prefix, made, kept };
 }
 
+test('a new row keeps its open cell when the list arrives after it', async ({ page }) => {
+  await open(page, '/system/en/log');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/system\/customers\?/, async (route) => { await held; await route.continue(); });
+  await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Customers' }).click();
+  await expect(page.getByRole('heading', { name: 'Customers', level: 1 })).toBeVisible();
+  await page.getByTestId('action-new').click();
+  await expect(saveTable(page)).toHaveText('Save (1)');
+  release();
+  await expect(cell(page, 'CUST01', 'name')).toBeVisible();
+  await expect(cellEditor(page, 'Code')).toBeFocused();
+});
+
 test('cells are edited one by one, and all changes are saved together', async ({ page }) => {
   const { prefix, kept } = await customers(page, 'C', 2);
   await open(page, `/system/en/customers?q=${prefix}`);

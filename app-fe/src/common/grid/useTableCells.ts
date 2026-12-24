@@ -8,11 +8,18 @@ import { type Changed, type TableEditing, type TableLine, useLatest } from './ta
 import type { EditLook } from './useOpenRow';
 
 type Column<T> = { key: string; edit?: ColumnEdit<T> };
-type Options<T> = { table: TableEditing<T> | undefined; columns: Column<T>[]; rows: T[]; grid: GridApi<TableLine<T>> | null };
+type Options<T> = {
+  table: TableEditing<T> | undefined;
+  columns: Column<T>[];
+  rows: T[];
+  /** The list has arrived. The rows and columns that come with it would close a cell that was opened before. */
+  ready: boolean;
+  grid: GridApi<TableLine<T>> | null;
+};
 type Change<T> = { changes: { node: { data: TableLine<T> }; colId: string }[] };
 
 /** Joins the cells of gridnova with a `TableEditing`: its editors, its paste, fill and undo all end in `table.change`. */
-export function useTableCells<T>({ table, columns, rows, grid }: Options<T>) {
+export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<T>) {
   const fieldErrors = useTranslations('fieldErrors');
   const [shown, setShown] = useState<{ rows: T[]; version: number | undefined; lines: TableLine<T>[] }>({ rows: [], version: undefined, lines: [] });
   // Other rows would close the open cell, so those of a new answer wait until it is closed.
@@ -46,18 +53,18 @@ export function useTableCells<T>({ table, columns, rows, grid }: Options<T>) {
     });
   }, [grid, bind, rowKey, canEdit, editOf, latest]);
 
-  // The keyboard goes to the first cell of a new row, as soon as the grid has the row.
+  // The keyboard goes to the first cell of a new row, as soon as the grid has the row and the list is there.
   const fresh = table?.fresh ?? null;
   const { lines } = shown;
   useEffect(() => {
-    if (fresh === null || !grid || !rowKey) return;
+    if (fresh === null || !ready || !grid || !rowKey) return;
     const at = lines.findIndex((line) => rowKey(line.row) === fresh);
     const first = grid.getState(['columns']).columns?.filter(({ hidden }) => !hidden).findIndex(({ colId }) => at >= 0 && canEdit(lines[at]!, colId)) ?? -1;
     if (at < 0 || first < 0) return;
     grid.setFocusedCell(at, first);
     grid.startEditing(at, first);
     latest.current.table?.arrived();
-  }, [fresh, grid, lines, rowKey, canEdit, latest]);
+  }, [fresh, ready, grid, lines, rowKey, canEdit, latest]);
 
   /** What makes a column of the grid one whose cells can be edited. A wrong value is written and marked, and said when the table is saved. */
   const editorOf = useCallback((key: string, { kind, required, most, upperCase }: EditLook): Partial<ColumnDef<TableLine<T>>> => ({

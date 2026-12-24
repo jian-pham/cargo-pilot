@@ -119,7 +119,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   const [drawnGrid, setDrawnGrid] = useState<GridApi<Line<T>> | null>(null);
   const loading = !data || isPlaceholderData || !ready;
   const opened = useOpenRow({ editing, columns, rows, ready: !loading, rowKey, grid: drawnGrid, refetch });
-  const cells = useTableCells({ table, columns, rows, grid: drawnGrid });
+  const cells = useTableCells({ table, columns, rows, ready: !loading || error != null, grid: drawnGrid });
   const { held } = opened;
   const editorOf = table ? cells.editorOf : opened.editorOf;
   const keyOf = table ? (line: Line<T>) => table.rowKey(line.row) : opened.keyOf;
