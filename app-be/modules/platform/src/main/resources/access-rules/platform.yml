@@ -30,6 +30,12 @@ rules:
   - { method: PUT, path: "/api/settings/{place}/own-columns", access: signed-in, program: none }
   - { method: DELETE, path: "/api/settings/{place}/own-columns", access: signed-in, program: none }
   - { method: GET, path: "/api/options", access: ["option:read"], program: none }
+  - { method: GET, path: "/api/options/file", access: ["option:read"], program: none, action: EXPORT }
+  - { method: POST, path: "/api/options/file/differences", access: ["option:write"], program: none, action: NOT_RECORDED }
+  - { method: PUT, path: "/api/options/file", access: ["option:write"], program: none, action: RESTORE }
+  - { method: GET, path: "/api/options/backups", access: ["option:read"], program: none }
+  - { method: GET, path: "/api/options/backups/{id}", access: ["option:read"], program: none }
+  - { method: POST, path: "/api/options/backups/{id}/restore", access: ["option:write"], program: none, action: RESTORE }
   - { method: PUT, path: "/api/options/{place}/{name}", access: ["option:write"], program: none }
   - { method: DELETE, path: "/api/options/{place}/{name}", access: ["option:write"], program: none }
   - { method: GET, path: "/api/roles", access: ["role:read", "user:read"], program: none }

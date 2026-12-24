@@ -8,7 +8,7 @@
   "changed": { "CREATE": "Tạo mới", "UPDATE": "Sửa", "DELETE": "Xóa" },
   "actions": {
     "SIGN_IN": "Đăng nhập", "SIGN_OUT": "Đăng xuất", "END_SESSIONS": "Kết thúc phiên của người dùng", "MAKE_LINK": "Tạo liên kết mật khẩu",
-    "CHOOSE_PASSWORD": "Đặt mật khẩu", "SAVE": "Lưu", "CONFIRM": "Xác nhận", "PRINT": "In", "EXPORT": "Xuất dữ liệu"
+    "CHOOSE_PASSWORD": "Đặt mật khẩu", "SAVE": "Lưu", "CONFIRM": "Xác nhận", "PRINT": "In", "EXPORT": "Xuất dữ liệu", "RESTORE": "Khôi phục giá trị"
   },
   "reasons": {
     "staleVersion": "người khác đã sửa", "forbidden": "không có quyền", "badCredentials": "sai thông tin hoặc bị khóa",

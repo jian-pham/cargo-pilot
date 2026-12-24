@@ -12,6 +12,7 @@ import dev.cargopilot.platform.dto.OptionResponse;
 import dev.cargopilot.platform.dto.OptionSubjectResponse;
 import dev.cargopilot.platform.entity.Program;
 import dev.cargopilot.platform.entity.SettingValue;
+import dev.cargopilot.platform.repository.OptionVersionRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.repository.SettingValueRepository;
 import dev.cargopilot.platform.service.OptionService;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
@@ -34,16 +34,18 @@ class OptionServiceImpl implements OptionService, CompanySettings {
     private final SettingValueRepository values;
     private final ProgramRepository programs;
     private final PackageCheck packages;
-    private final MessageSource texts;
+    private final OptionPlaces places;
+    private final OptionVersionRepository versions;
     private final JsonMapper json;
 
-    OptionServiceImpl(SettingDeclarations declared, SettingValueRepository values, ProgramRepository programs, PackageCheck packages, MessageSource texts,
-            JsonMapper json) {
+    OptionServiceImpl(SettingDeclarations declared, SettingValueRepository values, ProgramRepository programs, PackageCheck packages, OptionPlaces places,
+            OptionVersionRepository versions, JsonMapper json) {
         this.declared = declared;
         this.values = values;
         this.programs = programs;
         this.packages = packages;
-        this.texts = texts;
+        this.places = places;
+        this.versions = versions;
         this.json = json;
     }
 
@@ -64,7 +66,7 @@ class OptionServiceImpl implements OptionService, CompanySettings {
         declared.blocks().forEach((block, settings) -> {
             var using = screens.stream().filter(screen -> declared.places().get(screen.getCode()).uses().contains(block)).toList();
             if (!using.isEmpty()) {
-                subjects.add(new OptionSubjectResponse(SettingResolver.blockPlace(block), text("block." + block, caller.locale()),
+                subjects.add(new OptionSubjectResponse(SettingResolver.blockPlace(block), places.text("block." + block, caller.locale()),
                         options(SettingResolver.blockPlace(block), settings, using, stored, caller.locale())));
             }
         });
@@ -82,7 +84,7 @@ class OptionServiceImpl implements OptionService, CompanySettings {
         return settings.entrySet().stream().map(entry -> {
             String name = entry.getKey();
             var setting = entry.getValue();
-            return new OptionResponse(name, text(name, locale), text(name + ".help", locale), setting.type(), setting.choices(), setting.min(), setting.max(),
+            return new OptionResponse(name, places.text(name, locale), places.text(name + ".help", locale), setting.type(), setting.choices(), setting.min(), setting.max(),
                     setting.initial(), counting(setting, stored.get(key(place, name))),
                     screens.stream().map(screen -> new OptionResponse.OnScreen(screen.getCode(), screen.nameIn(locale),
                             counting(setting, stored.get(key(screen.getCode(), name))))).toList());
@@ -101,11 +103,13 @@ class OptionServiceImpl implements OptionService, CompanySettings {
         if (!settingAt(place, name, caller).allows(body.value())) {
             throw Problem.field("value", FieldError.INVALID);
         }
+        var version = versions.lock();
         var value = values.findByPlaceAndNameAndLoginIdIsNull(place, name).orElseGet(() -> new SettingValue(place, name, null));
         // PostgreSQL writes jsonb its own way, so the texts of equal values differ.
         if (value.getValue() == null || !json.readTree(value.getValue()).equals(body.value())) {
             value.setValue(body.value().toString());
             values.saveAndFlush(value);
+            version.next();
         }
     }
 
@@ -114,27 +118,16 @@ class OptionServiceImpl implements OptionService, CompanySettings {
     public void reset(String place, String name, RequestContext caller) {
         packages.requireSaving(caller.tenant());
         settingAt(place, name, caller);
-        values.findByPlaceAndNameAndLoginIdIsNull(place, name).ifPresent(values::delete);
+        var version = versions.lock();
+        values.findByPlaceAndNameAndLoginIdIsNull(place, name).ifPresent(value -> {
+            values.delete(value);
+            version.next();
+        });
     }
 
     /** What nothing declares at this place, or only a screen that the company did not buy, does not exist. */
     private Setting settingAt(String place, String name, RequestContext caller) {
-        Setting found = null;
-        var screen = declared.places().get(place);
-        if (screen != null && packages.shows(caller.tenant(), place)) {
-            found = screen.uses().stream().map(block -> declared.blocks().get(block).get(name)).filter(setting -> setting != null).findFirst()
-                    .orElse(screen.values().get(name));
-        } else if (place.startsWith(SettingResolver.BLOCK)) {
-            found = declared.blocks().getOrDefault(place.substring(SettingResolver.BLOCK.length()), Map.of()).get(name);
-        }
-        if (found == null) {
-            throw Problem.notFound("option", place + " " + name);
-        }
-        return found;
-    }
-
-    private String text(String name, Locale locale) {
-        return texts.getMessage("setting." + name, null, locale);
+        return places.find(place, name, caller.tenant()).orElseThrow(() -> Problem.notFound("option", place + " " + name));
     }
 
     private static String key(String place, String name) {

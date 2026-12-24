@@ -371,8 +371,8 @@ class HistoryTest extends RunningApplication {
         assertThat(detail.path("activity").path("id")).isEqualTo(found.get(1).path("id"));
         assertThat(detail.path("changes")).singleElement().satisfies(change -> assertThat(change.path("action").asString()).isEqualTo("CREATE"));
         assertThat(call("GET", "/api/activities/999999999", admin, null).status()).isEqualTo(404);
-        // Reading is not recorded, nor is an address that nobody named.
-        assertThat(in("acme", () -> jdbc.sql("select count(*) from common.activity_log where api_method = 'GET'").query(Long.class).single())).isZero();
+        // Reading is not recorded, nor is an address that nobody named. Taking a file out is, and other tests here do that.
+        assertThat(in("acme", () -> jdbc.sql("select count(*) from common.activity_log where api_method = 'GET' and action <> 'EXPORT'").query(Long.class).single())).isZero();
     }
 
     /** AC-11 */

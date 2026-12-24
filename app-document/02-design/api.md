@@ -31,6 +31,12 @@ or names another access than the `access-rules` files.
 | GET | `/api/options` | `option:read` | | 200 `[OptionSubject]` | |
 | PUT | `/api/options/{place}/{name}` | `option:write` | `{value}`. `place` is `block:list`, or the code of a screen that differs | 204, in force from the next request | 403 `subscriptionReadOnly`, 404 `notFound` |
 | DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again | 403 `subscriptionReadOnly`, 404 `notFound` |
+| GET | `/api/options/file` | `option:read` | | 200 `OptionFile` | |
+| POST | `/api/options/file/differences` | `option:write` | `OptionFile` | 200 `Compared`, nothing is changed | 400 `validation` names each wrong option, 409 `fileOfAnotherCompany` |
+| PUT | `/api/options/file` | `option:write` | `{file, version}`, the `version` being that of `Compared` | 204, the options are those of the file | 400 `validation`, 403 `subscriptionReadOnly`, 409 `fileOfAnotherCompany`, `staleVersion` |
+| GET | `/api/options/backups` | `option:read` | | 200 `[{id, kind, period, createdAt, version}]`, the newest first | |
+| GET | `/api/options/backups/{id}` | `option:read` | | 200 `{backup, file, compared}` | 404 `notFound` |
+| POST | `/api/options/backups/{id}/restore` | `option:write` | `{version}`, that of `Compared` | 204 | 403 `subscriptionReadOnly`, 404 `notFound`, 409 `staleVersion` |
 | GET | `/api/roles` | `role:read`, `user:read` | `?q=&page=0&size=50` | 200, one page of `Role` | |
 | POST | `/api/roles` | `role:write` | `{code, name, controls}`. A copy sends the controls of the other role | 201 `RoleControls` | 403 `notInPackage`, 409 `conflict`, `notYoursToGive` |
 | PUT | `/api/roles/{id}` | `role:write` | `{name, version}` | 200 `Role` | 404 `notFound`, 409 `roleIsSystem`, `staleVersion` |
@@ -119,6 +125,9 @@ order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller a
 `OptionSubject` is `{place, label, options}`, and each option `{name, label, help, type, choices, min, max, initial, value, screens}`: what a
 company can set for all its users. `value` is null while the company follows `initial`, the value of the product. `screens` are
 `{code, name, value}`, those that share the option, with a `value` where one differs. A screen outside the package is left out.
+
+`OptionFile` is the [configuration file](settings-file.md#the-file). `Compared` is `{version, differences, leftOut}`: each difference is
+`{place, placeLabel, name, label, now, then}`, where null means no value of its own, and `leftOut` names what the product or the package no longer has.
 
 A list that is asked for without `size` has the rows that the company set for its screen; the `50` above is the value of the product.
 The history of one record always has 50.

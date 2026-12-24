@@ -145,7 +145,7 @@ One table in the tenant's database, `platform.setting_value`. Only differences a
 | `locked` | Users follow the tenant |
 
 `place`, `name`, `login_id` and `valid_from` are unique together, with `NULLS NOT DISTINCT` because the last two can be empty. Each change is in the [history](history.md). The configuration file of the business
-document is made from this table at each change, and backed up weekly and monthly.
+document is written from this table when it is asked for, and backed up weekly and monthly ([design](settings-file.md)).
 
 ## Loading, when a screen opens
 
@@ -256,7 +256,7 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 | The version in `GET /api/context`. The browser keeps no value of the company yet; columns are kept for five minutes like every answer | Task 4 |
 | `fields` and `actions` in the declaration, frozen columns and own labels | Tasks 4 to 6 |
 | `valid_from` in the table | Task 7 |
-| The configuration file and its backups | [A design of its own](settings-file.md), a draft |
+| The configuration file and its backups | Built, by [a design of its own](settings-file.md) |
 
 ## Answered by the owner on 2026-12-24
 

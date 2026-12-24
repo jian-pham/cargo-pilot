@@ -1,0 +1,17 @@
+'use client';
+import { DownloadIcon } from 'lucide-react';
+import { useErrorText } from '@/common/api/errors';
+import { Button } from '@/common/ui/button';
+import { toast } from '@/common/ui/sonner';
+import { save } from './file';
+import { useExportOptions } from './hooks';
+
+/** Downloads the options of today as a file. */
+export function DownloadCurrent({ label, testId, variant = 'outline' }: { label: string; testId: string; variant?: 'outline' | 'link' }) {
+  const errorText = useErrorText();
+  const { mutate, isPending } = useExportOptions();
+  return (
+    <Button variant={variant} data-testid={testId} disabled={isPending}
+      onClick={() => mutate(undefined, { onSuccess: save, onError: (error) => toast.error(errorText.message(error)) })}><DownloadIcon aria-hidden />{label}</Button>
+  );
+}

@@ -87,6 +87,9 @@ cargopilot:
     months-ahead: 3
     keep-actions: 12
     check-every: 6h
+  # How often to look whether a week or a month has ended for a company, and its options need a backup.
+  options:
+    backup-check-every: 1h
   # From here on a step or a statement is reported even when the flow is not logged.
   logging:
     slow-step: 1s

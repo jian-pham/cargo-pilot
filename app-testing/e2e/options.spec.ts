@@ -1,7 +1,10 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { openScreen, signIn } from './session';
 
 /** AC numbers: app-document/01-business/tenant-options.md. In globex, because a company's options change the lists of every test in it. */
+test.describe.configure({ mode: 'serial' });
+
 const saved = (page: Page, method: string) => page.waitForResponse((answer) => answer.url().includes('/api/options/') && answer.request().method() === method && answer.ok());
 
 async function choose(page: Page, option: string, entry: string | RegExp, method: string) {
@@ -46,4 +49,47 @@ test('ac3 ac11 an administrator sets the rows of all lists, and others for one o
   await choose(page, 'option-page-size-MDM_CMP_PTN', /As above/, 'DELETE');
   await choose(page, 'option-page-size-block:list', /Default/, 'DELETE');
   await expect(partners).toContainText('As above (50)');
+});
+
+test('ac10 a downloaded file is changed, compared and loaded, and a wrong one changes nothing', async ({ page }) => {
+  await page.goto('/login?redirect=/u/0/en/ADM_SYS_OPT');
+  await signIn(page, 'globex', 'admin');
+  const all = page.getByTestId('option-page-size-block:list');
+  await expect(all).toBeVisible();
+  // The job looks once when the application starts, so a new database has one as well.
+  await expect(page.getByRole('link', { name: /^Week from/ })).toBeVisible();
+
+  const waiting = page.waitForEvent('download');
+  await page.getByTestId('action-download').click();
+  const download = await waiting;
+  expect(download.suggestedFilename()).toMatch(/^options-globex-\d+\.json$/);
+  const file = JSON.parse(await readFile(await download.path(), 'utf8')) as { tenant: string; sections: Record<string, unknown> };
+  const load = (content: object) => page.getByTestId('option-file').setInputFiles({ name: 'changed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) });
+  const dialog = page.getByRole('dialog');
+
+  await load({ ...file, sections: { 'block:list': { 'page-size': { value: 33 } } } });
+  await expect(dialog.getByText(/block:list\.page-size/)).toBeVisible();
+  await expect(dialog.getByTestId('action-confirm-load')).toHaveCount(0);
+  await dialog.getByTestId('action-cancel').click();
+
+  await load({ ...file, tenant: 'acme' });
+  await expect(dialog.getByText(/belongs to the company acme/)).toBeVisible();
+  await dialog.getByTestId('action-cancel').click();
+
+  // Two values that cannot both be there already, whatever an earlier run left.
+  const value = /^20\D*$/.test(await all.innerText()) ? 100 : 20;
+  await load({ ...file, sections: { 'block:list': { 'page-size': { value } } } });
+  await expect(dialog.getByTestId('differences')).toContainText(`then: ${value}`);
+  await expect(dialog.getByTestId('action-download-current')).toBeVisible();
+  await dialog.getByTestId('action-confirm-load').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(all).toHaveText(new RegExp(`^${value}\\D*$`));
+
+  // AC-9: the backup was made before that.
+  await page.getByRole('link', { name: /^Week from/ }).click();
+  const panel = page.getByTestId('record-panel');
+  await expect(panel.getByTestId('differences')).toContainText(`Now: ${value}`);
+  await panel.getByTestId('action-restore').click();
+  await expect(panel).toHaveCount(0);
+  await expect(all).not.toHaveText(new RegExp(`^${value}\\D*$`));
 });

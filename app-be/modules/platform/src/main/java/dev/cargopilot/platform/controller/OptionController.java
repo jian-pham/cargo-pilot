@@ -2,8 +2,15 @@ package dev.cargopilot.platform.controller;
 
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.dto.BackupDetailResponse;
+import dev.cargopilot.platform.dto.BackupResponse;
+import dev.cargopilot.platform.dto.BackupRestore;
 import dev.cargopilot.platform.dto.OptionChange;
+import dev.cargopilot.platform.dto.OptionDifferences;
+import dev.cargopilot.platform.dto.OptionFile;
+import dev.cargopilot.platform.dto.OptionFileChange;
 import dev.cargopilot.platform.dto.OptionSubjectResponse;
+import dev.cargopilot.platform.service.OptionFileService;
 import dev.cargopilot.platform.service.OptionService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -11,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/options")
 class OptionController {
     private final OptionService options;
+    private final OptionFileService files;
 
-    OptionController(OptionService options) {
+    OptionController(OptionService options, OptionFileService files) {
         this.options = options;
+        this.files = files;
     }
 
     @GetMapping
@@ -42,5 +52,37 @@ class OptionController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reset(@PathVariable String place, @PathVariable String name, RequestContext caller) {
         options.reset(place, name, caller);
+    }
+
+    @GetMapping("/file")
+    Envelope<OptionFile> export(RequestContext caller) {
+        return Envelope.of(files.export(caller));
+    }
+
+    @PostMapping("/file/differences")
+    Envelope<OptionDifferences> compare(@Valid @RequestBody OptionFile file, RequestContext caller) {
+        return Envelope.of(files.compare(file, caller));
+    }
+
+    @PutMapping("/file")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void load(@Valid @RequestBody OptionFileChange body, RequestContext caller) {
+        files.load(body.file(), body.version(), caller);
+    }
+
+    @GetMapping("/backups")
+    Envelope<List<BackupResponse>> backups(RequestContext caller) {
+        return Envelope.of(files.backups(caller));
+    }
+
+    @GetMapping("/backups/{id}")
+    Envelope<BackupDetailResponse> backup(@PathVariable long id, RequestContext caller) {
+        return Envelope.of(files.backup(id, caller));
+    }
+
+    @PostMapping("/backups/{id}/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void restore(@PathVariable long id, @Valid @RequestBody BackupRestore body, RequestContext caller) {
+        files.restore(id, body.version(), caller);
     }
 }

@@ -1,6 +1,6 @@
 import type { Backend } from '../../.storybook/screens/backend';
 import type { Office } from '@/modules/platform/offices/types';
-import type { OptionSubject } from '@/modules/platform/options/types';
+import type { Backup, BackupDetail, OptionSubject } from '@/modules/platform/options/types';
 import type { RoleControls } from '@/modules/platform/roles/types';
 import type { AppContext } from '@/modules/platform/types';
 import type { User } from '@/modules/platform/users/types';
@@ -39,6 +39,19 @@ export const OPTIONS: OptionSubject[] = [{
     screens: [{ code: 'ADM_ORG_OFC', name: 'Offices', value: null }, { code: 'ADM_ORG_USR', name: 'Users', value: null }, { code: 'MDM_CMP_PTN', name: 'Partners', value: 100 }],
   }],
 }];
+const madeAt = (local: string) => ({ epoch: Date.parse(local), local, zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' });
+const BACKUPS: Backup[] = [
+  { id: 2, kind: 'WEEK', period: '2026-12-14', createdAt: madeAt('2026-12-21T00:12:00+07:00'), version: 9 },
+  { id: 1, kind: 'MONTH', period: '2026-11-01', createdAt: madeAt('2026-12-01T00:12:00+07:00'), version: 7 },
+];
+export const COMPARED = {
+  version: 12, leftOut: [],
+  differences: [
+    { place: 'MDM_CMP_PTN', placeLabel: 'Partners', name: 'page-size', label: 'Rows on a page', now: 100, then: null },
+    { place: 'block:list', placeLabel: 'Lists', name: 'page-size', label: 'Rows on a page', now: 20, then: 50 },
+  ],
+};
+export const BACKUP: BackupDetail = { backup: BACKUPS[0]!, file: { tenant: 'demo', version: 9 }, compared: COMPARED };
 const page = (rows: unknown[]) => ok(rows, { page: 0, size: 50, total: rows.length });
 
 /** What an administrator of a company sees. */
@@ -56,6 +69,10 @@ export const ADMINISTRATION: Backend = {
   'GET /users/2/history': historyOf('AppUser', 'users'),
   'POST /users/2/password-link': ok(LINK),
   'GET /options': ok(OPTIONS),
+  'GET /options/backups': ok(BACKUPS),
+  'GET /options/backups/2': ok(BACKUP),
+  'POST /options/backups/2/restore': ok(null),
+  'POST /options/file/differences': ok(COMPARED),
   'PUT /options/block%3Alist/page-size': ok(null),
   'DELETE /options/MDM_CMP_PTN/page-size': ok(null),
   'GET /roles': page(ROLES),

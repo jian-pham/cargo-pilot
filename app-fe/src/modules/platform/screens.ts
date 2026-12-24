@@ -7,7 +7,7 @@ import { HomeScreen } from './HomeScreen';
 import { OfficeList } from './offices/OfficeList';
 import { officeListQuery, officeQuery } from './offices/queries';
 import { OptionsScreen } from './options/OptionsScreen';
-import { optionsQuery } from './options/queries';
+import { backupListQuery, backupQuery, optionsQuery } from './options/queries';
 import { roleListQuery, roleQuery } from './roles/queries';
 import { RoleForm } from './roles/RoleForm';
 import { RoleList } from './roles/RoleList';
@@ -26,5 +26,5 @@ export const platformScreens: Screen[] = [
   { program: 'ADM_ORG_USR', queries: (get, _, search) => [userListQuery(get, parseListSearch(search)), userLimitQuery(get), ...opened(search, (id) => userQuery(get, id))], component: UserList },
   { program: 'ADM_ORG_ROL', queries: (get, _, search) => [roleListQuery(get, parseListSearch(search))], component: RoleList },
   { program: 'ADM_ORG_ROL', record: true, queries: (get, id) => (id === 'new' ? [] : [roleQuery(get, id)]), component: RoleForm },
-  { program: 'ADM_SYS_OPT', queries: (get) => [optionsQuery(get)], component: OptionsScreen },
+  { program: 'ADM_SYS_OPT', queries: (get, _, search) => [optionsQuery(get), backupListQuery(get), ...opened(search, (id) => backupQuery(get, id))], component: OptionsScreen },
 ];

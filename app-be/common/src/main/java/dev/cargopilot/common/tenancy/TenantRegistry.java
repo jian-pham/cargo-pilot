@@ -1,6 +1,7 @@
 package dev.cargopilot.common.tenancy;
 
 import java.sql.Connection;
+import java.time.ZoneId;
 import java.util.Set;
 
 /** What common needs to know about companies. The catalog module supplies it; common never looks inside. */
@@ -10,6 +11,9 @@ public interface TenantRegistry {
 
     /** What the company is called today, or null when it is unknown. */
     String nameOf(String tenant);
+
+    /** The time zone of the company, which decides when its day, week and month end. Null when it is unknown. */
+    ZoneId zoneOf(String tenant);
 
     Set<String> active();
 

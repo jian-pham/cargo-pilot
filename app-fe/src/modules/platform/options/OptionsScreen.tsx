@@ -6,32 +6,40 @@ import { statusOf, toneOf } from '@/common/api/http';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { Section } from '@/common/components/Section';
+import { ListWithPanel } from '@/common/components/RecordPanel';
 import type { ScreenProps } from '@/common/navigation/screen';
+import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/common/ui/collapsible';
+import { BackupPanel } from './BackupPanel';
+import { FileAndBackups } from './FileAndBackups';
 import { OptionChoice } from './OptionChoice';
 import { useOptions } from './hooks';
 import type { Option } from './types';
 
 /** What the company sets for all its users, by subject (settings.md). A choice counts at once, for everybody. */
-export function OptionsScreen({ can }: Pick<ScreenProps, 'can'>) {
+export function OptionsScreen({ search, can }: Pick<ScreenProps, 'search' | 'can'>) {
   const t = useTranslations();
   const errorText = useErrorText();
   const { data, error, refetch } = useOptions();
   const mayChange = can('option:write');
+  const panel = useRecordPanel('ADM_SYS_OPT', search);
   if (!data) {
     return error == null ? <Loading />
       : <Notice tone={toneOf(statusOf(error))} status={statusOf(error)} action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{errorText.message(error)}</Notice>;
   }
   return (
-    <div className="mx-auto grid max-w-3xl gap-4">
-      <p className="text-muted-foreground">{t(mayChange ? 'option.intro' : 'option.readOnly')}</p>
-      {data.data.map(({ place, label, options }) => (
-        <Section key={place} title={label}>
-          {options.map((option) => <OptionRow key={option.name} place={place} option={option} disabled={!mayChange} />)}
-        </Section>
-      ))}
-    </div>
+    <ListWithPanel panel={panel} record={<BackupPanel panel={panel} mayChange={mayChange} />}>
+      <div className="mx-auto grid w-full max-w-3xl gap-4">
+        <p className="text-muted-foreground">{t(mayChange ? 'option.intro' : 'option.readOnly')}</p>
+        {data.data.map(({ place, label, options }) => (
+          <Section key={place} title={label}>
+            {options.map((option) => <OptionRow key={option.name} place={place} option={option} disabled={!mayChange} />)}
+          </Section>
+        ))}
+        <FileAndBackups panel={panel} mayChange={mayChange} />
+      </div>
+    </ListWithPanel>
   );
 }
 

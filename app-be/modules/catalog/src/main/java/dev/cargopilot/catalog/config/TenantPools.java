@@ -8,6 +8,7 @@ import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import jakarta.annotation.PreDestroy;
 import java.sql.Connection;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -59,6 +60,11 @@ public class TenantPools implements TenantRegistry {
     @Override
     public String nameOf(String tenant) {
         return copy.nameOf(tenant);
+    }
+
+    @Override
+    public ZoneId zoneOf(String tenant) {
+        return copy.zoneOf(tenant);
     }
 
     @Override

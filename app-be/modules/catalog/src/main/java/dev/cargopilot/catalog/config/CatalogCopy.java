@@ -110,6 +110,12 @@ public class CatalogCopy implements TenantPackages {
         return company == null ? null : company.name();
     }
 
+    /** Null for a company that nobody knows. */
+    ZoneId zoneOf(String tenant) {
+        var company = companies.get(tenant);
+        return company == null ? null : company.zone();
+    }
+
     /** One at a time: the last one to run then sees every change that was stored. */
     synchronized void load() {
         companies = tx.execute(status -> {
