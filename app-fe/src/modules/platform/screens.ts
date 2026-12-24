@@ -2,7 +2,7 @@ import { parseListSearch } from '@/common/navigation/address';
 import { opened, type Screen } from '@/common/navigation/screen';
 import { Profile } from './account/components/Profile';
 import { ActivityList } from './history/ActivityList';
-import { activityListQuery, parseActivitySearch } from './history/queries';
+import { activityListQuery, activityQuery, parseActivitySearch } from './history/queries';
 import { HomeScreen } from './HomeScreen';
 import { OfficeList } from './offices/OfficeList';
 import { officeListQuery, officeQuery } from './offices/queries';
@@ -19,7 +19,7 @@ export const platformScreens: Screen[] = [
   { program: 'PROFILE', open: true, title: 'profile', component: Profile },
   {
     program: 'ADM_LOG_ACT',
-    queries: (get, _, search) => [activityListQuery(get, parseActivitySearch(search))],
+    queries: (get, _, search) => [activityListQuery(get, parseActivitySearch(search)), ...opened(search, (id) => activityQuery(get, id))],
     component: ActivityList,
   },
   { program: 'ADM_ORG_OFC', queries: (get, _, search) => [officeListQuery(get, parseListSearch(search)), ...opened(search, (id) => officeQuery(get, id))], component: OfficeList },

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './session';
+import { choose, signIn } from './session';
 
 test('the account menu says company and office, and leads to the profile', async ({ page }) => {
   await page.goto('/login');
@@ -12,11 +12,11 @@ test('the account menu says company and office, and leads to the profile', async
   await expect(page.getByTestId('tab-PROFILE')).toHaveText('Profile settings');
   const panel = page.getByRole('tabpanel');
   await expect(panel).toContainText('Asia/Ho_Chi_Minh');
-  await panel.getByTestId('theme').selectOption('dark');
+  await choose(page, panel.getByTestId('theme'), 'Dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
-  await expect(panel.getByTestId('theme')).toHaveValue('dark');
-  await panel.getByTestId('language').selectOption('vi');
+  await expect(panel.getByTestId('theme')).toContainText('Dark');
+  await choose(page, panel.getByTestId('language'), 'Tiếng Việt');
   await expect(page).toHaveURL('/u/0/vi/PROFILE');
   await expect(page.getByTestId('tab-PROFILE')).toHaveText('Cài đặt hồ sơ');
 });

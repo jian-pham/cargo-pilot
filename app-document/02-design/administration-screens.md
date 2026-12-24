@@ -19,11 +19,15 @@ The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). T
 | --- | --- |
 | `/tenants` | List: code, name, customer, country, package, end date, state. Filter by state |
 | `/tenants/new` | Customer, company, connection with a test button, package and start date |
-| `/tenants/{code}` | The same facts, its subscriptions, its log. Buttons: activate, suspend, change the connection, new subscription, link for the first administrator |
+| `/tenants?open={code}` | The same facts, with a tab each for the connection and the subscriptions, and a link to its log. Buttons: activate, suspend, change the connection, new subscription, link for the first administrator |
 | `/customers` | List and entry. Shows the tenants of each |
 | `/packages` | List and entry: programs to tick, most users. Shows how many tenants a change reaches |
-| `/administrators` | The system administrators |
+| `/administrators` | List and entry. Button: new password link |
 | `/log` | Who did what, with a filter by tenant |
+
+Tenants, customers, packages and administrators open in a side panel over their list ([ADR 0026](decisions/0026-where-a-record-opens.md)). A new tenant
+has too many fields for it, so it has a page. The forms of a tenant, for its connection, a subscription and the first administrator, stand in
+its panel too, one at a time.
 
 A saved connection shows host, database and user. The password field is always empty: typing replaces the old one.
 

@@ -8,7 +8,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 | Frontend checks | Types, lint, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
 | E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
 | E2E of `/system`, stack running | The screens of system administrators | `cd app-testing && SYSTEM_URL=http://localhost:3000 SYSTEM_DB_CONTAINER=cargo-pilot-db-1 pnpm run e2e:system` | By hand |
-| Load, stack running | Response times | `cd app-testing && pnpm run load:smoke`, or `pnpm run load` | By hand |
+| Load, on a stack of its own | Response times, and that companies stay apart under load | `cd app-testing && pnpm run load:up`, then `pnpm run load:smoke` or another of [round 1](load-round-1.md) | By hand; smoke also in CI |
 
 `MEASURE=save ./gradlew :app:test --tests '*SaveCostTest' --rerun` in `app-be` measures one save and writes `app/build/tmp/save-cost.txt`.
 Compare two versions on one machine, one after the other.
@@ -17,7 +17,7 @@ The plan for load on both sides is [round 1](load-round-1.md), approved and not 
 
 `bash scripts/check.sh` runs the first two together. The hook runs only the parts a commit touches.
 
-E2E and load tests leave `E2E-` and `K6-` partners behind. Delete the data and reseed to remove them.
+E2E tests leave `E2E-` partners behind. Delete the data and reseed to remove them. Load tests have a stack of their own; `load:down` removes it.
 
 The tests of `/system` leave customers, tenants and databases behind, so run them on a stack that may be thrown away. The container
 is where they make the database of a tenant. Without `SYSTEM_DB_CONTAINER` they expect the mock: a frontend with

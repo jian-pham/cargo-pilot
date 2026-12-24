@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, uniqueCode } from './session';
+import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, panel, uniqueCode } from './session';
 
 const field = (page: Page, name: string) => page.getByTestId(`field-${name}`);
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`).first();
@@ -17,7 +17,7 @@ async function fillConnection(page: Page, host: string, database: string) {
   await field(page, 'connection.password').fill(DB_PASSWORD);
 }
 
-/** Adds a tenant through the screen and ends on its page. */
+/** Adds a tenant through the screen and ends with its panel open. */
 async function addTenant(page: Page, host = DB_HOST) {
   const code = uniqueCode('t');
   await open(page, '/system/en/tenants/new');
@@ -31,8 +31,9 @@ async function addTenant(page: Page, host = DB_HOST) {
   await choose(page, 'packageCode', 'Basic');
   await field(page, 'startsOn').fill('01/01/2026');
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(`/system/en/tenants/${code}`);
-  await expect(page.getByRole('heading', { name: 'Northwind Canada' })).toBeVisible();
+  await expect(page).toHaveURL(`/system/en/tenants?open=${code}`);
+  await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
+  await expect(panel(page)).toContainText('Northwind Canada');
   return code;
 }
 
@@ -93,22 +94,30 @@ test('AC-7: a failed activation shows its reason, and works after the connection
   await expect(page.getByTestId('action-first-administrator')).toHaveCount(0);
   await page.getByTestId('action-activate').click();
   await expect(page.getByText('The last activation failed: No database server answers at this address.')).toBeVisible();
-  await expect(page.getByText('Preparing')).toBeVisible();
+  await expect(panel(page).getByText('Preparing')).toBeVisible();
 
+  await page.getByTestId('view-connection').click();
   await page.getByTestId('action-change-connection').click();
-  const dialog = page.getByTestId('dialog-change-connection');
-  await expect(dialog.getByTestId('field-connection.host')).toHaveValue('bad.example');
-  await expect(dialog.getByTestId('field-connection.password')).toHaveValue('');
-  await dialog.getByTestId('field-connection.host').fill(DB_HOST);
-  await dialog.getByTestId('action-submit').click();
-  await expect(dialog.getByText('Required', { exact: true })).toBeVisible();
-  await dialog.getByTestId('field-connection.password').fill(DB_PASSWORD);
-  await dialog.getByTestId('action-submit').click();
-  await expect(dialog).toBeHidden();
+  const form = page.getByTestId('form-connection');
+  await expect(form.getByTestId('field-connection.host')).toHaveValue('bad.example');
+  await expect(form.getByTestId('field-connection.password')).toHaveValue('');
+  await form.getByTestId('field-connection.host').fill(DB_HOST);
+  // What is typed survives a look at another part, and only one form is open at a time.
+  await page.getByTestId('view-details').click();
+  await expect(form).toBeHidden();
+  await expect(page.getByTestId('action-edit')).toHaveCount(0);
+  await page.getByTestId('view-connection').click();
+  await expect(form.getByTestId('field-connection.host')).toHaveValue(DB_HOST);
+  await form.getByTestId('action-submit').click();
+  await expect(form.getByText('Required', { exact: true })).toBeVisible();
+  await form.getByTestId('field-connection.password').fill(DB_PASSWORD);
+  await form.getByTestId('action-submit').click();
+  await expect(form).toBeHidden();
   await expect(page.getByText(`${DB_HOST}:5432`)).toBeVisible();
 
+  await page.getByTestId('view-details').click();
   await page.getByTestId('action-activate').click();
-  await expect(page.getByText('Active', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Active', { exact: true })).toBeVisible();
   await expect(page.getByText('The last activation failed')).toBeHidden();
 });
 
@@ -121,41 +130,42 @@ test('an active tenant gets its first administrator, and is suspended', async ({
   await field(page, 'loginId').fill('anna');
   await field(page, 'displayName').fill('Anna Smith');
   await field(page, 'email').fill('anna@northwind.example');
-  await page.getByTestId('dialog-first-administrator').getByTestId('action-submit').click();
-  await expect(page.getByTestId('password-link')).toHaveValue(new RegExp(`/password#${code}\\.`));
-  await expect(page.getByText('It works for 24 hours.')).toBeVisible();
+  await page.getByTestId('form-first-administrator').getByTestId('action-submit').click();
+  await expect(page.getByTestId('link')).toHaveValue(new RegExp(`/password#${code}\\.`));
+  await expect(page.getByText('It works once, for 24 hours')).toBeVisible();
   await page.getByTestId('action-copy').click();
   await expect(page.getByTestId('action-copy')).toHaveText('Copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.getByTestId('password-link').inputValue());
-  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.getByTestId('link').inputValue());
   await page.getByTestId('action-first-administrator').click();
-  await expect(page.getByTestId('password-link')).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('link')).toHaveCount(0);
+  await page.getByTestId('action-cancel-edit').click();
 
   await page.getByTestId('action-suspend').click();
   await page.getByTestId('action-confirm').click();
-  await expect(page.getByText('Suspended')).toBeVisible();
+  await expect(panel(page).getByText('Suspended')).toBeVisible();
   await expect(page.getByTestId('action-activate')).toBeVisible();
 });
 
 test('the name is changed, and a subscription follows another', async ({ page }) => {
   const code = await addTenant(page);
+  await page.getByTestId('action-edit').click();
   await field(page, 'name').fill('Northwind Toronto');
   await page.getByTestId('action-submit').click();
   await expect(page.getByRole('status')).toHaveText('Saved.');
-  await expect(page.getByRole('heading', { name: 'Northwind Toronto' })).toBeVisible();
+  await expect(panel(page)).toContainText('Northwind Toronto');
+  await page.getByTestId('view-subscriptions').click();
 
-  const dialog = page.getByTestId('dialog-add-subscription');
+  const form = page.getByTestId('form-subscription');
   await page.getByTestId('action-add-subscription').click();
   await choose(page, 'packageCode', 'Professional');
   await field(page, 'startsOn').fill('01/01/2026');
-  await dialog.getByTestId('action-submit').click();
-  await expect(dialog.getByText('The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.')).toBeVisible();
+  await form.getByTestId('action-submit').click();
+  await expect(form.getByText('The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.')).toBeVisible();
   await field(page, 'startsOn').fill('01/01/2030');
-  await dialog.getByTestId('action-submit').click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByText('31/12/2029')).toBeVisible();
-  await expect(page.getByText('01/01/2030')).toBeVisible();
+  await form.getByTestId('action-submit').click();
+  await expect(form).toBeHidden();
+  await expect(panel(page).getByText('31/12/2029')).toBeVisible();
+  await expect(panel(page).getByText('01/01/2030')).toBeVisible();
 
   await page.getByTestId('menu-tenants').click();
   await page.getByTestId('search').fill(code);

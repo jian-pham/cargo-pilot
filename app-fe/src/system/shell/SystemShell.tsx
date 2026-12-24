@@ -84,7 +84,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
           );
         })}
       </nav>
-      <main className="min-h-0 min-w-0 overflow-auto p-6">
+      <main className="relative min-h-0 min-w-0 overflow-auto p-6">
         {user ? <TabContext value={place}>{children}</TabContext>
           : error ? <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>
             : <Loading />}

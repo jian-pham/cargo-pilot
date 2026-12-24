@@ -56,6 +56,7 @@ or names another access than the `access-rules` files.
 | POST | `/api/system/auth/password` | public | `{token, password}`, the token of a link, and at least 12 characters and at most 72 bytes | 204, every session of that person is over | 401 `badLink`, 503 `unavailable` |
 | POST | `/api/system/tenants/{code}/first-administrator` | system | `{loginId, displayName, email}` | 201 `{link, expiresAt}`, every session of that user is over | 404 `notFound`, 409 `tenantState`, `administratorExists`, `notAdministrator`, 503 `unavailable` |
 | GET | `/api/system/administrators` | system | `?q=&page=0&size=50` | 200, one page of `{id, loginId, displayName, active, version}` | |
+| GET | `/api/system/administrators/{id}` | system | | 200, the administrator | 404 `notFound` |
 | POST | `/api/system/administrators` | system | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
 | PUT | `/api/system/administrators/{id}` | system | `{displayName, active, version}` | 200, the administrator | 404 `notFound`, 409 `ownAccount`, `lastAdministrator`, `staleVersion`, 503 `unavailable` |
 | POST | `/api/system/administrators/{id}/password-link` | system | | 201 `{link, expiresAt}`, every session of that person is over | 404 `notFound`, 503 `unavailable` |

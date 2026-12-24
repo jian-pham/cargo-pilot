@@ -155,7 +155,8 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | `opened` in `screens.ts` | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |
 
-Offices, users and partners are in panels, roles in tabs. The trial page `RECORD_TRIAL` shows one record both ways.
+Offices, users and partners are in panels, roles in tabs. At `/system`, tenants, customers and packages are in panels, with
+`useSystemPanel(page)` in place of `useRecordPanel`. The trial page `RECORD_TRIAL` shows one record both ways.
 
 ## Components
 
@@ -163,8 +164,8 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 
 | Where | What is there |
 | --- | --- |
-| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, breadcrumb, button, calendar, card, checkbox, collapsible, combobox, dialog, dropdown menu, empty, field, input, label, native select, popover, progress, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
-| `common/components` | Ours, made of those: `Notice` (a message), `Loading`, `StatusLabel`, `Pager`, `LocaleSwitch`, `ThemeSwitch`, `ConfirmDialog`, `CopyField`, `DetailList` |
+| `common/ui` | As shadcn/ui writes them: alert, alert dialog, avatar, badge, breadcrumb, button, calendar, card, checkbox, collapsible, combobox, dialog, dropdown menu, empty, field, input, label, popover, progress, radio, select, separator, sheet, skeleton, sonner (toasts), spinner, switch, table, tabs, textarea, tooltip |
+| `common/components` | Ours, made of those: `Notice` (a message), `Loading`, `StatusLabel`, `Pager`, `LocaleSwitch` and `ThemeSwitch` (both a `PreferenceSelect`), `ConfirmDialog`, `CopyField`, `DetailList` |
 | `common/form` | `useAppForm` with the fields below, `Frame` and `SubmitButton`; `SearchForm` above a list; the checks `required`, `date`, `requiredDate` |
 
 | Field | For |

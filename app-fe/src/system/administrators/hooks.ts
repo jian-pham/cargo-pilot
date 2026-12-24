@@ -14,22 +14,29 @@ export const useAdministrators = (query: PageQuery) =>
 export const useOwnLoginId = () =>
   useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') }).data?.data.loginId;
 
-/** `gcTime` 0: an answer with a link is not kept in memory after its box is closed. */
-export function useAddAdministrator() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { loginId: string; displayName: string }) => systemApi.post<NewAdministrator>('/administrators', input),
-    onSuccess: () => { void client.invalidateQueries({ queryKey: KEY }); },
-    gcTime: 0,
-  });
-}
+/** Forgotten when its panel closes: an edit starts from the version the backend holds now. */
+export const useAdministrator = (id: string) =>
+  useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Administrator>(`/administrators/${id}`), enabled: id !== 'new', gcTime: 0 });
 
-/** The list is asked again after a refusal too: there is no call for one administrator, so it brings the newer version. */
-export function useChangeAdministrator({ id, version }: Administrator) {
+type Input = { loginId: string; displayName: string; active: boolean };
+type Saved = { administrator: Administrator; made?: MadeLink };
+
+/** Creates without an `administrator`, which also brings a link, otherwise changes that one. `gcTime` 0: the link does not stay in memory. */
+export function useSaveAdministrator(administrator: Administrator | null) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { displayName: string; active: boolean }) => systemApi.put<Administrator>(`/administrators/${id}`, { ...input, version }),
-    onSettled: () => { void client.invalidateQueries({ queryKey: KEY }); },
+    mutationFn: async ({ loginId, displayName, active }: Input): Promise<Saved> => {
+      if (administrator) {
+        return { administrator: (await systemApi.put<Administrator>(`/administrators/${administrator.id}`, { displayName, active, version: administrator.version })).data };
+      }
+      const { administrator: created, ...made } = (await systemApi.post<NewAdministrator>('/administrators', { loginId, displayName })).data;
+      return { administrator: created, made };
+    },
+    onSuccess: (saved) => {
+      client.setQueryData([...KEY, 'one', String(saved.administrator.id)], { data: saved.administrator, meta: null });
+      void client.invalidateQueries({ queryKey: [...KEY, 'list'] });
+    },
+    gcTime: 0,
   });
 }
 

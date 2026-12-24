@@ -22,6 +22,9 @@ several records opens and closes a tab for each.
    `_new` ([ADR 0025](0025-screen-codes.md)) remain for records with a tab of their own.
 7. **Text that is not saved is given up only after a question**, whichever way leads to another record: a row, the cross, Back.
 
+8. **Nothing blocks or blurs the list behind a side panel**, on any screen. Only a question or a small window does, because it must be answered first.
+   The list of actions had a sheet that did; it was changed on 2026-12-24, after the owner asked why the two differ.
+
 ## Rejected alternatives
 
 - **Everything in tabs**, as before. It suits large records, and is too much for small ones.
@@ -38,4 +41,5 @@ several records opens and closes a tab for each.
 - One new record of a small kind at a time. Two at once (answered 2026-12-23) remains possible for records in tabs.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.
-- The pages at `/system` still open their records on a page of their own. Not decided.
+- The same holds at `/system`, asked for by the owner on 2026-12-24. A tenant is named by its code: `tenants?open=acme`. A new tenant keeps
+  a page of its own, for the many fields. The connection, a new subscription and the first administrator are forms inside the panel of the tenant, one at a time.

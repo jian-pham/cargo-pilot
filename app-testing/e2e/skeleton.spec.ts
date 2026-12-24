@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openScreen, panel, signIn } from './session';
+import { choose, openScreen, panel, signIn } from './session';
 
 const uniqueCode = () => `E2E-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -105,7 +105,7 @@ test('an expired access token is renewed without the user noticing', async ({ pa
 
 test('the interface and the menu follow the chosen language', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Language').selectOption('vi');
+  await choose(page, page.getByLabel('Language'), 'Tiếng Việt');
   await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   await page.getByLabel('Công ty').fill('acme');
   await page.getByLabel('Tên đăng nhập').fill('viewer');
@@ -141,7 +141,7 @@ test('the language in the address wins over the remembered one', async ({ page }
 test('a language chosen while signing in is the one of the page that follows', async ({ page }) => {
   await page.goto('/u/0/en/MDM_CMP_PTN?q=blue');
   await expect(page).toHaveURL(/\/login\?redirect=/);
-  await page.getByLabel('Language').selectOption('vi');
+  await choose(page, page.getByLabel('Language'), 'Tiếng Việt');
   await page.getByLabel('Công ty').fill('acme');
   await page.getByLabel('Tên đăng nhập').fill('viewer');
   await page.getByLabel('Mật khẩu').fill('cargopilot');

@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { create } from 'zustand';
 import { DetailList } from '@/common/components/DetailList';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/common/ui/dialog';
 import { useShortcuts } from '.';
@@ -8,17 +9,21 @@ import { current, type Layer, listen, showKeys } from './registry';
 
 type Line = { layer: Layer; keys: string; name: string };
 const LAYERS: Layer[] = ['popup', 'screen', 'app'];
+export const HELP_KEYS = 'mod+/';
+
+const useHelp = create<{ lines: Line[] | null }>(() => ({ lines: null }));
+const close = () => useHelp.setState({ lines: null });
+/** Opens the list. It is read before it opens, because it is a popup itself and would hide the screen's. */
+export const showShortcuts = () => useHelp.setState({ lines: current().map(({ layer, shortcut: { keys, name } }) => ({ layer, keys, name })) });
 
 /** Once on every page with a frame: it hears the keys, and shows what they do here when asked. */
 export function ShortcutHelp() {
   const t = useTranslations('shortcuts');
-  const [lines, setLines] = useState<Line[] | null>(null);
+  const lines = useHelp((state) => state.lines);
   useEffect(listen, []);
-  // Read before the list opens, because the list is a popup itself and would hide the screen's.
-  const open = () => setLines(current().map(({ layer, shortcut: { keys, name } }) => ({ layer, keys, name })));
-  useShortcuts([{ keys: 'mod+/', name: t('help'), run: open }]);
+  useShortcuts([{ keys: HELP_KEYS, name: t('help'), run: showShortcuts }]);
   return (
-    <Dialog open={lines !== null} onOpenChange={(next) => { if (!next) setLines(null); }}>
+    <Dialog open={lines !== null} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogContent data-testid="shortcuts">
         <DialogHeader><DialogTitle>{t('title')}</DialogTitle><DialogDescription>{t('text')}</DialogDescription></DialogHeader>
         {LAYERS.map((layer) => {

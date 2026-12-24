@@ -3,7 +3,7 @@ import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { AppLink } from '@/common/navigation/links';
+import { isPlainClick } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
@@ -31,12 +31,15 @@ export function ListWithPanel({ panel, record, children }: { panel: PanelState; 
 }
 
 /** What names a record in its list. The row of the open one is marked, see grid.css. */
-export const RecordLink = ({ panel, id, children }: { panel: PanelState; id: number; children: ReactNode }) => (
-  <AppLink href={panel.href(id)} aria-current={panel.id === String(id) || undefined} className="font-medium text-primary hover:underline">{children}</AppLink>
+export const RecordLink = ({ panel, id, children }: { panel: PanelState; id: string | number; children: ReactNode }) => (
+  <a href={panel.href(id)} onClick={(e) => { if (isPlainClick(e)) { e.preventDefault(); panel.open(id); } }} aria-current={panel.id === String(id) || undefined} className="
+    font-medium text-primary
+    hover:underline
+  ">{children}</a>
 );
 
-/** One more part of a record, such as its history. It is loaded when it is opened. */
-export type View = { key: string; name: string; content: ReactNode };
+/** One more part of a record, such as its history. It is loaded when it is opened. `keep` it while it holds a form, so that a look at another part loses nothing. */
+export type View = { key: string; name: string; content: ReactNode; keep?: boolean };
 type Props = {
   panel: PanelState;
   title: string;
@@ -81,7 +84,10 @@ export function RecordPanel({ panel, title, note, status, actions, onEdit, views
           </TabsList>
           {/* Kept, so that a half-typed form survives a look at the history. */}
           <TabsContent value="details" keepMounted className="grid min-h-0 content-start gap-4 overflow-auto p-5 data-hidden:hidden">{children}</TabsContent>
-          {views.map(({ key, content }) => <TabsContent key={key} value={key} className="grid min-h-0 content-start gap-4 overflow-auto p-5">{content}</TabsContent>)}
+          {views.map(({ key, content, keep }) => <TabsContent key={key} value={key} keepMounted={keep} className="
+            grid min-h-0 content-start gap-4 overflow-auto p-5
+            data-hidden:hidden
+          ">{content}</TabsContent>)}
         </Tabs>
       )}
     </div>

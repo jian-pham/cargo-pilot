@@ -75,6 +75,8 @@ const connect = (c) => {
   return c.host.startsWith('bad') ? refuse(409, 'connectionFailed') : undefined;
 };
 const strip = ({ password, ...c }) => c;
+/** In the order of the backend. The log has its own, the newest first. */
+const sorted = (list, key) => [...list].sort((a, b) => (a[key] < b[key] ? -1 : 1));
 const page = (list, query, ...keys) => {
   const q = (query.get('q') ?? '').toLowerCase(), size = Number(query.get('size') ?? 50), n = Number(query.get('page') ?? 0);
   const found = list.filter((x) => !q || keys.some((k) => String(x[k] ?? '').toLowerCase().includes(q)));
@@ -120,7 +122,7 @@ const ROUTES = [
     return [204];
   }, true],
   ['GET', '/context', ({ me }) => [200, { loginId: me.loginId, displayName: me.displayName }]],
-  ['GET', '/customers', ({ query }) => page(db.customers.map(showCustomer), query, 'code', 'name')],
+  ['GET', '/customers', ({ query }) => page(sorted(db.customers, 'code').map(showCustomer), query, 'code', 'name')],
   ['GET', '/customers/:id', ({ id }) => [200, showCustomer(find(db.customers, (c) => c.id === Number(id)))]],
   ['POST', '/customers', ({ body }) => {
     need(body, 'code', 'name');
@@ -147,7 +149,7 @@ const ROUTES = [
     return [200, showCustomer(c)];
   }]),
   ['GET', '/programs', () => [200, db.programs]],
-  ['GET', '/packages', ({ query }) => page(db.packages.map(showPackage), query, 'code', 'name')],
+  ['GET', '/packages', ({ query }) => page(sorted(db.packages, 'code').map(showPackage), query, 'code', 'name')],
   ['GET', '/packages/:id', ({ id }) => [200, showPackage(find(db.packages, (p) => p.id === Number(id)))]],
   ['POST', '/packages', ({ body }) => {
     need(body, 'code', 'name', 'maxUsers');
@@ -165,7 +167,7 @@ const ROUTES = [
     return [200, showPackage(p)];
   }],
   ['POST', '/tenants/connection-test', ({ body }) => { connect(body); return [204]; }],
-  ['GET', '/tenants', ({ query }) => page(db.tenants.filter((t) => (!query.get('state') || t.state === query.get('state')) && (!query.get('customer') || t.customerCode === query.get('customer'))).map(showRow), query, 'code', 'name', 'customerName')],
+  ['GET', '/tenants', ({ query }) => page(sorted(db.tenants, 'code').filter((t) => (!query.get('state') || t.state === query.get('state')) && (!query.get('customer') || t.customerCode === query.get('customer'))).map(showRow), query, 'code', 'name', 'customerName')],
   ['GET', '/tenants/:id', ({ id }) => [200, showTenant(find(db.tenants, (t) => t.code === id))]],
   ['POST', '/tenants', ({ body }) => {
     need(body, 'code', 'name', 'customerCode', 'country', 'currency', 'timeZone', 'language', 'packageCode', 'startsOn');
@@ -216,7 +218,8 @@ const ROUTES = [
     const made = link(null);
     return [201, { ...made, link: made.link.replace('3001/system', '3000').replace('#', `#${id}.`) }];
   }],
-  ['GET', '/administrators', ({ query }) => page(db.accounts.map(showAccount), query, 'loginId', 'displayName')],
+  ['GET', '/administrators', ({ query }) => page(sorted(db.accounts, 'loginId').map(showAccount), query, 'loginId', 'displayName')],
+  ['GET', '/administrators/:id', ({ id }) => [200, showAccount(find(db.accounts, (x) => x.id === Number(id)))]],
   ['POST', '/administrators', ({ body }) => {
     need(body, 'loginId', 'displayName');
     unique(db.accounts, 'loginId', body.loginId);

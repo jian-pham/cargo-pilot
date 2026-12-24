@@ -120,9 +120,10 @@ export function inLanguage(address: string, language: Language): string {
 
 // {search} also names the record that is open beside its list (ADR 0026): `open=5`, or `open=new`.
 
-export function parseOpen(search: string): string {
+/** `form` is another one for records that are known by a code instead of a number. */
+export function parseOpen(search: string, form = /^(?:new|[1-9]\d{0,17})$/): string {
   const open = new URLSearchParams(search).get('open') ?? '';
-  return /^(?:new|[1-9]\d{0,17})$/.test(open) ? open : '';
+  return form.test(open) ? open : '';
 }
 
 /** The same list with this record beside it, or with none when `id` is empty. */
