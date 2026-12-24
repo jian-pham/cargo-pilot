@@ -12,6 +12,8 @@ export type ColumnEdit<T> = {
   options?: (row: T) => Choice[];
   /** Two levels, of which only the lower one can be chosen. A branch without `options` can be chosen itself. */
   tree?: (row: T) => (Choice & { options?: Choice[] })[];
+  /** The value is `namesText`: a name for each language of `options`. This is what the select of the languages is called. */
+  names?: string;
   required?: true;
   /** The longest text. */
   most?: number;

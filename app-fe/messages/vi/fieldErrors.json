@@ -1,6 +1,6 @@
 {
   "NotBlank": "Bắt buộc", "invalid": "Không hợp lệ.", "date": "Không phải ngày. Hãy gõ như 23/12/2026.",
-  "Pattern": "Có ký tự không được phép, hoặc bắt đầu hay kết thúc sai.", "names": "Không hợp lệ. Ghi mã ngôn ngữ 2 chữ và tên, ví dụ '{'\"vi\": \"…\"'}'.", "codeUsed": "Mã này đã được dùng.",
+  "Pattern": "Có ký tự không được phép, hoặc bắt đầu hay kết thúc sai.", "names": "Tối đa 100 ký tự cho mỗi ngôn ngữ.", "codeUsed": "Mã này đã được dùng.",
   "locationCode": "Hai chữ của quốc gia và ba ký tự nữa, như VNHPH, hoặc X- rồi 2 đến 8 chữ hay số.",
   "tenantCode": "Bắt đầu bằng chữ a-z, sau đó chỉ gồm a-z, 0-9 và -.", "endBeforeStart": "Ngày kết thúc trước ngày bắt đầu.",
   "Positive": "Phải lớn hơn 0.", "passwordLength": "Ít nhất 12 ký tự.",

@@ -1,11 +1,11 @@
-import { type EditorFactory, type GridPlugin, treeLabel, type TreeOption, treeSelectEditor } from 'gridnova';
+import { type EditorFactory, treeLabel, type TreeOption, treeSelectEditor } from 'gridnova';
 
 /**
  * gridnova's own `treeselect`, for a row that is edited as a whole. Version 6d32f53 leaves three things open there: a click in the tree
  * neither shows the choice in the box nor closes the tree, a tree opened with the mouse does not scroll to the present choice, and the
  * box is called "Search" instead of the column. Take this away when the package does them itself.
  */
-const inRow: EditorFactory = (params) => {
+export const treeInRow: EditorFactory = (params) => {
   const { tree } = (params.column.def as { treeSelect: { tree: (row: unknown) => TreeOption[] } }).treeSelect;
   const editor = treeSelectEditor()({
     ...params,
@@ -25,5 +25,3 @@ const inRow: EditorFactory = (params) => {
   });
   return editor;
 };
-
-export const PLUGINS: GridPlugin<never>[] = [{ name: 'tree-in-row', init: (grid) => { grid.registerEditor('treeselect', inRow as unknown as EditorFactory<never>); } }];

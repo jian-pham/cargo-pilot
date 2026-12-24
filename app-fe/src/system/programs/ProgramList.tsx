@@ -10,6 +10,7 @@ import { useRecordActions } from '@/common/grid/useRecordActions';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useMenuNodes } from '@/common/menu/hooks';
+import { useNameLanguages } from '@/common/menu/languages';
 import { nameIn, namesEdit, namesLine, readNames } from '@/common/menu/names';
 import { holding, programKey, type ProgramRow, programRows } from '@/common/menu/program-tree';
 import { idOf, PROGRAM_CODE } from '@/common/menu/tree';
@@ -40,6 +41,7 @@ export function ProgramList() {
   const [{ q }, change] = useListSearch();
   const common = useTranslations('common');
   const locale = useLocale();
+  const languages = useNameLanguages();
   const errorText = useErrorText();
   const nav = useNavigate();
   const query = usePrograms();
@@ -70,7 +72,7 @@ export function ProgramList() {
       key: 'name', header: common('name'), minWidth: 210, cell: (row) => <TreeName row={row} onFlip={levels.flip} />,
       edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, put: (row, name) => put(row, { name }) },
     },
-    { key: 'names', header: common('otherNames'), width: 186, cell: ({ program }) => program && namesLine(program.names), edit: namesEdit(({ program }) => program?.names ?? {}, (row, names) => ({ ...row, program: row.program && { ...row.program, names } })) },
+    { key: 'names', header: common('otherNames'), width: 250, cell: ({ program }) => program && namesLine(program.names), edit: namesEdit(languages, common('language'), ({ program }) => program?.names ?? {}, (row, names) => ({ ...row, program: row.program && { ...row.program, names } })) },
     { key: 'code', header: system('code'), width: 130, cell: ({ node }) => node.code },
     { key: 'controls', header: t('controls'), width: 140, wrap: true, cell: ({ program }) => program?.controls.map(({ name }) => name).join(', ') },
     { key: 'packages', header: t('packages'), width: 90, cell: ({ program }) => program && (program.sold ? program.packages : t('everyCompany')) },

@@ -101,7 +101,7 @@ test('AC-16 an entry opens beside the tree to read', async ({ page }) => {
   await expect(page.getByTestId('record-panel')).toContainText('Main name');
   await page.getByTestId('action-edit').click();
   await expect(page.getByTestId('record-panel')).toHaveCount(0);
-  await editor(page, 'Names in other languages').fill('{"vi": "Khung"}');
+  await editor(page, 'Names in other languages').fill('Khung');
   await page.keyboard.press('Enter');
   await rowClosed(page);
   await expect(row(page, `AREA:${area}`)).toContainText('vi: Khung');

@@ -15,9 +15,9 @@ import { type ColumnEdit, NEW_ROW, type RowEditing } from './rowEditing';
 export type Line<T> = { row: T; typed: Record<string, string>; isNew?: true };
 type Column<T> = { key: string; edit?: ColumnEdit<T> };
 /** The part of a `ColumnEdit` that the grid must know when its columns are made. */
-export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase'> & { kind: 'text' | 'select' | 'treeselect' };
-export const lookOf = <T,>({ required, most, upperCase, options, tree }: ColumnEdit<T>): EditLook =>
-  ({ required, most, upperCase, kind: tree ? 'treeselect' : options ? 'select' : 'text' });
+export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase' | 'names'> & { kind: 'text' | 'select' | 'treeselect' | 'names' };
+export const lookOf = <T,>({ required, most, upperCase, names, options, tree }: ColumnEdit<T>): EditLook =>
+  ({ required, most, upperCase, names, kind: names ? 'names' : tree ? 'treeselect' : options ? 'select' : 'text' });
 
 type Options<T> = {
   editing: RowEditing<T> | undefined; columns: Column<T>[]; rows: T[];
@@ -153,7 +153,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
   const rowValidator = useCallback(({ typed }: Line<T>) =>
     Object.fromEntries(refused.current.filter(({ key, value }) => typed[key] === value).map(({ key, message }) => [key, message])), []);
   /** What makes a column of the grid one that can be edited. */
-  const editorOf = useCallback((key: string, { kind, required, most, upperCase }: EditLook): Partial<ColumnDef<Line<T>>> => {
+  const editorOf = useCallback((key: string, { kind, required, most, upperCase, names }: EditLook): Partial<ColumnDef<Line<T>>> => {
     const value = ({ row, typed }: Line<T>) => typed[key] ?? editOf(key).value(row);
     return {
       editor: kind, required, rules: most ? [{ type: 'maxLength', value: most }] : undefined,
@@ -166,7 +166,8 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
         return wrong && text(wrong);
       },
       ...(kind === 'text' && { parser: (text: string) => (upperCase ? text.trim().toUpperCase() : text.trim()) }),
-      ...(kind === 'select' && { options: (line: Line<T>) => editOf(key).options!(line.row) }),
+      ...(names !== undefined && { languageLabel: names }),
+      ...((kind === 'select' || kind === 'names') && { options: (line: Line<T>) => editOf(key).options!(line.row) }),
       ...(kind === 'treeselect' && { treeSelect: { leafOnly: true, tree: (line: Line<T>) => editOf(key).tree!(line.row).map(({ options, ...branch }) => ({ ...branch, children: options })) } }),
     };
   }, [editOf]);
@@ -181,7 +182,8 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
     return choices?.find(({ value }) => value === typed)?.label ?? typed;
   }
 
-  const touched = () => { if (held && !saving && !dirty) setState((now) => ({ ...now, dirty: true })); };
+  /** Choosing a language only shows another name, so nothing is typed by it. */
+  const touched = () => { if (held && !saving && !dirty && !document.activeElement?.closest('.names-editor [role=combobox]')) setState((now) => ({ ...now, dirty: true })); };
   /** For the element around the grid. The editors keep their keys from the page, so the shortcut that saves is caught on its way in. */
   const watch = {
     onInputCapture: touched,

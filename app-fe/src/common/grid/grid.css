@@ -65,3 +65,25 @@
 .gn-root.cp-grid:not(:has(.gn-cell-range, .gn-row-focused)) [role='row']:has([data-open]) {
   background-color: var(--grid-current-row, color-mix(in srgb, var(--color-primary) 19%, transparent));
 }
+
+/* The select of the language and the name beside it are one editor (namesEditor.ts), so only its frame is drawn. */
+.gn-root.cp-grid .names-editor {
+  display: flex;
+  padding: 0;
+}
+.gn-root.cp-grid .names-editor > .gn-editor {
+  position: relative;
+  inset: auto;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.gn-root.cp-grid .names-editor > .gn-editor-select {
+  flex: none;
+  border-right: 1px solid var(--gn-border);
+  border-radius: 0;
+}
+.gn-root.cp-grid .names-editor > .gn-editor-input { flex: 1; }

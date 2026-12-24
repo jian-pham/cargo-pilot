@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { editor, editRow, open, openMenu, openRow, row, rowClosed, rowEntry, saveRow } from './session';
+import { call, editor, editRow, open, openMenu, openRow, row, rowClosed, rowEntry, saveRow } from './session';
 
 // They change the same programs, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -62,24 +62,46 @@ test('AC-13 a program is turned off and on in its row, and only off asks first',
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
-test('AC-10 a name is shown in the language of the reader, or else the main one', async ({ page }) => {
+test('AC-10 a name is written in a chosen language, and shown in the language of the reader, or else the main one', async ({ page }) => {
+  // A language that nobody can choose yet. Its name is kept.
+  const partner = (await call(page, 'get', '/programs')).find(({ code }: { code: string }) => code === 'MDM_CMP_PTN');
+  await call(page, 'put', '/programs/MDM_CMP_PTN', { version: partner.version, names: { vi: 'Đối tác', ja: '取引先' } });
   await open(page, '/system/en/programs?q=MDM_CMP_PTN');
   await editRow(page, 'MDM_CMP_PTN');
-  const names = editor(page, 'Names in other languages');
-  await expect(names).toHaveValue('{"vi":"Đối tác"}');
-  await names.fill('{"Vietnamese": "x"}');
+  const name = editor(page, 'Names in other languages');
+  const language = editor(page, 'Language');
+  const choose = async (one: string) => { await language.click(); await page.getByRole('option', { name: one, exact: true }).click(); };
+  await expect(language).toHaveText('Tiếng Việt');
+  await expect(name).toHaveValue('Đối tác');
+  await name.fill('Khách hàng');
+  // Each keeps its text while the other one is shown, and one save takes both.
+  await choose('English');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('');
+  await name.fill('Customers');
+  await choose('Tiếng Việt');
+  await expect(name).toHaveValue('Khách hàng');
+  // The same with the keys only.
+  await page.keyboard.press('Shift+Tab');
+  await expect(language).toBeFocused();
+  await page.keyboard.press('Home');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Write a language of two letters and a name')).toBeVisible();
-  await names.fill('{"vi": "Khách hàng", "ja": "取引先"}');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Customers');
+  await saveRow(page);
+  await rowClosed(page);
+  for (const part of ['ja: 取引先', 'vi: Khách hàng', 'en: Customers']) await expect(row(page, 'MDM_CMP_PTN')).toContainText(part);
+  await editRow(page, 'MDM_CMP_PTN');
+  await choose('English');
+  await name.fill('');
   await page.keyboard.press('Enter');
   await rowClosed(page);
-  await expect(row(page, 'MDM_CMP_PTN')).toContainText('ja: 取引先, vi: Khách hàng');
+  await expect(row(page, 'MDM_CMP_PTN')).not.toContainText('en:');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Trade partners');
   await page.goto('/system/vi/programs?q=MDM_CMP_PTN');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Khách hàng');
-  await editRow(page, 'MDM_CMP_PTN');
-  await editor(page, 'Tên theo ngôn ngữ khác').fill('');
-  await page.keyboard.press('Enter');
+  await call(page, 'put', '/programs/MDM_CMP_PTN', { version: (await call(page, 'get', '/programs')).find(({ code }: { code: string }) => code === 'MDM_CMP_PTN').version, names: {} });
+  await page.reload();
   // The own names are gone, so that of the product counts again.
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Đối tác');
 });

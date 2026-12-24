@@ -113,7 +113,8 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - A new area or group is an empty row at its place in the tree (`new-entry.ts`). It is there only in the browser until it is saved.
 - Rows cannot be dragged while a search or a role leaves some out: nobody could see where one lands.
 - A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
-- Other names are written as JSON in one field, `{"vi": "Đối tác"}`, at the owner's request.
+- Other names are written one language at a time: a select of the language and the name beside it, in one cell (`namesEditor.ts`), as the owner decided on 2026-12-24. The languages come from
+  `useNameLanguages`, for now those of the interface.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.

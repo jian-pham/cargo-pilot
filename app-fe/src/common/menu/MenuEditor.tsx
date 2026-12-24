@@ -20,6 +20,7 @@ import { Switch } from '@/common/ui/switch';
 import { type MenuApi, useMenuChanges, useMenuNodes } from './hooks';
 import { iconName, MENU_ICONS } from './icons';
 import { MenuEntryPanel } from './MenuEntryPanel';
+import { useNameLanguages } from './languages';
 import { nameIn, namesEdit, namesLine, namesText, readNames } from './names';
 import { blankRow, changesFor, type NewEntry, newEntryAt, placeBehind, wrongCode } from './new-entry';
 import { TreeName } from './TreeName';
@@ -52,6 +53,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
   const t = useTranslations('menuEditor');
   const common = useTranslations('common');
   const locale = useLocale();
+  const languages = useNameLanguages();
   const errorText = useErrorText();
   const query = useMenuNodes(api);
   const { save, standard } = useMenuChanges(api);
@@ -127,7 +129,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
       key: 'name', header: common('name'), minWidth: 210, cell: (row) => <TreeName row={row} muted={row.node.hidden} onFlip={levels.flip} />,
       edit: { value: ({ node }) => node.name, required: true, most: 100, put: (row, name) => put(row, { name }) },
     },
-    { key: 'names', header: common('otherNames'), width: 190, cell: ({ node }) => namesLine(node.names), edit: namesEdit(({ node }) => node.names, (row, names) => put(row, { names })) },
+    { key: 'names', header: common('otherNames'), width: 250, cell: ({ node }) => namesLine(node.names), edit: namesEdit(languages, common('language'), ({ node }) => node.names, (row, names) => put(row, { names })) },
     {
       key: 'parentCode', header: t('holder'), width: 160, cell: ({ node }) => holderOf(node),
       edit: {
