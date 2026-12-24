@@ -2,5 +2,6 @@
   "title": "Sign in", "tenant": "Company", "loginId": "Login ID", "password": "Password", "submit": "Sign in",
   "chooseAccount": "Choose an account", "signedOut": "Signed out", "useAnother": "Use another account",
   "backToAccounts": "Back to accounts", "remove": "Remove {name} from this list",
-  "sessionEnded": "Your session has ended. Sign in again to go back to where you were."
+  "sessionEnded": "Your session has ended",
+  "sessionEndedText": "Sign in again to go back to where you were."
 }

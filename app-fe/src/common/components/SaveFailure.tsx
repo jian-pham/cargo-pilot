@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
-import { ApiFailure } from '@/common/api/http';
+import { ApiFailure, statusOf, toneOf } from '@/common/api/http';
 import { Button } from '@/common/ui/button';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Notice } from './Notice';
@@ -13,9 +13,10 @@ export function SaveFailure({ error, onReload }: { error: unknown; onReload: () 
   const errorText = useErrorText();
   const [asking, setAsking] = useState(false);
   const stale = error instanceof ApiFailure && error.error.code === 'staleVersion';
+  const status = statusOf(error);
   return (
     <>
-      <Notice tone="error" action={stale && <Button variant="outline" size="xs" data-testid="action-reload" onClick={() => setAsking(true)}>{t('loadNewVersion')}</Button>}>
+      <Notice tone={toneOf(status)} status={status} action={stale && <Button variant="outline" size="xs" data-testid="action-reload" onClick={() => setAsking(true)}>{t('loadNewVersion')}</Button>}>
         {errorText.message(error)}
       </Notice>
       <ConfirmDialog open={asking} title={t('loadNewVersionTitle')} text={t('loadNewVersionText')} action={t('loadNewVersion')}

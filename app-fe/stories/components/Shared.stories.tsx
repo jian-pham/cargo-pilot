@@ -23,6 +23,7 @@ export const Message: Story = {};
 export const MessageTones: Story = {
   render: () => (
     <div className="grid gap-3"><Notice tone="error" action={<Button variant="outline" size="xs">Try again</Button>}>No answer from the server.</Notice>
+      <Notice tone="warning" status={409}>Someone else changed this record.</Notice>
       <Notice tone="success">Saved.</Notice><Notice tone="info">Read only.</Notice></div>
   ),
 };

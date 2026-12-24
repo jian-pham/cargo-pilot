@@ -7,6 +7,12 @@ export class ApiFailure extends Error {
   }
 }
 
+/** The status the backend refused with, or null when there was no answer. */
+export const statusOf = (error: unknown) => (error instanceof ApiFailure ? error.error.status : null);
+
+/** What the user can solve, alone or with an administrator, is a warning. The rest is an error. */
+export const toneOf = (status: number | null) => (status === 401 || status === 403 || status === 409 ? 'warning' : 'error');
+
 /** Where a client gets its access token. Tenants and system administrators each keep it in their own way. */
 export type Session = {
   token: () => Promise<string | null>;

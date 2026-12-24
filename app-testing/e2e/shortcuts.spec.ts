@@ -13,6 +13,8 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await page.getByTestId('menu-search').fill('partners');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  // The address changes a moment before the screen, and its keys, are there.
+  await expect(page.getByTestId('action-new')).toBeVisible();
   await page.keyboard.press('Alt+n');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
   // Also while typing in a field.
@@ -20,6 +22,7 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await expect(page.getByText('Required').first()).toBeVisible();
   await page.keyboard.press('Alt+PageUp');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page.getByTestId('action-new')).toBeVisible();
   await page.keyboard.press('Alt+w');
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveCount(0);
 });

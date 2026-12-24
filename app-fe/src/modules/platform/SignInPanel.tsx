@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { type Account, MAX_ACCOUNTS, signIn, TooManyAccounts } from '@/common/auth/accounts';
 import { Notice } from '@/common/components/Notice';
+import { StateHeader } from '@/common/components/StatePage';
 import { useHydrated } from '@/common/components/useHydrated';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
@@ -31,7 +32,11 @@ export function SignInPanel({ redirect, add, ended }: { redirect: string; add: b
   const open = (slot: number) => location.assign(formatAddress({ ...parseAddress(redirect), account: slot }));
 
   // A browser without accounts had no session that could end: somebody opened a link.
-  const why = ended && accounts.length > 0 && <Notice tone="info" className="mb-4">{t('sessionEnded')}</Notice>;
+  const why = ended && accounts.length > 0 && (
+    <div className="mb-6 flex justify-center border-b border-border pb-6 text-center text-balance">
+      <StateHeader status={401} title={t('sessionEnded')} text={t('sessionEndedText')} />
+    </div>
+  );
   if (view.name === 'chooser') {
     return (
       <>

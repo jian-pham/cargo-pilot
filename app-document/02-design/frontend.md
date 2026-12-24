@@ -53,7 +53,8 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | --- | --- |
 | 401 | The token is renewed once and the call repeated. If that fails, the sign-in page, which says that the session has ended |
 | A refusal | The backend's `message`. After a 403 the shell also asks for `/api/context` again: a right was taken away |
-| 403 or 404 of a screen or a record | `StatePage` in the tab: what happened, what to do, and a way home |
+| 403 or 404 of a screen or a record | `StatePage` in the tab: the status, what happened, what to do, and a way home |
+| Look of a refusal | 401, 403 and 409 are a warning, because the user or an administrator can solve them; every other status is an error. The status is shown |
 | 409 `staleVersion` | `SaveFailure`: the message, and a button that loads the new version after a question |
 | A refusal of a field | The backend's `message` of that field, beside it |
 | No answer | A read is tried twice more, then our own `errors.noAnswer`. A write is not repeated |

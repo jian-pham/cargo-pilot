@@ -17,6 +17,7 @@ test('409: a record that somebody else saved first is loaded again, after a ques
 
   await page.getByLabel('Name').fill('Mine');
   await page.getByTestId('action-submit').click();
+  await expect(page.getByTestId('status-code')).toHaveText('409');
   await page.getByTestId('action-reload').click();
   await page.getByTestId('action-cancel').click();
   await expect(page.getByLabel('Name')).toHaveValue('Mine');
@@ -33,6 +34,7 @@ test('404: a record that does not exist says so inside its tab, with a way home'
   await page.goto('/login?redirect=/MDM_CMP_PTN_99999999');
   await signIn(page, 'acme', 'viewer');
   await expect(page.getByTestId('record-missing')).toBeVisible();
+  await expect(page.getByTestId('status-code')).toHaveText('404');
   await page.getByTestId('action-home').click();
   await expect(page).toHaveURL('/u/0/en');
 });
@@ -49,7 +51,8 @@ test('401: when the session ends, the sign-in page says why and leads back', asy
   });
   await page.getByRole('searchbox').fill('blue');
   await page.getByRole('searchbox').press('Enter');
-  await expect(page.getByText('Your session has ended.')).toBeVisible();
+  await expect(page.getByText('Your session has ended')).toBeVisible();
+  await expect(page.getByTestId('status-code')).toHaveText('401');
   await page.getByTestId('account-acme-viewer').click();
   await page.getByLabel('Password').fill('cargopilot');
   await page.getByTestId('action-submit').click();
