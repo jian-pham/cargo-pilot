@@ -1,4 +1,4 @@
-# 0026. A record opens in a panel beside its list, a large one in a tab
+# 0026. A record opens in a side panel over its list, a large one in a tab
 
 - **Status:** Accepted, 2026-12-24. The owner chose the rule and the way it works, after ThingsBoard. The form of the address and the
   behaviour with text that is not saved are ours.
@@ -10,7 +10,8 @@ several records opens and closes a tab for each.
 
 ## Decision
 
-1. **A record opens in a panel at the right of its list.** The list stays usable: a click on another row shows that one.
+1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its
+   width. The rows beside it stay usable: a click on another one shows that record.
 2. **A record that is too large for it opens in a tab of its own**: many fields, or a table inside. Among the present ones only roles, for
    their table of rights; later shipments and invoices.
 3. **A small window in the middle is only for a question**, or for one or two fields.
@@ -24,13 +25,16 @@ several records opens and closes a tab for each.
 ## Rejected alternatives
 
 - **Everything in tabs**, as before. It suits large records, and is too much for small ones.
-- **Everything in the panel.** A table of rights or of containers has no room in 28 rem.
-- **A panel that covers the list**, as the sheet does. The next row could not be clicked.
+- **Everything in the panel.** A table of rights or of containers has no room in 32 rem.
+- **A sheet that blocks the list behind it.** The next row could not be clicked.
+- **A card beside the list, which becomes narrower.** Built first; the owner refused it on 2026-12-24, because it looked like one more
+  block of the page and squeezed the table.
 - **A panel at the left.** The menu is there.
 - **Editing at once, without a pencil.** One click less, but a record that is only looked at could be changed by mistake.
 
 ## Consequences
 
+- While a panel is open it hides the right part of the list: the last columns and what stands above and below them.
 - One new record of a small kind at a time. Two at once (answered 2026-12-23) remains possible for records in tabs.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.

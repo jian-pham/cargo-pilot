@@ -6,16 +6,25 @@ import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { AppLink } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/common/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 
-/** A list, and beside it the record that is open. On a narrow window the record stands above the list. */
+/**
+ * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
+ * the list, which keeps its width. The rows beside it can still be clicked.
+ */
 export function ListWithPanel({ panel, record, children }: { panel: PanelState; record: ReactNode; children: ReactNode }) {
   const t = useTranslations('common');
   return (
-    <div className="flex flex-col-reverse items-start gap-6 xl:flex-row">
-      <div className="grid w-full min-w-0 flex-1 gap-4">{children}</div>
-      {panel.id && <Fragment key={panel.key}>{record}</Fragment>}
+    <div className="absolute inset-0 overflow-hidden">
+      <div className="size-full overflow-auto p-6"><div className="grid gap-4">{children}</div></div>
+      {/* The frame stays when another record is opened, so it slides in only once. */}
+      {panel.id && (
+        <aside data-testid="record-panel" className="
+          absolute inset-y-0 right-0 z-10 w-lg max-w-full border-l border-border bg-card shadow-popover transition duration-200 ease-out
+          motion-reduce:transition-none
+          starting:translate-x-full
+        "><Fragment key={panel.key}>{record}</Fragment></aside>
+      )}
       <ConfirmDialog open={panel.asking} title={t('leaveTitle')} text={t('leaveText')} action={t('leave')} onCancel={panel.stay} onConfirm={panel.leave} />
     </div>
   );
@@ -42,16 +51,18 @@ type Props = {
   children: ReactNode;
 };
 
-/** The record beside its list: first to read, with a pencil to change it, and one tab for each part. */
+/** The record in the side panel: first to read, with a pencil to change it, and one tab for each part. Title and tabs stay while the rest scrolls. */
 export function RecordPanel({ panel, title, note, status, actions, onEdit, views = [], children }: Props) {
   const t = useTranslations('common');
   const view = views.some(({ key }) => key === panel.view) ? panel.view : 'details';
   return (
-    <Card role="complementary" aria-label={title} data-testid="record-panel" className="w-full shrink-0 xl:sticky xl:top-0 xl:w-md">
-      <CardHeader>
-        <CardTitle className="flex min-w-0 items-center gap-2"><h2 className="truncate">{title}</h2>{status}</CardTitle>
-        {note && <CardDescription>{note}</CardDescription>}
-        <CardAction className="flex gap-1">
+    <div className="flex h-full flex-col">
+      <header className="flex items-start gap-3 border-b border-border bg-sunken px-5 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2"><h2 className="truncate text-base font-semibold">{title}</h2>{status}</div>
+          {note && <p className="truncate text-muted-foreground">{note}</p>}
+        </div>
+        <div className="flex gap-1">
           {actions}
           {onEdit && (
             <Button variant="ghost" size="icon-sm" data-testid="action-edit" aria-label={t('edit')} onClick={() => { panel.show('details'); onEdit(); }}>
@@ -59,22 +70,20 @@ export function RecordPanel({ panel, title, note, status, actions, onEdit, views
             </Button>
           )}
           <Button variant="ghost" size="icon-sm" data-testid="action-close-panel" aria-label={t('close')} onClick={panel.close}><XIcon aria-hidden /></Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {views.length === 0 ? <div className="grid gap-4">{children}</div> : (
-          <Tabs value={view} onValueChange={(next) => panel.show(String(next))} className="gap-4">
-            <TabsList variant="line" className="w-full justify-start border-b border-border">
-              {[{ key: 'details', name: t('details') }, ...views].map(({ key, name }) => <TabsTrigger key={key} value={key} data-testid={`view-${key}`} className="
-                flex-none
-              ">{name}</TabsTrigger>)}
-            </TabsList>
-            {/* Kept, so that a half-typed form survives a look at the history. */}
-            <TabsContent value="details" keepMounted className="grid gap-4 data-hidden:hidden">{children}</TabsContent>
-            {views.map(({ key, content }) => <TabsContent key={key} value={key} className="grid gap-4">{content}</TabsContent>)}
-          </Tabs>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      </header>
+      {views.length === 0 ? <div className="grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5">{children}</div> : (
+        <Tabs value={view} onValueChange={(next) => panel.show(String(next))} className="min-h-0 flex-1 gap-0">
+          <TabsList variant="line" className="h-10 w-full shrink-0 justify-start overflow-x-auto border-b border-border px-4">
+            {[{ key: 'details', name: t('details') }, ...views].map(({ key, name }) => <TabsTrigger key={key} value={key} data-testid={`view-${key}`} className="
+              flex-none px-2
+            ">{name}</TabsTrigger>)}
+          </TabsList>
+          {/* Kept, so that a half-typed form survives a look at the history. */}
+          <TabsContent value="details" keepMounted className="grid min-h-0 content-start gap-4 overflow-auto p-5 data-hidden:hidden">{children}</TabsContent>
+          {views.map(({ key, content }) => <TabsContent key={key} value={key} className="grid min-h-0 content-start gap-4 overflow-auto p-5">{content}</TabsContent>)}
+        </Tabs>
+      )}
+    </div>
   );
 }

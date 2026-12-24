@@ -138,7 +138,7 @@ An address without account or language is redirected to the complete one, with i
 
 ## Where a record opens
 
-**Built** ([ADR 0026](decisions/0026-where-a-record-opens.md)). In a panel beside its list, or, when it is large, in a tab.
+**Built** ([ADR 0026](decisions/0026-where-a-record-opens.md)). In a side panel over its list, or, when it is large, in a tab.
 
 | Part | Does |
 | --- | --- |
