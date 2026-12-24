@@ -26,6 +26,11 @@ is where they make the database of a tenant. Without `SYSTEM_DB_CONTAINER` they 
 The tests of the shared components and of the grid need a frontend built with `NEXT_PUBLIC_TRIAL=on`, and `TRIAL=on` when they run.
 Without it they are skipped, also in CI.
 
+## Known problem
+
+In GitHub's CI the job `parts (backend)` has failed on every push to `master` since `4ad51dd` (seen on 2026-12-24), while the same tests
+pass on the developer's machine. The cause is not known: the log can be read only when signed in to GitHub. `frontend` and `e2e` pass.
+
 ## Not covered
 
 - The whole way from the outbox to an EDI file was checked by hand only. The relay has a test with a real broker.

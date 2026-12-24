@@ -1,6 +1,6 @@
 # Three levels of people: design
 
-- **Status:** Level 1 approved by the owner on 2026-12-23, being built. Levels 2 and 3 follow the
+- **Status:** Level 1 approved by the owner on 2026-12-23, built. Levels 2 and 3 follow the
   approved [roles and controls](roles-and-controls.md) and [users and offices](../01-business/users-and-offices.md).
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md),
   [users and offices](../01-business/users-and-offices.md), [roles and permissions](../01-business/roles-and-permissions.md)

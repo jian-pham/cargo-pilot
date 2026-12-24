@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner decided on 2026-12-23: a URL of its own, its own rights and screens, one account at a time, and no second
-  application. Points 2, 4 and 6 are how that is done and are proposed. The frontend is being built; the backend has no such call yet.
+  application. Points 2, 4 and 6 are how that is done and are proposed. Built on both sides.
 
 ## Context
 

@@ -2,7 +2,8 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner asked for epoch time and for the time zone of the user's office. The rest is a proposal, waiting
-  for the owner. The backend's part is built; the frontend's is not.
+  for the owner. The backend's part is built. The frontend shows such times in the
+  history and the log of `/system`; no form enters one yet.
 
 ## Context
 

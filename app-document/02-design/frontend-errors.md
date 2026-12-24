@@ -25,6 +25,31 @@ happens when our own code fails, and how we hear of it.
 - A failed write never replaces the form: the user would lose what they typed.
 - When a list that is already shown cannot be refreshed, the old rows stay and a message says so.
 
+## What such a page looks like
+
+The owner asked on 2026-12-24 for an icon and the status on each. Two components of `common/components` draw them; a screen chooses none
+of this itself.
+
+| Status | Icon | Where |
+| --- | --- | --- |
+| 401 | Warning | At the top of the sign-in page, only when this browser has accounts. Signing in leads back to the screen |
+| 403 | Warning | `StatePage`: ask the administrator of the company |
+| 409 | Warning | `SaveFailure`, one line at the form. For `staleVersion` "Load the new version", which asks first because typed text goes |
+| 404, and every other status | Error | `StatePage` for 404, one line for the others |
+| None: a screen that is not built | A hammer, in grey | `StatePage` in its tab. Nothing went wrong, so there is no status |
+
+- A warning is what the user can solve, alone or with an administrator. `toneOf` in `common/api/http.ts` is the only place that decides.
+- Each page says what happened and what to do, and has a way home. The words are in `messages`, those of a refused save come from the backend.
+- A screen the user may not open gets the page without a tab. When the right is taken away while the tab is open, the page is in the tab.
+- Each one is a story in the group "Failures" of the Storybook of the screens.
+
+**Not done yet:**
+
+- Only partners use `RecordFailure` and `SaveFailure`. Offices, users, roles, the history and `/system` still show the plain red line,
+  without the status and without "Load the new version".
+- After a 401 the text that was typed is lost, because the sign-in page replaces the screen. Signing in on top of it would keep the text.
+- The line of a refused save is beside the button at the end of the form. Whoever saves a long form with Ctrl+S may not see it.
+
 ## When our own code fails
 
 | Where | Caught by | The user sees |
@@ -72,8 +97,8 @@ a server to run it on.**
 
 ## Tasks
 
-- [ ] 1. The page component and the boundary around a tab (AC-1, AC-2)
+- [ ] 1. The page component (built) and the boundary around a tab (AC-1, AC-2)
 - [ ] 2. `app/error.tsx`, `app/global-error.tsx`, `not-found.tsx`
-- [ ] 3. Messages of failed writes on the form, with "load the new version" (AC-3)
+- [ ] 3. Messages of failed writes on the form, with "load the new version" (AC-3). Built for partners; the other forms are left
 - [ ] 4. Log of the Next server and `instrumentation.ts`
 - [ ] 5. `reportError()`, the last actions and the address that receives them (AC-4, AC-5)
