@@ -2,7 +2,7 @@
 
 - **Status:** Approved (2026-12-24). The owner asked on 2026-12-23 for the three screens Master Menu, Program Management and Menu
   Role Management, set by both the system administrator and the tenant administrator, and agreed to the rest. The last section,
-  "Index, names and arranging", was written afterwards and is a **proposal that waits for approval**.
+  "Names and arranging", was written afterwards and is a **proposal that waits for approval**.
 
 ## Goal
 
@@ -60,14 +60,12 @@ other sites.
 - **AC-7** Given a user without `menu:write`, when they call it directly, then it is refused.
 - **AC-8** Given changed starting roles, then a new tenant has them and an existing one is unchanged.
 
-## Index, names and arranging (proposal)
+## Names and arranging (proposal)
 
 The owner asked for these points on 2026-12-24, and they are built. How they are worded here, and the criteria, wait for approval.
 
-1. **Index.** Each entry has an index in its level that starts at 1. The menu, the programs and both lists follow it. It is counted, not
-   typed into a table: two entries never have the same one, and moving one shifts the others.
-   The list of programs shows it behind those of the levels above, as 7.1.3. The menu has no column for it, because the tree shows the order.
-   Programs are shown as a tree too, below their area and group.
+1. **Order.** The menu and the list of programs are both a tree of area, group and program, in the same order. The tree shows it, so no number does.
+   It is changed in the menu only (point 5); the programs follow.
 2. **Main name and other names.** Every area, group and program has one main name, and may have names in other languages. A user sees
    the name in the language they chose, and the main name when there is none for that language. A new language needs no change of the tables.
    This replaces "names in English and Vietnamese" above.
@@ -80,7 +78,7 @@ The owner asked for these points on 2026-12-24, and they are built. How they are
 7. **What was changed here** is not shown in a column: it helps only developers. "Back to standard" is offered on exactly those rows.
 
 - **AC-10** Given a program with a name in Vietnamese only, then a reader in Vietnamese sees that name and any other reader the main name.
-- **AC-11** Given a program whose index is changed to 1, then it is the first of its group, in the menu and in the list of programs.
+- **AC-11** Given a program that is moved to the first place of its group, then it is the first there in the menu and in the list of programs.
 - **AC-12** Given a program in the list, when the administrator chooses its place in the menu, then the menu opens with it, and the way back leads to
   the program.
 - **AC-13** Given a program that is on, when it is turned off in its row, then a question comes first; turning it on asks nothing.

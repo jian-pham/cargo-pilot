@@ -23,6 +23,7 @@ test('an administrator is added, and the link is shown once and copied', async (
   await open(page, '/system/en/administrators');
   await page.getByTestId('action-new').click();
   await expect(page.getByText('You get a link')).toBeVisible();
+  await expect(editor(page, 'Login ID')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByText('Login ID is required')).toBeVisible();
   await editor(page, 'Login ID').fill('sysadmin');
@@ -30,7 +31,7 @@ test('an administrator is added, and the link is shown once and copied', async (
   await page.keyboard.press('Enter');
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await expect(editor(page, 'Name')).toHaveValue('Somebody');
-  await page.getByTestId('action-row-cancel').click();
+  await page.getByTestId('action-list-cancel').click();
   await rowClosed(page);
   await expect(page.getByText(CODE_IN_USE)).toHaveCount(0);
 
@@ -63,7 +64,7 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   await editor(page, 'Name').fill('Grace Hopper');
   await editor(page, 'State').click();
   await page.getByRole('option', { name: 'Inactive', exact: true }).click();
-  await page.getByTestId('action-row-save').click();
+  await page.getByTestId('action-list-save').click();
   await rowClosed(page);
   await expect(row).toContainText('Grace Hopper');
   await expect(row).toContainText('Inactive');

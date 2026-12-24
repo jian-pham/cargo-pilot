@@ -19,7 +19,7 @@ test('a program is found below its area and group, read, and renamed in its row'
   await openRow(page, 'MDM_CMP_PTN');
   await expect(page).toHaveURL(/open=MDM_CMP_PTN$/);
   await expect(page.getByTestId('record-panel')).toContainText('Open, Save');
-  // The panel is only read. Its pencil leads to the row.
+  // The panel is only read. Its "Edit" leads to the row.
   await page.getByTestId('action-edit').click();
   await expect(page.getByTestId('record-panel')).toHaveCount(0);
   await expect(page.getByTestId('on-MDM_CMP_PTN')).toBeDisabled();
@@ -80,19 +80,13 @@ test('AC-10 a name is shown in the language of the reader, or else the main one'
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Đối tác');
 });
 
-test('AC-11, AC-12 the index of a program is its place in the menu, and each list leads to the other', async ({ page }) => {
-  const indexes = () => page.locator('[data-row-id^="ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
+test('AC-11, AC-12 an entry moved to the first place is first in the menu and in the programs, and each list leads to the other', async ({ page }) => {
+  const programs = () => page.locator('[data-row-id^="ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
+  const entries = () => page.locator('[data-row-id^="PROGRAM:ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
   await open(page, '/system/en/programs?q=ADM_ORG');
-  await expect.poll(indexes).toEqual(['ADM_ORG_OFC', 'ADM_ORG_USR', 'ADM_ORG_ROL']);
-  await openRow(page, 'ADM_ORG_USR', 'edit');
-  await editor(page, 'Index').fill('99');
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Not valid.')).toBeVisible();
-  await editor(page, 'Index').fill('1');
-  await page.keyboard.press('Enter');
-  await rowClosed(page);
-  await expect.poll(indexes).toEqual(['ADM_ORG_USR', 'ADM_ORG_OFC', 'ADM_ORG_ROL']);
-
+  await expect.poll(programs).toEqual(['ADM_ORG_OFC', 'ADM_ORG_USR', 'ADM_ORG_ROL']);
+  // The tree shows the order, so there is no column for it.
+  await expect(page.getByRole('columnheader', { name: 'Index' })).toHaveCount(0);
   await openRow(page, 'ADM_ORG_USR', 'menu');
   await expect(page).toHaveURL(/\/system\/en\/menu\?open=PROGRAM\.ADM_ORG_USR$/);
   const entry = row(page, 'PROGRAM:ADM_ORG_USR');
@@ -100,13 +94,18 @@ test('AC-11, AC-12 the index of a program is its place in the menu, and each lis
   await expect(entry.filter({ has: page.locator('[data-open]') })).toHaveCount(1);
   await expect(page.getByTestId('record-panel')).toContainText('Place in the menu');
   await openMenu(page, entry);
-  await page.getByTestId('action-row-standard').click();
-  await expect.poll(() => page.locator('[data-row-id^="PROGRAM:ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))])).toEqual(['PROGRAM:ADM_ORG_OFC', 'PROGRAM:ADM_ORG_USR', 'PROGRAM:ADM_ORG_VUS', 'PROGRAM:ADM_ORG_ROL']);
+  await page.getByTestId('action-row-up').click();
+  await expect.poll(async () => (await entries())[0]).toBe('PROGRAM:ADM_ORG_USR');
   await openMenu(page, entry);
   await page.getByTestId('action-row-program').click();
   await expect(page).toHaveURL(/\/system\/en\/programs\?open=ADM_ORG_USR$/);
   await expect(page.getByTestId('record-panel').filter({ visible: true })).toContainText('Users');
-  await expect(row(page, 'ADM_ORG_USR').getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.2$/);
+  await expect.poll(programs).toEqual(['ADM_ORG_USR', 'ADM_ORG_OFC', 'ADM_ORG_ROL']);
+
+  await openRow(page, 'ADM_ORG_USR', 'menu');
+  await openMenu(page, entry);
+  await page.getByTestId('action-row-standard').click();
+  await expect.poll(entries).toEqual(['PROGRAM:ADM_ORG_OFC', 'PROGRAM:ADM_ORG_USR', 'PROGRAM:ADM_ORG_VUS', 'PROGRAM:ADM_ORG_ROL']);
 });
 
 test('a screen of administration cannot be turned off', async ({ page }) => {

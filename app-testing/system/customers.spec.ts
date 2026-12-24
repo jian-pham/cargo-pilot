@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, CODE_IN_USE, editor, expectOverTheList, open, openMenu, openRow, panel, row, rowClosed, saveRow, uniqueCode } from './session';
+import { call, CODE_IN_USE, editor, expectButtonsOutside, expectOverTheList, open, openMenu, openRow, panel, row, rowClosed, saveRow, uniqueCode } from './session';
 
 test('a customer is added and changed in its row, suspended and activated', async ({ page }) => {
   await open(page, '/system/en/customers');
@@ -38,6 +38,21 @@ test('a customer is added and changed in its row, suspended and activated', asyn
   await page.keyboard.press('Control+s');
   await rowClosed(page);
   await expect(row(page, code)).toContainText('Northwind Logisticsowner@northwind.example');
+
+  // The buttons above the list act on the row that the user is on, and the keys of the grid do the same.
+  await page.getByTestId('action-list-edit').click();
+  await expect(editor(page, 'Name')).toBeFocused();
+  await expectButtonsOutside(page);
+  await editor(page, 'Name').fill('Given up');
+  await page.getByTestId('action-list-cancel').click();
+  await rowClosed(page);
+  await expect(row(page, code)).toContainText('Northwind Logistics');
+  for (const start of [() => row(page, code).getByRole('gridcell', { name: 'owner@' }).dblclick(), () => page.keyboard.press('F2')]) {
+    await start();
+    await expect(editor(page, 'Contact')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await rowClosed(page);
+  }
 
   await openRow(page, code);
   await page.getByTestId('action-suspend').click();

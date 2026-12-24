@@ -2,11 +2,11 @@
 import { Building2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { EditButtons } from '@/common/grid/EditButtons';
 import { useRowEditing } from '@/common/grid/rowEditing';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { ListWithPanel } from '@/common/components/RecordPanel';
-import { NewButton } from '@/common/components/NewButton';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useNavigate } from '@/common/navigation/links';
 import { useSystemPanel } from '../shell/navigation';
@@ -33,6 +33,7 @@ export function CustomerList() {
       return (await save({ customer: isNew ? null : customer, input: { code, name: name!, contact: contact || null } })).data.code;
     },
   });
+  const query = useCustomers(search);
   const make = cargoColumns<Customer>(t);
   const columns: ListColumn<Customer>[] = [
     make.record('code', { header: system('code'), edit: { required: true, most: 30, upperCase: true, when: (_, isNew) => isNew } }),
@@ -41,15 +42,15 @@ export function CustomerList() {
     make.text('tenants'),
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },
   ];
-  const actions = useRecordActions<Customer>(panel, { id: (c) => c.id, name: (c) => c.code, canEdit: () => true, editRow: (c) => editing.open(c.code),
+  const actions = useRecordActions<Customer>(panel, { id: (c) => c.id, name: (c) => c.code, canEdit: () => true, editRow: (c, column) => editing.open(c.code, column),
     more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => nav.push(`tenants?customer=${encodeURIComponent(c.code)}`) }] });
   return (
     <ListWithPanel panel={panel} record={<CustomerPanel panel={panel} />}>
       <Page title={system('customers')}>
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-          <NewButton disabled={editing.active} onClick={() => { if (panel.id) panel.close(); editing.add(BLANK); }} />
+          <EditButtons editing={editing} rows={query.data?.data} rowKey={(c) => c.code} actions={actions} add={{ run: () => { if (panel.id) panel.close(); editing.add(BLANK); } }} />
         </SearchForm>
-        <CargoListGrid columns={columns} query={useCustomers(search)} rowKey={(c) => c.code} actions={actions} editing={editing} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={(c) => c.code} actions={actions} editing={editing} onPage={(page) => change({ page })}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
       </Page>
     </ListWithPanel>

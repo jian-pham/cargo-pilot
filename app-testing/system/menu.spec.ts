@@ -15,7 +15,7 @@ test('AC-5 an area and a group are added, moved and deleted', async ({ page }) =
   const area = uniqueCode('S_').toUpperCase();
   const group = uniqueCode('S_').toUpperCase();
   // AC-14: a new entry is typed in a row of the grid. Nothing is chosen, so it is an area at the end.
-  await page.getByTestId('action-add').click();
+  await page.getByTestId('action-new').click();
   expect((await codes(page)).at(-1)).toBe('NEW');
   const name = editor(page, 'Name');
   await expect(name).toBeFocused();
@@ -43,12 +43,12 @@ test('AC-5 an area and a group are added, moved and deleted', async ({ page }) =
 
   // The chosen area gets the new group. The names in other languages are written afterwards.
   await row(page, `AREA:${area}`).getByRole('gridcell', { name: area }).click();
-  await expect(page.getByTestId('action-add')).toHaveText('New group in Tools1');
-  await page.getByTestId('action-add').click();
+  await expect(page.getByTestId('action-new')).toHaveAttribute('title', 'New group in Tools1');
+  await page.getByTestId('action-new').click();
   await expect(name).toBeFocused();
   await name.press('Escape');
   await rowClosed(page);
-  await page.getByTestId('action-add').click();
+  await page.getByTestId('action-new').click();
   await expect(editor(page, 'Area or group')).toHaveAttribute('placeholder', 'Tools1');
   await editor(page, 'Code').fill(group);
   await name.fill('Lists');
@@ -87,7 +87,7 @@ test('an entry of the product is renamed and hidden, and goes back to standard',
 
 test('AC-16 an entry opens beside the tree to read, and goes when it is deleted', async ({ page }) => {
   const area = uniqueCode('S_').toUpperCase();
-  await page.getByTestId('action-add').click();
+  await page.getByTestId('action-new').click();
   await editor(page, 'Code').fill(area);
   await editor(page, 'Name').fill('Panel');
   await saveRow(page);
@@ -101,8 +101,6 @@ test('AC-16 an entry opens beside the tree to read, and goes when it is deleted'
   await page.keyboard.press('Enter');
   await rowClosed(page);
   await expect(row(page, `AREA:${area}`)).toContainText('vi: Khung');
-  // The tree shows the order, so it has no column for it.
-  await expect(page.getByRole('columnheader', { name: 'Index' })).toHaveCount(0);
   await act(page, area, 'view');
   await expect(page.getByTestId('record-panel')).toContainText('vi: Khung');
   // The state of an entry is for developers only.

@@ -42,9 +42,9 @@ test('a page is open twice, each copy with its own search', async ({ page }) => 
   await page.getByTestId('tab-customers').click();
   await expect(shown(page).getByTestId('search')).toHaveValue('demo');
   await shown(page).getByTestId('action-new').click();
-  await expect(shown(page).getByTestId('action-row-save')).toBeVisible();
+  await expect(shown(page).getByTestId('action-list-save')).toBeVisible();
   await page.getByTestId('tab-customers?i=2').click();
-  await expect(shown(page).getByTestId('action-row-save')).toHaveCount(0);
+  await expect(shown(page).getByTestId('action-list-save')).toBeHidden();
   await expect.poll(() => names(page)).toEqual(['customers', 'customers?i=2']);
 });
 

@@ -10,7 +10,7 @@ type Options<T> = {
   /** Whether this user may change this record. Without it nobody can. */
   canEdit?: (row: T) => boolean;
   /** Opens the row itself, where the table shows every field. Without it the form in the panel opens. */
-  editRow?: (row: T) => void;
+  editRow?: (row: T, column?: string) => void;
   /** The panel has a part with the history. */
   history?: true;
   /** What else this screen offers, below the usual entries. */
@@ -25,11 +25,11 @@ export function useRecordActions<T>(panel: PanelState, { id, name, canEdit, edit
     isOpen: (row) => panel.id === String(id(row)),
     of: (row) => [
       { key: 'view', label: t('view'), icon: EyeIcon, href: panel.href(id(row)), run: () => panel.open(id(row), { view: 'details' }) },
-      ...(canEdit?.(row) ? [{ key: 'edit', label: t('edit'), icon: PencilIcon, ...(editRow && { takesFocus: true as const }), run: () => {
+      ...(canEdit?.(row) ? [{ key: 'edit', label: t('edit'), icon: PencilIcon, ...(editRow && { takesFocus: true as const }), run: (column?: string) => {
         if (!editRow) { panel.open(id(row), { edit: true }); return; }
         // It lies over the list, so over the row too.
         if (panel.id) panel.close();
-        editRow(row);
+        editRow(row, column);
       } }] : []),
       ...(history ? [{ key: 'history', label: t('history'), icon: HistoryIcon, run: () => panel.open(id(row), { view: 'history' }) }] : []),
       ...(more?.(row) ?? []),

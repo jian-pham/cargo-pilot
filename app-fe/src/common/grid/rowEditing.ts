@@ -1,14 +1,13 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 /** What stands in the editors of a row, by the key of its column. */
 export type Typed = Record<string, string>;
 type Choice = { value: string; label: string };
-/** How gridnova edits a column. Text, unless one of `number`, `options` and `tree` says otherwise. */
+/** How gridnova edits a column. Text, unless `options` or `tree` says otherwise. */
 export type ColumnEdit<T> = {
   /** What the editor starts with. */
   value: (row: T) => string;
-  number?: true;
   options?: (row: T) => Choice[];
   /** Two levels, of which only the lower one can be chosen. A branch without `options` can be chosen itself. */
   tree?: (row: T) => (Choice & { options?: Choice[] })[];
@@ -28,7 +27,7 @@ export type ColumnEdit<T> = {
 
 /** The key of a row that is not saved yet. */
 export const NEW_ROW = 'NEW';
-type Job<T> = { key: string | number; /** A new row, and where it stands. */ blank?: { row: T; at: (rows: T[]) => number } };
+type Job<T> = { key: string | number; /** Where the keyboard goes. Otherwise to the first field. */ column?: string; /** A new row, and where it stands. */ blank?: { row: T; at: (rows: T[]) => number } };
 type Options<T> = {
   /** What the list shows, such as its search. When that changes, the open row is left, after a question if something was typed. */
   scope: string;
@@ -41,23 +40,37 @@ export type RowEditing<T> = Options<T> & {
   next: Job<T> | null;
   /** While a row is open, its own switches and "New" rest. */
   active: boolean;
+  /** The open row is on its way to the backend. */
+  saving: boolean;
+  /** The key of the row that the user is on: pressed, reached with the arrow keys, or edited last. */
+  chosen: string | null;
   isNew: boolean;
-  open: (key: string | number) => void;
+  open: (key: string | number, column?: string) => void;
   /** Without `at` the new row is the first one. */
   add: (row: T, at?: (rows: T[]) => number) => void;
-  /** For the list only. */
-  done: () => void; stay: () => void; restart: () => void;
+  /** Saves the open row, or gives it up. */
+  finish: (cancel?: boolean) => void;
+  /** For the list only. `done` may name the row that the user is on then. */
+  done: (key?: string | number | null) => void; stay: () => void; restart: () => void; choose: (key: string | null) => void;
+  bind: (finish: (cancel: boolean) => void) => () => void;
 };
 
 /** Which row of a `CargoListGrid` is edited in the grid itself (ADR 0026). One at a time. */
 export function useRowEditing<T>(options: Options<T>): RowEditing<T> {
   const [{ job, next }, set] = useState<{ job: Job<T> | null; next: Job<T> | null }>({ job: null, next: null });
+  const [saving, setSaving] = useState(false);
+  const [chosen, choose] = useState<string | null>(null);
+  /** The grid, which alone can close a row. */
+  const grid = useRef<((cancel: boolean) => void) | null>(null);
+  const bind = useCallback((finish: (cancel: boolean) => void) => { grid.current = finish; return () => { grid.current = null; }; }, []);
+  const finish = useCallback((cancel = false) => grid.current?.(cancel), []);
   const ask = (wanted: Job<T>) => set((now) => (now.job ? { ...now, next: wanted } : { job: wanted, next: null }));
   return {
-    ...options, job, next, active: job !== null, isNew: job?.blank !== undefined,
-    open: (key) => ask({ key }),
+    ...options, job, next, active: job !== null, saving, chosen, isNew: job?.blank !== undefined, choose, bind, finish,
+    save: async (...row) => { setSaving(true); try { return await options.save(...row); } finally { setSaving(false); } },
+    open: (key, column) => ask({ key, column }),
     add: (row, at = () => 0) => ask({ key: NEW_ROW, blank: { row, at } }),
-    done: () => set((now) => ({ job: now.next, next: null })),
+    done: (key) => { if (key != null) choose(String(key)); set((now) => ({ job: now.next, next: null })); },
     stay: () => set((now) => ({ ...now, next: null })),
     restart: () => set((now) => ({ job: now.job && { key: now.job.key }, next: null })),
   };

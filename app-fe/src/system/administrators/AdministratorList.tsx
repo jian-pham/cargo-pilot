@@ -2,10 +2,10 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Notice } from '@/common/components/Notice';
+import { EditButtons } from '@/common/grid/EditButtons';
 import { useRowEditing } from '@/common/grid/rowEditing';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { useRecordActions } from '@/common/grid/useRecordActions';
-import { NewButton } from '@/common/components/NewButton';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../shell/navigation';
@@ -39,6 +39,7 @@ export function AdministratorList() {
       return loginId;
     },
   });
+  const query = useAdministrators(search);
   const columns: ListColumn<Administrator>[] = [
     { key: 'loginId', header: t('loginId'), cell: (a) => <span className="font-medium">{a.loginId}</span>,
       edit: { value: (a) => a.loginId, required: true, most: 100, when: (_, isNew) => isNew, put: (a, loginId) => ({ ...a, loginId }) } },
@@ -49,15 +50,15 @@ export function AdministratorList() {
         options: () => [{ value: 'true', label: system('ACTIVE') }, { value: 'false', label: t('inactive') }],
       } },
   ];
-  const actions = useRecordActions<Administrator>(panel, { id: (a) => a.id, name: (a) => a.loginId, canEdit: () => true, editRow: (a) => editing.open(a.loginId) });
+  const actions = useRecordActions<Administrator>(panel, { id: (a) => a.id, name: (a) => a.loginId, canEdit: () => true, editRow: (a, column) => editing.open(a.loginId, column) });
   return (
     <ListWithPanel panel={panel} record={<AdministratorPanel panel={panel} link={link} onLink={setLink} />}>
       <Page title={system('administrators')}>
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-          <NewButton disabled={editing.active} onClick={() => { if (panel.id) panel.close(); editing.add(BLANK); }} />
+          <EditButtons editing={editing} rows={query.data?.data} rowKey={(a) => a.loginId} actions={actions} add={{ run: () => { if (panel.id) panel.close(); editing.add(BLANK); } }} />
         </SearchForm>
         {editing.active && <Notice tone="info">{t(editing.isNew ? 'newText' : 'editText')}</Notice>}
-        <CargoListGrid columns={columns} query={useAdministrators(search)} rowKey={(a) => a.loginId} actions={actions} editing={editing} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={(a) => a.loginId} actions={actions} editing={editing} onPage={(page) => change({ page })}
           empty={t('noMatch', { q: search.q })} />
       </Page>
     </ListWithPanel>

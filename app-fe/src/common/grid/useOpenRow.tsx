@@ -1,5 +1,4 @@
 'use client';
-import { CheckIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
@@ -9,7 +8,6 @@ import { SaveFailure } from '@/common/components/SaveFailure';
 import { useReportUnsaved } from '@/common/navigation/unsaved';
 import { useShortcuts } from '@/common/shortcuts';
 import { pressed, useKeys } from '@/common/shortcuts/registry';
-import { Button } from '@/common/ui/button';
 import type { ColumnDef, GridApi } from './CargoDataGrid';
 import { type ColumnEdit, NEW_ROW, type RowEditing } from './rowEditing';
 
@@ -17,9 +15,9 @@ import { type ColumnEdit, NEW_ROW, type RowEditing } from './rowEditing';
 export type Line<T> = { row: T; typed: Record<string, string>; isNew?: true };
 type Column<T> = { key: string; edit?: ColumnEdit<T> };
 /** The part of a `ColumnEdit` that the grid must know when its columns are made. */
-export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase'> & { kind: 'text' | 'number' | 'select' | 'treeselect' };
-export const lookOf = <T,>({ required, most, upperCase, number, options, tree }: ColumnEdit<T>): EditLook =>
-  ({ required, most, upperCase, kind: tree ? 'treeselect' : options ? 'select' : number ? 'number' : 'text' });
+export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase'> & { kind: 'text' | 'select' | 'treeselect' };
+export const lookOf = <T,>({ required, most, upperCase, options, tree }: ColumnEdit<T>): EditLook =>
+  ({ required, most, upperCase, kind: tree ? 'treeselect' : options ? 'select' : 'text' });
 
 type Options<T> = {
   editing: RowEditing<T> | undefined; columns: Column<T>[]; rows: T[];
@@ -75,8 +73,8 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
     if (!held || !grid) return;
     open.current = held.lines.find((line) => keyOf(line) === held.job.key) ?? null;
     refused.current = [];
-    // An index stands before the name, and is seldom what somebody wants to change.
-    const first = latest.current.columns.find(({ edit }) => edit && !edit.number && open.current && (edit.when?.(open.current.row, open.current.isNew === true) ?? true));
+    const fields = latest.current.columns.filter(({ edit }) => edit && open.current && (edit.when?.(open.current.row, open.current.isNew === true) ?? true));
+    const first = fields.find(({ key }) => key === held.job.column) ?? fields[0];
     if (open.current && grid.startRowEdit(held.job.key, first?.key)) return;
     open.current = null;
     latest.current.editing?.done();
@@ -97,6 +95,9 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
   }, [held, plain, grid]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
+  const bind = editing?.bind;
+  useEffect(() => bind?.((cancel) => { grid?.stopRowEdit(cancel); }), [bind, grid]);
+
   const next = editing?.next ?? null;
   useEffect(() => { if (next && !saving && grid?.isEditing && !grid.stopRowEdit()) latest.current.editing?.stay(); }, [next, saving, grid]);
 
@@ -107,9 +108,9 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
   const save = () => { grid?.stopRowEdit(); };
   useShortcuts(held && !saving ? { 'form.save': save } : {});
 
-  function close() {
+  function close(key?: string | number | null) {
     open.current = null;
-    editing!.done();
+    editing!.done(key);
   }
   async function send(line: Line<T>) {
     const isNew = line.isNew === true;
@@ -121,7 +122,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
       goTo.current = key ?? keyOf(line);
       if (isNew) setAdded(key);
       // What was typed stays in the row until the list has drawn the new one.
-      close();
+      close(goTo.current);
     } catch (failure) {
       refused.current = columns.flatMap(({ key, edit }) => {
         const message = key in typed ? errorText.field(failure, edit?.field ?? key) : undefined;
@@ -138,7 +139,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
     const changed = line.isNew || columns.some(({ key, edit }) => edit && key in line.typed && line.typed[key] !== edit.value(line.row));
     if (!cancelled && changed) return void send(line);
     line.typed = {};
-    close();
+    close(line.isNew ? null : keyOf(line));
   }
   /** Somebody else was faster: the row opens again with their values. */
   async function reload() {
@@ -159,7 +160,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
     return {
       editor: kind, required, rules: most ? [{ type: 'maxLength', value: most }] : undefined,
       editable: ({ row: line }) => line === open.current && (editOf(key).when?.(line.row, line.isNew === true) ?? true),
-      valueGetter: (line) => (kind === 'number' ? Number(value(line)) : value(line)),
+      valueGetter: value,
       valueSetter: (line, to) => { line.typed[key] = to == null ? '' : String(to); },
       validator: (to, line) => {
         const { fieldErrors: text } = latest.current;
@@ -196,12 +197,6 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
       save();
     },
   };
-  const buttons = (
-    <span className="absolute inset-0 flex">
-      <Button variant="ghost" className="h-full flex-1 rounded-none px-0 text-primary focus-visible:ring-inset" disabled={saving} aria-label={t('save')} title={t('save')} data-testid="action-row-save" onClick={save}><CheckIcon aria-hidden /></Button>
-      <Button variant="ghost" className="h-full flex-1 rounded-none px-0 focus-visible:ring-inset" disabled={saving} aria-label={t('cancel')} title={t('cancel')} data-testid="action-row-cancel" onClick={() => grid?.stopRowEdit(true)}><XIcon aria-hidden /></Button>
-    </span>
-  );
   const notices = (
     <>
       {error != null && <SaveFailure error={error} onReload={() => void reload()} />}
@@ -210,5 +205,5 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
         onCancel={() => { setStayed(editing!.scope); grid?.startRowEdit(held!.job.key); }} onConfirm={() => grid?.stopRowEdit(true)} />
     </>
   );
-  return { lines: held?.lines ?? plain, held: held !== null, keyOf, isOpen, buttons, notices, watch, onRowEditStop, rowValidator, editorOf, shownTyped };
+  return { lines: held?.lines ?? plain, held: held !== null, keyOf, isOpen, notices, watch, onRowEditStop, rowValidator, editorOf, shownTyped };
 }

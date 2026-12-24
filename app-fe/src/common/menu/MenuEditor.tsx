@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { EditButtons } from '@/common/grid/EditButtons';
 import { useRowEditing } from '@/common/grid/rowEditing';
 import type { RowAction } from '@/common/grid/RowMenu';
 import { useRecordActions } from '@/common/grid/useRecordActions';
@@ -57,7 +58,6 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
   /** Its refusal belongs to the open row, which shows it. */
   const { save: saveRow } = useMenuChanges(api);
   const [search, setSearch] = useState('');
-  const [chosen, setChosen] = useState<string | null>(null);
   /** Where the new entry goes. */
   const [entry, setEntry] = useState<NewEntry | null>(null);
   /** Whether the whole menu shall go back to standard. */
@@ -112,9 +112,9 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     setEntry(next);
     editing.add(blankRow(next), (lines) => placeBehind(lines, nodes ?? [], next.after ?? area));
   };
-  const edit = (node: MenuNode) => {
+  const edit = (node: MenuNode, column?: string) => {
     if (!rows?.data.some((row) => keyOf(row.node) === keyOf(node))) { showAll(); levels.lead(node); }
-    editing.open(keyOf(node));
+    editing.open(keyOf(node), column);
   };
   const undo = (node: MenuNode | null) => { save.reset(); standard.mutate(node, { onSuccess: () => { if (node?.own && panel.id === idOf(node)) panel.close(); } }); };
 
@@ -157,7 +157,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     },
   ];
   const actions = useRecordActions<Row>(panel, {
-    id: ({ node }) => idOf(node), name: ({ node }) => nameOf(node), canEdit: () => canWrite, editRow: ({ node }) => edit(node),
+    id: ({ node }) => idOf(node), name: ({ node }) => nameOf(node), canEdit: () => canWrite, editRow: ({ node }, column) => edit(node, column),
     more: ({ node }) => {
       const jump: RowAction[] = node.kind === 'PROGRAM'
         ? [{ key: 'program', label: t('toProgram'), icon: ListIcon, href: toProgram.href(node.code), run: () => toProgram.go(node.code) }] : [];
@@ -172,13 +172,13 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
         { key: 'down', label: t('down'), icon: ArrowDownIcon, disabled: down.length === 0, run: () => change(down) },
         ...jump,
         ...(!node.own && node.changed.length > 0 ? [{ key: 'standard', label: t('standard'), icon: Undo2Icon, run: () => undo(node) }] : []),
-        ...(node.own ? [{ key: 'delete', label: t('delete'), icon: Trash2Icon, confirm: { title: t('deleteTitle', { name: nameOf(node) }), text: t('deleteText') }, run: () => undo(node) }] : []),
+        ...(node.own ? [{ key: 'delete', label: common('delete'), icon: Trash2Icon, confirm: { title: t('deleteTitle', { name: nameOf(node) }), text: t('deleteText') }, run: () => undo(node) }] : []),
       ];
       return entries.map((entry) => ({ ...entry, disabled: busy || entry.disabled }));
     },
   });
 
-  const next = newEntryAt(nodes ?? [], rows?.data.find(({ node }) => keyOf(node) === chosen)?.node);
+  const next = newEntryAt(nodes ?? [], rows?.data.find(({ node }) => keyOf(node) === editing.chosen)?.node);
   const into = nodes?.find(({ kind, code }) => kind === 'AREA' && code === next.parentCode);
   const everybody = { value: null, label: t('everything') };
   const differs = nodes?.some((node) => node.own || node.changed.length > 0) ?? false;
@@ -191,17 +191,16 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
             {[everybody, ...viewer.roles].map(({ value, label }) => <SelectItem key={value ?? ''} value={value}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
-        {canWrite && canReset && differs && <Button variant="outline" data-testid="action-standard-all" disabled={busy} onClick={() => setAsking(true)}><Undo2Icon aria-hidden />{t('standardAll')}</Button>}
+        {canWrite && canReset && differs && <Button variant="outline" size="icon" data-testid="action-standard-all" disabled={busy || editing.active} aria-label={t('standardAll')} title={t('standardAll')} onClick={() => setAsking(true)}><Undo2Icon aria-hidden /></Button>}
         {canWrite && (
-          <Button data-testid="action-add" disabled={!nodes || editing.active} onClick={() => add(next)}>
-            <PlusIcon aria-hidden />{into ? t('newGroupIn', { name: nameOf(into) }) : t('newArea')}
-          </Button>
+          <EditButtons editing={editing} rows={rows?.data} rowKey={({ node }) => keyOf(node)} actions={actions} deletes
+            add={{ run: () => add(next), disabled: !nodes, name: t(into ? 'newGroup' : 'newArea'), hint: into && t('newGroupIn', { name: nameOf(into) }) }} />
         )}
       </SearchForm>
       {role !== null && <Notice tone="info">{t('viewerText')}</Notice>}
       {failure && <Notice tone="error">{errorText.message(failure)}</Notice>}
       {editing.isNew && <Notice tone="info">{t('codeText', { prefix })}</Notice>}
-      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} onChosen={setChosen} actions={actions} editing={canWrite ? editing : undefined}
+      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} actions={actions} editing={canWrite ? editing : undefined}
         // Among the rows that a search or a role leaves out, nobody could see where it lands.
         onMove={canWrite && role === null && !search ? ({ node }, { node: to }, position) => { const changes = dropped(rows!.data, nodes!, node, to, position); if (!busy && changes.length) change(changes); } : undefined}
         toRow={target && keyOf(target)} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />

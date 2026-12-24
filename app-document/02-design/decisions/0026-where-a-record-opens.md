@@ -45,19 +45,22 @@ Between the last two, how complex the record is decides. Each screen says in its
 
 **State: built** for the first four screens of the table below, on both sites. The editors are those of gridnova; nothing is drawn by us in a cell.
 
-1. "Edit" in the menu of the row opens the editors of the whole row at once, not of a single cell: several fields then make one save with one version.
-   The button at the end of the row becomes Save and Cancel.
-2. Enter, Ctrl+S or Save saves, Escape or Cancel gives up. What the backend refuses is said above the table, and the row stays open with what was typed; a field that it
+1. **New, Edit, Save, Cancel and Delete stand only in the side panel, or above the head of the table, in the line of the search box.** Never in a cell or a column.
+   The owner decided this on 2026-12-24. Edit and Delete act on the row that the user is on, and rest without one or where the record does not allow it. While a row
+   is open, Cancel and Save take their place, in the same room, so the line does not move. A switch such as on or off stays in its cell, because it is the value itself.
+2. "Edit" opens the editors of the whole row at once, not of a single cell: several fields then make one save with one version. A double click, Enter and F2 do the
+   same, with the keyboard in the cell that was meant.
+3. Enter, Ctrl+S or Save saves, Escape or Cancel gives up. What the backend refuses is said above the table, and the row stays open with what was typed; a field that it
    names is marked. When somebody else was faster, their version can be loaded, after a question.
-3. "New" adds an empty row and opens it. "Delete" asks first, as everywhere, and is offered only where the backend has a call for it.
-4. One row is open at a time. Pressing another row saves the open one, as gridnova does it, or stays when something is wrong. A search, another page, opening or closing a level of a tree, or
+4. "New" adds an empty row and opens it. "Delete" asks first, as everywhere, and is offered only where the backend has a call for it.
+5. One row is open at a time. Pressing another row saves the open one, as gridnova does it, or stays when something is wrong. A search, another page, opening or closing a level of a tree, or
    closing the tab asks first when something was typed (point 7).
-5. "View" still opens the side panel, to read. Its "Edit" leads to the row in a tree, which is always there. Customers and administrators keep their form in the
+6. "View" still opens the side panel, to read. Its "Edit" leads to the row in a tree, which is always there. Customers and administrators keep their form in the
    panel, because a link can open a record that is on no row of the present page.
 
 | Screen | In its row | Why |
 | --- | --- | --- |
-| Programs (`/system`) | Built | Name, other names, index. On or off is a switch in the row |
+| Programs (`/system`) | Built | Name and other names. On or off is a switch in the row |
 | Standard menu, master menu | Built | Name, other names, and the group and the icon as columns |
 | Customers (`/system`) | Built | Code, name, contact |
 | Administrators (`/system`) | Built. The panel opens after a new one, with the link for the password | Sign-in name, name, active |
@@ -91,6 +94,7 @@ As built, and confirmed by the owner on 2026-12-24.
 - **A panel at the left.** The menu is there.
 - **A click beside the panel closes it.** Considered with the owner on 2026-12-24 and left out.
 - **Buttons in the head of the panel, or after the last field.** Built first. They stood in another place in every panel, and those below a long form were out of sight.
+- **Save and Cancel, or Edit, at the end of the row**, as gridnova can draw them (`rowEditActions`). Built first; refused by the owner on 2026-12-24.
 - **Editing at once, without a button for it.** One click less, but a record that is only looked at could be changed by mistake.
 
 ## Consequences

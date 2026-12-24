@@ -29,6 +29,7 @@ and state of each feature.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.
 - Where the table shows every field that can be changed, a record is added, changed and deleted in its row (ADR 0026):
   `useRowEditing`, given to `CargoListGrid` as `editing`, and `edit` on its columns. The editors are gridnova's, never inputs of our own in a cell.
+  New, Edit, Save, Cancel and Delete stand in the line of the search box (`EditButtons`) or in the side panel, never in the grid.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   It opens from the button of its row (`actions` of the list, `useRecordActions`), never by a click on the row.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).

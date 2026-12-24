@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { closePanel, editor, openMenu as openRowMenu, rowClosed, signIn } from './session';
+import { closePanel, editor, expectButtonsOutside, openMenu as openRowMenu, rowClosed, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -11,7 +11,7 @@ async function openMenu(page: Page) {
   await page.goto('/u/0/en/ADM_MNU_MST');
   await expect(row(page, 'AREA:ADM')).toBeVisible();
 }
-const row = (page: Page, key: string) => page.locator(`[role=tabpanel]:not([hidden]) [data-row-id="${key}"]:not(:has([data-testid=row-actions], [data-testid=action-row-save]))`);
+const row = (page: Page, key: string) => page.locator(`[role=tabpanel]:not([hidden]) .gn-pane-center [data-row-id="${key}"]`);
 async function toStandard(page: Page) {
   await closePanel(page);
   await page.getByTestId('action-standard-all').click();
@@ -99,6 +99,7 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await openRowMenu(page, row(page, 'AREA:MDM'));
   await page.getByTestId('action-row-add-group').click();
   await expect(editor(page, 'Name')).toBeFocused();
+  await expectButtonsOutside(page);
   await editor(page, 'Name').fill('Own lists');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Contains a character that is not allowed, or starts or ends wrongly.')).toBeVisible();
@@ -111,6 +112,11 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await page.keyboard.press('Enter');
   await rowClosed(page);
   await expect(row(page, 'GROUP:X_LISTS')).toContainText('Own lists');
-  await toStandard(page);
+  // The buttons above the list act on the row that was edited last.
+  await page.getByTestId('action-list-edit').click();
+  await expect(editor(page, 'Name')).toHaveValue('Own lists');
+  await page.getByTestId('action-list-cancel').click();
+  await page.getByTestId('action-list-delete').click();
+  await page.getByTestId('action-confirm').click();
   await expect(row(page, 'GROUP:X_LISTS')).toHaveCount(0);
 });

@@ -9,7 +9,7 @@ import type { RowActions } from '@/common/grid/RowMenu';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { holding, programKey, type ProgramRow, programRows } from '@/common/menu/program-tree';
-import { idOf, numberOf } from '@/common/menu/tree';
+import { idOf } from '@/common/menu/tree';
 import { TreeName } from '@/common/menu/TreeName';
 import { useLevels } from '@/common/menu/useLevels';
 import { formatListSearch, parseListSearch, tabName, withOpen } from '@/common/navigation/address';
@@ -24,7 +24,6 @@ type Row = ProgramRow<Program>;
 /** ADM_MNU_PGM: the screens that the company bought, below their area and group, only to read. The list comes whole, so it is searched here. */
 export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   const t = useTranslations('program');
-  const common = useTranslations('common');
   const nav = useNavigate();
   const { q } = parseListSearch(address);
   const query = useQuery(boughtQuery(api.get));
@@ -34,9 +33,7 @@ export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   const nodes = useMemo(() => (all && menu.data ? holding(menu.data.data, all) : menu.isError ? [] : undefined), [all, menu.data, menu.isError]);
   const { open, flip } = useLevels(nodes, undefined);
   const rows = useMemo(() => all && nodes && { data: programRows(all, nodes, open, q), meta: null }, [all, nodes, open, q]);
-  const every = menu.data?.data ?? [];
   const columns: ListColumn<Row>[] = [
-    { key: 'index', header: common('index'), width: 80, cell: ({ node }) => (every.includes(node) ? numberOf(every, node) : null) },
     { key: 'name', header: t('name'), minWidth: 260, cell: (row) => <TreeName row={row} onFlip={flip} /> },
     { key: 'code', header: t('code'), width: 150, cell: ({ node }) => node.code },
     { key: 'controls', header: t('controls'), wrap: true, cell: ({ program }) => program?.controls.map(({ name }) => name).join(', ') },

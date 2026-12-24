@@ -104,11 +104,11 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
   opens it in the side panel, only to read: `menu?open=PROGRAM.MDM_CMP_PTN`, with the kind in front because an area and a group could share a code. A program does so too:
   `programs?open=MDM_CMP_PTN`. The levels above an entry that a link asks for are opened.
 - The group of a program is chosen in a tree of areas, in the cell, which the owner asked for on 2026-12-24. For a group the same editor shows the areas only.
-- The menu has no column with an index: the tree shows the order. The owner removed it on 2026-12-24. The list of programs keeps it, and there the index is typed in the row.
+- No list and no panel shows a number for the order: the tree is enough. The owner removed it on 2026-12-24. The order is changed in the menu only.
 - **Programs are a tree too**, area, group, program, for both administrators (`program-tree.ts`, and `TreeName` and `useLevels`, which the menu uses as well). An area or group is only a heading there, and one
   without programs is left out. A search opens the levels that lead to a match.
-- Shown or hidden is a switch in the row. The index is counted from `sortOrder`, so no two are the same and nothing is stored for it; `numberOf` puts those of the levels above before it. Dragging a row,
-  "Move up", "Move down" and the index in the list of programs all save the `sortOrder` between the new neighbours; only when no number is
+- Shown or hidden is a switch in the row. Dragging a row, "Move up" and "Move down"
+  save the `sortOrder` between the new neighbours; only when no number is
   left there are the others of that level numbered anew (`src/common/menu/tree.ts`).
 - A new area or group is an empty row at its place in the tree (`new-entry.ts`). It is there only in the browser until it is saved.
 - Rows cannot be dragged while a search or a role leaves some out: nobody could see where one lands.

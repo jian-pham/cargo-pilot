@@ -59,7 +59,7 @@ export async function openMenu(page: Page, row: Locator) {
 }
 
 /** The row of a list, by what the screen names as its key, without the part that holds its menu. */
-export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]:not(:has([data-testid=row-actions], [data-testid=action-row-save]))`);
+export const row = (page: Page, key: string) => page.locator(`.gn-pane-center [data-row-id="${key}"]`);
 
 /** Takes an entry of the menu of that row. */
 export async function openRow(page: Page, key: string, entry = 'view') {
@@ -98,6 +98,13 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
 
 /** The editor of a column in the row that is open. gridnova names it after the heading. */
 export const editor = (page: Page, column: string) => page.locator('.gn-cell-row-editing').getByLabel(column, { exact: true });
-export const saveRow = (page: Page) => page.getByTestId('action-row-save').click();
+export const saveRow = (page: Page) => page.getByTestId('action-list-save').filter({ visible: true }).click();
 /** Saved or given up. */
-export const rowClosed = (page: Page) => expect(page.getByTestId('action-row-save')).toHaveCount(0);
+export const rowClosed = (page: Page) => expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(0);
+
+/** The buttons of a list stand above it, never in it (ADR 0026). Asked while a row is open. */
+export async function expectButtonsOutside(page: Page) {
+  await expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByRole('grid').filter({ visible: true }).getByRole('button', { name: /^(Save|Cancel|Edit|Delete)$/ })).toHaveCount(0);
+}
+

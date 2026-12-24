@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type KeyboardEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { statusOf, toneOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
@@ -43,8 +43,6 @@ type Props<T> = {
   onOpen?: (row: T) => void;
   /** Rows can be dragged by a handle in the first column. The list does not move them itself: it shows what `query` says after that. */
   onMove?: (row: T, target: T, position: 'before' | 'after') => void;
-  /** The key of the row that the user chose with a click or the arrow keys, or null. */
-  onChosen?: (key: string | null) => void;
   /** The key of a row to scroll to, such as the one that a link asked for. */
   toRow?: string | number;
   /** Leave it out for a list that always fits on one page. */
@@ -78,7 +76,7 @@ function arranged<T extends { key: string; width?: number }>(columns: T[], by: C
 type Shared<T> = {
   columns: ListColumn<T>[]; keyOf: (line: Line<T>) => string | number; drawn: (id: string | number, height: number) => void; isOpen?: (row: T) => boolean;
   shownTyped: (key: string, line: Line<T>, cell: (row: T) => ReactNode) => ReactNode | undefined;
-  /** The last cell: the menu, or Save and Cancel. */
+  /** The last cell: the menu. */
   last: (line: Line<T>) => ReactNode;
 };
 const Columns = createContext<Shared<never> | null>(null);
@@ -101,7 +99,7 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
  * A list in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found, the way to other pages, and,
  * with `editing`, the row that is added or changed. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editing, onOpen, onMove, onChosen, toRow, onPage, arrangeable }: Props<T>) {
+export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editing, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
@@ -139,7 +137,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       ...(canEdit && look && editorOf(key, look)),
       renderer: ({ row: line }) => <Cell name={key} line={line} />,
       })),
-      ...(hasActions ? [{ colId: ACTIONS, header: '', width: canEdit ? 72 : 40, pinned: 'right', movable: false, resizable: false, renderer: ({ row: line }) => <Cell name={ACTIONS} line={line} /> } satisfies ColumnDef<Line<T>>] : []),
+      ...(hasActions ? [{ colId: ACTIONS, header: '', width: 40, pinned: 'right', movable: false, resizable: false, renderer: ({ row: line }) => <Cell name={ACTIONS} line={line} /> } satisfies ColumnDef<Line<T>>] : []),
     ],
     [start, hasActions, moves, canEdit, editorOf],
   );
@@ -182,9 +180,23 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
 
   /** What waits for an answer. It is asked here, because the row may be drawn anew meanwhile. */
   const [asked, setAsked] = useState<RowAction | null>(null);
+  /** As the keys and the double press of gridnova open a row. What may be changed is what its menu says. */
+  function startEdit(line: Line<T>, column: string) {
+    const edit = held ? undefined : actions?.of(line.row).find(({ key, disabled }) => key === 'edit' && !disabled);
+    edit?.run(column);
+    return edit !== undefined;
+  }
+  function openWithKey(e: KeyboardEvent) {
+    if (held || (e.key !== 'F2' && e.key !== 'Enter') || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || (e.target as Element).closest('a, button, [role=switch], [role=menu]')) return;
+    const cell = grid.current?.getFocusedCell();
+    const line = cell && lines.find((one) => String(keyOf(one)) === cell.rowId);
+    if (!line || !startEdit(line, cell.colId)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
   const shared: Shared<T> = {
     columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: opened.shownTyped,
-    last: (line) => (opened.isOpen(line) ? opened.buttons : actions && !line.isNew && <RowMenu row={line.row} actions={actions} onAsk={setAsked} onOpenChange={(open) => setResting(open ? lines : null)} />),
+    last: (line) => (actions && !line.isNew && !opened.isOpen(line) && <RowMenu row={line.row} actions={actions} onAsk={setAsked} onOpenChange={(open) => setResting(open ? lines : null)} />),
   };
 
   return (
@@ -196,12 +208,13 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       {opened.notices}
       {data?.data.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
-        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list {...(canEdit && opened.watch)}>
+        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list {...(canEdit && { ...opened.watch, onKeyDownCapture: held ? opened.watch.onKeyDownCapture : openWithKey })}>
           <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading && !held} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               rowValidator={canEdit ? opened.rowValidator : undefined} onRowEditStop={canEdit ? opened.onRowEditStop : undefined}
               onCellClick={({ row: line, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(line.row); }}
-              onFocusChanged={onChosen && (() => !held && onChosen(grid.current?.getFocusedCell()?.rowId ?? null))}
+              onCellDoubleClick={canEdit ? ({ row: line, column, event }) => { if (!(event.target as Element).closest('a, button, [role=switch]')) startEdit(line, column.colId); } : undefined}
+              onFocusChanged={editing && (() => { if (!held) editing.choose(grid.current?.getFocusedCell()?.rowId ?? null); })}
               onBeforeRowMove={(e) => {
                 e.cancel();
                 const [moved, target] = [e.nodes[0]?.data, e.target?.data];

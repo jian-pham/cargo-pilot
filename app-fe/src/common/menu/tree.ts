@@ -17,24 +17,13 @@ export const childrenOf = (nodes: MenuNode[], parent: string | null) =>
 
 export const changeOf = ({ kind, code, version }: MenuNode, fields: Omit<MenuChange, 'kind' | 'code' | 'version'>): MenuChange => ({ kind, code, version, ...fields });
 
-/** The place that people see: 1 for the first entry of its level. */
-export const indexOf = (siblings: MenuNode[], node: MenuNode) => siblings.indexOf(node) + 1;
-
-/** That index behind those of the levels above, as chapters are numbered: 7.1.3 is the third screen of the first group of the seventh area. */
-export function numberOf(nodes: MenuNode[], node: MenuNode): string {
-  const parent = parentOf(nodes, node);
-  const index = indexOf(siblingsOf(nodes, node), node);
-  return parent ? `${numberOf(nodes, parent)}.${index}` : String(index);
-}
-
 /** What to save so that an entry stands one place higher (-1) or lower (1). */
-export const moved = (siblings: MenuNode[], node: MenuNode, by: -1 | 1) => placed(siblings, node, indexOf(siblings, node) + by);
+export const moved = (siblings: MenuNode[], node: MenuNode, by: -1 | 1) => placed(siblings, node, siblings.indexOf(node) + by);
 
-/** What to save so that an entry gets this index. Only the entry itself, unless there is no number left between its new neighbours. */
-export function placed(siblings: MenuNode[], node: MenuNode, index: number): MenuChange[] {
+/** What to save so that an entry stands behind `to` others of its level. Only the entry itself, unless there is no number left between its new neighbours. */
+function placed(siblings: MenuNode[], node: MenuNode, to: number): MenuChange[] {
   const from = siblings.indexOf(node);
   const rest = siblings.filter((other) => other !== node);
-  const to = index - 1;
   return from < 0 || to === from || to < 0 || to > rest.length ? [] : inserted(rest, node, to);
 }
 
@@ -67,7 +56,7 @@ export function dropped(rows: Row[], nodes: MenuNode[], node: MenuNode, target: 
   const rest = childrenOf(nodes, parent ? keyOf(parent) : null).filter((other) => other !== node);
   // Right below an open level is its start. A closed one shows nothing of what it holds, so there it is the end.
   const to = beside ? rest.indexOf(beside) + 1 : parent && above?.node === parent && !above.open ? rest.length : 0;
-  if ((parent?.code ?? null) === node.parentCode) return placed(siblingsOf(nodes, node), node, to + 1);
+  if ((parent?.code ?? null) === node.parentCode) return placed(siblingsOf(nodes, node), node, to);
   const changes = inserted(rest, node, to);
   const own = changes.find(({ kind, code }) => kind === node.kind && code === node.code);
   return [...changes.filter((change) => change !== own), { ...(own ?? changeOf(node, { sortOrder: node.sortOrder })), parentCode: parent!.code }];

@@ -173,7 +173,8 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit" |
 | `PanelButtons` | Whatever else a part of the panel can do, drawn in the row at its bottom right, the main button last. Write it where the action belongs, also in a form: `form.Buttons` uses it |
 | `CargoListGrid` with `actions` | The menu at the end of the row, pinned there, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
-| `useRowEditing`, `CargoListGrid` with `editing` | A record is added or changed in its row. A column says with `edit` how: text, `number`, `options` or `tree`, with `required`, `most` and `check`. `save(row, typed, isNew)` calls the backend and resolves when the list has the new values |
+| `useRowEditing`, `CargoListGrid` with `editing` | A record is added or changed in its row. A column says with `edit` how: text, `options` or `tree`, with `required`, `most` and `check`. `save(row, typed, isNew)` calls the backend and resolves when the list has the new values |
+| `EditButtons` | New, Edit, Delete, and Cancel and Save while a row is open, given to `SearchForm` as its children. They act on `editing.chosen`, the row that the user is on. No such button is ever drawn in the grid |
 | `opened` in the `index.ts` of a page | The server loads the open record too |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Cancel and Save |
 | `useRecordTab` | The title and address of a record in a tab |
@@ -188,6 +189,7 @@ What to know about a row that is edited (`useOpenRow.tsx`):
   the new ones then. `scope` tells it what the list shows, such as the search: when that changes, the row is left, after a question if something was typed.
 - What is typed goes into copies (`Line`), never into the objects of the query cache.
 - `treeEditor.ts` completes the tree of gridnova 6d32f53 for a whole row: there, a click neither shows the choice nor closes the tree.
+- A letter typed on a row that is not open does nothing. gridnova would start with that letter, but its call that opens a row takes none.
 
 ## Components
 

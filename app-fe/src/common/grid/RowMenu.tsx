@@ -11,7 +11,8 @@ export type RowAction = {
   key: string;
   label: string;
   icon: LucideIcon;
-  run: () => void;
+  /** `column` is where the keyboard shall go, for an entry that opens the row. */
+  run: (column?: string) => void;
   /** Where it leads, when it has an address, so that the browser can open that in another tab. */
   href?: string;
   /** Asked before it runs, for what cannot be undone. The entry is then red, and stands last. */
