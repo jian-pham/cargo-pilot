@@ -5,6 +5,7 @@ import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.ContextResponse;
 import dev.cargopilot.platform.entity.ProgramControl;
 import dev.cargopilot.platform.mapper.ContextMapper;
+import dev.cargopilot.platform.repository.AppUserRepository;
 import dev.cargopilot.platform.repository.OfficeRepository;
 import dev.cargopilot.platform.repository.ProgramControlRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
@@ -19,13 +20,16 @@ class ContextServiceImpl implements ContextService {
     private final ProgramRepository programs;
     private final ProgramControlRepository controls;
     private final OfficeRepository offices;
+    private final AppUserRepository users;
     private final TenantRegistry tenants;
     private final ContextMapper mapper;
 
-    ContextServiceImpl(ProgramRepository programs, ProgramControlRepository controls, OfficeRepository offices, TenantRegistry tenants, ContextMapper mapper) {
+    ContextServiceImpl(ProgramRepository programs, ProgramControlRepository controls, OfficeRepository offices, AppUserRepository users, TenantRegistry tenants,
+            ContextMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.offices = offices;
+        this.users = users;
         this.tenants = tenants;
         this.mapper = mapper;
     }
@@ -33,7 +37,7 @@ class ContextServiceImpl implements ContextService {
     @Override
     public ContextResponse contextOf(RequestContext caller) {
         var office = offices.findByCode(caller.office()).orElseThrow();
-        var menu = programs.findMenu(caller.permissions());
+        var menu = programs.findMenu(caller.permissions(), users.existsByLoginIdAndActiveTrueAndRolesSystemTrue(caller.loginId()));
         var allowed = controls.findByCodeInOrderBySortOrderAscIdAsc(caller.permissions()).stream().filter(control -> control.getProgramCode() != null)
                 .collect(Collectors.groupingBy(ProgramControl::getProgramCode));
         return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, menu, allowed, caller.locale());

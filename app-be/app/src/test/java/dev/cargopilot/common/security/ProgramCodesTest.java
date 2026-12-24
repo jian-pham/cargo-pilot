@@ -28,6 +28,15 @@ class ProgramCodesTest extends RunningApplication {
         var named = AccessRules.load().rules().stream().flatMap(rule -> rule.access().stream()).filter(access -> access.contains(":")).distinct().toList();
         assertThat(named).isNotEmpty();
         assertThat(controls).containsAll(named)
-                .containsAll(TenantContext.call("acme", () -> jdbc.sql("select permission from platform.program").query(String.class).list()));
+                .containsAll(TenantContext.call("acme", () -> jdbc.sql("select permission from platform.program where permission is not null").query(String.class).list()));
+    }
+
+    /** ADR 0025, point 5. The form of the code is checked by the database. */
+    @Test
+    void theCodeOfEachScreenNamesItsAreaAndGroup() {
+        var places = TenantContext.call("acme", () -> jdbc.sql("""
+                select p.code || ' ' || a.code || '_' || g.code from platform.program p
+                join platform.menu_group g on g.id = p.menu_group_id join platform.menu_area a on a.id = g.menu_area_id""").query(String.class).list());
+        assertThat(places).hasSizeGreaterThan(200).allSatisfy(place -> assertThat(place.split(" ")[0]).startsWith(place.split(" ")[1] + "_"));
     }
 }

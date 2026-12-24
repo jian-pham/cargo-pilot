@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 /** An area of the side menu opens the panel, and choosing the screen closes it. */
-export async function openScreen(page: Page, code: string, area = 'MASTER') {
+export async function openScreen(page: Page, code: string, area = 'MDM') {
   await page.getByTestId(`area-${area}`).click();
   await page.getByTestId(`menu-${code}`).click();
 }

@@ -107,7 +107,7 @@ class HistoryTest extends RunningApplication {
         String admin = token("acme", "admin");
         long id = create(admin, "HIS-ONE");
         long before = System.currentTimeMillis();
-        assertThat(from("PARTNER", "PUT", "/api/partners/" + id, admin, partner("HIS-ONE", "New Street", 0)).status()).isEqualTo(200);
+        assertThat(from("MDM_CMP_PTN", "PUT", "/api/partners/" + id, admin, partner("HIS-ONE", "New Street", 0)).status()).isEqualTo(200);
 
         var history = historyOf(id, admin);
         assertThat(history).hasSize(2);
@@ -115,7 +115,7 @@ class HistoryTest extends RunningApplication {
         assertThat(change.path("loginId").asString()).isEqualTo("admin");
         assertThat(change.path("userName").asString()).isEqualTo("Administrator");
         assertThat(change.path("office").asString()).isEqualTo("SGN");
-        assertThat(change.path("screen").asString()).isEqualTo("PARTNER");
+        assertThat(change.path("screen").asString()).isEqualTo("MDM_CMP_PTN");
         assertThat(change.path("apiMethod").asString()).isEqualTo("PUT");
         assertThat(change.path("apiPath").asString()).isEqualTo("/api/partners/{id}");
         assertThat(change.path("recordCode").asString()).isEqualTo("HIS-ONE");
@@ -147,23 +147,23 @@ class HistoryTest extends RunningApplication {
         String admin = token("acme", "admin");
         long id = create(admin, "HIS-REFUSED");
         call("PUT", "/api/partners/" + id, admin, partner("HIS-REFUSED", "First", 0));
-        assertThat(from("PARTNER", "PUT", "/api/partners/" + id, admin, partner("HIS-REFUSED", "Second", 0)).status()).isEqualTo(409);
-        assertThat(from("PARTNER", "PUT", "/api/partners/" + id, token("acme", "viewer"), partner("HIS-REFUSED", "Third", 1)).status()).isEqualTo(403);
+        assertThat(from("MDM_CMP_PTN", "PUT", "/api/partners/" + id, admin, partner("HIS-REFUSED", "Second", 0)).status()).isEqualTo(409);
+        assertThat(from("MDM_CMP_PTN", "PUT", "/api/partners/" + id, token("acme", "viewer"), partner("HIS-REFUSED", "Third", 1)).status()).isEqualTo(403);
         assertThat(historyOf(id, admin)).hasSize(2);
 
-        var stale = activities(admin, "result=staleVersion&loginId=admin&screen=PARTNER", 1).get(0);
+        var stale = activities(admin, "result=staleVersion&loginId=admin&screen=MDM_CMP_PTN", 1).get(0);
         assertThat(stale.path("recordId").asLong()).isEqualTo(id);
         assertThat(stale.path("status").asInt()).isEqualTo(409);
         assertThat(stale.path("action").asString()).isEqualTo("SAVE");
-        assertThat(stale.path("screen").asString()).isEqualTo("PARTNER");
+        assertThat(stale.path("screen").asString()).isEqualTo("MDM_CMP_PTN");
         assertThat(stale.path("durationMs").isNumber()).isTrue();
         assertThat(stale.path("clientIp").isNull()).as("kept for sign-ins only").isTrue();
         // Refused before any of our code ran, and still with everything.
-        var forbidden = activities(admin, "result=forbidden&loginId=viewer&screen=PARTNER", 1).get(0);
+        var forbidden = activities(admin, "result=forbidden&loginId=viewer&screen=MDM_CMP_PTN", 1).get(0);
         assertThat(forbidden.path("userName").asString()).isEqualTo("Vera Viewer");
         assertThat(forbidden.path("apiPath").asString()).isEqualTo("/api/partners/{id}");
-        assertThat(activities(admin, "result=refused&loginId=viewer&screen=PARTNER", 1)).hasSize(1);
-        assertThat(activities(admin, "result=done&loginId=viewer&screen=PARTNER", 0)).isEmpty();
+        assertThat(activities(admin, "result=refused&loginId=viewer&screen=MDM_CMP_PTN", 1)).hasSize(1);
+        assertThat(activities(admin, "result=done&loginId=viewer&screen=MDM_CMP_PTN", 0)).isEmpty();
     }
 
     /** AC-3 */

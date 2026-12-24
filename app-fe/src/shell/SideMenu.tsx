@@ -1,7 +1,8 @@
 'use client';
 import { cn } from 'cn';
 import {
-  ChevronRightIcon, DatabaseIcon, FolderIcon, HouseIcon, type LucideIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon, ShieldIcon,
+  BoxesIcon, CalculatorIcon, ChartLineIcon, ChevronRightIcon, DatabaseIcon, FolderIcon, HandshakeIcon, HeadsetIcon, HouseIcon, type LucideIcon,
+  PanelLeftCloseIcon, PanelLeftOpenIcon, PlaneIcon, SearchIcon, ShieldIcon, ShipIcon, TruckIcon, WarehouseIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, type ReactElement, type ReactNode, useRef, useState } from 'react';
@@ -16,10 +17,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/common/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/common/ui/tooltip';
 import type { Program } from '@/modules/platform/types';
 import { buildTree, searchPrograms } from './menu-tree';
+import { isBuilt } from './routes';
 import { trialPrograms } from './trial/screens';
 
 /** By the code of the area. One without an icon here gets a folder. */
-const ICONS: Record<string, LucideIcon> = { MASTER: DatabaseIcon, ADM: ShieldIcon };
+const ICONS: Record<string, LucideIcon> = {
+  SAL: HandshakeIcon, OCE: ShipIcon, AIR: PlaneIcon, IVT: BoxesIcon, WHS: WarehouseIcon, TRP: TruckIcon, SUP: HeadsetIcon, ACC: CalculatorIcon,
+  PFM: ChartLineIcon, MDM: DatabaseIcon, ADM: ShieldIcon,
+};
 
 const SEARCH = 'SEARCH';
 const SELECTED = 'bg-selected text-selected-foreground hover:bg-selected hover:text-selected-foreground';
@@ -159,7 +164,7 @@ function Panel({ programs, current, area: wanted, onDone }: { programs: Program[
                       className={cn(`
                         block rounded-md px-2 py-1.5
                         focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
-                      `, p === current ? SELECTED : 'hover:bg-muted')}>{p.name}</AppLink>
+                      `, p === current ? SELECTED : 'hover:bg-muted', p !== current && !isBuilt(p.code) && 'text-muted-foreground')}>{p.name}</AppLink>
                   ))}
                 </div>
               ))}

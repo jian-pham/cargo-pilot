@@ -2,8 +2,7 @@
 
 - **Date:** 2026-12-23
 - **Status:** The owner set the form on 2026-12-23, with the examples `ACC_OPR_INV` and `OCE_MST_OEM`. The details marked
-  "ours" are a proposal. Built only for
-  `ADM_LOG_ACT`; the other screen of today is still `PARTNER`.
+  "ours" are a proposal. Built.
 
 ## Context
 
@@ -48,22 +47,17 @@ where the screen is, and with a hundred screens such short names collide.
    A test compares each screen's code with the group it is in when it is added, and checks the form.
 6. **Trade partners becomes `MDM_CMP_PTN`**. Master data is `MDM` and not `MST`, which is a master B/L in `OCE_MST_OEM`.
 
-## First list of codes
+## The list
 
-Ours, proposed because the owner left it to us. A name here is reserved, not planned: only what the [scope](../../01-business/scope.md) names
-is built.
+The owner asked on 2026-12-24 for the whole list at once: 286 screens in 38 groups and 11 areas. Migration `V12__all_screens.sql` of
+`platform` holds it, and it is written nowhere else. The names and the grouping are ours. A code in it is reserved, not planned: only
+what the [scope](../../01-business/scope.md) names is built.
 
-| Area | Group | Screens |
-| --- | --- | --- |
-| `OCE` Ocean | `MST` Master B/L | `OCE_MST_OEM` export, `OCE_MST_OIM` import |
-| | `HSE` House B/L | `OCE_HSE_OEH` export, `OCE_HSE_OIH` import |
-| `AIR` Air | `MST`, `HSE` | `AIR_MST_AEM`, `AIR_MST_AIM`, `AIR_HSE_AEH`, `AIR_HSE_AIH` |
-| `ACC` Accounting | `OPR` Operation | `ACC_OPR_INV` invoices, `ACC_OPR_PAY` payments |
-| `MDM` Master data | `CMP` Companies | `MDM_CMP_PTN` trade partners |
-| | `LOC` Places | `MDM_LOC_PRT` ports |
-| | `FIN` Money | `MDM_FIN_CUR` currencies, `MDM_FIN_EXR` exchange rates |
-| `ADM` Administration | `ORG` Organisation | `ADM_ORG_OFC` offices, `ADM_ORG_USR` users, `ADM_ORG_ROL` roles |
-| | `LOG` History | `ADM_LOG_ACT` actions of users |
+- **A screen that is not built has no permission.** Only a role of the system sees it, in grey, and it opens a page that says so. The
+  migration that comes with the screen sets the permission. It is not in the catalog either, so no package can sell it.
+- **Export and import** start with `E` and `I` where one group has both, as in `OCE_MST_EPO` and `OCE_MST_IPO`. The two letters after it
+  mean the same in ocean and air. The bills themselves keep the names of the trade: `OEM`, `OIM`, `AEH`.
+- Payments are `ACC_BNK_PAY`, not `ACC_OPR_PAY` as first proposed. `MDM_LOC_PRT` ports and `MDM_FIN_CUR` currencies stay reserved.
 
 ## Rejected alternatives
 
@@ -75,7 +69,8 @@ is built.
 
 ## Consequences
 
-- New migrations rename the program in both kinds of database, the catalog and each tenant's. An address with `PARTNER` answers 404;
-  the product is not released.
+- New migrations renamed `PARTNER` in both kinds of database, the catalog and each tenant's. Its address answers 404; the product is
+  not released. The history keeps `PARTNER` on what was done before.
+- The menu of an administrator is long before the screens exist. This must end before a customer signs in.
 - The code is read by the addresses, the list of screens, packages, `X-Screen` and the tests. All change together, in one step.
 - Rights such as `partner:read` keep their names until roles are built, and then follow the code, as in `MDM_CMP_PTN:read`.

@@ -6,7 +6,7 @@
 
 ## The three levels
 
-| Level | Is | Table | Today |
+| Level | Is | Table | Example |
 | --- | --- | --- | --- |
 | 1. Area | A row of the side menu | `platform.menu_area` | Master data |
 | 2. Group | A column of the panel | `platform.menu_group`, `menu_area_id` | Companies |
@@ -16,14 +16,15 @@
   screen without a group and a circle.
 - The backend owns the names of all levels, in English and Vietnamese, and their order.
 - The icon belongs to the frontend, by the code of the area, in `ICONS` of `SideMenu.tsx`. An area without one gets a folder.
-- A user sees a screen when the role holds its permission. An area or group without any such screen is not shown.
+- A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
+  ([ADR 0025](decisions/0025-screen-codes.md)). An area or group without any such screen is not shown.
 
 ## The call
 
 `GET /api/context` lists the screens in the order of the menu. Each names the levels above it, and the frontend makes the tree.
 
 ```json
-{ "code": "PARTNER", "name": "Trade partners", "area": { "code": "MASTER", "name": "Master data" }, "group": { "code": "COMPANIES", "name": "Companies" } }
+{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data" }, "group": { "code": "CMP", "name": "Companies" } }
 ```
 
 One flat list, because the tabs need it too and an empty branch cannot occur.
@@ -68,7 +69,7 @@ A record belongs to its list, so the list stays marked while a record is open. O
 ## Risks
 
 - When small, the names show with a mouse only, not on a touch screen.
-- With few real screens today, the panel is mostly empty. It fills as modules are added.
+- Most entries of an administrator open a page that says "not built yet". They must be hidden before a customer signs in.
 
 ## Adding to it
 

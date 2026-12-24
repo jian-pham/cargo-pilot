@@ -24,7 +24,7 @@ test('roles AC-3, AC-5: a control that is taken away in the middle of work hides
   await page.goto('/login');
   await signIn(page, 'acme', name, 'a long password');
   await expect(page.getByTestId('area-ADM')).toHaveCount(0);
-  await openScreen(page, 'PARTNER');
+  await openScreen(page, 'MDM_CMP_PTN');
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByLabel('Code').fill(name);
   await page.getByLabel('Name').fill('Half typed');

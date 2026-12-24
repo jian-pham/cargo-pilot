@@ -31,7 +31,7 @@ class PackageOnEachRequestTest extends RunningApplication {
     /** A package of its own with the program, and an active tenant that has it for this period. */
     private long open(String code, LocalDate from, LocalDate to) throws Exception {
         String upper = code.toUpperCase();
-        long id = done("POST", "/packages", "{\"code\":\"%s\",\"name\":\"x\",\"maxUsers\":5,\"programs\":[\"PARTNER\"]}".formatted(upper)).path("id").asLong();
+        long id = done("POST", "/packages", "{\"code\":\"%s\",\"name\":\"x\",\"maxUsers\":5,\"programs\":[\"MDM_CMP_PTN\"]}".formatted(upper)).path("id").asLong();
         done("POST", "/customers", "{\"code\":\"%s\",\"name\":\"x\"}".formatted(upper));
         var db = TestDatabases.empty(code);
         done("POST", "/tenants", """
@@ -77,7 +77,7 @@ class PackageOnEachRequestTest extends RunningApplication {
         // Users belong to no package.
         assertThat(call("DELETE", "/api/users/viewer/sessions", token, null).status()).isEqualTo(204);
 
-        programs(id, 1, "[\"PARTNER\"]");
+        programs(id, 1, "[\"MDM_CMP_PTN\"]");
         assertThat(call("GET", "/api/partners", token, null).status()).isEqualTo(200);
         assertThat(menu(token)).contains("/partners");
         refused("forbidden", "POST", token("bundled", "viewer"));

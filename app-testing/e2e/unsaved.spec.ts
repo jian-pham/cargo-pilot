@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './session';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/login?redirect=/PARTNER');
+  await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'acme', 'ops');
   await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
 });
@@ -13,18 +13,18 @@ test('two new records are open at once, each with its own text', async ({ page }
   const name = page.getByRole('textbox', { name: 'Name' });
   const add = page.getByTestId('action-new');
   await add.click();
-  await expect(page).toHaveURL('/u/0/en/PARTNER_new');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
   // Nothing is typed in it yet, so "New" leads back to it.
   await list.click();
   await add.click();
-  await expect(page).toHaveURL('/u/0/en/PARTNER_new');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
   await name.fill('First');
   await list.click();
   await add.click();
-  await expect(page).toHaveURL('/u/0/en/PARTNER_new?i=2');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new?i=2');
   await expect(name).toHaveValue('');
   await name.fill('Second');
-  await page.getByTestId('tab-PARTNER_new').click();
+  await page.getByTestId('tab-MDM_CMP_PTN_new').click();
   await expect(name).toHaveValue('First');
   await page.goBack();
   await expect(name).toHaveValue('Second');
@@ -40,7 +40,7 @@ test('closing a tab asks first when something is not saved', async ({ page }) =>
   await page.getByRole('button', { name: 'Close New partner' }).click();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByRole('tab')).toHaveCount(1);
-  await expect(page).toHaveURL('/u/0/en/PARTNER');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
 });
 
 test('leaving the page asks first, but not after the text is put back', async ({ page }) => {

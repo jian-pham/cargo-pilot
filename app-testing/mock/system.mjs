@@ -31,10 +31,10 @@ function reset() {
     next: 100, sessions: new Map(), log: [],
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
-    programs: [['PARTNER', 'Trade partners'], ['SHIPMENT', 'Shipments'], ['FREIGHT', 'Freight'], ['INVOICE', 'Invoices']].map(([code, name]) => ({ code, name })),
+    programs: [['MDM_CMP_PTN', 'Trade partners'], ['SHIPMENT', 'Shipments'], ['FREIGHT', 'Freight'], ['INVOICE', 'Invoices']].map(([code, name]) => ({ code, name })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
-    packages: [{ id: 1, code: 'BASIC', name: 'Basic', maxUsers: 5, programs: ['PARTNER'], version: 0 }, { id: 2, code: 'PROFESSIONAL', name: 'Professional', maxUsers: 50, programs: ['PARTNER', 'SHIPMENT', 'FREIGHT', 'INVOICE'], version: 0 }],
+    packages: [{ id: 1, code: 'BASIC', name: 'Basic', maxUsers: 5, programs: ['MDM_CMP_PTN'], version: 0 }, { id: 2, code: 'PROFESSIONAL', name: 'Professional', maxUsers: 50, programs: ['MDM_CMP_PTN', 'SHIPMENT', 'FREIGHT', 'INVOICE'], version: 0 }],
     tenants: [tenant('acme', 'Acme Forwarding', 'CA', 'CAD', 'America/Toronto', 'PROFESSIONAL'), tenant('globex', 'Globex Forwarding', 'MX', 'MXN', 'America/Mexico_City', 'BASIC')],
   };
   add('REGISTER', 'acme', null, { host: 'postgres', port: 5432, databaseName: 'cargopilot_acme' });

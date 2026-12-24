@@ -47,7 +47,7 @@ for (const kind of ['Dialog', 'Sheet']) {
     const popup = page.getByRole('dialog');
     await expect(popup).toBeVisible();
     if (kind === 'Dialog') await popup.getByLabel('In the dialog').fill('kept');
-    await openScreen(page, 'PARTNER');
+    await openScreen(page, 'MDM_CMP_PTN');
     await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
     await expect(popup).toBeHidden();
     // The other tab works, and an Escape in it does not reach the hidden one.
@@ -64,7 +64,7 @@ for (const kind of ['Dialog', 'Sheet']) {
 }
 
 test('a question waits when the user goes back to another tab', async ({ page }) => {
-  await openScreen(page, 'PARTNER');
+  await openScreen(page, 'MDM_CMP_PTN');
   await page.getByTestId('tab-COMPONENTS').click();
   await page.getByRole('button', { name: 'Confirm' }).click();
   const question = page.getByRole('alertdialog');
