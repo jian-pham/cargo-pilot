@@ -54,11 +54,15 @@ function tenant(code, name, country, currency, timeZone, packageCode) {
 }
 /** The menu of the product: kind, code, parent, names, order, fixed, reserved. */
 const PRODUCT = [
+  ['AREA', 'SAL', null, 'Sales', 'Kinh doanh', 5], ['GROUP', 'SAL_QTN', 'SAL', 'Quotations', 'Báo giá', 10], ['PROGRAM', 'SAL_QTN_OCE', 'SAL_QTN', 'Ocean quotations', 'Báo giá đường biển', 10, false, true],
   ['AREA', 'OCE', null, 'Ocean freight', 'Đường biển', 10], ['GROUP', 'OCE_SHP', 'OCE', 'Shipments', 'Lô hàng', 10],
   ['PROGRAM', 'SHIPMENT', 'OCE_SHP', 'Shipments', 'Lô hàng', 10], ['PROGRAM', 'FREIGHT', 'OCE_SHP', 'Freight', 'Cước', 20], ['PROGRAM', 'INVOICE', 'OCE_SHP', 'Invoices', 'Hóa đơn', 30],
   ['AREA', 'MDM', null, 'Master data', 'Dữ liệu gốc', 20], ['GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Công ty', 10], ['PROGRAM', 'MDM_CMP_PTN', 'MDM_CMP', 'Trade partners', 'Đối tác', 10],
   ['PROGRAM', 'MDM_CMP_CTC', 'MDM_CMP', 'Contacts', 'Người liên hệ', 20, false, true],
-  ['AREA', 'ADM', null, 'Administration', 'Quản trị', 30, true], ['GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, true], ['PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, true],
+  ['GROUP', 'MDM_LOC', 'MDM', 'Places', 'Địa điểm', 20], ['PROGRAM', 'MDM_LOC_LCN', 'MDM_LOC', 'Locations', 'Địa điểm', 10], ['PROGRAM', 'MDM_LOC_CTY', 'MDM_LOC', 'Countries', 'Quốc gia', 20, false, true],
+  ['GROUP', 'MDM_FIN', 'MDM', 'Money', 'Tiền tệ', 30], ['PROGRAM', 'MDM_FIN_BNK', 'MDM_FIN', 'Bank accounts', 'Tài khoản ngân hàng', 10, false, true],
+  ['AREA', 'ADM', null, 'Administration', 'Quản trị', 30, true], ['GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, true], ['PROGRAM', 'ADM_ORG_OFC', 'ADM_ORG', 'Offices', 'Văn phòng', 10, true],
+  ['PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 20, true], ['PROGRAM', 'ADM_ORG_VUS', 'ADM_ORG', 'Visibility users', 'Người dùng tra cứu', 30, false, true], ['PROGRAM', 'ADM_ORG_ROL', 'ADM_ORG', 'Roles', 'Vai trò', 40, true],
 ].map(([kind, code, parentCode, name, vi, sortOrder, fixed = false, reserved = false]) => ({ kind, code, parentCode, name, names: { vi }, icon: null, sortOrder, hidden: reserved, fixed, reserved }));
 const FIELDS = ['parentCode', 'name', 'names', 'icon', 'sortOrder', 'hidden'];
 /** The product with the programs that were added, each at the end of its group. One with a reserved code takes the place of that entry. */
@@ -68,13 +72,14 @@ function node(kind, code) {
   const found = productOf(kind, code), setting = db.settings.get(`${kind}:${code}`);
   const { reserved, controls, ...product } = found ?? { kind, code, parentCode: null, icon: null, hidden: false, fixed: false };
   const { version = null, ...own } = setting ?? {};
-  return { ...product, ...own, own: !found, changed: found ? Object.keys(own) : [], version };
+  // The names count one language at a time, the others follow the product.
+  return { ...product, ...own, names: { ...product.names, ...own.names }, own: !found, changed: found ? Object.keys(own) : [], version };
 }
 const menu = () => [...base().map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
 const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, fixed, reserved = false, controls: own }) => {
   const { name, names } = node('PROGRAM', code);
   if (reserved) return { code, name, names, active: false, fixed: false, own: false, reserved, sold: false, packages: 0, controls: [], version: null };
-  const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
+  const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user', ADM_ORG_OFC: 'office', ADM_ORG_ROL: 'role', MDM_LOC_LCN: 'location' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
   return { code, name, names, active: true, fixed, own: !!own, reserved, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
@@ -104,7 +109,8 @@ function setMenu(kind, code, body) {
   const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
   for (const field of FIELDS) {
     if (body[field] === undefined || body[field] === null) continue;
-    if (product && JSON.stringify(product[field]) === JSON.stringify(body[field])) delete own[field]; else own[field] = body[field];
+    const wanted = field === 'names' ? Object.fromEntries(Object.entries(body.names).filter(([l, name]) => product?.names[l] !== name)) : body[field];
+    if (product && (field === 'names' ? !Object.keys(wanted).length : product[field] === wanted)) delete own[field]; else own[field] = wanted;
   }
   if (Object.keys(own).length) db.settings.set(key, { ...own, version: version === null ? 0 : version + 1 }); else db.settings.delete(key);
 }
