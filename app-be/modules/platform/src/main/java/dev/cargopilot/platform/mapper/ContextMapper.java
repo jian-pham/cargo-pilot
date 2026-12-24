@@ -13,6 +13,7 @@ import dev.cargopilot.platform.entity.Office;
 import dev.cargopilot.platform.entity.ProgramControl;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -21,7 +22,7 @@ import org.mapstruct.Mapping;
 public interface ContextMapper {
     @Mapping(target = "office", source = "office")
     @Mapping(target = "tenantName", source = "tenantName")
-    ContextResponse toResponse(RequestContext caller, String tenantName, Office office, List<ProgramResponse> programs);
+    ContextResponse toResponse(RequestContext caller, String tenantName, Office office, List<ProgramResponse> programs, Map<String, String> shortcuts);
 
     @Mapping(target = "timeZone", expression = "java(office.getTimeZone().getId())")
     OfficeResponse toResponse(Office office);

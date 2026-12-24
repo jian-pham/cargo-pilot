@@ -238,8 +238,8 @@ class MenuTest extends CompanyTest {
             Thread.sleep(20);
             line = Files.readString(LOG).lines().filter(text -> text.contains("/menu-cost]") && text.contains("GET /api/context 200")).findFirst().orElse("");
         }
-        // The user with their rights, the office, whether they have a role of the system, screens, buttons, and the menu of the company.
-        assertThat(line).contains(", 6 sql ");
+        // The user with their rights, the office, whether they have a role of the system, screens, buttons, the menu of the company, and the keys of the user.
+        assertThat(line).contains(", 7 sql ");
     }
 
     /** Tenants, rule 5 */

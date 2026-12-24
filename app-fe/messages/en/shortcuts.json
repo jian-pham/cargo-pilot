@@ -1,5 +1,53 @@
 {
-  "title": "Keyboard shortcuts", "text": "What works here now. A dialog goes before the screen, and the screen before the application.",
-  "help": "Show this list", "popup": "In this dialog", "screen": "On this screen", "app": "Everywhere",
-  "nextTab": "Next tab", "previousTab": "Previous tab"
+  "title": "Keyboard shortcuts",
+  "text": "What works here now. A dialog goes before the screen, and the screen before the application.",
+  "here": "Here now",
+  "all": "All",
+  "popup": "In this dialog",
+  "screen": "On this screen",
+  "app": "Everywhere",
+  "change": "Click a row to choose other keys. They belong to your account and work at once.",
+  "searchName": "Search by name",
+  "searchKeys": "Search by keys",
+  "clearKeys": "Stop searching by keys",
+  "resetAll": "Reset all",
+  "press": "Press the keys…",
+  "ask": "{name}: press the new keys. Escape cancels, Delete leaves it without keys.",
+  "askSearch": "Press the keys to look for. Escape cancels.",
+  "refused": "{keys} cannot be used: it belongs to the browser or to typing. Try it with Ctrl or Alt and another key.",
+  "taken": "{keys} is already used by: {other}. Use it for “{name}” instead?",
+  "take": "Use it here",
+  "leave": "Leave it",
+  "notKept": "Your keys were not saved.",
+  "none": "No shortcut matches.",
+  "does": "Does",
+  "where": "Where",
+  "keys": "Keys",
+  "own": "Changed",
+  "mine": "Mine",
+  "changeOf": "Change the keys of: {name}",
+  "resetOf": "Reset the keys of: {name}",
+  "everywhere": "Everywhere",
+  "lists": "Lists",
+  "forms": "Forms",
+  "actions": {
+    "help": {
+      "open": "Show the shortcuts"
+    },
+    "menu": {
+      "search": "Search the menu"
+    },
+    "tab": {
+      "next": "Next tab",
+      "previous": "Previous tab",
+      "refresh": "Refresh the tab",
+      "close": "Close the tab"
+    },
+    "list": {
+      "new": "New record"
+    },
+    "form": {
+      "save": "Save"
+    }
+  }
 }

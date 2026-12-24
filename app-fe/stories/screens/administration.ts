@@ -1,4 +1,5 @@
 import type { Backend } from '../../.storybook/screens/backend';
+import type { MenuNode } from '@/common/menu/types';
 import type { Office } from '@/modules/platform/offices/types';
 import type { Backup, BackupDetail, OptionSubject } from '@/modules/platform/options/types';
 import type { RoleControls } from '@/modules/platform/roles/types';
@@ -9,9 +10,12 @@ import { BACKEND, CONTEXT, historyOf, ok } from './data';
 const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
 const screenOf = (code: string, name: string, right: string) =>
   ({ code, name, ...ADM, controls: [{ code: `${right}:read`, name: `See ${name.toLowerCase()}` }, { code: `${right}:write`, name: `Add and change ${name.toLowerCase()}` }] });
+const MNU = { code: 'MNU', name: 'Menu' };
 const ADMINISTRATOR: AppContext = {
   ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), screenOf('ADM_ORG_USR', 'Users', 'user'), screenOf('ADM_ORG_ROL', 'Roles', 'role'),
-    { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: { code: 'SYS', name: 'System' } }],
+    { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: { code: 'SYS', name: 'System' } },
+    { ...screenOf('ADM_MNU_MST', 'Master menu', 'menu'), group: MNU }, { code: 'ADM_MNU_PGM', name: 'Programs', ...ADM, group: MNU, controls: [] },
+    { code: 'ADM_MNU_ROL', name: 'Rights of roles', ...ADM, group: MNU, controls: [] }],
 };
 
 const office = (id: number, code: string, name: string, timeZone: string, activeUsers: number, active = true): Office => ({ id, code, name, timeZone, activeUsers, active, version: 1 });
@@ -52,6 +56,19 @@ export const COMPARED = {
   ],
 };
 export const BACKUP: BackupDetail = { backup: BACKUPS[0]!, file: { tenant: 'demo', version: 9 }, compared: COMPARED };
+const node = (kind: MenuNode['kind'], code: string, parentCode: string | null, nameEn: string, nameVi: string, sortOrder: number, more: Partial<MenuNode> = {}): MenuNode =>
+  ({ kind, code, parentCode, nameEn, nameVi, icon: null, sortOrder, hidden: false, own: false, changed: [], fixed: false, version: null, ...more });
+/** The standard, with what this company changed: a name, a hidden program and a group of its own. */
+export const MENU: MenuNode[] = [
+  node('AREA', 'MDM', null, 'Master data', 'Dữ liệu gốc', 10),
+  node('GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Đối tác', 10, { changed: ['nameEn'], version: 1 }),
+  node('PROGRAM', 'MDM_CMP_PTN', 'MDM_CMP', 'Partners', 'Đối tác', 10),
+  node('GROUP', 'X_LOCAL', 'MDM', 'Local lists', 'Danh mục riêng', 20, { own: true, version: 0 }),
+  node('AREA', 'ADM', null, 'Administration', 'Quản trị', 20, { fixed: true }),
+  node('GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, { fixed: true }),
+  node('PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, { fixed: true }),
+  node('PROGRAM', 'ADM_ORG_OFC', 'ADM_ORG', 'Offices', 'Văn phòng', 20, { hidden: true, changed: ['hidden'], version: 2 }),
+];
 const page = (rows: unknown[]) => ok(rows, { page: 0, size: 50, total: rows.length });
 
 /** What an administrator of a company sees. */
@@ -75,6 +92,8 @@ export const ADMINISTRATION: Backend = {
   'POST /options/file/differences': ok(COMPARED),
   'PUT /options/block%3Alist/page-size': ok(null),
   'DELETE /options/MDM_CMP_PTN/page-size': ok(null),
+  'GET /menu': ok(MENU),
+  'GET /programs': ok(ADMINISTRATOR.programs),
   'GET /roles': page(ROLES),
   'GET /roles/1/controls': ok(tableOf(0, ['partner:read'])),
   'GET /roles/2/controls': ok(tableOf(1, [])),

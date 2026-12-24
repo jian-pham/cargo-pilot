@@ -1,8 +1,8 @@
 'use client';
 import { KeyboardIcon, LanguagesIcon, PaletteIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { showKeys } from '@/common/shortcuts/registry';
-import { HELP_KEYS, showShortcuts } from '@/common/shortcuts/ShortcutHelp';
+import { showKeys, useKeys } from '@/common/shortcuts/registry';
+import { showShortcuts } from '@/common/shortcuts/ShortcutHelp';
 import {
   DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
 } from '@/common/ui/dropdown-menu';
@@ -15,6 +15,7 @@ export function PreferenceMenus({ theme: initialTheme }: { theme: Theme }) {
   const t = useTranslations('common');
   const themes = useTranslations('theme');
   const shortcuts = useTranslations('shortcuts');
+  const helpKeys = useKeys((keys) => keys['help.open']);
   const locale = useLocale();
   const [theme, chooseTheme] = useTheme(initialTheme);
   return (
@@ -36,7 +37,7 @@ export function PreferenceMenus({ theme: initialTheme }: { theme: Theme }) {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem data-testid="action-shortcuts" onClick={showShortcuts}>
-          <KeyboardIcon aria-hidden />{shortcuts('title')}<DropdownMenuShortcut>{showKeys(HELP_KEYS)}</DropdownMenuShortcut>
+          <KeyboardIcon aria-hidden />{shortcuts('title')}{helpKeys && <DropdownMenuShortcut>{showKeys(helpKeys)}</DropdownMenuShortcut>}
         </DropdownMenuItem>
     </>
   );

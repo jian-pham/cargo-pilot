@@ -155,7 +155,8 @@ const ROUTES = [
     db.links.delete(body.token);
     return [204];
   }, true],
-  ['GET', '/context', ({ me }) => [200, { loginId: me.loginId, displayName: me.displayName }]],
+  ['GET', '/context', ({ me }) => [200, { loginId: me.loginId, displayName: me.displayName, shortcuts: me.shortcuts ?? {} }]],
+  ['PUT', '/shortcuts', ({ body, me }) => { me.shortcuts = body.shortcuts; return [204]; }],
   ['GET', '/customers', ({ query }) => page(sorted(db.customers, 'code').map(showCustomer), query, 'code', 'name')],
   ['GET', '/customers/:id', ({ id }) => [200, showCustomer(find(db.customers, (c) => c.id === Number(id)))]],
   ['POST', '/customers', ({ body }) => {

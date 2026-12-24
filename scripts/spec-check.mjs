@@ -36,8 +36,8 @@ const FEATURES = {
 };
 /** What a number without a word means in these files. The first match counts. */
 const DEFAULTS = [
-  [/History|history|Gateway/, 'history'], [/Setting|Option|settings/, 'settings'], [/PackageOnEach|SystemCalls|Catalog|tenants/, 'tenants'],
-  [/Roles|Rights|controls/, 'roles'], [/Users|Offices|administration/, 'users'], [/Menu|Program|menu/, 'menu'],
+  [/History|history|Gateway/, 'history'], [/Setting|Option|settings|options/, 'settings'], [/PackageOnEach|SystemCalls|Catalog|tenants/, 'tenants'],
+  [/Roles|Rights|controls/, 'roles'], [/Users|Offices|administration/, 'users'], [/Menu|Program|menu|programs/, 'menu'],
 ];
 const proven = new Map(Object.values(FEATURES).map((name) => [name, new Set()]));
 const unclear = new Set();

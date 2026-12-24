@@ -10,6 +10,12 @@ export const shared = {
   core: { disableTelemetry: true },
   viteFinal: (config) => ({
     ...config,
+    // What the application gets as next/dynamic. Storybook's own is of the pages router and keeps the ref for itself, so a list could not
+    // speak to its grid. Added after the plugins of Storybook, because the last alias counts.
+    plugins: [...(config.plugins ?? []), {
+      name: 'next-dynamic-of-the-app-router', enforce: 'post' as const,
+      config: () => ({ resolve: { alias: [{ find: /^next\/dynamic$/, replacement: path('../node_modules/next/dist/shared/lib/app-dynamic.js') }] } }),
+    }],
     resolve: {
       ...config.resolve,
       // The same smaller grid as in next.config.ts (ADR 0012).

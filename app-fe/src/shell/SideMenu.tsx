@@ -32,7 +32,7 @@ export function SideMenu({ programs, path, initialWide }: { programs: Program[];
   const nav = useRef<HTMLElement>(null);
   const all = [...programs, ...trialPrograms];
   const shown = all.filter((p) => !p.hidden);
-  useShortcuts([{ keys: 'mod+k', name: t('searchMenu'), run: () => { setOpened(SEARCH); setOpen(true); } }]);
+  useShortcuts({ 'menu.search': () => { setOpened(SEARCH); setOpen(true); } });
   const code = parseTab(path)?.code;
   const current = all.find((p) => p.code === code);
 

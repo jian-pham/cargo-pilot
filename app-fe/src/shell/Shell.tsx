@@ -14,7 +14,7 @@ import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { Button } from '@/common/ui/button';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
-import { useAppContext } from '@/modules/platform/hooks';
+import { useAppContext, useKeepOwnShortcuts } from '@/modules/platform/hooks';
 import { matchRoute } from './routes';
 import { SideMenu } from './SideMenu';
 import { TabHost } from './TabHost';
@@ -49,7 +49,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
             ) : <Loading />}
         </main>
       </div>
-      <ShortcutHelp />
+      <ShortcutHelp own={context?.shortcuts} keep={useKeepOwnShortcuts()} />
       <Toaster />
     </SlotProvider>
   );

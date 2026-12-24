@@ -22,7 +22,7 @@ Freight charges, containers, master B/L, consolidation, air, documents, and the 
 | Carrier | Trade partner, optional |
 | Port of loading, port of discharge | UN/LOCODE, five characters, must differ |
 | Vessel, voyage | Vessel is needed to confirm |
-| ETD, ETA | Dates. ETA is not before ETD |
+| ETD, ETA | Date and time on the clock of the port ([ADR 0014](../02-design/decisions/0014-time-and-office-time-zone.md)). ETA is not before ETD |
 
 ## States and rules
 
