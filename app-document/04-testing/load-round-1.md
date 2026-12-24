@@ -1,7 +1,45 @@
 # Load test, round 1: backend and frontend
 
 - **Status:** Approved (2026-12-24)
-- **State:** the tests are built and each was tried for some seconds. The round itself has not run, so there are no results yet.
+- **State:** run on 2026-12-24 with commit 846093a. The results are below.
+
+## Results
+
+Machine: 32 CPU, 15 GB for Docker. Every run passed. No call failed, no company saw data of another, and no change was lost.
+
+| Flow | Normal load, p95 | Target | Twice, p95 | Three times, p95 |
+| --- | --- | --- | --- | --- |
+| Sign in | 160 ms | 1000 ms | 191 ms | 1135 ms |
+| Menu and rights | 31 ms | 200 ms | 52 ms | 985 ms |
+| List, then one record | 30 ms | 200 ms | 57 ms | 998 ms |
+| Create | 21 ms | 300 ms | 42 ms | 1451 ms |
+| Change | 22 ms | 300 ms | 45 ms | 1446 ms |
+| List page from the server | 55 ms | 800 ms | 1283 ms | 3281 ms |
+| Open the list in a browser | 844 ms | 2500 ms | not measured | not measured |
+| Open the menu, change tabs | 57 ms, 60 ms | 200 ms | not measured | not measured |
+
+1. **Normal load: every target is met**, most of them with five times to spare or more.
+2. **It gives way between twice and three times normal.** At twice, the calls are still fast, but pages from the server have a slow tail and
+   38 of 2250 could not be started. At three times nothing meets its target: about 270 lists a second are done instead of 450, and k6
+   could not start the rest, so the times above three times normal are only a sign of the direction.
+3. **It comes back.** The smoke run passed at once after the stress.
+4. **30 minutes at half load:** all targets met while tokens were renewed. The highest memory was that left by the stress run (application
+   1.7 GB, gateway 1.3 GB, web 1.6 GB) and hardly rose. Only the highest value is kept, so a slow leak that stays below it would not be seen.
+
+**First bottleneck: the search in a list, in PostgreSQL.** The database used 14 cores in the stress run, the application 7 and the gateway 3, and
+all 20 connections of the two companies were in use (22 with the catalog). The search is `ilike '%text%'` on code and name, and runs twice for each list: once for the page, once
+for the number of records. No index helps it, so every search reads the whole table. Tried on a copy with 18,000 partners: 11 ms for the page
+and 15 to 23 ms for the count. The soak shows the same: at half the load a list was slower than at normal load (59 against 30 ms), because
+the runs before had added partners.
+
+What to do, not decided or built:
+
+- A trigram index (`pg_trgm`) on code and name. A search that finds 111 of 18,000 took 2.5 ms in place of 23. It does nothing for a search
+  that finds most of the table, as the one of this test does, so the test must search for something rarer as well.
+- Counting only up to a limit, such as "more than 1,000", or not again for every page.
+- More connections would not help: the database is what is busy.
+
+The page from the server is the second: its slow tail at twice normal is not explained yet.
 
 ## What this round answers
 
@@ -113,7 +151,7 @@ rows of history written by each save, the search in a list, and the check of the
 - [x] 3. The browser flows in Playwright, run beside k6
 - [x] 4. `load/history.csv`, the comparison, and one command for a whole run
 - [x] 5. Smoke in CI. Not seen there yet
-- [ ] 6. Run the round, write the results and the first bottleneck here
+- [x] 6. Run the round, write the results and the first bottleneck here
 
 ## Answered by the owner on 2026-12-24
 
