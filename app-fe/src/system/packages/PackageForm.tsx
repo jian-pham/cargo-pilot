@@ -6,8 +6,9 @@ import { Notice } from '@/common/components/Notice';
 import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { positive, required } from '@/common/form/validators';
+import type { Program } from '../programs/types';
 import { useSavePackage } from './hooks';
-import type { Package, Program } from './types';
+import type { Package } from './types';
 
 /** `onReload` starts over from what the backend holds now, when somebody else was faster. */
 type Props = { record: Package | null; programs: Program[]; onSaved: (saved: Package) => void; onReload: () => void; onCancel?: () => void };
@@ -42,7 +43,7 @@ export function PackageForm({ record, programs, onSaved, onReload, onCancel }: P
           <form.AppField name="maxUsers" validators={{ onSubmit: positive }}>{(field) => <field.NumberInput label={t('maxUsers')} className="
             w-40
           " />}</form.AppField>
-          <form.AppField name="programs">{(field) => <field.CheckListInput label={t('programs')} options={programs.map(({ code, name }) => ({ value: code, label: name }))} />}</form.AppField>
+          <form.AppField name="programs">{(field) => <field.CheckListInput label={t('programs')} options={programs.filter(({ sold }) => sold).map(({ code, name }) => ({ value: code, label: name }))} />}</form.AppField>
         </form.Fields>
         {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
         <form.Buttons canWrite onCancel={onCancel} />

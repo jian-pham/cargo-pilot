@@ -3,8 +3,8 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTypescript from 'eslint-config-next/typescript';
 import tailwind from 'eslint-plugin-better-tailwindcss';
 
-const GRID = { regex: '^gridnova', message: 'Use @/common/grid/DataGrid.' };
-const TABLE = { regex: '^@/common/ui/table$', message: 'Every table is a grid (ADR 0012): ListTable to read, DataGrid to edit.' };
+const GRID = { regex: '^gridnova', message: 'Use @/common/grid/CargoDataGrid.' };
+const TABLE = { regex: '^@/common/ui/table$', message: 'Every table is a grid (ADR 0012): CargoListGrid to read, CargoDataGrid to edit.' };
 const BASE_UI = { group: ['@base-ui/*'], message: 'Only src/common/ui builds on Base UI.' };
 const ICONS = {
   group: ['react-icons', 'react-icons/*', '@heroicons/*', '@tabler/*', '@radix-ui/react-icons', '@phosphor-icons/*'],

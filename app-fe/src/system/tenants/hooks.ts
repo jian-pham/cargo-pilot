@@ -1,8 +1,9 @@
 'use client';
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageQuery } from '@/common/api/types';
+import type { MadeLink } from '@/common/components/OneTimeLink';
 import { systemApi } from '../session/client';
-import type { AdministratorInput, Connection, PackageChoice, PasswordLink, SubscriptionInput, Tenant, TenantInput, TenantRow } from './types';
+import type { AdministratorInput, Connection, PackageChoice, SubscriptionInput, Tenant, TenantInput, TenantRow } from './types';
 
 const KEY = ['system', 'tenants'];
 const pathOf = (code: string) => `/tenants/${encodeURIComponent(code)}`;
@@ -48,7 +49,7 @@ export const useTestConnection = () =>
 export function useFirstAdministrator(code: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: AdministratorInput) => systemApi.post<PasswordLink>(`${pathOf(code)}/first-administrator`, input),
+    mutationFn: (input: AdministratorInput) => systemApi.post<MadeLink>(`${pathOf(code)}/first-administrator`, input),
     gcTime: 0,
     onSuccess: () => refreshLists(client),
   });

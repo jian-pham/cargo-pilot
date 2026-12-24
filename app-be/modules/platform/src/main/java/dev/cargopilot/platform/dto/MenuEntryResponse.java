@@ -1,4 +1,4 @@
 package dev.cargopilot.platform.dto;
 
-/** A level of the menu above the screens. */
+/** A group of the menu. Its code has the area it was made in in front, because it can stand beside one of another area. */
 public record MenuEntryResponse(String code, String name) {}

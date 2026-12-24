@@ -11,10 +11,10 @@ not want to publish it yet. Docker, CI and other machines must still be able to 
 
 ## Decision
 
-1. **gridnova** draws every table, short lists included: `ListTable` to read, `DataGrid` to edit or total.
+1. **gridnova** draws every table, short lists included: `CargoListGrid` to read, `CargoDataGrid` to edit or total.
 2. Its two packages are packed with `pnpm pack` and committed in `app-fe/vendor`, with the gridnova commit in the file name.
    `package.json` names them with `file:`. The steps to update are in `app-fe/vendor/README.md`.
-3. Screens use `DataGrid` in `src/common/grid`, never gridnova itself; ESLint refuses the import. The wrapper sets the
+3. Screens use `CargoDataGrid` in `src/common/grid`, never gridnova itself; ESLint refuses the import. The wrapper sets the
    colours and the language, and loads the grid when one is first drawn.
 4. We ship **the lite entry**, without Excel, PDF, Word, charts, pivot and formula functions. `gridnova-react` asks for the
    full one, so an alias in `next.config.ts` answers with `gridnova-lite.ts`. A screen that needs a module adds it there.

@@ -6,8 +6,10 @@ import dev.cargopilot.common.tenancy.SchemaMigrations;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
+import dev.cargopilot.platform.api.ProductMenuService;
 import jakarta.annotation.PreDestroy;
 import java.sql.Connection;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +23,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -41,14 +44,18 @@ public class TenantPools implements TenantRegistry {
     private final PasswordCipherService cipher;
     private final SchemaMigrations migrations;
     private final CatalogCopy copy;
+    private final ObjectProvider<ProductMenuService> products;
 
     private record Preparing(String tenant, TenantPool pool) {}
 
-    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations, CatalogCopy copy) {
+    /** @param products looked up late: it reads through JPA, whose setup asks for the companies first */
+    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations, CatalogCopy copy,
+            ObjectProvider<ProductMenuService> products) {
         this.properties = properties;
         this.cipher = cipher;
         this.migrations = migrations;
         this.copy = copy;
+        this.products = products;
     }
 
     @Override
@@ -59,6 +66,11 @@ public class TenantPools implements TenantRegistry {
     @Override
     public String nameOf(String tenant) {
         return copy.nameOf(tenant);
+    }
+
+    @Override
+    public ZoneId zoneOf(String tenant) {
+        return copy.zoneOf(tenant);
     }
 
     @Override
@@ -106,19 +118,24 @@ public class TenantPools implements TenantRegistry {
         var pool = poolFor(connection);
         try {
             pool.prepare();
-            preparing.set(new Preparing(connection.tenant(), pool));
-            try {
-                TenantContext.call(connection.tenant(), () -> {
-                    setup.run();
-                    return null;
-                });
-            } finally {
-                preparing.remove();
-            }
+            workIn(connection.tenant(), pool, setup);
             return pool;
         } catch (RuntimeException e) {
             pool.close();
             throw e;
+        }
+    }
+
+    /** Runs in this database, for this company, before anybody else can reach it. */
+    private void workIn(String tenant, TenantPool pool, Runnable work) {
+        preparing.set(new Preparing(tenant, pool));
+        try {
+            TenantContext.call(tenant, () -> {
+                work.run();
+                return null;
+            });
+        } finally {
+            preparing.remove();
         }
     }
 
@@ -148,7 +165,8 @@ public class TenantPools implements TenantRegistry {
     }
 
     private TenantPool poolFor(TenantConnection connection) {
-        return new TenantPool(connection.tenant(), () -> dataSource(connection), database -> migrations.migrateTenant(connection.tenant(), database));
+        return new TenantPool(connection.tenant(), () -> dataSource(connection), database -> migrations.migrateTenant(connection.tenant(), database),
+                pool -> workIn(connection.tenant(), pool, () -> copy.compare(products.getObject().read())));
     }
 
     private HikariDataSource dataSource(TenantConnection connection) {

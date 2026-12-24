@@ -1,6 +1,6 @@
 {
-  "new": "New administrator", "newText": "You get a link that lets this person choose a password.",
-  "editText": "Whoever is not active cannot sign in, and is signed out at once.", "loginId": "Login ID", "password": "Password",
+  "one": "Administrator", "new": "New administrator", "newText": "You get a link that lets this person choose a password.",
+  "editText": "Whoever is not active cannot sign in, and is signed out at once.", "loginId": "Login ID",
   "inactive": "Inactive", "noMatch": "No administrator matches “{q}”.", "newLink": "New password link",
   "linkTitle": "New password link for {name}?", "makeLink": "Make the link",
   "linkText": "This signs the person out everywhere at once. They sign in again after choosing a password with the link.",

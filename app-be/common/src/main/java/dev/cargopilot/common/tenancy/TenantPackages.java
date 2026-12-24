@@ -15,6 +15,9 @@ public interface TenantPackages {
 
     Subscribed subscriptionOf(String tenant);
 
-    /** NOT_IN_PACKAGE for a company or a program that nobody knows: a mistake closes, it never opens. */
+    /**
+     * NOT_IN_PACKAGE for a company or a program that nobody knows: a mistake closes, it never opens. OFF for one that is turned off.
+     * One that every company has without buying it, such as the users, is otherwise FULL, also after the end of a subscription.
+     */
     PackageUse useOf(String tenant, String program);
 }

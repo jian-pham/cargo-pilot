@@ -1,6 +1,6 @@
 # Architecture
 
-- **Status:** Draft, waiting for the owner
+- **Status:** Approved by the owner on 2026-12-24
 
 How the parts fit together, and what `common` gives every module. Reasons and rejected alternatives are in the
 [decisions](decisions/); this file does not repeat them. States: **Built**, **Building**, **Planned**.

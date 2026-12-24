@@ -3,7 +3,7 @@ import { ExternalLinkIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { create } from 'zustand';
 import { DetailList } from '@/common/components/DetailList';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Notice } from '@/common/components/Notice';
 import { ListWithPanel, RecordLink, RecordPanel, type View } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
@@ -33,7 +33,7 @@ const useShipments = create<{ all: Shipment[]; save: (one: Shipment) => void }>(
 }));
 
 const table = <T extends { id: number }>(columns: Record<string, (row: T) => string>, rows: T[]) => (
-  <ListTable columns={Object.entries(columns).map(([header, cell]): ListColumn<T> => ({ key: header, header, cell }))} rowKey={(row) => row.id} empty="Nothing yet."
+  <CargoListGrid columns={Object.entries(columns).map(([header, cell]): ListColumn<T> => ({ key: header, header, cell }))} rowKey={(row) => row.id} empty="Nothing yet."
     query={{ data: { data: rows, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
 );
 const Containers = () => table({ Number: (c) => c.number, Type: (c) => c.type, Weight: (c) => c.weight }, [
@@ -108,7 +108,7 @@ export function RecordTrialList({ search }: Pick<ScreenProps, 'search'>) {
     <ListWithPanel panel={panel} record={<Beside key={panel.id} id={panel.id} panel={panel} />}>
       <h1 className="text-xl font-semibold">Record trial</h1>
       <Notice tone="info">Sample shipments. Click a row to open it beside the list. The arrow in the panel opens it in a tab of its own.</Notice>
-      <ListTable columns={columns} rowKey={(s) => s.id} onOpen={(s) => panel.open(s.id)} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
+      <CargoListGrid columns={columns} rowKey={(s) => s.id} onOpen={(s) => panel.open(s.id)} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
     </ListWithPanel>
   );
 }

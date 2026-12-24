@@ -24,6 +24,7 @@ import dev.cargopilot.catalog.mapper.TenantMapper;
 import dev.cargopilot.catalog.repository.CustomerRepository;
 import dev.cargopilot.catalog.repository.TenantDatabaseRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
+import dev.cargopilot.catalog.service.StartingRoleService;
 import dev.cargopilot.catalog.service.TenantService;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
@@ -80,6 +81,7 @@ class TenantServiceImpl implements TenantService {
     private final SubscriptionsToday today;
     private final TenantAnswers answers;
     private final TenantSetupService setup;
+    private final StartingRoleService startingRoles;
     private final AuditTrail audit;
     private final TenantMapper mapper;
     private final CatalogCopy copy;
@@ -88,7 +90,7 @@ class TenantServiceImpl implements TenantService {
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     TenantServiceImpl(CustomerRepository customers, TenantRepository tenants, TenantDatabaseRepository databases, PasswordCipherService cipher,
-            TenantPools pools, TenantSetupService setup, ConnectionCheck check, SubscriptionPeriods periods, SubscriptionsToday today, TenantAnswers answers,
+            TenantPools pools, TenantSetupService setup, StartingRoleService startingRoles, ConnectionCheck check, SubscriptionPeriods periods, SubscriptionsToday today, TenantAnswers answers,
             AuditTrail audit, TenantMapper mapper, CatalogCopy copy, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.customers = customers;
         this.tenants = tenants;
@@ -100,6 +102,7 @@ class TenantServiceImpl implements TenantService {
         this.today = today;
         this.answers = answers;
         this.setup = setup;
+        this.startingRoles = startingRoles;
         this.audit = audit;
         this.mapper = mapper;
         this.copy = copy;
@@ -235,9 +238,17 @@ class TenantServiceImpl implements TenantService {
         });
     }
 
-    /** The company becomes active, or moves, only after its first office is right: the two are in different databases. */
+    /**
+     * The company becomes active, or moves, only after its first office and its roles are right: they are in another database than the
+     * catalog. The roles of a company that was active before are its own.
+     */
     private TenantPool open(TenantConnection connection, Tenant tenant) {
-        return pools.open(connection, () -> setup.prepareFirstOffice(ZoneId.of(tenant.getTimeZone())));
+        return pools.open(connection, () -> {
+            setup.prepareFirstOffice(ZoneId.of(tenant.getTimeZone()));
+            if (tenant.getState() == TenantState.PREPARING) {
+                setup.prepareRoles(startingRoles.rights());
+            }
+        });
     }
 
     private TenantResponse serve(String code, TenantPool pool, Supplier<TenantResponse> store) {

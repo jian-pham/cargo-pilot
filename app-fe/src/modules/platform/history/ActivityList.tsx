@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { showClock } from '@/common/api/moment';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
 import { formatFilters, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
@@ -40,7 +40,7 @@ export function ActivityList({ search: address }: ScreenProps) {
   return (
     <ListWithPanel panel={panel} record={<ActivityPanel panel={panel} />}>
       <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...filters, page: 0 })} />
-      <ListTable columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onOpen={(a) => panel.open(a.id)} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
+      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onOpen={(a) => panel.open(a.id)} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
     </ListWithPanel>
   );
 }

@@ -1,0 +1,7 @@
+{
+  "code": "Mã",
+  "name": "Tên",
+  "place": "Vị trí trong menu",
+  "controls": "Các quyền có thể cấp",
+  "noMatch": "Không có màn hình nào khớp với “{q}”."
+}

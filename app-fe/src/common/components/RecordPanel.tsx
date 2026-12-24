@@ -1,12 +1,15 @@
 'use client';
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, type ReactNode } from 'react';
+import { createContext, Fragment, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { isPlainClick } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
+
+/** Changes when another record is open or was refused: the list then stops marking the row that was pressed. */
+export const PanelAnswer = createContext('');
 
 /**
  * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
@@ -16,7 +19,7 @@ export function ListWithPanel({ panel, record, children }: { panel: PanelState; 
   const t = useTranslations('common');
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <div className="size-full overflow-auto p-6"><div className="grid gap-4">{children}</div></div>
+      <div className="size-full overflow-auto p-6"><div className="grid gap-4"><PanelAnswer value={`${panel.asking} ${panel.id}`}>{children}</PanelAnswer></div></div>
       {/* The frame stays when another record is opened, so it slides in only once. */}
       {panel.id && (
         <aside data-testid="record-panel" className="
@@ -38,8 +41,8 @@ export const RecordLink = ({ panel, id, children }: { panel: PanelState; id: str
   ">{children}</a>
 );
 
-/** One more part of a record, such as its history. It is loaded when it is opened. */
-export type View = { key: string; name: string; content: ReactNode };
+/** One more part of a record, such as its history. It is loaded when it is opened. `keep` it while it holds a form, so that a look at another part loses nothing. */
+export type View = { key: string; name: string; content: ReactNode; keep?: boolean };
 type Props = {
   panel: PanelState;
   title: string;
@@ -84,7 +87,10 @@ export function RecordPanel({ panel, title, note, status, actions, onEdit, views
           </TabsList>
           {/* Kept, so that a half-typed form survives a look at the history. */}
           <TabsContent value="details" keepMounted className="grid min-h-0 content-start gap-4 overflow-auto p-5 data-hidden:hidden">{children}</TabsContent>
-          {views.map(({ key, content }) => <TabsContent key={key} value={key} className="grid min-h-0 content-start gap-4 overflow-auto p-5">{content}</TabsContent>)}
+          {views.map(({ key, content, keep }) => <TabsContent key={key} value={key} keepMounted={keep} className="
+            grid min-h-0 content-start gap-4 overflow-auto p-5
+            data-hidden:hidden
+          ">{content}</TabsContent>)}
         </Tabs>
       )}
     </div>

@@ -56,7 +56,7 @@ test('taking a program away from a package in use asks first', async ({ page }) 
     packageCode: code, startsOn: '2026-01-01', endsOn: null,
     connection: { host: 'postgres', port: 5432, databaseName: 'd', username: 'u', password: 'p', poolSize: 5 },
   });
-  const programs = async () => (await call(page, 'get', `/packages/${id}`)).programs;
+  const programs = async () => (await call(page, 'get', `/packages/${id}`)).programs.sort();
   await page.goto(`/system/en/packages?open=${id}`);
   await page.getByTestId('action-edit').click();
   await expect(page.getByText('1 tenant has this package today.')).toBeVisible();
@@ -76,5 +76,5 @@ test('taking a program away from a package in use asks first', async ({ page }) 
   await page.getByTestId('action-edit').click();
   await page.getByTestId('field-programs-INVOICE').click();
   await page.getByTestId('action-submit').click();
-  await expect.poll(programs).toEqual(['MDM_CMP_PTN', 'INVOICE']);
+  await expect.poll(programs).toEqual(['INVOICE', 'MDM_CMP_PTN']);
 });

@@ -1,0 +1,49 @@
+package dev.cargopilot.platform.entity;
+
+import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.platform.api.MenuKind;
+import dev.cargopilot.platform.api.MenuValues;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+
+/** How this company's menu differs from the standard in one entry, or an area or group of its own. Null: as the standard. */
+@Entity
+@Table(schema = "platform")
+public class MenuSetting extends BaseEntity {
+    @Column(updatable = false)
+    @Enumerated(EnumType.STRING)
+    private MenuKind kind;
+
+    @Column(updatable = false)
+    private String code;
+
+    private String parentCode;
+    private String nameEn;
+    private String nameVi;
+    private String icon;
+    private Integer sortOrder;
+    private Boolean hidden;
+
+    protected MenuSetting() {}
+
+    public MenuSetting(MenuKind kind, String code) {
+        this.kind = kind;
+        this.code = code;
+    }
+
+    public void set(MenuValues values) {
+        parentCode = values.parentCode();
+        nameEn = values.nameEn();
+        nameVi = values.nameVi();
+        icon = values.icon();
+        sortOrder = values.sortOrder();
+        hidden = values.hidden();
+    }
+
+    public MenuValues values() {
+        return new MenuValues(kind, code, parentCode, nameEn, nameVi, icon, sortOrder, hidden);
+    }
+}

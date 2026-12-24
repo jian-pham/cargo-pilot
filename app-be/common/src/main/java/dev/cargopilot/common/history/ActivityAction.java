@@ -13,6 +13,8 @@ public enum ActivityAction {
     CONFIRM,
     PRINT,
     EXPORT,
+    /** Many values at once, back to what a file or a backup holds. */
+    RESTORE,
     /** Only in an access rule: a call that no user decides on, such as renewing a session. */
     NOT_RECORDED
 }

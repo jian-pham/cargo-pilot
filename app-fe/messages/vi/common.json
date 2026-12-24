@@ -17,5 +17,7 @@
   "askAdministrator": "Nếu cần cho công việc, hãy liên hệ quản trị viên của công ty bạn.",
   "loadNewVersion": "Tải bản mới",
   "loadNewVersionTitle": "Tải bản mới?",
-  "loadNewVersionText": "Những gì bạn đã nhập mà chưa lưu sẽ bị thay thế."
+  "loadNewVersionText": "Những gì bạn đã nhập mà chưa lưu sẽ bị thay thế.",
+  "menu": "Menu", "collapseMenu": "Thu gọn menu", "expandMenu": "Mở rộng menu",
+  "pageMissing": "Trang này không tồn tại.", "pageMissingText": "Hãy kiểm tra địa chỉ, hoặc chọn một màn hình trong menu."
 }

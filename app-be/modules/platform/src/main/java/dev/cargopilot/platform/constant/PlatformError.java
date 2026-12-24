@@ -19,7 +19,9 @@ public enum PlatformError implements ErrorCode {
     /** The value of its text is how many active users the office has. */
     OFFICE_IN_USE(409, "officeInUse"),
     /** The company decided this one for all its users. */
-    SETTING_LOCKED(409, "settingLocked");
+    SETTING_LOCKED(409, "settingLocked"),
+    /** The value of its text is the code of that company. */
+    FILE_OF_ANOTHER_COMPANY(409, "fileOfAnotherCompany");
 
     private final int status;
     private final String code;

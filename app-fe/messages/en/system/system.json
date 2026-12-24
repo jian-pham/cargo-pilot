@@ -1,7 +1,7 @@
 {
-  "name": "System administration", "tenants": "Tenants", "customers": "Customers", "packages": "Packages",
+  "name": "System administration", "tenants": "Tenants", "customers": "Customers", "packages": "Packages", "programs": "Programs", "menu": "Standard menu", "starting-roles": "Starting roles",
   "administrators": "Administrators", "log": "Log",
   "badCredentials": "The login ID or the password is wrong, or the login is locked.",
-  "notFound": "This page does not exist.", "code": "Code", "displayName": "Name", "state": "State", "ACTIVE": "Active",
+  "code": "Code", "displayName": "Name", "state": "State", "ACTIVE": "Active",
   "SUSPENDED": "Suspended", "PREPARING": "Preparing", "CLOSED": "Closed"
 }

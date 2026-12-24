@@ -95,7 +95,7 @@ Few kinds, each with one way to be applied. A screen gets the first three withou
 | Kind | For each | Can be set | Applied by |
 | --- | --- | --- | --- |
 | **Field** | Field of a form | Required, hidden, read-only, value offered first, own label | `useAppForm`; the backend also checks required |
-| **Column** | Column of a grid | Hidden, order, width, frozen, own label; for the grid: sort, rows on a page, row height | `ListTable`, `DataGrid` |
+| **Column** | Column of a grid | Hidden, order, width, frozen, own label; for the grid: sort, rows on a page, row height | `CargoListGrid`, `CargoDataGrid` |
 | **Action** | Button | Hidden, asks before, what follows after saving | The bar of buttons |
 | **Popup** | Popup | Size, opens by itself, what its search starts with | `Dialog`, `Sheet` |
 | **Value** | Anything a module declares | A yes or no, a number, one of a list, a text | The module's code, by `useSetting` |
@@ -145,7 +145,7 @@ One table in the tenant's database, `platform.setting_value`. Only differences a
 | `locked` | Users follow the tenant |
 
 `place`, `name`, `login_id` and `valid_from` are unique together, with `NULLS NOT DISTINCT` because the last two can be empty. Each change is in the [history](history.md). The configuration file of the business
-document is made from this table at each change, and backed up weekly and monthly.
+document is written from this table when it is asked for, and backed up weekly and monthly ([design](settings-file.md)).
 
 ## Loading, when a screen opens
 
@@ -178,9 +178,13 @@ The place comes from the tab and the popup, as with [shortcuts](shortcuts.md). N
 
 ## Setting
 
-### General and blocks: one screen, `ADM_CFG_GEN`
+### General and blocks: one screen, `ADM_SYS_OPT`
 
-A list by subject with a search, the kind of input fitting the type, an explanation, the default, and "back to the default".
+A list by subject with a search, the kind of input fitting the type, an explanation, the default, and "back to the default". Below each
+option stand the screens that share it, and there one of them can differ.
+
+This design first called the screen `ADM_CFG_GEN`. The list of all screens, written on the same day, already had "Options" as `ADM_SYS_OPT`,
+so that one is used and there are not two.
 
 ### Forms, grids and buttons: on the screen itself
 
@@ -227,22 +231,32 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 
 - [x] 1. Declaration, table, resolving with tests of each level, `GET /api/settings/{place}`
 - [x] 2. Columns of a user: order, width, hidden. Useful at once, and proves the way from table to grid. On the list of trade partners
-- [ ] 3. `ADM_CFG_GEN` with general values and blocks
+- [x] 3. `ADM_SYS_OPT` with the values of a company for blocks and for one screen. The first is `page-size`, for all five lists
 - [ ] 4. Fields: required, hidden, offered first; the backend checks required
 - [ ] 5. Popups and buttons
 - [ ] 6. Set up this screen
 - [ ] 7. Rules with a date, when the first calculation exists
 
-## What tasks 1 and 2 left for later
+## How a value of the company is applied
+
+- **The backend applies what it can.** A list asked for without `size` has the rows of the company, so a change counts from the next request
+  and no screen has to know the option. A module asks `CompanySettings` in `common`, because modules do not depend on each other.
+- **A block is the general level of its options.** Every option so far is in one block, so no call sets a value at `GENERAL`.
+- **Who saves last wins.** An option is one value that stands on the page, and the history keeps both. There is no `version` to send.
+- Names and explanations stand in `messages/{language}` of the backend, under `setting.`, beside the declaration they belong to.
+- A test fails for an option without a name, and for one that no code reads.
+
+## What tasks 1 to 3 left for later
 
 | Not built | Comes with |
 | --- | --- |
-| A value of the tenant: only the resolving knows it, no call sets one | Task 3 |
-| Names and explanations of a setting in `messages`, and the checks that each is used and named. No setting but columns is declared yet | Task 3 |
-| The version in `GET /api/context`. Until then settings are kept for five minutes like every answer, and refreshing the tab asks again | Task 3 |
+| Columns of the company, and locking them: only the resolving knows them, no call sets them | Task 6 |
+| Rows on a page as a matter of taste, so each user has their own number. For now it is the company's only | When somebody asks |
+| The search on the screen of options, and inputs for a number and a text | The first options that need them |
+| The version in `GET /api/context`. The browser keeps no value of the company yet; columns are kept for five minutes like every answer | Task 4 |
 | `fields` and `actions` in the declaration, frozen columns and own labels | Tasks 4 to 6 |
 | `valid_from` in the table | Task 7 |
-| The configuration file and its backups | Needs a design of its own: where files are kept and who may fetch them |
+| The configuration file and its backups | Built, by [a design of its own](settings-file.md) |
 
 ## Answered by the owner on 2026-12-24
 

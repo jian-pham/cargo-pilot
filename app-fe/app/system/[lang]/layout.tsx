@@ -6,5 +6,10 @@ import { SystemShell } from '@/system/shell/SystemShell';
 
 /** Drawn in the browser: the server has no token to load data with, on purpose (ADR 0024). */
 export default async function SystemLayout({ children }: { children: ReactNode }) {
-  return <Providers><SystemShell theme={parseTheme((await cookies()).get('theme')?.value)}>{children}</SystemShell></Providers>;
+  const chosen = await cookies();
+  return (
+    <Providers>
+      <SystemShell theme={parseTheme(chosen.get('theme')?.value)} wideMenu={chosen.get('menu')?.value !== 'small'}>{children}</SystemShell>
+    </Providers>
+  );
 }

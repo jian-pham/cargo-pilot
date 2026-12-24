@@ -1,5 +1,6 @@
 import type { Backend } from '../../.storybook/screens/backend';
 import type { Office } from '@/modules/platform/offices/types';
+import type { Backup, BackupDetail, OptionSubject } from '@/modules/platform/options/types';
 import type { RoleControls } from '@/modules/platform/roles/types';
 import type { AppContext } from '@/modules/platform/types';
 import type { User } from '@/modules/platform/users/types';
@@ -9,7 +10,8 @@ const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG
 const screenOf = (code: string, name: string, right: string) =>
   ({ code, name, ...ADM, controls: [{ code: `${right}:read`, name: `See ${name.toLowerCase()}` }, { code: `${right}:write`, name: `Add and change ${name.toLowerCase()}` }] });
 const ADMINISTRATOR: AppContext = {
-  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), screenOf('ADM_ORG_USR', 'Users', 'user'), screenOf('ADM_ORG_ROL', 'Roles', 'role')],
+  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), screenOf('ADM_ORG_USR', 'Users', 'user'), screenOf('ADM_ORG_ROL', 'Roles', 'role'),
+    { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: { code: 'SYS', name: 'System' } }],
 };
 
 const office = (id: number, code: string, name: string, timeZone: string, activeUsers: number, active = true): Office => ({ id, code, name, timeZone, activeUsers, active, version: 1 });
@@ -30,6 +32,26 @@ const USERS = [user(1, 'anna', 'Anna Berg', OFFICES[0]!, [1]), user(2, 'olivia',
 export const LINK = {
   link: 'http://localhost:3000/password#demo.Zm9yLXRoZS1zdG9yeS1vbmx5', expiresAt: { epoch: 1798192800000, local: '2026-12-25T17:00:00+07:00', zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' },
 };
+export const OPTIONS: OptionSubject[] = [{
+  place: 'block:list', label: 'Lists', options: [{
+    name: 'page-size', label: 'Rows on a page', help: 'How many records a list shows before you go to its next page. More rows take longer to load.',
+    type: 'choice', choices: [20, 50, 100, 200], initial: 50, value: 20,
+    screens: [{ code: 'ADM_ORG_OFC', name: 'Offices', value: null }, { code: 'ADM_ORG_USR', name: 'Users', value: null }, { code: 'MDM_CMP_PTN', name: 'Partners', value: 100 }],
+  }],
+}];
+const madeAt = (local: string) => ({ epoch: Date.parse(local), local, zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' });
+const BACKUPS: Backup[] = [
+  { id: 2, kind: 'WEEK', period: '2026-12-14', createdAt: madeAt('2026-12-21T00:12:00+07:00'), version: 9 },
+  { id: 1, kind: 'MONTH', period: '2026-11-01', createdAt: madeAt('2026-12-01T00:12:00+07:00'), version: 7 },
+];
+export const COMPARED = {
+  version: 12, leftOut: [],
+  differences: [
+    { place: 'MDM_CMP_PTN', placeLabel: 'Partners', name: 'page-size', label: 'Rows on a page', now: 100, then: null },
+    { place: 'block:list', placeLabel: 'Lists', name: 'page-size', label: 'Rows on a page', now: 20, then: 50 },
+  ],
+};
+export const BACKUP: BackupDetail = { backup: BACKUPS[0]!, file: { tenant: 'demo', version: 9 }, compared: COMPARED };
 const page = (rows: unknown[]) => ok(rows, { page: 0, size: 50, total: rows.length });
 
 /** What an administrator of a company sees. */
@@ -46,6 +68,13 @@ export const ADMINISTRATION: Backend = {
   'GET /users/3': ok(USERS[2]),
   'GET /users/2/history': historyOf('AppUser', 'users'),
   'POST /users/2/password-link': ok(LINK),
+  'GET /options': ok(OPTIONS),
+  'GET /options/backups': ok(BACKUPS),
+  'GET /options/backups/2': ok(BACKUP),
+  'POST /options/backups/2/restore': ok(null),
+  'POST /options/file/differences': ok(COMPARED),
+  'PUT /options/block%3Alist/page-size': ok(null),
+  'DELETE /options/MDM_CMP_PTN/page-size': ok(null),
   'GET /roles': page(ROLES),
   'GET /roles/1/controls': ok(tableOf(0, ['partner:read'])),
   'GET /roles/2/controls': ok(tableOf(1, [])),

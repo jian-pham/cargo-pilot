@@ -42,11 +42,11 @@ The owner approved the rest as it is written here.
 5. An option can only narrow or arrange what the package and the roles allow. It never gives a right.
 6. An option of a program outside the package is not shown. Its value stays, so buying the program again restores it.
 7. Every change is logged: who, when, before and after.
-8. Saving makes a new version of the configuration file. A file is never half written: a screen gets the old version or the new one.
-9. A screen loads only its own section. If the file cannot be read, the screen uses the last version that could, and says so in the log.
+8. Saving makes a new version of the options. The configuration file is written from them when it is asked for, and is never half true.
+9. A screen loads only its own section, from the options themselves and not from a file, which could only be older.
 10. A backup is made every week and every month, for each tenant by itself. The last 8 weekly and 12 monthly ones are kept.
 11. The administrator can see the backups, compare one with today's values, and restore it. Restoring is a change like any other:
-    it is checked, logged, and makes a new version.
+    it is checked, logged, and makes a new version. What the product no longer has is left out and named.
 12. The administrator can download the file and load it again. A file of another tenant, or with an unknown option, is refused
     with the reason, and nothing is changed.
 
@@ -82,6 +82,6 @@ The owner approved the rest as it is written here.
 2. An office cannot differ from its tenant, until a real case appears.
 3. The system administrator neither sees nor changes the values.
 4. The highest administrator of a tenant is the role `ADMIN`. There is no further level.
-5. The database is the original. The file is made from it at every save, and screens load their section.
+5. The database is the original. The file is made from it when it is asked for, and screens load their section from the database.
 6. 8 weekly and 12 monthly backups are kept.
 7. A backup holds only the options. The backup of a whole database belongs to [operations](../06-operations/README.md).

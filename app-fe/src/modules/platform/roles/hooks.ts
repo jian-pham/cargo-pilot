@@ -8,9 +8,9 @@ import type { Role, RoleControls, RoleInput } from './types';
 export const useRoleList = (search: ListSearch) => useQuery({ ...roleListQuery(api.get, search), placeholderData: keepPreviousData });
 
 /** The table of one role, or an empty one for `null`. Forgotten when its form closes: an edit starts from the version the backend holds now. */
-export function useRoleControls(id: string | null) {
-  const one = useQuery({ ...roleQuery(api.get, id ?? ''), enabled: id !== null, gcTime: 0 });
-  const none = useQuery({ ...controlsQuery(api.get), enabled: id === null, gcTime: 0 });
+export function useRoleControls(id: string | null, enabled = true) {
+  const one = useQuery({ ...roleQuery(api.get, id ?? ''), enabled: enabled && id !== null, gcTime: 0 });
+  const none = useQuery({ ...controlsQuery(api.get), enabled: enabled && id === null, gcTime: 0 });
   return id === null ? none : one;
 }
 

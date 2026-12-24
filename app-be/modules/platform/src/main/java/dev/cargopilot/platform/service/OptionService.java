@@ -1,0 +1,22 @@
+package dev.cargopilot.platform.service;
+
+import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.dto.OptionChange;
+import dev.cargopilot.platform.dto.OptionSubjectResponse;
+import java.util.List;
+
+/** What the administrator of a company sets for everybody in it. */
+public interface OptionService {
+    /** By subject. A screen outside the package of the company is not in it. */
+    List<OptionSubjectResponse> list(RequestContext caller);
+
+    /**
+     * Who saves last wins: it is one value that stands on the page, and the history has both.
+     *
+     * @param place block:list, or the code of a screen
+     */
+    void set(String place, String name, OptionChange body, RequestContext caller);
+
+    /** The place follows the one before it again. */
+    void reset(String place, String name, RequestContext caller);
+}

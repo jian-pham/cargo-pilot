@@ -18,6 +18,7 @@ import tools.jackson.databind.JsonNode;
 record SettingResolver(SettingDeclarations declared, List<Stored> stored) {
     static final String GENERAL = "GENERAL";
     static final String COLUMNS = "columns";
+    static final String BLOCK = "block:";
     private static final Logger log = LoggerFactory.getLogger(SettingResolver.class);
 
     /** @param own of the user, not of the company */
@@ -88,8 +89,8 @@ record SettingResolver(SettingDeclarations declared, List<Stored> stored) {
         return stored.stream().filter(one -> one.own() == own && one.place().equals(place) && one.name().equals(name)).findFirst();
     }
 
-    private static String blockPlace(String block) {
-        return "block:" + block;
+    static String blockPlace(String block) {
+        return BLOCK + block;
     }
 
     private static String popupPlace(String popup) {

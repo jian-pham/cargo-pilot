@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { showMoment } from '@/common/api/moment';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { SearchForm } from '@/common/form/SearchForm';
 import { PageLink } from '../shell/leave';
 import { Page } from '../shell/Page';
@@ -30,7 +30,7 @@ export function LogList() {
   return (
     <Page title={system('log')}>
       <SearchForm q={tenant} label={t('tenantCode')} onSearch={(code) => change({ tenant: code })} />
-      <ListTable columns={columns} query={useLog({ tenant: tenant || undefined, page })} rowKey={(line) => line.id} onPage={(next) => change({ page: next })}
+      <CargoListGrid columns={columns} query={useLog({ tenant: tenant || undefined, page })} rowKey={(line) => line.id} onPage={(next) => change({ page: next })}
         empty={tenant ? t('noMatch', { tenant }) : t('empty')} />
     </Page>
   );

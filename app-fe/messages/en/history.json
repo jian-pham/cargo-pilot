@@ -8,7 +8,7 @@
   "changed": { "CREATE": "Created", "UPDATE": "Changed", "DELETE": "Deleted" },
   "actions": {
     "SIGN_IN": "Signed in", "SIGN_OUT": "Signed out", "END_SESSIONS": "Ended a user's sessions", "MAKE_LINK": "Made a password link",
-    "CHOOSE_PASSWORD": "Chose a password", "SAVE": "Saved", "CONFIRM": "Confirmed", "PRINT": "Printed", "EXPORT": "Exported"
+    "CHOOSE_PASSWORD": "Chose a password", "SAVE": "Saved", "CONFIRM": "Confirmed", "PRINT": "Printed", "EXPORT": "Exported", "RESTORE": "Restored values"
   },
   "reasons": {
     "staleVersion": "changed by somebody else", "forbidden": "no permission", "badCredentials": "wrong sign-in or locked",

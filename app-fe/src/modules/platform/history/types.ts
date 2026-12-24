@@ -12,7 +12,7 @@ export type Change = Call & {
   module: string; entity: string; recordId: number; recordCode: string | null; action: 'CREATE' | 'UPDATE' | 'DELETE'; changes: FieldChange[];
 };
 
-export const ACTIONS = ['SIGN_IN', 'SIGN_OUT', 'END_SESSIONS', 'MAKE_LINK', 'CHOOSE_PASSWORD', 'SAVE', 'CONFIRM', 'PRINT', 'EXPORT'] as const;
+export const ACTIONS = ['SIGN_IN', 'SIGN_OUT', 'END_SESSIONS', 'MAKE_LINK', 'CHOOSE_PASSWORD', 'SAVE', 'CONFIRM', 'PRINT', 'EXPORT', 'RESTORE'] as const;
 export type Activity = Call & {
   module: string | null; entity: string | null; recordId: number | null; recordCode: string | null; action: (typeof ACTIONS)[number];
   status: number | null;

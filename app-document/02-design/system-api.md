@@ -1,7 +1,7 @@
 # Calls for system administrators: design
 
-- **Status:** Draft. On 2026-12-23 the owner asked to build system administration, with one account at a time. The shapes below
-  are the proposal that both sides build against. A row moves to [API](api.md) when the backend has it.
+- **Status:** Approved by the owner on 2026-12-24. The owner asked for system administration on 2026-12-23, with one account at a time.
+  Both sides build against the shapes below. A row moves to [API](api.md) when the backend has it.
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md)
 - **Levels and rules:** [Three levels](three-levels.md). **Screens:** [Screens for administration](administration-screens.md)
 
@@ -36,7 +36,7 @@ How the first system administrator of a real environment is made is not designed
 | POST | `/customers` | `{code, name, contact}` | 201 `Customer` |
 | PUT | `/customers/{id}` | `{name, contact, version}` | 200 `Customer` |
 | POST | `/customers/{id}/suspend`, `/customers/{id}/activate` | | 200 `Customer`. Suspending also suspends its active tenants; activating does not wake them |
-| GET | `/programs` | | 200 `[{code, name}]` |
+| GET | `/programs` | | 200, every `Program`: see [API](api.md) |
 | GET | `/packages` | page | 200, a page of `Package` |
 | GET | `/packages/{id}` | | 200 `Package` |
 | POST | `/packages` | `{code, name, maxUsers, programs}` | 201 `Package` |
@@ -79,6 +79,7 @@ The path has the code, which is unique and never changes.
 | Method | Path | Request | Success | Refusals |
 | --- | --- | --- | --- | --- |
 | GET | `/administrators` | page | 200, a page of `Administrator` | |
+| GET | `/administrators/{id}` | | 200 `Administrator` | 404 `notFound` |
 | POST | `/administrators` | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
 | PUT | `/administrators/{id}` | `{displayName, active, version}` | 200 `Administrator` | 409 `lastAdministrator`, `ownAccount`, `staleVersion` |
 | POST | `/administrators/{id}/password-link` | | 201 `{link, expiresAt}` | |

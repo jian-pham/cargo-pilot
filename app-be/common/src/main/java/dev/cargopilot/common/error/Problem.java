@@ -1,6 +1,7 @@
 package dev.cargopilot.common.error;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** A refusal the caller is meant to see. The detail is English, for the log; the user reads the text of the code. */
 public class Problem extends RuntimeException {
@@ -39,6 +40,11 @@ public class Problem extends RuntimeException {
     /** A rule about one field that an annotation cannot check. Its text is field.{code}. */
     public static Problem field(String name, String code, Object... values) {
         return new Problem(CommonError.VALIDATION, name + " " + code, List.of(FieldError.of(name, code, values)));
+    }
+
+    /** Several fields at once. There must be one at least. */
+    public static Problem fields(List<FieldError> fields) {
+        return new Problem(CommonError.VALIDATION, fields.stream().map(field -> field.name() + " " + field.code()).collect(Collectors.joining(", ")), List.copyOf(fields));
     }
 
     public static void checkVersion(int expected, int actual) {

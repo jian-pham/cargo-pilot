@@ -1,6 +1,6 @@
 # Frontend: structure, tabs and tests
 
-- **Status:** Draft, waiting for the owner. Each part says if it is built.
+- **Status:** Approved by the owner on 2026-12-24. Each part says if it is built.
 
 ## Folders of a module
 

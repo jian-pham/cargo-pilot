@@ -1,6 +1,6 @@
 # Load test, round 1: backend and frontend
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-24)
 - **State:** the tests are built and each was tried for some seconds. The round itself has not run, so there are no results yet.
 
 ## What this round answers
@@ -13,9 +13,9 @@
 It is a baseline for later rounds. It is not a promise about production: everything, k6 included, runs on one developer machine.
 Shipment, freight and invoice are not built, so they are not in it. `/system` has few users and is left out.
 
-## Targets, proposed
+## Targets
 
-"Normal" is the load of the profile `load` as it stands. The owner sets the real number of users (question 1).
+"Normal" is the load of the profile `load` as it stands. It stands in for a real number of users, which nobody knows yet.
 
 | Flow | Path | Normal load | 95% faster than |
 | --- | --- | --- | --- |
@@ -115,8 +115,10 @@ rows of history written by each save, the search in a list, and the check of the
 - [x] 5. Smoke in CI. Not seen there yet
 - [ ] 6. Run the round, write the results and the first bottleneck here
 
-## Open questions for the owner
+## Answered by the owner on 2026-12-24
 
-1. How many companies, and how many people at the same moment, should round 1 stand for? Without an answer: the rates above.
-2. Are the targets in the table right?
-3. May smoke stop a pull request from the first day? Proposed: yes, because it checks answers and not times.
+The owner accepted the plan as proposed:
+
+1. Round 1 stands for the rates in the table, not for a number of companies or people.
+2. The targets in the table count.
+3. Smoke may stop a pull request from the first day, because it checks answers and not times.

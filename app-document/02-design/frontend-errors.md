@@ -1,6 +1,6 @@
 # Frontend: failures, logs and reports
 
-- **Status:** Draft, waiting for the owner. Built for review: the pages for 403 and 404, the reason on the sign-in page
+- **Status:** Approved by the owner on 2026-12-24. Built for review: the pages for 403 and 404, the reason on the sign-in page
   after a 401, and "load the new version" after a `staleVersion`; see "Failures" in Storybook, port 6008. The rest is **planned**:
   other failures are a text on the screen, a crash shows Next's own page, and the frontend logs nothing after it has started.
 

@@ -1,18 +1,18 @@
 package dev.cargopilot.platform.mapper;
 
 import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.api.MenuNode;
+import dev.cargopilot.platform.dto.AreaResponse;
+import dev.cargopilot.platform.dto.BoughtProgramResponse;
 import dev.cargopilot.platform.dto.ContextResponse;
 import dev.cargopilot.platform.dto.ControlResponse;
 import dev.cargopilot.platform.dto.MenuEntryResponse;
 import dev.cargopilot.platform.dto.ProgramResponse;
 import dev.cargopilot.platform.dto.OfficeResponse;
-import dev.cargopilot.platform.entity.MenuEntry;
 import dev.cargopilot.platform.entity.Office;
-import dev.cargopilot.platform.entity.Program;
 import dev.cargopilot.platform.entity.ProgramControl;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -21,23 +21,28 @@ import org.mapstruct.Mapping;
 public interface ContextMapper {
     @Mapping(target = "office", source = "office")
     @Mapping(target = "tenantName", source = "tenantName")
-    ContextResponse toResponse(RequestContext caller, String tenantName, Office office, List<Program> programs,
-            @Context Map<String, List<ProgramControl>> controls, @Context Locale locale);
+    ContextResponse toResponse(RequestContext caller, String tenantName, Office office, List<ProgramResponse> programs);
 
     @Mapping(target = "timeZone", expression = "java(office.getTimeZone().getId())")
     OfficeResponse toResponse(Office office);
 
+    @Mapping(target = "code", source = "program.code")
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
-    @Mapping(target = "group", source = "menuGroup")
-    @Mapping(target = "area", source = "menuGroup.menuArea")
-    @Mapping(target = "controls", expression = "java(toControls(controls.getOrDefault(program.getCode(), List.of()), locale))")
-    ProgramResponse toResponse(Program program, @Context Map<String, List<ProgramControl>> controls, @Context Locale locale);
+    @Mapping(target = "hidden", source = "hidden")
+    ProgramResponse toResponse(MenuNode program, String path, AreaResponse area, MenuEntryResponse group, List<ProgramControl> controls, boolean hidden, @Context Locale locale);
+
+    @Mapping(target = "code", source = "program.code")
+    @Mapping(target = "name", expression = "java(program.nameIn(locale))")
+    BoughtProgramResponse toBought(MenuNode program, AreaResponse area, MenuEntryResponse group, List<ProgramControl> controls, @Context Locale locale);
 
     List<ControlResponse> toControls(List<ProgramControl> controls, @Context Locale locale);
 
     @Mapping(target = "name", expression = "java(control.nameIn(locale))")
     ControlResponse toResponse(ProgramControl control, @Context Locale locale);
 
-    @Mapping(target = "name", expression = "java(entry.nameIn(locale))")
-    MenuEntryResponse toResponse(MenuEntry entry, @Context Locale locale);
+    @Mapping(target = "name", expression = "java(area.nameIn(locale))")
+    AreaResponse toArea(MenuNode area, @Context Locale locale);
+
+    @Mapping(target = "name", expression = "java(group.nameIn(locale))")
+    MenuEntryResponse toGroup(MenuNode group, @Context Locale locale);
 }

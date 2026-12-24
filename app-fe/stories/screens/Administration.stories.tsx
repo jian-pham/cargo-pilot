@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent } from 'storybook/test';
-import { ADMINISTRATION } from './administration';
-import { refusal } from './data';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { ADMINISTRATION, BACKUP } from './administration';
+import { ok, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
 
 const meta = { title: 'Administration', component: ScreenInShell, parameters: { ...at('ADM_ORG_OFC'), backend: ADMINISTRATION } } satisfies Meta<typeof ScreenInShell>;
@@ -48,3 +48,52 @@ export const Roles: Story = { parameters: at('ADM_ORG_ROL') };
 export const NewRole: Story = { parameters: at('ADM_ORG_ROL_new') };
 export const Role: Story = { parameters: at('ADM_ORG_ROL_3') };
 export const SystemRole: Story = { parameters: at('ADM_ORG_ROL_2') };
+
+export const Options: Story = {
+  parameters: at('ADM_SYS_OPT'),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('screens-page-size'));
+    await expect(await canvas.findByTestId('option-page-size-MDM_CMP_PTN')).toHaveTextContent('100');
+    await expect(canvas.getByTestId('option-page-size-ADM_ORG_USR')).toHaveTextContent('As above (20)');
+  },
+};
+export const OptionRefused: Story = {
+  parameters: { ...at('ADM_SYS_OPT'), backend: { ...ADMINISTRATION, 'PUT /options/block%3Alist/page-size': refusal(403, 'subscriptionReadOnly', 'The subscription has ended. You can read, but not change anything.') } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('option-page-size-block:list'));
+    await userEvent.click(await screen.findByRole('option', { name: '200' }));
+    await expect(await canvas.findByText(/subscription has ended/)).toBeVisible();
+    await expect(canvas.getByTestId('option-page-size-block:list')).toHaveTextContent('20');
+  },
+};
+
+export const Backup: Story = { parameters: at('ADM_SYS_OPT', { open: '2' }) };
+export const BackupWithOldOptions: Story = {
+  parameters: { ...at('ADM_SYS_OPT', { open: '2' }), backend: { ...ADMINISTRATION, 'GET /options/backups/2': ok({ ...BACKUP, compared: { version: 12, differences: [], leftOut: ['block:list first-currency'] } }) } },
+};
+const choose = async (canvas: { findByTestId: (id: string) => Promise<HTMLElement> }, content: string) =>
+  userEvent.upload(await canvas.findByTestId('option-file'), new File([content], 'options-demo-9.json', { type: 'application/json' }));
+export const FileToLoad: Story = {
+  parameters: at('ADM_SYS_OPT'),
+  play: async ({ canvas }) => {
+    await choose(canvas, '{"format":1}');
+    await waitFor(() => expect(screen.getByTestId('action-confirm-load')).toBeVisible());
+  },
+};
+export const WrongFile: Story = {
+  parameters: {
+    ...at('ADM_SYS_OPT'),
+    backend: { ...ADMINISTRATION, 'POST /options/file/differences': refusal(400, 'validation', 'Some fields are not right.', [{ name: 'sections.block:list.page-size', code: 'invalid', message: 'This value is not allowed.' }]) },
+  },
+  play: async ({ canvas }) => {
+    await choose(canvas, '{"format":1}');
+    await waitFor(() => expect(screen.getByText(/block:list.page-size/)).toBeVisible());
+  },
+};
+export const NoConfigurationFile: Story = {
+  parameters: at('ADM_SYS_OPT'),
+  play: async ({ canvas }) => {
+    await choose(canvas, 'a picture');
+    await waitFor(() => expect(screen.getByText(/not a configuration file/)).toBeVisible());
+  },
+};

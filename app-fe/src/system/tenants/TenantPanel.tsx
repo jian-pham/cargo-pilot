@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
+import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { showDate } from '@/common/form/date';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
@@ -14,39 +15,53 @@ import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
 import { StateLabel } from '../shell/StateLabel';
+import { PageFailure } from '../shell/Failures';
 import { useEditing } from '../shell/useEditing';
-import { FirstAdministrator } from './FirstAdministrator';
+import { ConnectionForm } from './ConnectionForm';
+import { FirstAdministratorForm } from './FirstAdministratorForm';
 import { useTenant, useTenantState } from './hooks';
 import { usePlaceNames } from './places';
-import { AddSubscription, ChangeConnection } from './TenantDialogs';
+import { SubscriptionForm } from './SubscriptionForm';
 import { TenantForm } from './TenantForm';
 import type { Subscription, Tenant } from './types';
 
-/** A tenant that exists. A new one has too many fields for a panel, so it is made on a page of its own. */
+type Editing = ReturnType<typeof useEditing>;
+
+/** A tenant that exists. A new one has too many fields for a panel, so it is made on a page of its own. One form is open at a time, so Ctrl+S has one meaning. */
 export function TenantPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('tenants');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const { data, error, refetch } = useTenant(panel.id);
-  const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
+  const details = useEditing(refetch);
+  const connection = useEditing(refetch);
+  const subscription = useEditing(refetch);
+  const administrator = useEditing(refetch);
+  const [link, setLink] = useState<{ made: MadeLink; name: string } | null>(null);
+  const busy = [details, connection, subscription, administrator].some(({ editing }) => editing);
   const tenant = data?.data;
-  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
+  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={tenant.code} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={editing ? undefined : edit} views={[
-      { key: 'connection', name: t('connection'), content: <ConnectionFacts tenant={tenant} /> },
-      { key: 'subscriptions', name: t('subscriptions'), content: <Subscriptions tenant={tenant} /> },
+    <RecordPanel panel={panel} title={tenant.code} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={busy ? undefined : details.edit} views={[
+      { key: 'connection', name: t('connection'), keep: connection.editing, content: <ConnectionPart tenant={tenant} form={connection} busy={busy} /> },
+      { key: 'subscriptions', name: t('subscriptions'), keep: subscription.editing, content: <Subscriptions tenant={tenant} form={subscription} busy={busy} /> },
     ]}>
-      {editing ? <TenantForm key={round} tenant={tenant} onReload={reload} onCancel={cancel} onSaved={done} /> : (
+      {link && <OneTimeLink {...link} onClose={() => setLink(null)} />}
+      {details.editing && <TenantForm key={details.round} tenant={tenant} onReload={details.reload} onCancel={details.cancel} onSaved={details.done} />}
+      {administrator.editing && (
+        <FirstAdministratorForm key={administrator.round} code={tenant.code} onReload={administrator.reload} onCancel={administrator.cancel}
+          onMade={(made, name) => { setLink({ made, name }); administrator.done(); }} />
+      )}
+      {!details.editing && !administrator.editing && (
         <>
-          {saved && <Notice tone="success">{common('saved')}</Notice>}
-          <Facts tenant={tenant} />
+          {details.saved && <Notice tone="success">{common('saved')}</Notice>}
+          <Facts tenant={tenant} busy={busy} onFirstAdministrator={() => { setLink(null); administrator.edit(); }} />
         </>
       )}
     </RecordPanel>
   );
 }
 
-function Facts({ tenant }: { tenant: Tenant }) {
+function Facts({ tenant, busy, onFirstAdministrator }: { tenant: Tenant; busy: boolean; onFirstAdministrator: () => void }) {
   const t = useTranslations('tenants');
   const common = useTranslations('common');
   const errorText = useErrorText();
@@ -66,7 +81,7 @@ function Facts({ tenant }: { tenant: Tenant }) {
       <PageLink href={`log?tenant=${encodeURIComponent(tenant.code)}`} className="justify-self-start text-primary hover:underline">{t('seeLog')}</PageLink>
       <div className="flex flex-wrap gap-2">
         {tenant.state !== 'CLOSED' && <StateButton tenant={tenant} busy={state.isPending} change={state.mutate} />}
-        {tenant.state === 'ACTIVE' && <FirstAdministrator code={tenant.code} />}
+        {tenant.state === 'ACTIVE' && <Button variant="outline" data-testid="action-first-administrator" disabled={busy} onClick={onFirstAdministrator}>{t('firstAdministrator')}</Button>}
       </div>
     </>
   );
@@ -85,24 +100,30 @@ function StateButton({ tenant, busy, change }: { tenant: Tenant; busy: boolean; 
   );
 }
 
-function ConnectionFacts({ tenant }: { tenant: Tenant }) {
+type PartProps = { tenant: Tenant; form: Editing; busy: boolean };
+
+function ConnectionPart({ tenant, form, busy }: PartProps) {
   const t = useTranslations('tenants');
+  const common = useTranslations('common');
   const { connection } = tenant;
+  if (form.editing) return <ConnectionForm key={form.round} tenant={tenant} onReload={form.reload} onCancel={form.cancel} onSaved={form.done} />;
   return (
     <>
+      {form.saved && <Notice tone="success">{common('saved')}</Notice>}
       <DetailList items={[
         { label: t('host'), value: `${connection.host}:${connection.port}` },
         { label: t('databaseName'), value: connection.databaseName },
         { label: t('username'), value: connection.username },
         { label: t('poolSize'), value: connection.poolSize },
       ]} />
-      <div><ChangeConnection tenant={tenant} /></div>
+      <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-change-connection" disabled={busy} onClick={form.edit}>{t('changeConnection')}</Button>
     </>
   );
 }
 
-function Subscriptions({ tenant }: { tenant: Tenant }) {
+function Subscriptions({ tenant, form, busy }: PartProps) {
   const t = useTranslations('tenants');
+  const common = useTranslations('common');
   const columns: ListColumn<Subscription>[] = [
     { key: 'package', header: t('package'), cell: (s) => s.packageName },
     { key: 'startsOn', header: t('startsOn'), cell: (s) => showDate(s.startsOn) },
@@ -110,9 +131,12 @@ function Subscriptions({ tenant }: { tenant: Tenant }) {
   ];
   return (
     <>
-      <ListTable columns={columns} rowKey={(s) => s.id} empty={t('noSubscription')} onPage={() => {}}
+      {form.saved && <Notice tone="success">{common('saved')}</Notice>}
+      <CargoListGrid columns={columns} rowKey={(s) => s.id} empty={t('noSubscription')} onPage={() => {}}
         query={{ data: { data: tenant.subscriptions, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
-      <div><AddSubscription tenant={tenant} /></div>
+      {form.editing
+        ? <SubscriptionForm key={form.round} code={tenant.code} onReload={form.reload} onCancel={form.cancel} onSaved={form.done} />
+        : <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-add-subscription" disabled={busy} onClick={form.edit}>{t('addSubscription')}</Button>}
     </>
   );
 }

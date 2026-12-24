@@ -11,6 +11,7 @@ import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
 import { StateLabel } from '../shell/StateLabel';
+import { PageFailure } from '../shell/Failures';
 import { useEditing } from '../shell/useEditing';
 import { CustomerForm } from './CustomerForm';
 import { useCustomer, useCustomerState } from './hooks';
@@ -19,7 +20,6 @@ import type { Customer } from './types';
 export function CustomerPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('customers');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const { data, error, refetch } = useCustomer(panel.id);
   const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
   if (panel.id === 'new') {
@@ -30,7 +30,7 @@ export function CustomerPanel({ panel }: { panel: PanelState }) {
     );
   }
   const customer = data?.data;
-  if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
+  if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={customer.code} note={customer.name} status={<StateLabel state={customer.state} />} onEdit={editing ? undefined : edit}>
       {editing ? <CustomerForm key={round} customer={customer} onReload={reload} onCancel={cancel} onSaved={done} /> : (

@@ -80,10 +80,42 @@ test('the sign-in of tenants does not know the system administrator', async ({ p
   expect((await page.request.post('/api/%73ystem/auth/login', { data: { loginId: 'sysadmin', password: 'cargopilot' } })).status()).toBe(404);
 });
 
-test('an unknown page says so inside the frame', async ({ page }) => {
+test('an unknown page or record says so inside the frame, and leads back', async ({ page }) => {
   await open(page, '/system/en/nothing-here');
-  await expect(page.getByText('This page does not exist.')).toBeVisible();
-  await expect(page.getByTestId('menu-customers')).toBeVisible();
+  for (const [address, box, text] of [
+    ['/system/en/nothing-here', 'screen-missing', 'This page does not exist.'],
+    ['/system/en/starting-roles/NOBODY', 'record-missing', 'This record does not exist'],
+  ]) {
+    await page.goto(address!);
+    await expect(page.getByTestId(box!)).toContainText(text!);
+    await expect(page.getByTestId('status-code')).toHaveText('404');
+    await expect(page.getByTestId('menu-customers')).toBeVisible();
+    await page.getByTestId('action-home').click();
+    await expect(page).toHaveURL('/system/en/tenants');
+  }
+});
+
+test('the menu shows names, shrinks to icons, and stays so after a reload', async ({ page }) => {
+  await open(page);
+  const menu = page.getByRole('navigation', { name: 'Menu' });
+  const width = async () => (await menu.boundingBox())!.width;
+  await expect(menu.getByText('Packages')).toBeVisible();
+  expect(await width()).toBe(240);
+  await page.getByTestId('action-menu-resize').click();
+  await expect(menu.getByText('Packages')).toHaveCount(0);
+  await expect(page.getByTestId('action-menu-resize')).toBeFocused();
+  await page.reload();
+  await expect(page.getByTestId('menu-packages')).toBeVisible();
+  expect(await width()).toBe(48);
+  await page.getByTestId('menu-packages').hover();
+  await expect(page.getByRole('tooltip').or(page.locator('[data-slot=tooltip-content]')).first()).toHaveText('Packages');
+  await page.getByRole('link', { name: 'Packages' }).click();
+  await expect(page).toHaveURL('/system/en/packages');
+  await expect(page.getByTestId('menu-packages')).toHaveAttribute('aria-current', 'page');
+
+  await page.getByTestId('action-menu-resize').click();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await width()).toBe(48);
 });
 
 test('the menu of the account leads to the list of shortcuts', async ({ page }) => {
@@ -91,4 +123,16 @@ test('the menu of the account leads to the list of shortcuts', async ({ page }) 
   await page.getByTestId('account-menu').click();
   await page.getByTestId('action-shortcuts').click();
   await expect(page.getByTestId('shortcuts')).toContainText('Alt + N');
+});
+
+test('what is typed before the page has its scripts is kept', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/*.js*', async (route) => { await held; await route.continue(); });
+  await page.goto('/system/login', { waitUntil: 'commit' });
+  await page.getByTestId('field-loginId').fill('typed-early');
+  release();
+  await expect(page.getByTestId('action-submit')).toBeEnabled();
+  await page.getByTestId('field-password').fill('later');
+  await expect(page.getByTestId('field-loginId')).toHaveValue('typed-early');
 });
