@@ -100,6 +100,17 @@ export const saveRow = (page: Page) => page.getByTestId('action-list-save').filt
 /** Saved or given up. */
 export const rowClosed = (page: Page) => expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(0);
 
+/** In a table whose cells are edited one by one (ADR 0030): a cell by the key of its column, and the editor that is open. */
+export const cell = (page: Page, key: string, column: string) => row(page, key).locator(`[data-col-id="${column}"]`);
+export const cellEditor = (page: Page, column: string) => page.locator('.gn-cell-editing').getByLabel(column, { exact: true });
+/** Replaces what stands in a cell. */
+export async function typeInto(page: Page, key: string, column: string, text: string) {
+  await cell(page, key, column).click();
+  await page.keyboard.type(text);
+  await page.keyboard.press('Enter');
+  await expect(cell(page, key, column)).toHaveText(text);
+}
+
 /** The buttons of a list stand above it, never in it (ADR 0026). Asked while a row is open. */
 export async function expectButtonsOutside(page: Page) {
   await expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(1);

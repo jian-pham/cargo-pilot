@@ -27,14 +27,13 @@ and state of each feature.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.
-- Where the table shows every field that can be changed, a record is added, changed and deleted in its row (ADR 0026):
-  `useRowEditing`, given to `CargoListGrid` as `editing`, and `edit` on its columns. The editors are gridnova's, never inputs of our own in a cell.
-  A new such screen saves the whole table at once (ADR 0030): `useTableEditing` and `POST /{records}/changes`, all or nothing, as customers do. Older ones
-  save row by row until the owner has them changed. Actions such as suspend keep a call of their own.
-  New, Edit, Save, Cancel and Delete stand in the line of the search box (`EditButtons`) or in the side panel, never in the grid.
+- Where the table shows every field that can be changed, it is edited **cell by cell like a spreadsheet and saved as a whole** (ADR 0030): `useTableEditing`, given to
+  `CargoListGrid` as `table` and to `TableButtons`, `edit` on its columns, and `POST /{records}/changes` in the backend, all or nothing. Customers of `/system` are the example.
+  Never editors in a whole row, never a call for each cell or row. The editors are gridnova's, never inputs of our own in a cell.
+  Programs, menus and administrators still use the older `useRowEditing` with `EditButtons` (ADR 0026); use it for nothing new. Actions such as suspend keep a call of their own.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
-  A double click on a row edits or opens it, a right click opens its menu (`actions` of the list, `useRecordActions`), one click only chooses it.
-  New, Edit, Save, Cancel and Delete stand above the table or in the panel, never in a cell or a menu.
+  A double click edits the cell, or opens the record where it cannot be edited; a right click opens its menu (`actions` of the list, `useRecordActions`), one click only chooses it.
+  New, Edit, Save, Discard, Cancel and Delete stand above the table, in the line of the search box, or in the panel, never in a cell or a menu.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
   An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `AppLink` or `useNavigate`, and it opens in
   a tab as on the tenants' site. A new page is an entry in `src/system/shell/pages.ts`.

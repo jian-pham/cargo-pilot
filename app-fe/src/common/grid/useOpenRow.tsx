@@ -94,7 +94,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
   /* eslint-enable react-hooks/exhaustive-deps */
 
   const bind = editing?.bind;
-  useEffect(() => bind?.((cancel) => grid?.stopRowEdit(cancel) ?? false), [bind, grid]);
+  useEffect(() => bind?.((cancel) => { grid?.stopRowEdit(cancel); }), [bind, grid]);
 
   const next = editing?.next ?? null;
   useEffect(() => { if (next && !saving && grid?.isEditing && !grid.stopRowEdit()) latest.current.editing?.stay(); }, [next, saving, grid]);
@@ -103,7 +103,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
   const left = held !== null && !saving && editing!.scope !== held.scope;
   useEffect(() => { if (left && !typedAt) grid?.stopRowEdit(true); }, [left, typedAt, grid]);
   useReportUnsaved(held !== null && (typedAt || saving));
-  const save = () => { if (editing?.table) editing.table.commit(); else grid?.stopRowEdit(); };
+  const save = () => { grid?.stopRowEdit(); };
   useShortcuts(held && !saving ? { 'form.save': save } : {});
 
   function close(key?: string | number | null) {

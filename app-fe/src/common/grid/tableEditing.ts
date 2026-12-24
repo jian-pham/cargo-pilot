@@ -1,47 +1,38 @@
 'use client';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiFailure } from '@/common/api/http';
-import { type RowEditing, type Typed, useRowEditing } from './rowEditing';
 
-/** A row that is not saved yet. `base` is the row as the backend had it, or null for a new one. */
-type Draft<T> = { key: string; row: T; base: T | null };
-/** What the backend said about one field of a row. The field `version` stands for the whole row. */
+/** A row as the grid holds it. What is typed goes into `typed`, by the key of its column, never into the record of the query cache. */
+export type TableLine<T> = { row: T; typed: Record<string, string>; isNew?: true };
+/** A row that is not saved yet. `row` is the record with what was typed. The line stays the same object, so that the grid keeps its editor and its undo. */
+type Draft<T> = { key: string; line: TableLine<T>; row: T };
+/** What is wrong with one field of a row. The field `version` stands for the whole row. */
 type Refusal = { field: string; code: string; message: string };
-/** What a list needs to show changes that wait, and to send them (ADR 0030). */
-export type TableChanges<T> = {
-  count: number;
-  sending: boolean;
-  error: unknown;
-  /** How many were saved last, until the next change. */
-  saved: number | null;
-  /** The rows of the page as they will be. What is not on this page stands first, so nothing unsaved is ever out of sight. */
-  merge: (rows: T[]) => T[];
-  stateOf: (key: string) => 'added' | 'changed' | undefined;
-  refusals: { key: string; name: string; fields: Refusal[] }[];
-  /** Closes the open row, then sends everything. */
-  commit: () => void;
-  discard: () => void;
-  undo: (key: string) => void;
-  /** Gives up the rows that somebody else changed first. The others stay. */
-  dropStale: () => void;
+type Refused = Record<string, Refusal[]>;
+/** A row after some of its cells were changed. */
+export type Changed<T> = { line: TableLine<T>; row: T; /** Nothing differs from what the backend has. */ same: boolean; fields: string[] };
+/** The grid, as far as saving needs it. */
+type Cells = {
+  /** Writes what stands in the open cell. */
+  close: () => void;
+  /** What the rules of the columns say about each row that waits. */
+  check: () => Refused;
 };
 
-type Options<T> = Pick<Parameters<typeof useRowEditing<T>>[0], 'scope' | 'panel'> & {
+type Options<T> = {
   /** Must be the same function at every drawing. A row from `asNew` needs a key of its own too. */
   rowKey: (row: T) => string;
   /** What messages call the row. */
   name: (row: T) => string;
-  /** The row with what was typed. */
-  apply: (row: T, typed: Typed) => T;
-  /** Marks a new row, so that `rowKey` can tell it from the others. */
-  asNew: (row: T, n: number) => T;
+  /** An empty record that `rowKey` can tell from the others by its number. */
+  blank: (n: number) => T;
   /** Saves everything or nothing, and resolves when the list has the new values. A refusal names its rows: `added[0].code`, `changed[3].name`. */
   submit: (changes: { added: T[]; changed: T[] }) => Promise<unknown>;
 };
-const IDLE = { sending: false, error: null as unknown, saved: null as number | null, refused: {} as Record<string, Refusal[]> };
+const IDLE = { sending: false, error: null as unknown, saved: null as number | null, refused: {} as Refused };
 
 function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
-  const refused: Record<string, Refusal[]> = {};
+  const refused: Refused = {};
   if (!(error instanceof ApiFailure)) return refused;
   for (const { name, code, message } of error.error.fields) {
     const [, list, at, field] = /^(added|changed)\[(\d+)\]\.(\w+)$/.exec(name) ?? [];
@@ -51,88 +42,106 @@ function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
   return refused;
 }
 
-/** Rows of a `CargoListGrid` are changed one after the other, wait in the table, and are saved together. The default for a table that shows every field (ADR 0030). */
-export function useTableEditing<T>({ scope, panel, rowKey, name, apply, asNew, submit }: Options<T>): RowEditing<T> & { table: TableChanges<T> } {
+/**
+ * The cells of a `CargoListGrid` are edited like those of a spreadsheet. Changes wait in the table and are saved together (ADR 0030). The way
+ * of every table that shows all fields. Give the result to the list as `table`, and to `TableButtons`.
+ */
+export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) {
   const [drafts, setDrafts] = useState<Draft<T>[]>([]);
   const [{ sending, error, saved, refused }, setState] = useState(IDLE);
+  /** Another number when rows came or went, so that the grid needs other lines. */
+  const [version, setVersion] = useState(0);
+  /** A cell has its editor open. */
+  const [typing, setTyping] = useState(false);
+  /** The new row that the keyboard goes to. */
+  const [fresh, setFresh] = useState<string | null>(null);
   /** The same as `drafts`, for what runs before the next drawing. */
   const kept = useRef(drafts);
   const count = useRef(0);
-  /** The open row is being closed in order to send everything. */
-  const wanted = useRef(false);
+  const cells = useRef<Cells | null>(null);
+  const bind = useCallback((grid: Cells) => { cells.current = grid; return () => { cells.current = null; }; }, []);
 
-  function keep(next: Draft<T>[], ...touched: string[]) {
+  /** `settled` says which refusals are no longer true. */
+  function keep(next: Draft<T>[], settled: (key: string, field: string) => boolean) {
     kept.current = next;
     setDrafts(next);
     setState((now) => {
-      const left = Object.fromEntries(Object.entries(now.refused).filter(([key]) => !touched.includes(key) && next.some((draft) => draft.key === key)));
+      const left = Object.fromEntries(Object.entries(now.refused).flatMap(([key, fields]) => {
+        const still = next.some((draft) => draft.key === key) ? fields.filter(({ field }) => !settled(key, field)) : [];
+        return still.length ? [[key, still]] : [];
+      }));
       return { ...now, saved: null, refused: left, error: Object.keys(left).length ? now.error : null };
     });
   }
-  const row = useRowEditing<T>({
-    scope, panel,
-    save: async (from, typed, isNew) => {
-      const now = apply(from, typed);
-      if (isNew) {
-        const made = asNew(now, ++count.current);
-        keep([{ key: rowKey(made), row: made, base: null }, ...kept.current]);
-        return rowKey(made);
-      }
-      const key = rowKey(from);
-      const old = kept.current.find((draft) => draft.key === key);
-      const base = old ? old.base : from;
-      if (base && JSON.stringify(base) === JSON.stringify(now)) keep(kept.current.filter((draft) => draft !== old), key);
-      else if (old) keep(kept.current.map((draft) => (draft === old ? { ...old, row: now } : draft)), key);
-      else keep([...kept.current, { key, row: now, base }], key);
-      return key;
-    },
-  });
-
-  async function send() {
-    const added = kept.current.filter(({ base }) => !base);
-    const changed = kept.current.filter(({ base }) => base);
-    if (sending || !kept.current.length) return;
+  /** Takes rows away, so the grid shows them as the backend has them. */
+  function drop(which: (draft: Draft<T>) => boolean) {
+    if (sending) return;
+    keep(kept.current.filter((draft) => !which(draft)), () => false);
+    setVersion((now) => now + 1);
+  }
+  function change(rows: Changed<T>[]) {
+    let next = kept.current;
+    const fields = new Map<string, string[]>();
+    for (const { line, row, same, fields: touched } of rows) {
+      const key = rowKey(line.row);
+      const old = next.find((draft) => draft.key === key);
+      fields.set(key, touched);
+      if (same && !line.isNew) next = next.filter((draft) => draft !== old);
+      else next = old ? next.map((draft) => (draft === old ? { key, line, row } : draft)) : [...next, { key, line, row }];
+    }
+    keep(next, (key, field) => fields.get(key)?.includes(field) === true);
+  }
+  function add() {
+    if (sending) return;
+    cells.current?.close();
+    const row = blank(++count.current);
+    const key = rowKey(row);
+    keep([{ key, line: { row, typed: {}, isNew: true }, row }, ...kept.current], () => false);
+    setVersion((now) => now + 1);
+    setFresh(key);
+  }
+  async function commit() {
+    if (sending) return;
+    cells.current?.close();
+    if (!kept.current.length) return;
+    const wrong = cells.current?.check() ?? {};
+    if (Object.keys(wrong).length) return void setState({ ...IDLE, refused: wrong });
+    const added = kept.current.filter(({ line }) => line.isNew);
+    const changed = kept.current.filter(({ line }) => !line.isNew);
     setState({ ...IDLE, sending: true });
     try {
-      await submit({ added: added.map((draft) => draft.row), changed: changed.map((draft) => draft.row) });
+      await submit({ added: added.map(({ row }) => row), changed: changed.map(({ row }) => row) });
       kept.current = [];
       setDrafts([]);
+      setVersion((now) => now + 1);
       setState({ ...IDLE, saved: added.length + changed.length });
     } catch (failure) {
       setState({ ...IDLE, error: failure, refused: refusalsOf(failure, added, changed) });
     }
   }
-  const merge = useCallback((rows: T[]) => {
-    if (!drafts.length) return rows;
-    const byKey = new Map(drafts.map((draft) => [draft.key, draft.row]));
+  /** The lines of the page. Changed rows that are not on it stand first, so nothing unsaved is ever out of sight. */
+  function linesOf(rows: T[]): TableLine<T>[] {
+    const waiting = new Map(drafts.map((draft) => [draft.key, draft.line]));
     const here = new Set(rows.map(rowKey));
-    return [...drafts.filter(({ key }) => !here.has(key)).map((draft) => draft.row), ...rows.map((one) => byKey.get(rowKey(one)) ?? one)];
-  }, [drafts, rowKey]);
-
+    return [...drafts.filter(({ key }) => !here.has(key)).map(({ line }) => line), ...rows.map((row) => waiting.get(rowKey(row)) ?? { row, typed: {} })];
+  }
   return {
-    ...row,
-    // Nothing opens while the changes are on their way.
-    edit: (...at) => sending || row.edit(...at),
-    add: (...at) => { if (!sending) row.add(...at); },
-    done: (key) => {
-      row.done(key);
-      if (!wanted.current) return;
-      wanted.current = false;
-      void send();
-    },
-    table: {
-      count: drafts.length, sending, error, saved, merge,
-      stateOf: (key) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.base ? 'changed' : 'added'); },
-      refusals: drafts.flatMap(({ key, row: one }) => (refused[key] ? [{ key, name: name(one), fields: refused[key] }] : [])),
-      commit: () => {
-        if (!row.active) return void send();
-        wanted.current = true;
-        // Something in the row is wrong: it stays open and says what.
-        if (!row.finish()) wanted.current = false;
-      },
-      discard: () => { if (!sending) keep([]); },
-      undo: (key) => { if (!sending) keep(kept.current.filter((draft) => draft.key !== key), key); },
-      dropStale: () => keep(kept.current.filter(({ key }) => !refused[key]?.some(({ code }) => code === 'staleVersion'))),
-    },
+    count: drafts.length, sending, typing, error, saved, version, fresh, rowKey, linesOf, change, add, bind, setTyping,
+    arrived: () => setFresh(null),
+    stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : 'changed' as const); },
+    refusals: drafts.flatMap(({ key, row }) => (refused[key] ? [{ key, name: name(row), fields: refused[key] }] : [])),
+    commit: () => void commit(),
+    discard: () => drop(() => true),
+    undo: (key: string) => drop((draft) => draft.key === key),
+    /** Gives up the rows that somebody else changed first. The others stay. */
+    dropStale: () => drop(({ key }) => refused[key]?.some(({ code }) => code === 'staleVersion') === true),
   };
+}
+export type TableEditing<T> = ReturnType<typeof useTableEditing<T>>;
+
+/** The newest value, for what the grid calls later. */
+export function useLatest<V>(value: V) {
+  const latest = useRef(value);
+  useEffect(() => { latest.current = value; });
+  return latest;
 }

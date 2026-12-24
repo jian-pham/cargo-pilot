@@ -1,42 +1,46 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, editor, editRow, expectButtonsOutside, expectOverTheList, open, openMenu, openRow, panel, row, rowClosed, rowEntry, saveRow, uniqueCode } from './session';
+import { call, cell, cellEditor, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 const drafts = (page: Page) => page.locator('.gn-pane-center [role=row]:has([data-draft])');
 const refusals = (page: Page) => page.getByTestId('table-refusals').getByRole('listitem');
 const search = async (page: Page, text: string) => { await page.getByTestId('search').fill(text); await page.getByTestId('search').press('Enter'); };
+/** So many customers, with codes that begin alike, and what the backend has of them. */
+async function customers(page: Page, letter: string, count: number) {
+  const prefix = uniqueCode(letter).toUpperCase();
+  const made = [];
+  for (let n = 1; n <= count; n++) made.push(await call(page, 'post', '/customers', { code: `${prefix}${n}`, name: `Customer ${n}`, contact: null }));
+  const kept = async () => ((await call(page, 'get', `/customers?q=${prefix}`)) as { name: string; contact: string | null }[]).map(({ name, contact }) => [name, contact]);
+  return { prefix, made, kept };
+}
 
-test('customers are added and changed in the table, and saved together', async ({ page }) => {
-  const prefix = uniqueCode('C').toUpperCase();
-  for (const n of [1, 2]) await call(page, 'post', '/customers', { code: `${prefix}${n}`, name: `Customer ${n}`, contact: null });
-  const nothing = () => call(page, 'get', `/customers?q=${prefix}`) as Promise<{ code: string; name: string; contact: string | null }[]>;
+test('cells are edited one by one, and all changes are saved together', async ({ page }) => {
+  const { prefix, kept } = await customers(page, 'C', 2);
   await open(page, `/system/en/customers?q=${prefix}`);
   await expect(saveTable(page)).toBeDisabled();
 
-  await editRow(page, `${prefix}1`);
-  await expect(editor(page, 'Name')).toBeFocused();
-  await expect(editor(page, 'Code')).toHaveCount(0);
-  await expectButtonsOutside(page);
-  await editor(page, 'Name').fill('First');
-  // Pressing another row keeps what was typed, and Enter does the same.
-  await row(page, `${prefix}2`).getByRole('gridcell').first().click();
-  await rowClosed(page);
-  await editRow(page, `${prefix}2`);
-  await editor(page, 'Contact').fill('second@example.com');
+  // Typing on a cell starts its editor, and only that one. The code of a customer never changes.
+  await cell(page, `${prefix}1`, 'name').click();
+  await page.keyboard.type('First');
+  await expect(page.locator('.gn-editor')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('first@example.com');
   await page.keyboard.press('Enter');
-  await rowClosed(page);
+  await cell(page, `${prefix}1`, 'code').click();
+  await page.keyboard.type('X');
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+  await typeInto(page, `${prefix}2`, 'contact', 'second@example.com');
+
   await page.getByTestId('action-new').click();
-  await expect(editor(page, 'Code')).toBeFocused();
+  await expect(cellEditor(page, 'Code')).toBeFocused();
+  await page.keyboard.type(`${prefix}3`.toLowerCase());
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Third');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Code is required')).toBeVisible();
-  await editor(page, 'Code').fill(`${prefix}3`);
-  await editor(page, 'Name').fill('Third');
-  await page.keyboard.press('Enter');
-  await rowClosed(page);
 
   await expect(drafts(page)).toHaveCount(3);
   await expect(saveTable(page)).toHaveText('Save (3)');
-  expect((await nothing()).map(({ name, contact }) => [name, contact])).toEqual([['Customer 1', null], ['Customer 2', null]]);
+  expect(await kept()).toEqual([['Customer 1', null], ['Customer 2', null]]);
   let calls = 0;
   page.on('request', (request) => { if (request.method() !== 'GET' && request.url().includes('/customers')) calls++; });
   await saveTable(page).click();
@@ -44,37 +48,57 @@ test('customers are added and changed in the table, and saved together', async (
   await expect(drafts(page)).toHaveCount(0);
   await expect(row(page, `${prefix}3`)).toContainText('Third');
   expect(calls).toBe(1);
-  expect((await nothing()).map(({ name, contact }) => [name, contact])).toEqual([['First', null], ['Customer 2', 'second@example.com'], ['Third', null]]);
+  expect(await kept()).toEqual([['First', 'first@example.com'], ['Customer 2', 'second@example.com'], ['Third', null]]);
 
-  // Save while a row is open takes that row along, and so do the keys.
-  await editRow(page, `${prefix}1`);
-  await editor(page, 'Name').fill('First again');
-  await saveRow(page);
+  // Save, by the button or the key, takes along the cell that is still open.
+  await cell(page, `${prefix}1`, 'name').dblclick();
+  await cellEditor(page, 'Name').fill('By button');
+  await saveTable(page).click();
   await expect(page.getByText('1 row saved.')).toBeVisible();
-  await editRow(page, `${prefix}1`);
-  await editor(page, 'Name').fill('First by key');
+  await cell(page, `${prefix}2`, 'name').dblclick();
+  await cellEditor(page, 'Name').fill('By key');
   await page.keyboard.press('Control+s');
-  await expect.poll(async () => (await nothing())[0]!.name).toBe('First by key');
+  await expect.poll(async () => (await kept()).map(([name]) => name)).toEqual(['By button', 'By key', 'Third']);
   await expect(drafts(page)).toHaveCount(0);
 });
 
-test('changes are taken back: the open row, one row, or all of them', async ({ page }) => {
-  const prefix = uniqueCode('U').toUpperCase();
-  for (const n of [1, 2]) await call(page, 'post', '/customers', { code: `${prefix}${n}`, name: `Customer ${n}`, contact: null });
+test('cells are pasted from a spreadsheet, cleared and undone', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { prefix, kept } = await customers(page, 'P', 3);
   await open(page, `/system/en/customers?q=${prefix}`);
-  const change = async (n: number, name: string) => { await editRow(page, `${prefix}${n}`); await editor(page, 'Name').fill(name); await page.keyboard.press('Enter'); await rowClosed(page); };
-  await change(1, 'Changed 1');
-  await editRow(page, `${prefix}1`);
-  await editor(page, 'Name').fill('Given up');
-  await page.getByTestId('action-list-cancel').click();
-  await rowClosed(page);
-  await expect(row(page, `${prefix}1`)).toContainText('Changed 1');
+  await cell(page, `${prefix}1`, 'name').click();
+  await page.evaluate(() => navigator.clipboard.writeText('One\tone@example.com\nTwo\ttwo@example.com'));
+  await page.keyboard.press('Control+v');
+  await expect(saveTable(page)).toHaveText('Save (2)');
+  await expect(row(page, `${prefix}2`)).toContainText('Twotwo@example.com');
+  await page.keyboard.press('Control+z');
+  await expect(drafts(page)).toHaveCount(0);
+  await expect(row(page, `${prefix}2`)).toContainText('Customer 2');
+  await page.keyboard.press('Control+y');
+  await expect(drafts(page)).toHaveCount(2);
+  await cell(page, `${prefix}1`, 'contact').click();
+  await page.keyboard.press('Delete');
+  await saveTable(page).click();
+  await expect(page.getByText('2 rows saved.')).toBeVisible();
+  expect(await kept()).toEqual([['One', null], ['Two', 'two@example.com'], ['Customer 3', null]]);
+});
+
+test('changes are taken back: the open cell, one row, or all of them', async ({ page }) => {
+  const { prefix } = await customers(page, 'U', 2);
+  await open(page, `/system/en/customers?q=${prefix}`);
+  await cell(page, `${prefix}1`, 'name').dblclick();
+  await cellEditor(page, 'Name').fill('Given up');
+  await page.keyboard.press('Escape');
+  await expect(row(page, `${prefix}1`)).toContainText('Customer 1');
+  await expect(drafts(page)).toHaveCount(0);
   // The old value typed again is no change.
-  await change(1, 'Customer 1');
+  await typeInto(page, `${prefix}1`, 'name', 'Changed 1');
+  await expect(drafts(page)).toHaveCount(1);
+  await typeInto(page, `${prefix}1`, 'name', 'Customer 1');
   await expect(drafts(page)).toHaveCount(0);
 
-  await change(1, 'Changed 1');
-  await change(2, 'Changed 2');
+  await typeInto(page, `${prefix}1`, 'name', 'Changed 1');
+  await typeInto(page, `${prefix}2`, 'name', 'Changed 2');
   await openMenu(page, row(page, `${prefix}1`));
   await rowEntry(page, 'undo').click();
   await expect(row(page, `${prefix}1`)).toContainText('Customer 1');
@@ -90,25 +114,14 @@ test('changes are taken back: the open row, one row, or all of them', async ({ p
 });
 
 test('changes stay in sight in another search, and closing the page asks first', async ({ page }) => {
-  const prefix = uniqueCode('L').toUpperCase();
-  for (const n of [1, 2]) await call(page, 'post', '/customers', { code: `${prefix}${n}`, name: `Customer ${n}`, contact: null });
+  const { prefix } = await customers(page, 'L', 2);
   await open(page, `/system/en/customers?q=${prefix}`);
-  await editRow(page, `${prefix}1`);
-  await editor(page, 'Name').fill('Half typed');
-  // An open row is still left only after a question.
-  await search(page, `${prefix}2`);
-  await page.getByTestId('action-cancel').click();
-  await expect(editor(page, 'Name')).toHaveValue('Half typed');
-  // A right click elsewhere neither keeps nor gives up what was typed. In an editor the browser has its own menu.
-  await row(page, `${prefix}2`).getByRole('gridcell').first().click({ button: 'right' });
-  await editor(page, 'Contact').click({ button: 'right' });
-  await expect(page.getByRole('menu')).toHaveCount(0);
-  await page.keyboard.press('Enter');
-  await rowClosed(page);
-  await expect(page.locator('.gn-pane-center [data-row-id]')).toHaveCount(2);
-  await expect(row(page, `${prefix}1`)).toContainText('Half typed');
+  await typeInto(page, `${prefix}1`, 'name', 'Kept');
   await search(page, `${prefix}NOBODY`);
   await expect(page.locator('.gn-pane-center [data-row-id]')).toHaveCount(1);
+  await expect(row(page, `${prefix}1`)).toContainText('Kept');
+  // It can be changed further there.
+  await typeInto(page, `${prefix}1`, 'contact', 'kept@example.com');
 
   await page.getByRole('button', { name: 'Close Customers' }).click();
   await page.getByTestId('action-cancel').click();
@@ -116,46 +129,53 @@ test('changes stay in sight in another search, and closing the page asks first',
   await saveTable(page).click();
   await expect(page.getByText('1 row saved.')).toBeVisible();
   await search(page, prefix);
-  await expect(row(page, `${prefix}1`)).toContainText('Half typed');
+  await expect(row(page, `${prefix}1`)).toContainText('Keptkept@example.com');
 });
 
-test('the keys open the menu of a row, and its editors', async ({ page }) => {
+test('the keys open the menu of a row, its cells, and its record', async ({ page }) => {
   await open(page, '/system/en/customers?q=DEMO');
-  await row(page, 'DEMO').getByRole('gridcell').first().click();
-  await expect(page.locator('.gn-cell-row-editing')).toHaveCount(0);
+  await cell(page, 'DEMO', 'code').click();
   await page.keyboard.press('Shift+F10');
-  await expect(page.locator('[data-id="action-row-view"]')).toBeVisible();
+  await expect(rowEntry(page, 'view')).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /^(Edit|Delete)$/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
+  for (const key of ['Enter', 'F2']) {
+    await cell(page, 'DEMO', 'name').click();
+    await page.keyboard.press(key);
+    await expect(cellEditor(page, 'Name')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.gn-editor')).toHaveCount(0);
+  }
+  await cell(page, 'DEMO', 'code').click();
   await page.keyboard.press('Enter');
-  await expect(editor(page, 'Name')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await rowClosed(page);
+  await expect(panel(page).getByRole('heading', { name: 'DEMO' })).toBeVisible();
 });
 
 test('one refused row stops all, and is named with its field', async ({ page }) => {
-  const prefix = uniqueCode('V').toUpperCase();
-  const made = [];
-  for (const n of [1, 2]) made.push(await call(page, 'post', '/customers', { code: `${prefix}${n}`, name: `Customer ${n}`, contact: null }));
+  const { prefix, made, kept } = await customers(page, 'V', 2);
   await open(page, `/system/en/customers?q=${prefix}`);
-  for (const n of [1, 2]) {
-    await editRow(page, `${prefix}${n}`);
-    await editor(page, 'Name').fill(`Mine ${n}`);
-    await page.keyboard.press('Enter');
-    await rowClosed(page);
-  }
+  for (const n of [1, 2]) await typeInto(page, `${prefix}${n}`, 'name', `Mine ${n}`);
+  let calls = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/customers/changes')) calls++; });
   await page.getByTestId('action-new').click();
-  await editor(page, 'Code').fill(`${prefix}1`);
-  await editor(page, 'Name').fill('Same code');
-  await saveRow(page);
+  await page.keyboard.type(`${prefix}1`);
+  // The rules of the columns are checked before anything is sent.
+  await saveTable(page).click();
+  await expect(refusals(page)).toHaveText([`${prefix}1 · Name: Name is required`]);
+  expect(calls).toBe(0);
+  await cell(page, 'new-1', 'name').click();
+  await page.keyboard.type('Same code');
+  await page.keyboard.press('Enter');
+  await expect(refusals(page)).toHaveCount(0);
+  await saveTable(page).click();
   await expect(refusals(page)).toHaveText([`${prefix}1 · Code: Already in use.`]);
   await expect(page.locator('[data-refused]')).toHaveCount(1);
   await expect(drafts(page)).toHaveCount(3);
-  expect((await call(page, 'get', `/customers?q=${prefix}`)).map((c: { name: string }) => c.name)).toEqual(['Customer 1', 'Customer 2']);
+  expect(await kept()).toEqual([['Customer 1', null], ['Customer 2', null]]);
 
   // A new row has no record to view, and can be taken away.
-  await openMenu(page, drafts(page).first());
+  await openMenu(page, row(page, 'new-1'));
   await expect(rowEntry(page, 'view')).toHaveCount(0);
   await rowEntry(page, 'undo').click();
   await expect(refusals(page)).toHaveCount(0);
@@ -176,13 +196,11 @@ test('one refused row stops all, and is named with its field', async ({ page }) 
 });
 
 test('no answer: the changes stay', async ({ page }) => {
-  const code = uniqueCode('N').toUpperCase();
-  await open(page, '/system/en/customers');
+  const { prefix } = await customers(page, 'N', 1);
+  await open(page, `/system/en/customers?q=${prefix}`);
   await page.route('**/api/system/customers/changes', (route) => route.abort());
-  await page.getByTestId('action-new').click();
-  await editor(page, 'Code').fill(code);
-  await editor(page, 'Name').fill('Offline');
-  await saveRow(page);
+  await typeInto(page, `${prefix}1`, 'name', 'Offline');
+  await saveTable(page).click();
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
   await expect(drafts(page)).toContainText('Offline');
   await page.unroute('**/api/system/customers/changes');
@@ -191,16 +209,9 @@ test('no answer: the changes stay', async ({ page }) => {
 });
 
 test('a customer is suspended and activated in its panel', async ({ page }) => {
-  const code = uniqueCode('S').toUpperCase();
-  await call(page, 'post', '/customers', { code, name: 'Northwind', contact: 'owner@northwind.example' });
-  await open(page, `/system/en/customers?q=${code}`);
-  for (const start of [() => row(page, code).getByRole('gridcell', { name: 'owner@' }).dblclick(), () => page.keyboard.press('F2')]) {
-    await start();
-    await expect(editor(page, 'Contact')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await rowClosed(page);
-  }
-  await openRow(page, code);
+  const { prefix } = await customers(page, 'S', 1);
+  await open(page, `/system/en/customers?q=${prefix}`);
+  await openRow(page, `${prefix}1`);
   await page.getByTestId('action-suspend').click();
   await page.getByTestId('action-confirm').click();
   await expect(panel(page).getByText('Suspended')).toBeVisible();

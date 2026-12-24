@@ -19,14 +19,16 @@ import { Pager } from '@/common/components/Pager';
 import type { ColumnEdit, RowEditing } from './rowEditing';
 import { menuItems, type RowActions } from './rowActions';
 import { TableNotices } from './TableNotices';
+import type { TableEditing } from './tableEditing';
 import { type EditLook, type Line, lookOf, useOpenRow } from './useOpenRow';
+import { useTableCells } from './useTableCells';
 
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
   /** For a column without `width`: when there is less room, the list scrolls sideways. */
   minWidth?: number;
   /** Long text goes on to more lines and makes its row higher, instead of being cut off. */
   wrap?: true;
-  /** For a list with `editing`: how the column is edited in its row. */
+  /** For a list with `table` or `editing`: how the column is edited. */
   edit?: ColumnEdit<T>;
 };
 type Query<T> = { data?: Envelope<T[]>; error: unknown; isPlaceholderData: boolean; refetch: () => unknown };
@@ -41,6 +43,8 @@ type Props<T> = {
   actions?: RowActions<T>;
   /** Records are added and changed in their row, with the editors of the grid. The columns say with `edit` which. */
   editing?: RowEditing<T>;
+  /** Its cells are edited, and the changes saved together (ADR 0030). The usual way; `editing` is for the screens that still save row by row. */
+  table?: TableEditing<T>;
   /** A click anywhere on a row, only where the row is itself the thing to set, such as a shortcut. A record has `actions`. */
   onOpen?: (row: T) => void;
   /** Rows can be dragged by a handle in the first column. The list does not move them itself: it shows what `query` says after that. */
@@ -78,11 +82,12 @@ type Shared<T> = {
   shownTyped: (key: string, line: Line<T>, cell: (row: T) => ReactNode) => ReactNode | undefined;
   /** For a table that is saved as a whole: whether the row waits, and what the backend said about this cell. */
   waits: (line: Line<T>) => 'added' | 'changed' | undefined; refusal: (line: Line<T>, column: string) => string | undefined;
+  isEdited: (column: string, line: Line<T>) => boolean;
 };
 const Columns = createContext<Shared<never> | null>(null);
 
 function Cell({ name, line }: { name: string; line: Line<unknown> }) {
-  const { columns, keyOf, drawn, isOpen, shownTyped, waits, refusal } = useContext(Columns)! as unknown as Shared<unknown>;
+  const { columns, keyOf, drawn, isOpen, shownTyped, waits, refusal, isEdited } = useContext(Columns)! as unknown as Shared<unknown>;
   const column = columns.find(({ key }) => key === name);
   const wrap = column?.wrap;
   const key = keyOf(line);
@@ -91,7 +96,7 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
   const content = column && (shownTyped(name, line, column.cell) ?? (line.isNew ? null : column.cell(line.row)));
   const refused = refusal(line, name);
   // The grid draws the row itself, so its cells say that the record is open, or not saved yet (grid.css).
-  return <span ref={text} data-draft={waits(line)} data-refused={refused !== undefined || undefined} title={refused} data-open={(!line.isNew && isOpen?.(line.row)) || undefined} className={wrap ? `
+  return <span ref={text} data-draft={waits(line)} data-edited={isEdited(name, line) || undefined} data-refused={refused !== undefined || undefined} title={refused} data-open={(!line.isNew && isOpen?.(line.row)) || undefined} className={wrap ? `
     block py-2 whitespace-normal
   ` : `block truncate`}>{content}</span>;
 }
@@ -100,13 +105,11 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
  * A list in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found, the way to other pages, and,
  * with `editing`, the row that is added or changed. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editing, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
+export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editing, table, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
-  const table = editing?.table;
-  const merge = table?.merge;
-  const rows = useMemo(() => (data ? merge?.(data.data) ?? data.data : NONE), [data, merge]);
+  const rows = data?.data ?? NONE;
 
   // The grid starts anew with every new array of columns, so it gets another one only when the headings change.
   const moves = onMove !== undefined;
@@ -116,10 +119,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   const [drawnGrid, setDrawnGrid] = useState<GridApi<Line<T>> | null>(null);
   const loading = !data || isPlaceholderData || !ready;
   const opened = useOpenRow({ editing, columns, rows, ready: !loading, rowKey, grid: drawnGrid, refetch });
-  const { keyOf, editorOf, held } = opened;
+  const cells = useTableCells({ table, columns, rows, grid: drawnGrid });
+  const { held } = opened;
+  const editorOf = table ? cells.editorOf : opened.editorOf;
+  const keyOf = table ? (line: Line<T>) => table.rowKey(line.row) : opened.keyOf;
+  const present = table ? cells.lines : opened.lines;
   /** The rows during a press. New ones would draw the pressed row anew, and a button that is gone when it is let go gets no click. */
   const [resting, setResting] = useState<Line<T>[] | null>(null);
-  const lines = held ? opened.lines : resting ?? opened.lines;
+  const lines = held ? opened.lines : resting ?? present;
   const pressing = resting !== null;
   useEffect(() => {
     if (!pressing) return;
@@ -129,14 +136,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
     for (const end of ends) window.addEventListener(end, letGo);
     return () => { for (const end of ends) window.removeEventListener(end, letGo); };
   }, [pressing]);
-  const drawsGrid = held || ((!data || rows.length !== 0) && (data !== undefined || error == null));
+  const drawsGrid = held || ((!data || present.length !== 0) && (data !== undefined || error == null));
   // For the same reason it does not follow the arrangement that the user makes in it: it shows that one already. A grid that comes back
   // after nothing was found is a new one, and starts from what is kept by then.
   const now = { headings, ready, drawsGrid, columns: settings?.columns };
   const [start, setStart] = useState(now);
   // New columns would close the row that is edited.
   if (start.drawsGrid !== drawsGrid || (!held && (start.headings !== headings || start.ready !== ready))) setStart(now);
-  const canEdit = editing !== undefined;
+  const canEdit = editing !== undefined || table !== undefined;
   const gridColumns = useMemo(
     () => arranged(JSON.parse(start.headings) as (Omit<ListColumn<T>, 'cell' | 'wrap' | 'edit'> & { look?: EditLook })[], start.columns ?? []).map(({ key, header, width, minWidth = 100, hidden, look }, i): ColumnDef<Line<T>> => ({
       colId: key,
@@ -193,7 +200,9 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
 
   /** A double click, or a key: the editors of the row where it is changed there, otherwise its record. Whether something was there to open. */
   function openRow(line: Line<T>, column: string) {
-    if (held) return false;
+    // A cell that can be edited opens by itself.
+    if (held || (table && cells.canEdit(line, column))) return false;
+    if (table?.stateOf(String(keyOf(line))) === 'added') return false;
     if (editing?.edit(line.row, keyOf(line), column)) return true;
     if (actions?.open) actions.open(line.row);
     else return false;
@@ -211,7 +220,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   const entriesOf = (line: Line<T>) => {
     const key = String(keyOf(line));
     const state = table?.stateOf(key);
-    return [...(state ? [{ key: 'undo', label: t(state === 'added' ? 'undoNew' : 'undoChange'), icon: Undo2Icon, run: () => table!.undo(key) }] : []), ...(state === 'added' ? [] : actions!.of(line.row))];
+    return [...(state ? [{ key: 'undo', label: t(state === 'added' ? 'undoNew' : 'undoRow'), icon: Undo2Icon, run: () => table!.undo(key) }] : []), ...(state === 'added' ? [] : actions!.of(line.row))];
   };
   const latest = useRef({ entriesOf, lines, keyOf, editing });
   useEffect(() => { latest.current = { entriesOf, lines, keyOf, editing }; });
@@ -231,13 +240,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
     const others = items.filter((item) => item === 'separator' || !item.id?.startsWith('moveRow'));
     return own.length && others.length ? [...own, 'separator', ...others] : [...own, ...others];
   }, []);
-  const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: opened.shownTyped,
-    waits: (line) => (line.isNew ? undefined : table?.stateOf(String(keyOf(line)))),
+  const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: table ? cells.shownTyped : opened.shownTyped,
+    isEdited: (column, line) => table !== undefined && cells.isEdited(column, line),
+    waits: (line) => table?.stateOf(String(keyOf(line))),
     refusal: (line, column) => table?.refusals.find(({ key }) => key === String(keyOf(line)))?.fields.find(({ field }) => field === (columns.find((one) => one.key === column)?.edit?.field ?? column))?.message };
 
   const paged = onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
   // Nothing on a row shows what a double click and a right click do, and the owner wants no button there.
-  const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(editing ? 'editHint' : actions.open ? 'openHint' : 'menuHint')}</p>;
+  const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : editing ? 'editHint' : actions.open ? 'openHint' : 'menuHint')}</p>;
   return (
     <>
       {error != null && (
@@ -246,12 +256,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {opened.notices}
       {table && <TableNotices table={table} headers={new Map(columns.map(({ key, header, edit }) => [edit?.field ?? key, header]))} onReload={() => { table.dropStale(); void refetch(); }} />}
-      {data && rows.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
+      {data && present.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
-        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list {...opened.watch} onPointerDownCapture={() => { if (!held) setResting(lines); }} onKeyDownCapture={held ? opened.watch.onKeyDownCapture : openWithKey}>
+        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table ? cells.watch : opened.watch)} onPointerDownCapture={() => { if (!held) setResting(lines); }} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (held) opened.watch.onKeyDownCapture(e); else if (!e.defaultPrevented) openWithKey(e); }}>
           <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading && !held} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
-              rowValidator={canEdit ? opened.rowValidator : undefined} onRowEditStop={canEdit ? opened.onRowEditStop : undefined}
+              rowValidator={editing ? opened.rowValidator : undefined} onRowEditStop={editing ? opened.onRowEditStop : undefined}
+              validationMode={table ? 'highlight' : undefined} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
+              onEditStart={table && (() => table.setTyping(true))} onEditStop={table && (() => table.setTyping(false))}
               onCellClick={({ row: line, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(line.row); }}
               onCellDoubleClick={({ row: line, column, event }) => { if (!(event.target as Element).closest('a, button, [role=switch]')) openRow(line, column.colId); }}
               cellMenu={hasMenu ? cellMenu : undefined}

@@ -1,0 +1,107 @@
+'use client';
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { pressed, useKeys } from '@/common/shortcuts/registry';
+import type { ColumnDef, GridApi } from './CargoDataGrid';
+import type { ColumnEdit } from './rowEditing';
+import { type Changed, type TableEditing, type TableLine, useLatest } from './tableEditing';
+import type { EditLook } from './useOpenRow';
+
+type Column<T> = { key: string; edit?: ColumnEdit<T> };
+type Options<T> = { table: TableEditing<T> | undefined; columns: Column<T>[]; rows: T[]; grid: GridApi<TableLine<T>> | null };
+type Change<T> = { changes: { node: { data: TableLine<T> }; colId: string }[] };
+
+/** Joins the cells of gridnova with a `TableEditing`: its editors, its paste, fill and undo all end in `table.change`. */
+export function useTableCells<T>({ table, columns, rows, grid }: Options<T>) {
+  const fieldErrors = useTranslations('fieldErrors');
+  const [shown, setShown] = useState<{ rows: T[]; version: number | undefined; lines: TableLine<T>[] }>({ rows: [], version: undefined, lines: [] });
+  // Other rows would close the open cell, so those of a new answer wait until it is closed.
+  if (table && (shown.version !== table.version || (shown.rows !== rows && !table.typing))) setShown({ rows, version: table.version, lines: table.linesOf(rows) });
+  const latest = useLatest({ table, columns, fieldErrors, lines: shown.lines });
+
+  const editOf = useCallback((key: string) => latest.current.columns.find((column) => column.key === key)!.edit!, [latest]);
+  const canEdit = useCallback((line: TableLine<T>, key: string) => {
+    const { table, columns } = latest.current;
+    const edit = columns.find((column) => column.key === key)?.edit;
+    return edit !== undefined && !table?.sending && (edit.when?.(line.row, line.isNew === true) ?? true);
+  }, [latest]);
+
+  const bind = table?.bind;
+  const rowKey = table?.rowKey;
+  useEffect(() => {
+    if (!grid || !bind || !rowKey) return;
+    return bind({
+      close: () => { grid.stopEditing(); },
+      check: () => {
+        const wrong: Record<string, { field: string; code: string; message: string }[]> = {};
+        for (const { rowId, colId, message } of grid.validate({ focus: false })) {
+          const line = latest.current.lines.find((one) => rowKey(one.row) === rowId);
+          if (line && latest.current.table?.stateOf(rowId) && canEdit(line, colId)) (wrong[rowId] ??= []).push({ field: editOf(colId).field ?? colId, code: 'invalid', message });
+        }
+        return wrong;
+      },
+    });
+  }, [grid, bind, rowKey, canEdit, editOf, latest]);
+
+  // The keyboard goes to the first cell of a new row, as soon as the grid has the row.
+  const fresh = table?.fresh ?? null;
+  const { lines } = shown;
+  useEffect(() => {
+    if (fresh === null || !grid || !rowKey) return;
+    const at = lines.findIndex((line) => rowKey(line.row) === fresh);
+    const first = grid.getState(['columns']).columns?.filter(({ hidden }) => !hidden).findIndex(({ colId }) => at >= 0 && canEdit(lines[at]!, colId)) ?? -1;
+    if (at < 0 || first < 0) return;
+    grid.setFocusedCell(at, first);
+    grid.startEditing(at, first);
+    latest.current.table?.arrived();
+  }, [fresh, grid, lines, rowKey, canEdit, latest]);
+
+  /** What makes a column of the grid one whose cells can be edited. A wrong value is written and marked, and said when the table is saved. */
+  const editorOf = useCallback((key: string, { kind, required, most, upperCase }: EditLook): Partial<ColumnDef<TableLine<T>>> => ({
+    editor: kind, required, rules: most ? [{ type: 'maxLength', value: most }] : undefined,
+    editable: ({ row: line }) => canEdit(line, key),
+    valueGetter: ({ row, typed }) => typed[key] ?? editOf(key).value(row),
+    valueSetter: (line, to) => { line.typed[key] = to == null ? '' : String(to); },
+    validator: (to, line) => {
+      const wrong = to == null || to === '' ? undefined : editOf(key).check?.(String(to), line.row) as 'invalid' | undefined;
+      return wrong && latest.current.fieldErrors(wrong);
+    },
+    ...(kind === 'text' && { parser: (text: string) => (upperCase ? text.trim().toUpperCase() : text.trim()) }),
+    ...(kind === 'select' && { options: (line: TableLine<T>) => editOf(key).options!(line.row) }),
+  }), [canEdit, editOf, latest]);
+
+  /** Once for each edit, paste, fill, clearing or undo. */
+  const onCellValuesChanged = useCallback(({ changes }: Change<T>) => {
+    const { table, columns } = latest.current;
+    const touched = new Map<TableLine<T>, string[]>();
+    for (const { node, colId } of changes) touched.set(node.data, [...touched.get(node.data) ?? [], colId]);
+    table?.change([...touched].map(([line, keys]): Changed<T> => {
+      const typed = columns.filter(({ key, edit }) => edit && key in line.typed);
+      return {
+        line, fields: keys.map((key) => editOf(key).field ?? key),
+        same: typed.every(({ key, edit }) => line.typed[key] === edit!.value(line.row)),
+        row: typed.reduce((row, { key, edit }) => edit!.put!(row, line.typed[key]!), line.row),
+      };
+    }));
+  }, [editOf, latest]);
+
+  /** What a cell shows once something was typed. */
+  function shownTyped(key: string, line: TableLine<T>, cell: (row: T) => ReactNode): ReactNode | undefined {
+    const typed = line.typed[key];
+    const edit = columns.find((column) => column.key === key)?.edit;
+    return typed === undefined || !edit?.put ? undefined : cell(edit.put(line.row, typed));
+  }
+  const isEdited = (key: string, line: TableLine<T>) => key in line.typed && line.typed[key] !== columns.find((column) => column.key === key)?.edit?.value(line.row);
+  /** For the element around the grid. The editors keep their keys from the page, so the shortcut that saves is caught on its way in. */
+  const watch = {
+    // In an editor the browser has its own menu, to paste.
+    onContextMenuCapture: (e: MouseEvent) => { if ((e.target as Element).closest('input, textarea')) e.stopPropagation(); },
+    onKeyDownCapture: (e: KeyboardEvent) => {
+      if (pressed(e.nativeEvent) !== useKeys.getState()['form.save']) return;
+      e.preventDefault();
+      e.stopPropagation();
+      table?.commit();
+    },
+  };
+  return { lines, canEdit, editorOf, shownTyped, isEdited, watch, onCellValuesChanged };
+}

@@ -36,8 +36,8 @@ export function useSaveCustomers() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ added, changed }: { added: Customer[]; changed: Customer[] }) => systemApi.post<Customer[]>('/customers/changes', {
-      added: added.map(({ code, name, contact }) => ({ code, name, contact })),
-      changed: changed.map(({ id, name, contact, version }) => ({ id, name, contact, version })),
+      added: added.map(({ code, name, contact }) => ({ code, name, contact: contact || null })),
+      changed: changed.map(({ id, name, contact, version }) => ({ id, name, contact: contact || null, version })),
     }),
     // Resolves when the list has it too.
     onSuccess: () => {

@@ -1,7 +1,8 @@
-# 0030. A table that is edited is saved as a whole
+# 0030. A table is edited cell by cell and saved as a whole
 
-- **Status:** Accepted, 2026-12-24. The owner asked for it, approved the rule and the way it works, and chose one screen to begin with.
-- Changes point 5 of "the row comes first" in [ADR 0026](0026-where-a-record-opens.md): there, leaving a row saved it.
+- **Status:** Accepted, 2026-12-24. The owner asked for it, approved the rule and the way it works, and chose one screen to begin with. On the same day the owner
+  replaced the editors of a whole row, built first, by those of single cells, as the rule for every table that is edited.
+- Takes the place of points 1 to 5 of "the row comes first" in [ADR 0026](0026-where-a-record-opens.md): there, a whole row opened, and leaving it saved it.
 
 ## Context
 
@@ -20,10 +21,13 @@ Which way a screen takes depends on the record:
 
 In the table:
 
-1. A row is opened and edited as before. Leaving it, with Enter or by pressing another row, **keeps the change in the table** and sends nothing. The row is marked as added or changed.
-2. **"Save (n)" sends every change in one call.** While a row is open, Save and Ctrl+S take that row along. "Discard all" asks first; the menu of a row takes back that row alone. Escape and Cancel give up only the open row.
+1. **Cells are edited one by one, as in a spreadsheet.** Typing on a cell, a double click, Enter or F2 opens the editor of that cell alone; Tab goes to the next one, Enter to the one below, Escape gives up the cell.
+   Paste from a spreadsheet, the fill handle, Delete, Ctrl+Z and Ctrl+Y are those of gridnova. A cell that cannot be edited opens the record on a double click or Enter.
+2. **Nothing is sent before Save.** A changed row and its changed cells are marked. "New" puts an empty row on top. "Save (n)" and Ctrl+S send every change in one call, with what stands in the open cell.
+   "Discard all" asks first; the menu of a row takes back that row alone. There is no "Edit" button, because every cell is ready to be edited.
 3. **Everything is saved, or nothing**, in one transaction. Half a table would leave the user guessing which rows went in.
-4. A refusal names **every** row that is wrong, with its field. Above the table stands a list of them, and the cells are marked. Nothing that was typed is lost.
+4. **A wrong value stays in its cell and is marked**, so nobody is held in a cell. Save checks the rules of the columns first and sends nothing while one is broken. A refusal of the backend names **every** row
+   that is wrong, with its field. Both are listed above the table, and nothing that was typed is lost.
 5. Each changed row carries its `version`. When somebody else was faster, the user can load their version of those rows; the other changes stay.
 6. Another search or page keeps the changes. Rows that the page does not show stand on top, so nothing unsaved is out of sight. Closing the tab asks first. A reload loses them.
 
@@ -32,12 +36,15 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 ## State
 
-**Built:** the shared part (`tableEditing.ts`) and the customers of `/system`, the first screen.
+**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`) and the customers of `/system`, the first screen.
 
-**Not built:** programs, the two menus and administrators still save row by row. Deleting in the table: customers have no call that deletes. Pasting several rows from a spreadsheet.
+**Not built:** programs, the two menus and administrators still open a whole row and save it alone. They need a call that saves a table first. Deleting in the table: customers have no call that deletes.
+Pasting changes the rows that are there; it adds none.
 
 ## Rejected alternatives
 
+- **Editors in the whole row.** Built first; the owner chose single cells on 2026-12-24. In a row nothing could be pasted or filled over several rows, and each row had to be opened and closed.
+- **A call for each cell.** As many calls as cells, and rows that are half changed for everybody else.
 - **Saving each row when it is left**, as before. Simple, and at most one row is lost, but slow for many rows and impossible to look over. It remains only on the screens above until they are changed.
 - **Saving what is right and answering what is not.** The user would have to work out which half went in, and rows that belong together would no longer agree.
 - **The browser sends one call for each row when Save is pressed.** The same half-saved table, and as many calls.
@@ -48,4 +55,5 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 - One row that somebody else changed stops the whole save, until the user takes their version or removes the row.
 - Changes are only in the memory of the page. A crash or a reload loses all of them, not one row.
+- Undo reaches back only to the last time that rows came or went, such as after "New", a save or another page, because the grid then gets other rows.
 - Each such list needs a second way to write in the backend, with checks that name rows.

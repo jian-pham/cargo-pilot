@@ -43,6 +43,9 @@ The owner decided that a side panel is not the first choice where the table alre
 
 Between the last two, how complex the record is decides. Each screen says in its design which one it uses.
 
+**Changed again on 2026-12-24:** [ADR 0030](0030-a-table-is-saved-as-a-whole.md) takes the place of points 1 to 5 below. Cells are edited one by one and the table is saved as a whole.
+The points still describe the screens that were not changed yet: programs, the menus and administrators.
+
 **State: built** for the first four screens of the table below, on both sites. The editors are those of gridnova; nothing is drawn by us in a cell.
 
 1. **New, Edit, Save, Cancel and Delete stand only in the side panel, or above the head of the table, in the line of the search box.** Never in a cell or a column.
@@ -54,7 +57,7 @@ Between the last two, how complex the record is decides. Each screen says in its
 3. Enter, Ctrl+S or Save saves, Escape or Cancel gives up. What the backend refuses is said above the table, and the row stays open with what was typed; a field that it
    names is marked. When somebody else was faster, their version can be loaded, after a question.
 4. "New" adds an empty row and opens it. "Delete" asks first, as everywhere, and is offered only where the backend has a call for it.
-5. **On screens that save the whole table, [ADR 0030](0030-a-table-is-saved-as-a-whole.md) takes the place of this point.** One row is open at a time. Pressing another row saves the open one, as gridnova does it, or stays when something is wrong. A search, another page, opening or closing a level of a tree, or
+5. One row is open at a time. Pressing another row saves the open one, as gridnova does it, or stays when something is wrong. A search, another page, opening or closing a level of a tree, or
    closing the tab asks first when something was typed (point 7).
 6. "View" still opens the side panel, to read. Its "Edit" leads to the row in a tree, which is always there. Customers and administrators keep their form in the
    panel, because a link can open a record that is on no row of the present page.
@@ -63,7 +66,7 @@ Between the last two, how complex the record is decides. Each screen says in its
 | --- | --- | --- |
 | Programs (`/system`) | Built | Name and other names. On or off is a switch in the row |
 | Standard menu, master menu | Built | Name, other names, and the group and the icon as columns |
-| Customers (`/system`) | Built, saved as a whole table (ADR 0030) | Code, name, contact |
+| Customers (`/system`) | Built, cell by cell and saved as a whole (ADR 0030) | Code, name, contact |
 | Administrators (`/system`) | Built. The panel opens after a new one, with the link for the password | Sign-in name, name, active |
 | Offices, partners, users | No | They have a history, and more fields than the table shows |
 | Tenants, packages | No | Several parts, or a list of programs |
