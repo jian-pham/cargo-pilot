@@ -62,7 +62,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 
 ## Menu
 
-**Built.** A strip of icons that opens a tree of three levels: [Menu](menu.md).
+**Built.** A side menu with a row for each area, which opens a panel with a column for each group: [Menu](menu.md).
 
 ## Accounts
 
@@ -79,6 +79,8 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Any other button | `action-<verb>`, such as `action-confirm` |
 | Tab | `tab-<address>`, such as `tab-ADM_ORG_ROL_5` |
 | Panel of a record, and a tab in it | `record-panel`, `view-<part>`, such as `view-history` |
+| Page instead of a screen, or of a record | `not-built`, `screen-missing`, `screen-forbidden`, `record-missing`, `record-forbidden` |
+| Status of a refusal | `status-code` |
 | Row of a list | gridnova's own `data-row-id="<key>"` |
 | Icon of a menu area, and a screen in the menu | `area-<code>`, `menu-<code>` |
 

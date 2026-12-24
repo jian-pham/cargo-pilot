@@ -31,6 +31,23 @@ Shipment, freight and invoice are not built, so they are not in it. `/system` ha
 For all: more than 99% of the checks pass, no answer is a 5xx, and fewer than 10 iterations are dropped. A dropped iteration means
 k6 could not keep the rate, so the times of that run do not count.
 
+## Words, and where the numbers come from
+
+| Word | Means |
+| --- | --- |
+| Smoke test | A few calls, to see that the script and the application work at all |
+| Load test | As many calls as on a normal day. Is it fast enough? |
+| Stress test | More and more calls. Where does it give way, and does it come back? |
+| Soak test | A moderate load for a long time. Finds what only time shows: memory that grows, connections that are not given back |
+| p95 | 95% of the calls were faster than this. An average hides the slow ones |
+| Throughput | Calls answered in a second |
+
+ISO/IEC 25010 names what to look at: response time, use of resources, and capacity. It gives **no numbers**; each project sets its own.
+The limits for LCP (2.5 s) and for the answer to a click (200 ms) are Google's Core Web Vitals. The others are our judgement of what
+is good for an application used at work, and are to be corrected after the first measurement.
+
+For scale: 200 people who each do something every 10 seconds are 20 actions a second. The 150 a second of the list are far above that.
+
 ## Automatic tests
 
 Each run passes or fails by itself, through the exit code. Nobody has to read a chart to know the result.
