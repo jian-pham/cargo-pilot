@@ -309,6 +309,25 @@ class TenantCatalogTest extends RunningApplication {
         return link.substring(start.length());
     }
 
+    /** One that differs from the catalog is not served. The others are, also when it is found at the start of the application. */
+    @Test
+    void aDatabaseWithOtherButtonsThanTheCatalogStopsOnlyItsOwnCompany() throws Exception {
+        register("massive", TestDatabases.empty("massive"));
+        activate("massive");
+        administration.suspend("massive");
+        inside("massive", "insert into platform.program_control (program_code, code, name_en, name_vi, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 'x', 30)");
+        assertThat(administration.activate("massive").state()).isEqualTo(TenantState.SUSPENDED);
+        assertThat(Files.readString(LOG)).contains("ProgramButton[program=ADM_ORG_OFC, code=office:close] not in the catalog");
+
+        inside("massive", "delete from platform.program_control where code = 'office:close'");
+        activate("massive");
+        inside("massive", "insert into platform.program_control (program_code, code, name_en, name_vi, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 'x', 30)");
+        pools.openAll(databases.findByTenantState(TenantState.ACTIVE).stream().map(TenantConnection::of).toList());
+        assertThat(pools.available()).contains("acme", "globex").doesNotContain("massive");
+        assertThat(partners(token("acme", "admin"))).isEqualTo(200);
+        administration.suspend("massive");
+    }
+
     /** AC-10. The company has no sample data, as in production. */
     @Test
     void theFirstAdministratorChoosesAPasswordAndTheCompanyHasOneOffice() throws Exception {
@@ -424,7 +443,7 @@ class TenantCatalogTest extends RunningApplication {
     void entitiesOfTheCatalogAndOfTheCompaniesNeverMeet() {
         var ours = catalogEntities.getMetamodel().getEntities();
         var theirs = companyEntities.getMetamodel().getEntities();
-        assertThat(ours).hasSize(9).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
+        assertThat(ours).hasSize(11).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
         assertThat(theirs).isNotEmpty().allSatisfy(e -> assertThat(e.getJavaType().getName()).doesNotStartWith("dev.cargopilot.catalog."));
     }
 

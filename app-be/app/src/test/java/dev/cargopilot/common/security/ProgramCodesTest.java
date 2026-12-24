@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.common.tenancy.TenantContext;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** A program that the access rules name and the catalog lacks could be sold to nobody, so its calls would be refused to all. */
@@ -13,12 +15,28 @@ class ProgramCodesTest extends RunningApplication {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    @Qualifier("catalog")
+    DataSource catalog;
+
     @Test
     void theCatalogSellsEveryProgramOfTheAccessRules() throws Exception {
         var sold = call("GET", "/api/system/programs", systemToken("sysadmin"), null).body().path("data").findValuesAsString("code");
         var named = AccessRules.load().rules().stream().filter(AccessRule::belongsToProgram).map(AccessRule::program).distinct().toList();
         assertThat(named).isNotEmpty();
         assertThat(sold).containsAll(named);
+    }
+
+    /** The two lists are written by different migrations. The application compares the codes when it starts, but no names. */
+    @Test
+    void theCatalogAndTheCompaniesNameProgramsAndButtonsAlike() {
+        String buttons = "select program_code || '|' || code || '|' || name_en || '|' || name_vi || '|' || sort_order from %s.program_control where program_code is not null";
+        String programs = "select code || '|' || name_en || '|' || name_vi from %s.program";
+        var sold = JdbcClient.create(catalog);
+        for (String list : new String[] {buttons, programs}) {
+            var theirs = TenantContext.call("acme", () -> jdbc.sql(list.formatted("platform") + (list.equals(programs) ? " where path is not null" : "")).query(String.class).list());
+            assertThat(sold.sql(list.formatted("catalog")).query(String.class).list()).containsExactlyInAnyOrderElementsOf(theirs);
+        }
     }
 
     /** A right without a control could be given to nobody. */

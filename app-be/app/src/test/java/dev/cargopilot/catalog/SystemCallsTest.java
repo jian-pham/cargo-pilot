@@ -113,7 +113,7 @@ class SystemCallsTest extends RunningApplication {
 
     @Test
     void packagesListTheirProgramsAndCountTheirTenants() throws Exception {
-        assertThat(ok(200, "GET", "/programs", null).toString()).contains("{\"code\":\"MDM_CMP_PTN\",\"name\":\"Trade partners\"}");
+        assertThat(ok(200, "GET", "/programs", null).toString()).contains("{\"code\":\"MDM_CMP_PTN\",\"name\":\"Trade partners\"");
         var made = ok(201, "POST", "/packages", "{\"code\":\"STARTER\",\"name\":\"Starter\",\"maxUsers\":3,\"programs\":[\"MDM_CMP_PTN\"]}");
         assertThat(made.propertyNames()).containsExactlyInAnyOrder("id", "code", "name", "maxUsers", "programs", "tenants", "version");
         assertThat(made.path("programs").toString()).isEqualTo("[\"MDM_CMP_PTN\"]");
@@ -125,6 +125,9 @@ class SystemCallsTest extends RunningApplication {
         unknown = system("POST", "/packages", "{\"code\":\"ODD\",\"name\":\"x\",\"maxUsers\":1,\"programs\":[\"NOPE\"]}");
         assertThat(unknown.status()).isEqualTo(400);
         assertThat(unknown.body().path("fields").get(0).path("name").asString()).isEqualTo("programs");
+
+        // Every company has the screens of its own administration, so no package can have them.
+        refused(400, "validation", "POST", "/packages", "{\"code\":\"ODD\",\"name\":\"x\",\"maxUsers\":1,\"programs\":[\"ADM_ORG_USR\"]}");
 
         customer("COUNTED");
         ok(201, "POST", "/tenants", mexican("counted", "COUNTED", nowhere("counted")));
@@ -383,7 +386,7 @@ class SystemCallsTest extends RunningApplication {
     @Test
     void aCompanysAdministratorOpensNoSystemCall() throws Exception {
         String admin = token("acme", "admin");
-        for (String path : new String[] {"/customers", "/packages", "/programs", "/tenants", "/tenants/globex", "/log"}) {
+        for (String path : new String[] {"/customers", "/packages", "/programs", "/menu", "/tenants", "/tenants/globex", "/log"}) {
             assertThat(call("GET", ADDRESS + path, admin, null).status()).as(path).isEqualTo(401);
         }
         assertThat(call("POST", ADDRESS + "/tenants/globex/suspend", admin, null).status()).isEqualTo(401);

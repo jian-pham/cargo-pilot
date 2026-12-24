@@ -17,6 +17,18 @@ public abstract class MenuEntry extends BaseEntity {
         return code;
     }
 
+    public String getNameEn() {
+        return nameEn;
+    }
+
+    public String getNameVi() {
+        return nameVi;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
     /** English unless the caller reads Vietnamese. */
     public String nameIn(Locale locale) {
         return Language.of(locale) == Language.VIETNAMESE ? nameVi : nameEn;

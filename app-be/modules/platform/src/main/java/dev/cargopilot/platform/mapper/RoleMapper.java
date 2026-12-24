@@ -1,8 +1,8 @@
 package dev.cargopilot.platform.mapper;
 
+import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.dto.RoleControlResponse;
 import dev.cargopilot.platform.dto.RoleResponse;
-import dev.cargopilot.platform.entity.Program;
 import dev.cargopilot.platform.entity.ProgramControl;
 import dev.cargopilot.platform.entity.Role;
 import java.util.Locale;
@@ -19,5 +19,5 @@ public interface RoleMapper {
     @Mapping(target = "name", expression = "java(control.nameIn(locale))")
     @Mapping(target = "programCode", source = "control.programCode")
     @Mapping(target = "programName", expression = "java(program == null ? null : program.nameIn(locale))")
-    RoleControlResponse toResponse(ProgramControl control, Program program, boolean given, @Context Locale locale);
+    RoleControlResponse toResponse(ProgramControl control, MenuNode program, boolean given, @Context Locale locale);
 }

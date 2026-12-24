@@ -7,18 +7,10 @@ import jakarta.persistence.Table;
 @Entity
 @Table(schema = "platform")
 public class ProgramControl extends MenuEntry {
-    /** Opening the screen. Any other control of a screen includes it. */
-    private static final String READ = ":read";
-
     private String programCode;
 
     /** Null when no screen has it yet. */
     public String getProgramCode() {
         return programCode;
-    }
-
-    /** The code of the control that opens the screen of this one. */
-    public static String openingOf(String code) {
-        return code.substring(0, code.indexOf(':')) + READ;
     }
 }

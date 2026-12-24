@@ -19,6 +19,10 @@ public class Program extends MenuEntry {
         return path;
     }
 
+    public boolean isBuilt() {
+        return permission != null;
+    }
+
     public MenuGroup getMenuGroup() {
         return menuGroup;
     }

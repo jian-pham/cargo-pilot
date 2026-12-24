@@ -10,7 +10,7 @@ public interface ProgramRepository extends JpaRepository<Program, Long> {
     boolean existsByCode(String code);
 
     /**
-     * In the order of the menu, so the screens of one group stand together.
+     * The screens that these permissions open, in the order of the product.
      *
      * @param unbuilt also those that are not built, which have no permission
      */

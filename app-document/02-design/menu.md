@@ -14,8 +14,10 @@
 
 - Every screen is at level 3. Two tables instead of one that points to itself: the keys alone then refuse a fourth level, a
   screen without a group and a circle.
-- The backend owns the names of all levels, in English and Vietnamese, and their order.
-- The icon belongs to the frontend, by the code of the area, in `ICONS` of `SideMenu.tsx`. An area without one gets a folder.
+- The backend owns the names of all levels, in English and Vietnamese, and their order. The tables are the product; the system
+  administrator and then the company change it on top ([Menu and programs](menu-management.md)).
+- The icon of an area of the product belongs to the frontend, by its code, in `ICONS` of `SideMenu.tsx`. An area without one gets a
+  folder. An administrator can choose another, which comes as `icon`.
 - A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
   ([ADR 0025](decisions/0025-screen-codes.md)). An area or group without any such screen is not shown.
 
@@ -24,8 +26,11 @@
 `GET /api/context` lists the screens in the order of the menu. Each names the levels above it, and the frontend makes the tree.
 
 ```json
-{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data" }, "group": { "code": "CMP", "name": "Companies" } }
+{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data", "icon": null }, "group": { "code": "MDM_CMP", "name": "Companies" }, "hidden": false }
 ```
+
+The code of a group has its area in front: a group can move to another area, where its own code may be taken. A `hidden` screen is
+in the list and not in the menu, because its address still opens.
 
 One flat list, because the tabs need it too and an empty branch cannot occur.
 
@@ -64,7 +69,8 @@ A record belongs to its list, so the list stays marked while a record is open. O
 - **Always 48 px, icons only.** Built first. An icon alone says little to a new user.
 - **A tree that folds.** Built first. Columns show all screens of an area without another click.
 - **Opening when the mouse passes.** It opens by accident on the way to the tabs, and does not exist on a touch screen.
-- **The icon's name in the database.** The frontend would have to ship every icon, or fail on a name it does not know.
+- **The icons of the product in the database.** The frontend would have to ship every icon, or fail on a name it does not know. A name
+  that an administrator chose is stored, from the few that the screen offers.
 
 ## Risks
 
@@ -74,5 +80,6 @@ A record belongs to its list, so the list stays marked while a record is open. O
 ## Adding to it
 
 A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as
-`ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). A new area or group is a row in its table, and a new area
+`ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). One that is built also
+gets a row in `program` of the catalog. A new area or group is a row in its table, and a new area
 also gets an icon in `ICONS`.

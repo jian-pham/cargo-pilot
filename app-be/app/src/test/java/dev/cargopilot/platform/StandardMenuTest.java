@@ -1,0 +1,210 @@
+package dev.cargopilot.platform;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.cargopilot.catalog.TestDatabases;
+import dev.cargopilot.common.tenancy.TenantContext;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import tools.jackson.databind.JsonNode;
+
+/** Programs and the standard menu, set by the system administrator. AC and rule numbers: app-document/01-business/menu-and-programs.md. */
+class StandardMenuTest extends CompanyTest {
+    private static final String PROGRAMS = "/api/system/programs";
+    private static final String MENU = "/api/system/menu";
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    @Qualifier("catalog")
+    DataSource catalog;
+
+    private String system;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        system = systemToken("sysadmin");
+    }
+
+    private JsonNode program(String code) throws Exception {
+        for (JsonNode program : done("GET", PROGRAMS, system, null)) {
+            if (program.path("code").asString().equals(code)) {
+                return program;
+            }
+        }
+        throw new AssertionError("no program " + code);
+    }
+
+    private JsonNode change(String code, String fields) throws Exception {
+        return done("PUT", PROGRAMS + "/" + code, system, "{%s,\"version\":%d}".formatted(fields, program(code).path("version").asInt()));
+    }
+
+    private List<String> menu(String token) throws Exception {
+        var codes = new ArrayList<String>();
+        done("GET", "/api/context", token, null).path("programs").forEach(program -> codes.add(program.path("code").asString()));
+        return codes;
+    }
+
+    private String lastLog() {
+        return JdbcClient.create(catalog).sql("select action || ' ' || created_by || ' ' || coalesce(before_value::text, '-') || ' ' || coalesce(after_value::text, '-') from catalog.audit_log order by id desc limit 1")
+                .query(String.class).single();
+    }
+
+    /** Also a program that no package sells, and the token is the same all the way. */
+    @Test
+    void ac4AProgramThatIsOffIsRefusedInEveryCompanyFromTheNextRequest() throws Exception {
+        for (var one : List.of(List.of("MDM_CMP_PTN", "/api/partners", "viewer", "partner:read"), List.of("ADM_LOG_ACT", "/api/activities", "admin", "activity:read"))) {
+            String code = one.get(0);
+            var tokens = List.of(token("acme", one.get(2)), tokenFor("globex", one.get(2)));
+            String admin = token("acme", "admin");
+            var table = done("GET", "/api/roles/" + role(admin, "ACCOUNTANT") + "/controls", admin, null);
+            assertThat(table.path("controls").findValuesAsString("code")).contains(one.get(3));
+            try {
+                assertThat(change(code, "\"active\":false").path("active").asBoolean()).isFalse();
+                assertThat(lastLog()).startsWith("CHANGE_PROGRAM sysadmin").contains("\"active\":true", "\"active\":false");
+                for (String token : tokens) {
+                    refused(403, "programOff", "GET", one.get(1), token, null);
+                    assertThat(menu(token)).doesNotContain(code);
+                    assertThat(done("GET", "/api/context", token, null).path("permissions").toString()).doesNotContain(one.get(3));
+                }
+                var without = done("GET", "/api/roles/" + role(admin, "ACCOUNTANT") + "/controls", admin, null);
+                assertThat(without.path("controls").findValuesAsString("code")).doesNotContain(one.get(3)).contains("user:read");
+                refused(403, "programOff", "POST", "/api/roles", admin, "{\"code\":\"STD-OFF\",\"name\":\"x\",\"controls\":[\"%s\"]}".formatted(one.get(3)));
+                // Rule 3: saved meanwhile, and the right is still there.
+                done("PUT", "/api/roles/" + role(admin, "ACCOUNTANT") + "/controls", admin,
+                        "{\"controls\":%s,\"version\":%d}".formatted(json.writeValueAsString(given(without)), without.path("role").path("version").asInt()));
+            } finally {
+                change(code, "\"active\":true");
+            }
+            for (String token : tokens) {
+                assertThat(call("GET", one.get(1), token, null).status()).isEqualTo(200);
+                assertThat(menu(token)).contains(code);
+            }
+        }
+        String admin = token("acme", "admin");
+        assertThat(given(done("GET", "/api/roles/" + role(admin, "ACCOUNTANT") + "/controls", admin, null))).as("kept while the program was off").contains("partner:read");
+    }
+
+    @Test
+    void aProgramTellsWhatItIsAndCanBeNamed() throws Exception {
+        var partners = program("MDM_CMP_PTN");
+        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "nameEn", "nameVi", "active", "fixed", "sold", "packages", "controls", "version");
+        assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\"},{\"code\":\"partner:write\",\"name\":\"Save\"}]");
+        assertThat(partners.path("sold").asBoolean()).isTrue();
+        assertThat(partners.path("packages").asInt()).isPositive();
+        var users = program("ADM_ORG_USR");
+        assertThat(users.path("sold").asBoolean()).isFalse();
+        assertThat(users.path("fixed").asBoolean()).isTrue();
+        assertThat(users.path("packages").asInt()).isZero();
+
+        int version = partners.path("version").asInt();
+        try {
+            var named = change("MDM_CMP_PTN", "\"nameEn\":\" Clients \"");
+            assertThat(named.path("name").asString()).isEqualTo("Clients");
+            assertThat(named.path("nameVi")).isEqualTo(partners.path("nameVi"));
+            assertThat(named.path("version").asInt()).isEqualTo(version + 1);
+            assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 1);
+            assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("\"nameEn\":\"Clients\"");
+            refused(409, "staleVersion", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"nameEn\":\"x\",\"version\":%d}".formatted(version));
+            // The menu screen has the same name, and changing it there counts here.
+            assertThat(entry("MDM_CMP_PTN").path("nameEn").asString()).isEqualTo("Clients");
+            assertThat(menuNames(tokenFor("globex", "viewer"))).containsExactly("Clients");
+        } finally {
+            done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
+        }
+        assertThat(program("MDM_CMP_PTN").path("name").asString()).isEqualTo("Trade partners");
+        assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 2);
+
+        refused(409, "menuNeeded", "PUT", PROGRAMS + "/ADM_ORG_USR", system, "{\"active\":false,\"version\":0}");
+        refused(404, "notFound", "PUT", PROGRAMS + "/OCE_MST_OEM", system, "{\"active\":false,\"version\":0}");
+        refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"nameEn\":\" \",\"version\":%d}".formatted(version + 2));
+    }
+
+    private List<String> menuNames(String token) throws Exception {
+        var names = new ArrayList<String>();
+        done("GET", "/api/context", token, null).path("programs").forEach(program -> names.add(program.path("name").asString()));
+        return names;
+    }
+
+    private JsonNode entry(String code) throws Exception {
+        for (JsonNode entry : done("GET", MENU, system, null)) {
+            if (entry.path("code").asString().equals(code)) {
+                return entry;
+            }
+        }
+        return json.nullNode();
+    }
+
+    @Test
+    void ac5AGroupOfTheStandardThatHoldsSomethingIsNotDeleted() throws Exception {
+        var made = done("PUT", MENU + "/GROUP/S_FULL", system, "{\"parentCode\":\"MDM\",\"nameEn\":\"Full\",\"nameVi\":\"Day\",\"sortOrder\":1}");
+        assertThat(made.path("own").asBoolean()).isTrue();
+        assertThat(lastLog()).startsWith("CHANGE_MENU sysadmin - {").contains("S_FULL");
+        done("PUT", MENU + "/PROGRAM/MDM_CMP_PTN", system, "{\"parentCode\":\"S_FULL\"}");
+        // A name set on the other screen keeps the place.
+        change("MDM_CMP_PTN", "\"nameEn\":\"Firms\"");
+        assertThat(entry("MDM_CMP_PTN").path("changed").toString()).isEqualTo("[\"parentCode\",\"nameEn\"]");
+        refused(409, "menuNotEmpty", "DELETE", MENU + "/GROUP/S_FULL", system, null);
+        done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
+        done("DELETE", MENU + "/GROUP/S_FULL", system, null);
+        assertThat(lastLog()).startsWith("CHANGE_MENU").endsWith("} -");
+        assertThat(entry("S_FULL").isNull()).isTrue();
+
+        refused(400, "validation", "PUT", MENU + "/GROUP/X_NEW", system, "{\"parentCode\":\"MDM\",\"nameEn\":\"x\",\"nameVi\":\"x\",\"sortOrder\":1}");
+        refused(409, "menuNeeded", "PUT", MENU + "/AREA/ADM", system, "{\"hidden\":true}");
+        refused(409, "staleVersion", "PUT", MENU + "/GROUP/MDM_CMP", system, "{\"nameEn\":\"x\",\"version\":3}");
+        refused(404, "notFound", "DELETE", MENU + "/GROUP/S_NONE", system, null);
+    }
+
+    /** The two databases of an installation that runs today, with what its administrators have stored. */
+    @Test
+    void anUpgradeKeepsPackagesRightsAndTheMenu() throws Exception {
+        var sql = JdbcClient.create(database("upgrade_catalog"));
+        flyway("upgrade_catalog", "catalog", "11");
+        String who = "'someone', now(), 'someone', now()";
+        sql.sql("insert into catalog.package (code, name, max_users, created_by, created_at, updated_by, updated_at) values ('OWN', 'Own', 5, " + who + ")").update();
+        sql.sql("insert into catalog.package_program select p.id, g.id from catalog.package p, catalog.program g").update();
+        sql.sql("insert into catalog.audit_log (action, created_by, created_at, updated_by, updated_at) values ('CREATE_PACKAGE', " + who + ")").update();
+        flyway("upgrade_catalog", "catalog", "latest");
+        assertThat(sql.sql("select g.code || ' ' || g.name_en || ' ' || g.sold || ' ' || g.active from catalog.package_program p join catalog.program g on g.id = p.program_id").query(String.class).list())
+                .containsExactly("MDM_CMP_PTN Trade partners true true");
+        assertThat(sql.sql("select count(*) from catalog.program where not sold and active").query(Integer.class).single()).isEqualTo(7);
+
+        sql = JdbcClient.create(database("upgrade_menu"));
+        flyway("upgrade_menu", "platform", "14");
+        sql.sql("insert into platform.role (code, name) values ('CLERK', 'Own role')").update();
+        sql.sql("insert into platform.role_permission values ('CLERK', 'role:read')").update();
+        String all = "select string_agg(role_code || permission, ',' order by role_code, permission) from platform.role_permission";
+        String menu = "select string_agg(code || name_en || sort_order || coalesce(path, ''), ',' order by code) from platform.program where code not like 'ADM\\_MNU\\_%'";
+        String rights = sql.sql(all).query(String.class).single();
+        String programs = sql.sql(menu).query(String.class).single();
+        flyway("upgrade_menu", "platform", "latest");
+        assertThat(sql.sql(all).query(String.class).single()).isEqualTo(rights);
+        assertThat(sql.sql(menu).query(String.class).single()).isEqualTo(programs);
+        assertThat(sql.sql("select code || ' ' || path || ' ' || permission from platform.program where code like 'ADM\\_MNU\\_%' and path is not null order by code").query(String.class).list())
+                .containsExactly("ADM_MNU_MST /menu menu:read", "ADM_MNU_PGM /programs menu:read", "ADM_MNU_ROL /menu-roles role:read");
+    }
+
+    private final Map<String, DataSource> made = new HashMap<>();
+
+    private DataSource database(String name) throws Exception {
+        var at = TestDatabases.empty(name);
+        made.put(name, new DriverManagerDataSource("jdbc:postgresql://" + at.host() + ":" + at.port() + "/" + name, name, at.password()));
+        return made.get(name);
+    }
+
+    private void flyway(String name, String schema, String version) {
+        Flyway.configure().dataSource(made.get(name)).schemas(schema).locations("classpath:db/migration/" + schema).target(version).load().migrate();
+    }
+}

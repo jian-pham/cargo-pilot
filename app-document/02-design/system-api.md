@@ -36,7 +36,7 @@ How the first system administrator of a real environment is made is not designed
 | POST | `/customers` | `{code, name, contact}` | 201 `Customer` |
 | PUT | `/customers/{id}` | `{name, contact, version}` | 200 `Customer` |
 | POST | `/customers/{id}/suspend`, `/customers/{id}/activate` | | 200 `Customer`. Suspending also suspends its active tenants; activating does not wake them |
-| GET | `/programs` | | 200 `[{code, name}]` |
+| GET | `/programs` | | 200, every `Program`: see [API](api.md) |
 | GET | `/packages` | page | 200, a page of `Package` |
 | GET | `/packages/{id}` | | 200 `Package` |
 | POST | `/packages` | `{code, name, maxUsers, programs}` | 201 `Package` |

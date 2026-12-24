@@ -11,6 +11,7 @@ import dev.cargopilot.catalog.entity.SystemAccount;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
+import dev.cargopilot.platform.api.MenuNode;
 import java.time.LocalDate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -73,6 +74,20 @@ class AuditTrail {
         static PackageFacts of(SubscriptionPackage p) {
             return new PackageFacts(p.getCode(), p.getName(), p.getMaxUsers(),
                     p.getPrograms().stream().map(Program::getCode).sorted().collect(Collectors.joining(", ")));
+        }
+    }
+
+    /** The names are those that count, whoever set them. */
+    record ProgramFacts(String code, String nameEn, String nameVi, boolean active) {
+        static ProgramFacts of(Program program, MenuNode named) {
+            return new ProgramFacts(program.getCode(), named.nameEn(), named.nameVi(), program.isActive());
+        }
+    }
+
+    record MenuFacts(String kind, String code, String parentCode, String nameEn, String nameVi, String icon, int sortOrder, boolean hidden) {
+        /** Null for an entry that did not exist, or does not any more. */
+        static MenuFacts of(MenuNode node) {
+            return node == null ? null : new MenuFacts(node.kind().name(), node.code(), node.parentCode(), node.nameEn(), node.nameVi(), node.icon(), node.sortOrder(), node.hidden());
         }
     }
 

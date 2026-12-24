@@ -21,23 +21,28 @@ public class TenantPool implements AutoCloseable {
     private final String tenant;
     private final Supplier<HikariDataSource> factory;
     private final Consumer<DataSource> migrations;
+    private final Consumer<TenantPool> check;
     private final ReentrantLock preparing = new ReentrantLock();
     private volatile HikariDataSource pool;
     private volatile boolean available;
     private volatile boolean closed;
 
-    /** @param factory makes the pool when it is first needed: a password that cannot be decrypted fails this company only */
-    TenantPool(String tenant, Supplier<HikariDataSource> factory, Consumer<DataSource> migrations) {
+    /**
+     * @param factory makes the pool when it is first needed: a password that cannot be decrypted fails this company only
+     * @param check looks at the migrated database, and fails when it must not be served. Only its own thread can connect meanwhile
+     */
+    TenantPool(String tenant, Supplier<HikariDataSource> factory, Consumer<DataSource> migrations, Consumer<TenantPool> check) {
         this.tenant = tenant;
         this.factory = factory;
         this.migrations = migrations;
+        this.check = check;
     }
 
     boolean isAvailable() {
         return available;
     }
 
-    /** Connects and migrates. Fails with the reason when the database cannot be used. */
+    /** Connects, migrates and checks. Fails with the reason when the database cannot be used. */
     void prepare() {
         preparing.lock();
         try {
@@ -45,6 +50,7 @@ public class TenantPool implements AutoCloseable {
                 pool = factory.get();
             }
             migrations.accept(pool);
+            check.accept(this);
             available = !closed;
         } finally {
             preparing.unlock();
@@ -68,7 +74,7 @@ public class TenantPool implements AutoCloseable {
     }
 
     Connection connect() {
-        if (!available) {
+        if (!available && !preparing.isHeldByCurrentThread()) {
             throw new TenantUnavailableException(tenant, null);
         }
         try {

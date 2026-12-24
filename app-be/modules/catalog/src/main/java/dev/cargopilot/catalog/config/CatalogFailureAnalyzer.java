@@ -7,6 +7,13 @@ import org.springframework.core.NestedExceptionUtils;
 /** Says at the end of the log what to do, instead of leaving it inside a long chain of bean failures. */
 class CatalogFailureAnalyzer extends AbstractFailureAnalyzer<CatalogUnusableException> {
     @Override
+    public FailureAnalysis analyze(Throwable failure) {
+        var differs = findCause(failure, ProductDifference.class);
+        return differs == null ? super.analyze(failure) : new FailureAnalysis(differs.getMessage(),
+                "Add what is missing in a new migration, of platform or of the catalog: a program or a button belongs in both.", differs);
+    }
+
+    @Override
     protected FailureAnalysis analyze(Throwable root, CatalogUnusableException failure) {
         return new FailureAnalysis("The catalog database (CATALOG_DB_URL) cannot be opened or migrated: "
                 + NestedExceptionUtils.getMostSpecificCause(failure).getMessage(),

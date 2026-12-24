@@ -24,7 +24,12 @@ or names another access than the `access-rules` files.
 | POST | `/api/users/{id}/password-link` | `user:write` | | 201 `{link, expiresAt}`, every session of that user is over | 404 `notFound`, 409 `userInactive`, `notYoursToGive`, 503 `unavailable` |
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
-| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group` and the `controls` this user has on it, `[{code, name}]` | |
+| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group`, the `controls` this user has on it, `[{code, name}]`, and `hidden` | |
+| GET | `/api/menu` | `menu:read` | | 200, every `MenuEntry` of the company in the order of the menu, hidden ones too | |
+| PUT | `/api/menu/{kind}/{code}` | `menu:write` | The fields of a `MenuEntry` that change, and its `version` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion` |
+| DELETE | `/api/menu/{kind}/{code}` | `menu:write` | | 204. An own area or group is deleted, any other is as the standard again | 404 `notFound`, 409 `menuNotEmpty` |
+| DELETE | `/api/menu` | `menu:write` | | 204, the whole menu is as the standard | |
+| GET | `/api/programs` | `menu:read` | | 200, the screens the company can use, `[{code, name, area, group, controls}]` | |
 | GET | `/api/settings/{place}` | signed-in | `place` is the code of a screen | 200 `Settings` | 404 `notFound`: the screen has nothing to set, or the caller cannot open it |
 | PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
@@ -57,7 +62,11 @@ or names another access than the `access-rules` files.
 | PUT | `/api/system/customers/{id}` | system | `{name, contact, version}` | 200 `Customer` | 404 `notFound`, 409 `staleVersion` |
 | POST | `/api/system/customers/{id}/suspend` | system | | 200 `Customer`. Its active tenants are suspended with it | 404 `notFound`, 409 `customerState` |
 | POST | `/api/system/customers/{id}/activate` | system | | 200 `Customer`. Its tenants stay suspended | 404 `notFound`, 409 `customerState` |
-| GET | `/api/system/programs` | system | | 200 `[{code, name}]` | |
+| GET | `/api/system/programs` | system | | 200, every `Program` that is built | |
+| PUT | `/api/system/programs/{code}` | system | `{nameEn, nameVi, active, version}`, each but `version` may be absent | 200 `Program`. In force from the next request, in every company | 404 `notFound`, 409 `menuNeeded`, `staleVersion` |
+| GET | `/api/system/menu` | system | | 200, every `MenuEntry` of the standard | 503 `unavailable` while no company's database could be opened since the start |
+| PUT | `/api/system/menu/{kind}/{code}` | system | As `/api/menu/{kind}/{code}` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion`, 503 `unavailable` |
+| DELETE | `/api/system/menu/{kind}/{code}` | system | | 204 | 404 `notFound`, 409 `menuNotEmpty`, 503 `unavailable` |
 | GET | `/api/system/packages` | system | `?q=&page=0&size=50` | 200, one page of `Package` | |
 | GET | `/api/system/packages/{id}` | system | | 200 `Package` | 404 `notFound` |
 | POST | `/api/system/packages` | system | `{code, name, maxUsers, programs}` | 201 `Package` | 409 `conflict` |
@@ -107,6 +116,18 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 - After the end of the subscription offices, users and roles are read only: 403 `subscriptionReadOnly`, later `subscriptionEnded`. Making a user
   inactive and making a link still work.
 
+## Bodies of the menu
+
+`MenuEntry` is in [Menu and programs](menu-management.md#bodies).
+
+- `parentCode`, `nameEn`, `nameVi`, `icon`, `sortOrder` and `hidden` may each be absent or null: that field stays as it is. A value equal
+  to the layer before removes the own one.
+- A code that nobody has makes an area or group. It starts with `X_` in a company and with `S_` in the standard, then 2 to 20 of `A-Z0-9`.
+  `parentCode` (not for an area), `nameEn`, `nameVi` and `sortOrder` are then required.
+- `version` is that of the own values, null while there are none.
+- `code` of a `group` in `/api/context` and `/api/programs` has its area in front, `MDM_CMP`, as in `MenuEntry`.
+- After the end of the subscription the menu is read only, as offices are.
+
 ## Body of settings
 
 `Settings` is `{place, values, popups, columns, ownColumns, columnsLocked}`, already decided between the levels ([Settings](settings.md)).
@@ -119,6 +140,7 @@ order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller a
 | --- | --- |
 | `Customer` | `{id, code, name, contact, state, tenants, version}`. `tenants` counts them, in any state |
 | `Package` | `{id, code, name, maxUsers, programs, tenants, version}`. `programs` are codes; `tenants` counts those that have it today |
+| `Program` | `{code, name, nameEn, nameVi, active, fixed, sold, packages, controls, version}`. `name` is in the language of the caller, `packages` counts those that have it, `controls` are `{code, name}`. A `fixed` one cannot be turned off. One that is not `sold` belongs to every company, so a package cannot have it |
 | `TenantRow` | `{code, name, customerName, country, packageName, endsOn, state}`. `packageName` and `endsOn` are null without a subscription in force today |
 | `Tenant` | `{code, name, customerCode, customerName, country, currency, timeZone, language, state, stateReason, connection, subscriptions, version}`. `subscriptions` are `{id, packageCode, packageName, startsOn, endsOn}`, the newest first |
 | `Connection` | `{host, port, databaseName, username, password, poolSize}`. An answer never has `password` |
@@ -137,6 +159,7 @@ order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller a
 | --- | --- | --- |
 | 400 | `validation`, `malformed`, `badRequest` | A field, the body or the request itself is wrong |
 | 401 | `unauthenticated` | No valid access token |
+| 403 | `programOff` | The system administrator turned the program off, for every company |
 | 403 | `notInPackage` | The package of the company does not have the program the call belongs to |
 | 403 | `subscriptionReadOnly` | The subscription ended at most 14 days ago: reading works, saving does not |
 | 403 | `subscriptionEnded` | The subscription ended longer ago |
@@ -153,6 +176,7 @@ order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller a
 | `refresh` | | Using one token twice, also at the same moment: the whole session must end |
 | `logout`, `logout-everywhere`, `users/{loginId}/sessions` | | The access token of an ended session, at once and by way of the gateway: 401. A login of another company |
 | `context` | Called on every page load | A changed token, one of another company, one that expired |
+| `menu` | Read by `context` each time | Without `menu:write`. A parent that is a screen, or in another company. Hiding the menu's own screens |
 | `partners` list | The heaviest read: `%text%` has no index. Try a large tenant and the last page | Text that is SQL, `size` above 200 |
 | `partners/{id}` | | The number of a record of another company: 404, never its data |
 | `tenants/connection-test`, `tenants/{code}/connection` | Each opens a connection to an address the caller names | Using it to look for servers: the reason is one of five, each test is in the log |
