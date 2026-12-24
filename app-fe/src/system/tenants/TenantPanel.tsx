@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
@@ -15,6 +15,7 @@ import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
 import { StateLabel } from '../shell/StateLabel';
+import { PageFailure } from '../shell/Failures';
 import { useEditing } from '../shell/useEditing';
 import { ConnectionForm } from './ConnectionForm';
 import { FirstAdministratorForm } from './FirstAdministratorForm';
@@ -30,7 +31,6 @@ type Editing = ReturnType<typeof useEditing>;
 export function TenantPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('tenants');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const { data, error, refetch } = useTenant(panel.id);
   const details = useEditing(refetch);
   const connection = useEditing(refetch);
@@ -39,7 +39,7 @@ export function TenantPanel({ panel }: { panel: PanelState }) {
   const [link, setLink] = useState<{ made: MadeLink; name: string } | null>(null);
   const busy = [details, connection, subscription, administrator].some(({ editing }) => editing);
   const tenant = data?.data;
-  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
+  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={tenant.code} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={busy ? undefined : details.edit} views={[
       { key: 'connection', name: t('connection'), keep: connection.editing, content: <ConnectionPart tenant={tenant} form={connection} busy={busy} /> },
@@ -132,7 +132,7 @@ function Subscriptions({ tenant, form, busy }: PartProps) {
   return (
     <>
       {form.saved && <Notice tone="success">{common('saved')}</Notice>}
-      <ListTable columns={columns} rowKey={(s) => s.id} empty={t('noSubscription')} onPage={() => {}}
+      <CargoListGrid columns={columns} rowKey={(s) => s.id} empty={t('noSubscription')} onPage={() => {}}
         query={{ data: { data: tenant.subscriptions, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
       {form.editing
         ? <SubscriptionForm key={form.round} code={tenant.code} onReload={form.reload} onCancel={form.cancel} onSaved={form.done} />

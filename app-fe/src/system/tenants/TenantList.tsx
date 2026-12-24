@@ -1,8 +1,9 @@
 'use client';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
-import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { cargoColumns } from '@/common/grid/columns';
+import { ListWithPanel } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
 import { showDate } from '@/common/form/date';
 import { SearchForm } from '@/common/form/SearchForm';
@@ -30,9 +31,10 @@ export function TenantList() {
   const state = STATES.find((known) => known === search.state);
   const query = useTenants({ q: search.q, page: search.page, state, customer: search.customer || undefined });
   const states = [{ value: null, label: t('anyState') }, ...STATES.map((value) => ({ value, label: system(value) }))];
+  const make = cargoColumns<TenantRow>(t);
   const columns: ListColumn<TenantRow>[] = [
-    { key: 'code', header: system('code'), cell: (row) => <RecordLink panel={panel} id={row.code}>{row.code}</RecordLink> },
-    { key: 'name', header: system('displayName'), cell: (row) => row.name },
+    make.record('code', panel, 'code', { header: system('code') }),
+    make.text('name', { header: system('displayName') }),
     { key: 'customer', header: t('customer'), cell: (row) => row.customerName },
     { key: 'country', header: t('country'), cell: (row) => places.country(row.country) },
     { key: 'package', header: t('package'), cell: (row) => row.packageName ?? t('noPackage') },
@@ -56,7 +58,7 @@ export function TenantList() {
             {t('ofCustomer', { code: search.customer })}<XIcon aria-label={t('clearCustomer')} />
           </Button>
         )}
-        <ListTable columns={columns} query={query} rowKey={(row) => row.code} onOpen={(row) => panel.open(row.code)} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={(row) => row.code} onOpen={(row) => panel.open(row.code)} onPage={(page) => change({ page })}
           empty={t(search.q || state || search.customer ? 'noMatch' : 'empty')} />
       </Page>
     </ListWithPanel>

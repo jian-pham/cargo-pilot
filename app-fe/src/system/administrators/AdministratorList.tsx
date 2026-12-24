@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { NewButton } from '@/common/components/NewButton';
 import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
@@ -28,7 +28,7 @@ export function AdministratorList() {
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
           <NewButton onClick={() => panel.open('new')} />
         </SearchForm>
-        <ListTable columns={columns} query={useAdministrators(search)} rowKey={(a) => a.loginId} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={useAdministrators(search)} rowKey={(a) => a.loginId} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
           empty={t('noMatch', { q: search.q })} />
       </Page>
     </ListWithPanel>

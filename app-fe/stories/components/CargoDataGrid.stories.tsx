@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { type ColumnDef, DataGrid } from '@/common/grid/DataGrid';
+import { type ColumnDef, CargoDataGrid } from '@/common/grid/CargoDataGrid';
 import { FreightTrial } from '@/shell/trial/FreightTrial';
 
 type Charge = { id: number; name: string; currency: string; amount: number };
@@ -13,7 +13,7 @@ const ROWS: Charge[] = ['Ocean freight', 'Terminal handling', 'Documents', 'Truc
 function Charges({ editable, footer }: { editable: boolean; footer: boolean }) {
   // Editing writes into the rows, so each grid has copies.
   const [rows] = useState(() => ROWS.map((row) => ({ ...row })));
-  return <DataGrid<Charge> className="h-72" columns={COLUMNS} rowData={rows} getRowId={(row) => row.id} editable={editable} footer={footer} />;
+  return <CargoDataGrid<Charge> className="h-72" columns={COLUMNS} rowData={rows} getRowId={(row) => row.id} editable={editable} footer={footer} />;
 }
 
 /**

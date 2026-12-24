@@ -1,7 +1,6 @@
 {
-  "name": "Quản trị hệ thống", "tenants": "Công ty", "customers": "Khách hàng", "packages": "Gói",
+  "name": "Quản trị hệ thống", "tenants": "Công ty", "customers": "Khách hàng", "packages": "Gói", "programs": "Màn hình", "menu": "Menu chuẩn", "starting-roles": "Vai trò ban đầu",
   "administrators": "Quản trị viên", "log": "Nhật ký",
-  "badCredentials": "Sai tên đăng nhập hoặc mật khẩu, hoặc tài khoản đang bị khóa.", "notFound": "Trang này không tồn tại.",
-  "code": "Mã", "displayName": "Tên", "state": "Trạng thái", "ACTIVE": "Đang hoạt động", "SUSPENDED": "Tạm ngưng",
+  "badCredentials": "Sai tên đăng nhập hoặc mật khẩu, hoặc tài khoản đang bị khóa.", "code": "Mã", "displayName": "Tên", "state": "Trạng thái", "ACTIVE": "Đang hoạt động", "SUSPENDED": "Tạm ngưng",
   "PREPARING": "Đang chuẩn bị", "CLOSED": "Đã đóng"
 }

@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { cargoColumns } from '@/common/grid/columns';
 import { tabName, withOpen } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';
 import { useUsersOfOffice } from '../users/hooks';
@@ -12,13 +12,14 @@ import type { User } from '../users/types';
 export function OfficeUsers({ office }: { office: string }) {
   const t = useTranslations('user');
   const [page, setPage] = useState(0);
+  const make = cargoColumns<User>(t);
   const columns: ListColumn<User>[] = [
     { key: 'loginId', header: t('loginId'), cell: (u) => <AppLink href={tabName('ADM_ORG_USR') + withOpen('', u.id)} className="
       font-medium text-primary
       hover:underline
     ">{u.loginId}</AppLink> },
-    { key: 'displayName', header: t('displayName'), cell: (u) => u.displayName },
-    { key: 'status', header: t('status'), cell: (u) => <StatusLabel tone={u.active ? 'success' : 'neutral'}>{t(u.active ? 'active' : 'inactive')}</StatusLabel> },
+    make.text('displayName'),
+    make.active((u) => u.active),
   ];
-  return <ListTable columns={columns} query={useUsersOfOffice(office, page)} rowKey={(u) => u.id} onPage={setPage} empty={useTranslations('office')('nobody')} />;
+  return <CargoListGrid columns={columns} query={useUsersOfOffice(office, page)} rowKey={(u) => u.id} onPage={setPage} empty={useTranslations('office')('nobody')} />;
 }

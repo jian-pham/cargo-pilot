@@ -4,8 +4,8 @@ import { StatePage } from '@/common/components/StatePage';
 
 /** An address that is no screen of ours. */
 export function UnknownScreen() {
-  const t = useTranslations('shell');
-  return <StatePage testId="screen-missing" status={404} title={t('notFound')} text={t('notFoundText')} />;
+  const t = useTranslations('common');
+  return <StatePage testId="screen-missing" status={404} title={t('pageMissing')} text={t('pageMissingText')} />;
 }
 
 /** A screen this user may not open. */

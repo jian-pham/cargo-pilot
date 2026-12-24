@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { showClock } from '@/common/api/moment';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { RecordLink } from '@/common/components/RecordPanel';
 import { Section } from '@/common/components/Section';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
@@ -28,7 +28,7 @@ export function FileAndBackups({ panel, mayChange }: { panel: PanelState; mayCha
       </div>
     )}>
       <p className="text-muted-foreground">{t('backupsText')}</p>
-      <ListTable columns={columns} query={useBackupList()} rowKey={(b) => b.id} onOpen={(b) => panel.open(b.id)} empty={t('noBackup')} />
+      <CargoListGrid columns={columns} query={useBackupList()} rowKey={(b) => b.id} onOpen={(b) => panel.open(b.id)} empty={t('noBackup')} />
     </Section>
   );
 }

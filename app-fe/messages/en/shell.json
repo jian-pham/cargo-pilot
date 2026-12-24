@@ -1,9 +1,8 @@
 {
-  "menu": "Menu", "company": "Company: {name}", "office": "Office: {name}", "searchMenu": "Search the menu",
-  "collapseMenu": "Collapse the menu", "expandMenu": "Widen the menu",
+  "company": "Company: {name}", "office": "Office: {name}", "searchMenu": "Search the menu",
   "home": "Home", "profile": "Profile settings", "welcome": "Hello, {name}", "pickScreen": "Pick a screen from the menu to start.",
   "signOutAll": "Sign out of all accounts", "addAccount": "Add another account", "closeTab": "Close {name}",
-  "tabLimit": "Close a tab first: at most {max} can be open.", "notFound": "This page does not exist.",
+  "tabLimit": "Close a tab first: at most {max} can be open.",
   "notBuilt": "This screen is not built yet", "notBuiltText": "It is in the menu to show where it will be.",
   "forbidden": "You do not have access to this screen.", "unsavedTitle": "Close without saving?",
   "unsavedText": "What you typed in “{name}” will be lost.", "discard": "Close without saving",
@@ -11,6 +10,5 @@
   "signOutAnyway": "Sign out",
   "refresh": "Refresh", "close": "Close", "closeOthers": "Close the others", "closeLeft": "Close those to the left",
   "closeRight": "Close those to the right", "closeAll": "Close all", "refreshTitle": "Refresh without saving?",
-  "refreshAnyway": "Refresh",
-  "notFoundText": "Check the address, or pick a screen from the menu."
+  "refreshAnyway": "Refresh"
 }

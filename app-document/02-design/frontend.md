@@ -150,7 +150,7 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | --- | --- |
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
 | `ListWithPanel`, `RecordPanel`, `RecordLink` | The list with the panel; its title, pencil and tabs; the link in a row |
-| `ListTable` with `onOpen` | A click anywhere on the row |
+| `CargoListGrid` with `onOpen` | A click anywhere on the row |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
 | `opened` in `screens.ts` | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |
@@ -189,16 +189,18 @@ is decoration. Logos and drawings are in `src/common/art`.
 
 ## Data grid
 
-`DataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built.** By the
-owner's rule of 2026-12-23 **every table is this grid**, short lists too: `ListTable` for a list to read, `DataGrid` itself for one
+`CargoDataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built.** By the
+owner's rule of 2026-12-23 **every table is this grid**, short lists too: `CargoListGrid` for a list to read, `CargoDataGrid` itself for one
 that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 
-- Import only `DataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
+- Import only `CargoDataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
+- `cargoColumns<T>(t)` in `src/common/grid/columns.tsx` makes the columns that most lists share: `text('name')`, `record('code', panel, 'id')`
+  and `active((row) => row.active)`. The heading is the text of that name in the messages of the screen. Any other column is written out.
 - The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
   follow the language of the application.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
-- `arrangeable` on a `ListTable` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
+- `arrangeable` on a `CargoListGrid` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
   of the screen in `settings/<module>.yml` of the backend, with the same names, and the `queries` of the screen include `settingsQuery`.
 - **Editing writes into the row objects.** Give an editable grid copies, or it changes the query cache.
 - A refused value keeps its editor open with a red ring. The reason shows only when the mouse rests on it, so a screen

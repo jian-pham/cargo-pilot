@@ -83,3 +83,8 @@ test('the list has pages', async ({ page }) => {
   await expect(page).toHaveURL(`/system/en/customers?q=${prefix}&page=2`);
   await expect(row(page, codeOf(51))).toBeVisible();
 });
+
+test('a customer that does not exist says so in the panel', async ({ page }) => {
+  await open(page, '/system/en/customers?open=999999');
+  await expect(page.getByTestId('record-panel').getByTestId('record-missing')).toContainText('This record does not exist');
+});

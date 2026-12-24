@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
-import { type ColumnDef, DataGrid, type GridApi } from '@/common/grid/DataGrid';
+import { type ColumnDef, CargoDataGrid, type GridApi } from '@/common/grid/CargoDataGrid';
 import { Button } from '@/common/ui/button';
 
 type Line = { id: number; charge: string; currency: string; buyQty: number | null; buyRate: number | null; sellQty: number | null; sellRate: number | null; invoiced: boolean };
@@ -41,7 +41,7 @@ export function FreightTrial() {
   return (
     <div className="grid gap-4">
       <h1 className="text-xl font-semibold">Freight trial</h1>
-      <DataGrid<Line> ref={grid} onBeforePaste={({ range, data }) => makeRoom(range.startRow + data.length)} columns={columns} rowData={rows} getRowId={(line) => line.id} footer editable rowClass={(node) => (node.data?.invoiced ? 'opacity-60' : undefined)}
+      <CargoDataGrid<Line> ref={grid} onBeforePaste={({ range, data }) => makeRoom(range.startRow + data.length)} columns={columns} rowData={rows} getRowId={(line) => line.id} footer editable rowClass={(node) => (node.data?.invoiced ? 'opacity-60' : undefined)}
         defaultColumn={{ editable: ({ row }) => !row.invoiced }} />
       <Button variant="outline" className="justify-self-start" onClick={() => setShown(JSON.stringify(grid.current?.getRowData()))}>Show the rows</Button>
       <output data-testid="rows" className="text-xs break-all">{shown}</output>

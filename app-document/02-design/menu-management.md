@@ -1,6 +1,6 @@
 # Menu, programs and who sees them: design
 
-- **Status:** Approved (2026-12-24). The backend of tasks 1 to 4 is built, no screen. The section "Bodies" was written after
+- **Status:** Approved (2026-12-24). Built, except what "As built" names. The section "Bodies" was written after
   the approval and settles only how the calls look.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
@@ -47,7 +47,7 @@ not start when they differ.
 | DELETE | `/api/menu` | `menu:write` | The whole menu back to standard |
 | GET, PUT | `/api/roles/{id}/controls` | `role:read`, `role:write` | Already in [roles and controls](roles-and-controls.md) |
 
-Refusals: 409 `menuNotEmpty`, `menuStandard` for deleting what the tenant did not make, `menuNeeded` for rule 8, `staleVersion`; 403
+Refusals: 409 `menuNotEmpty`, `menuNeeded` for rule 8, `staleVersion`; 403
 `programOff`.
 
 ## Bodies
@@ -64,8 +64,9 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | `fixed` | Cannot be hidden (rule 8) |
 | `version` | Of the setting in this layer, null while there is none |
 
-- `PUT` takes `{parentCode, nameEn, nameVi, icon, sortOrder, hidden, version}`, the values that shall count. The backend stores only those
-  that differ from the layer before, and no row when none does. The answer is the entry. A code nobody has makes an own area or group: it
+- `PUT` takes `version` and those of `{parentCode, nameEn, nameVi, icon, sortOrder, hidden}` that were changed. One that is absent stays as this
+  layer has it, so that a value nobody touched goes on following the standard. Null means the same as absent. One equal to the layer before removes the own value, and a
+  row without any goes. The answer is the entry. A code nobody has makes an own area or group: it
   starts with `S_` in the standard and with `X_` in a tenant.
 - `DELETE` answers 204. For an own entry it deletes it, or refuses with `menuNotEmpty`; for any other it goes back to the layer before.
 - `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder. The backend checks only the form.
@@ -73,7 +74,7 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | Call | Body or answer |
 | --- | --- |
 | `GET /api/system/programs` | As today, and for each `nameEn`, `nameVi`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
-| `PUT /api/system/programs/{code}` | `{nameEn, nameVi, active, version}`. A `fixed` one cannot be turned off: 409 `menuNeeded` |
+| `PUT /api/system/programs/{code}` | `version` and those of `{nameEn, nameVi, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
 | `GET /api/programs` | `menu:read`. What the tenant bought: `[{code, name, area, group, controls}]` as in `GET /api/context` |
@@ -96,6 +97,19 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - Both use the same component for the two administrators, in `src/common`; only the calls differ.
 - Every table is gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)).
 
+**As built in the frontend**, which differs from the above:
+
+- Names, icon and place are edited in a dialog that the row opens, not in the cells: one save checks both names together, and a move
+  needs a list of groups. Shown or hidden is a switch in the row, and the order goes up or down from the menu of the row.
+- A program opens in the side panel of ADR 0026: `programs?open=MDM_CMP_PTN`. An entry of the menu keeps a small window, because its record
+  is already read in the row.
+- Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
+- `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
+- The preview offers the roles of the first page of the list of roles.
+
+The editor is `src/common/menu`, the grid of rights `src/common/rights`. `app-testing/mock/system.mjs`
+answers the calls of the system administrator too.
+
 ## Rejected alternatives
 
 - **One menu in the catalog, copied to each tenant.** A change must reach many databases and can fail halfway.
@@ -111,9 +125,9 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 ## Tasks
 
 - [x] 1. The merge of the layers, and `menu_setting` in both databases (AC-1, AC-2)
-- [x] 2. Programs on and off (AC-4), in the backend
-- [ ] 3. Calls and screens of the system administrator (AC-5, AC-8). The calls are built
-- [ ] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7). The backend is built
-- [ ] 5. The rights grid, used by `ADM_MNU_ROL` and the starting roles
+- [x] 2. Programs on and off (AC-4)
+- [x] 3. Calls and screens of the system administrator (AC-5, AC-8)
+- [x] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7)
+- [x] 5. The rights grid, used by `ADM_MNU_ROL` and the starting roles
 
 Task 5 for the roles of a tenant belongs to roles and controls, which is approved, and does not wait for this file.

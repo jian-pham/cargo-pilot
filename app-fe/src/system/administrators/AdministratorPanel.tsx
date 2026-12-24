@@ -11,6 +11,7 @@ import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
+import { PageFailure } from '../shell/Failures';
 import { useEditing } from '../shell/useEditing';
 import { ActiveLabel } from './ActiveLabel';
 import { AdministratorForm } from './AdministratorForm';
@@ -39,7 +40,7 @@ export function AdministratorPanel({ panel }: { panel: PanelState }) {
     );
   }
   const administrator = data?.data;
-  if (!administrator) return <RecordPanel panel={panel} title={t('one')}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
+  if (!administrator) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   const makeLink = () => {
     setAsking(false);
     newLink.mutate(administrator, { onSuccess: ({ data: made }) => setLink({ made, name: administrator.displayName }) });

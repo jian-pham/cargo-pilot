@@ -1,7 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
-import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { cargoColumns } from '@/common/grid/columns';
+import { ListWithPanel } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../shell/navigation';
@@ -17,11 +18,12 @@ export function CustomerList() {
   const system = useTranslations('system');
   const panel = useSystemPanel('customers');
   const [search, change] = useListSearch();
+  const make = cargoColumns<Customer>(t);
   const columns: ListColumn<Customer>[] = [
-    { key: 'code', header: system('code'), cell: (c) => <RecordLink panel={panel} id={c.id}>{c.code}</RecordLink> },
-    { key: 'name', header: system('displayName'), cell: (c) => c.name },
-    { key: 'contact', header: t('contact'), cell: (c) => c.contact },
-    { key: 'tenants', header: t('tenants'), cell: (c) => c.tenants },
+    make.record('code', panel, 'id', { header: system('code') }),
+    make.text('name', { header: system('displayName') }),
+    make.text('contact'),
+    make.text('tenants'),
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },
   ];
   return (
@@ -30,7 +32,7 @@ export function CustomerList() {
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
           <NewButton onClick={() => panel.open('new')} />
         </SearchForm>
-        <ListTable columns={columns} query={useCustomers(search)} rowKey={(c) => c.code} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={useCustomers(search)} rowKey={(c) => c.code} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
       </Page>
     </ListWithPanel>

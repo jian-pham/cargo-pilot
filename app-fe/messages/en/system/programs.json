@@ -1,0 +1,17 @@
+{
+  "nameEn": "English name",
+  "nameVi": "Vietnamese name",
+  "controls": "What can be allowed",
+  "packages": "Packages",
+  "on": "On",
+  "off": "Off",
+  "isOn": "On for all tenants that bought it",
+  "fixed": "A screen of administration cannot be turned off.",
+  "editText": "The names count for every tenant that did not choose its own.",
+  "offTitle": "Turn off {name}?",
+  "offText": "It leaves every menu and its calls are refused, in every tenant. {count, plural, =0 {No package has it} one {# package has it} other {# packages have it}}. Data and rights stay.",
+  "turnOff": "Turn off",
+  "noMatch": "No program matches “{q}”.",
+  "everyCompany": "Every company",
+  "offEveryText": "It leaves every menu and its calls are refused, in every tenant. Data and rights stay."
+}

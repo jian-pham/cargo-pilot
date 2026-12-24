@@ -1,6 +1,6 @@
 {
   "code": "Code", "name": "Name", "kind": "Kind", "system": "Always every right", "own": "Can be changed", "newTitle": "New role", "noMatch": "No role matches “{q}”.",
-  "screen": "Screen", "rights": "What this role may do", "otherRights": "Other", "copy": "Copy", "delete": "Delete",
+  "copy": "Copy", "delete": "Delete",
   "systemText": "This role always has every right, also those that come later. It cannot be changed.",
   "deleteTitle": "Delete the role {name}?", "deleteText": "This cannot be undone. A role that somebody still has is not deleted."
 }

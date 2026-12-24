@@ -17,6 +17,8 @@ const TEXTS = {
   customerState: ["This is not possible in the customer's current state.", 'Không thể thực hiện khi khách hàng đang ở trạng thái hiện tại.'],
   subscriptionOverlap: ['The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.', 'Công ty đã có gói đăng ký trong một số ngày này. Gói không có ngày kết thúc chỉ được đóng bởi gói bắt đầu sau nó.'],
   lastAdministrator: ['This is the last active administrator. Add or activate another one first.', 'Đây là quản trị viên cuối cùng còn hoạt động. Hãy thêm hoặc kích hoạt một người khác trước.'],
+  menuNotEmpty: ['This still holds something. Move or delete that first.', 'Mục này vẫn còn chứa mục khác. Hãy chuyển hoặc xóa chúng trước.'],
+  menuNeeded: ['The programs for administration can be neither hidden nor turned off, because nobody could undo it.', 'Không thể ẩn hoặc tắt các màn hình quản trị, vì sẽ không ai hoàn tác được.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
 const REQUIRED = ['Required.', 'Bắt buộc.'];
@@ -31,7 +33,8 @@ function reset() {
     next: 100, sessions: new Map(), log: [],
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
-    programs: [['MDM_CMP_PTN', 'Trade partners'], ['SHIPMENT', 'Shipments'], ['FREIGHT', 'Freight'], ['INVOICE', 'Invoices']].map(([code, name]) => ({ code, name })),
+    settings: new Map(), off: new Map(),
+    roles: [['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
     packages: [{ id: 1, code: 'BASIC', name: 'Basic', maxUsers: 5, programs: ['MDM_CMP_PTN'], version: 0 }, { id: 2, code: 'PROFESSIONAL', name: 'Professional', maxUsers: 50, programs: ['MDM_CMP_PTN', 'SHIPMENT', 'FREIGHT', 'INVOICE'], version: 0 }],
@@ -45,6 +48,37 @@ function tenant(code, name, country, currency, timeZone, packageCode) {
     connection: { host: 'postgres', port: 5432, databaseName: `cargopilot_${code}`, username: `cargopilot_${code}`, poolSize: 5 },
     subscriptions: [{ id: code === 'acme' ? 1 : 2, packageCode, startsOn: '2026-01-01', endsOn: null }] };
 }
+/** The menu of the product: kind, code, parent, names, order, fixed. */
+const PRODUCT = [
+  ['AREA', 'OCE', null, 'Ocean freight', 'Đường biển', 10], ['GROUP', 'OCE_SHP', 'OCE', 'Shipments', 'Lô hàng', 10],
+  ['PROGRAM', 'SHIPMENT', 'OCE_SHP', 'Shipments', 'Lô hàng', 10], ['PROGRAM', 'FREIGHT', 'OCE_SHP', 'Freight', 'Cước', 20], ['PROGRAM', 'INVOICE', 'OCE_SHP', 'Invoices', 'Hóa đơn', 30],
+  ['AREA', 'MDM', null, 'Master data', 'Dữ liệu gốc', 20], ['GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Công ty', 10], ['PROGRAM', 'MDM_CMP_PTN', 'MDM_CMP', 'Trade partners', 'Đối tác', 10],
+  ['AREA', 'ADM', null, 'Administration', 'Quản trị', 30, true], ['GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, true], ['PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, true],
+].map(([kind, code, parentCode, nameEn, nameVi, sortOrder, fixed = false]) => ({ kind, code, parentCode, nameEn, nameVi, icon: null, sortOrder, hidden: false, fixed }));
+const FIELDS = ['parentCode', 'nameEn', 'nameVi', 'icon', 'sortOrder', 'hidden'];
+const productOf = (kind, code) => PRODUCT.find((n) => n.kind === kind && n.code === code);
+function node(kind, code) {
+  const product = productOf(kind, code), setting = db.settings.get(`${kind}:${code}`);
+  const { version = null, ...own } = setting ?? {};
+  return { ...(product ?? { kind, code, parentCode: null, icon: null, hidden: false, fixed: false }), ...own, own: !product, changed: product ? Object.keys(own) : [], version };
+}
+const menu = () => [...PRODUCT.map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
+const programs = (language) => PRODUCT.filter((n) => n.kind === 'PROGRAM').map(({ code, fixed }) => {
+  const { nameEn, nameVi } = node('PROGRAM', code);
+  const controls = [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, ...names]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name: names[language] }));
+  return { code, name: [nameEn, nameVi][language], nameEn, nameVi, active: true, fixed, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+});
+/** Keeps what differs from the product. */
+function setMenu(kind, code, body) {
+  const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
+  for (const field of FIELDS) {
+    if (body[field] === undefined || body[field] === null) continue;
+    if (product && product[field] === body[field]) delete own[field]; else own[field] = body[field];
+  }
+  if (Object.keys(own).length) db.settings.set(key, { ...own, version: version === null ? 0 : version + 1 }); else db.settings.delete(key);
+}
+const rightsOf = (role, language) => ({ role: { code: role.code, name: role.name }, version: role.version,
+  controls: programs(language).flatMap((p) => p.controls.map((c) => ({ ...c, programCode: p.code, programName: p.name, given: role.given.includes(c.code) }))) });
 let actor = 'seed';
 function add(action, tenantCode, before, after) {
   const now = new Date();
@@ -148,7 +182,39 @@ const ROUTES = [
     if (action === 'suspend') for (const t of db.tenants) if (t.customerCode === c.code && t.state === 'ACTIVE') t.state = 'SUSPENDED';
     return [200, showCustomer(c)];
   }]),
-  ['GET', '/programs', () => [200, db.programs]],
+  ['GET', '/programs', ({ language }) => [200, programs(language)]],
+  ['PUT', '/programs/:id', ({ id, body, language }) => {
+    const one = () => find(programs(language), (p) => p.code === id);
+    fresh(one(), body);
+    if (one().fixed && body.active === false) refuse(409, 'menuNeeded');
+    setMenu('PROGRAM', id, { nameEn: body.nameEn, nameVi: body.nameVi });
+    db.off.set(id, { active: body.active ?? one().active, version: body.version + 1 });
+    return [200, one()];
+  }],
+  ['GET', '/menu', () => [200, menu()]],
+  ['PUT', '/menu/:kind/:id', ({ kind, id, body }) => {
+    const old = menu().find((n) => n.kind === kind && n.code === id);
+    if ((old?.version ?? null) !== body.version) refuse(409, 'staleVersion');
+    if (!old) need(body, 'nameEn', 'nameVi', 'sortOrder', ...(kind === 'AREA' ? [] : ['parentCode']));
+    if (old?.fixed && body.hidden) refuse(409, 'menuNeeded');
+    setMenu(kind, id, body);
+    return [200, node(kind, id)];
+  }],
+  ['DELETE', '/menu/:kind/:id', ({ kind, id }) => {
+    const old = find(menu(), (n) => n.kind === kind && n.code === id);
+    const below = { AREA: 'GROUP', GROUP: 'PROGRAM' }[kind];
+    if (old.own && menu().some((n) => n.kind === below && n.parentCode === id)) refuse(409, 'menuNotEmpty');
+    db.settings.delete(`${kind}:${id}`);
+    return [204];
+  }],
+  ['GET', '/starting-roles', () => [200, db.roles.map(({ code, name }) => ({ code, name }))]],
+  ['GET', '/starting-roles/:id/controls', ({ id, language }) => [200, rightsOf(find(db.roles, (r) => r.code === id), language)]],
+  ['PUT', '/starting-roles/:id/controls', ({ id, body, language }) => {
+    const role = find(db.roles, (r) => r.code === id);
+    fresh(role, body);
+    Object.assign(role, { given: body.controls, version: role.version + 1 });
+    return [200, rightsOf(role, language)];
+  }],
   ['GET', '/packages', ({ query }) => page(sorted(db.packages, 'code').map(showPackage), query, 'code', 'name')],
   ['GET', '/packages/:id', ({ id }) => [200, showPackage(find(db.packages, (p) => p.id === Number(id)))]],
   ['POST', '/packages', ({ body }) => {
@@ -243,7 +309,7 @@ const ROUTES = [
     return [201, link(a.id)];
   }],
   ['GET', '/log', ({ query }) => page(db.log.filter((l) => !query.get('tenant') || l.tenantCode === query.get('tenant')), query, 'action', 'by')],
-].map(([method, path, handler, open]) => ({ method, handler, open, path: new RegExp(`^/api/system${path.replace(':id', '(?<id>[^/]+)')}$`) }));
+].map(([method, path, handler, open]) => ({ method, handler, open, path: new RegExp(`^/api/system${path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`) }));
 
 reset();
 createServer(async (request, response) => {
@@ -261,8 +327,8 @@ createServer(async (request, response) => {
     const me = db.accounts.find((a) => a.id === db.sessions.get(request.headers.authorization?.slice('Bearer '.length)));
     if (!route.open && !me?.active) refuse(401, 'unauthenticated');
     actor = me?.loginId ?? 'anonymous';
-    const id = route.path.exec(url.pathname).groups?.id;
-    const answer = route.handler({ id: id && decodeURIComponent(id), query: url.searchParams, body: text ? JSON.parse(text) : {}, me });
+    const { id, kind } = route.path.exec(url.pathname).groups ?? {};
+    const answer = route.handler({ language, kind, id: id && decodeURIComponent(id), query: url.searchParams, body: text ? JSON.parse(text) : {}, me });
     return Array.isArray(answer) ? send(answer[0], { data: answer[1], meta: null }) : send(200, answer);
   } catch (error) {
     if (!(error instanceof Refusal)) { console.error(error); return send(500, { status: 500, code: 'internal', message: 'Internal error', detail: '', fields: [] }); }

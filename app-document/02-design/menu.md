@@ -16,8 +16,8 @@
   screen without a group and a circle.
 - The backend owns the names of all levels, in English and Vietnamese, and their order. The tables are the product; the system
   administrator and then the company change it on top ([Menu and programs](menu-management.md)).
-- The icon of an area of the product belongs to the frontend, by its code, in `ICONS` of `SideMenu.tsx`. An area without one gets a
-  folder. An administrator can choose another, which comes as `icon`.
+- The backend may name an icon for an area, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
+  which also has one for each area of the product. An area without either gets a folder.
 - A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
   ([ADR 0025](decisions/0025-screen-codes.md)). An area or group without any such screen is not shown.
 
@@ -77,9 +77,14 @@ A record belongs to its list, so the list stays marked while a record is open. O
 - When small, the names show with a mouse only, not on a touch screen.
 - Most entries of an administrator open a page that says "not built yet". They must be hidden before a customer signs in.
 
+## In system administration
+
+The same strip, `src/common/menu/SideBar.tsx`, stands at the side of `/system`, and the cookie is one for both. Its entries are links, without a
+panel and a search: there are eight pages and no areas.
+
 ## Adding to it
 
 A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as
 `ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). One that is built also
 gets a row in `program` of the catalog. A new area or group is a row in its table, and a new area
-also gets an icon in `ICONS`.
+also gets an icon in `src/common/menu/icons.ts`.
