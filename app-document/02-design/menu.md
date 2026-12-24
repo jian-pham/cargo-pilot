@@ -18,8 +18,9 @@
   administrator and then the company change it on top ([Menu and programs](menu-management.md)).
 - The backend may name an icon for an area, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
   which also has one for each area of the product. An area without either gets a folder.
-- A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
-  ([ADR 0025](decisions/0025-screen-codes.md)). An area or group without any such screen is not shown.
+- A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system has it
+  ([ADR 0025](decisions/0025-screen-codes.md)), and it is hidden, by the owner's wish of 2026-12-24. An administrator can show it in Master menu, in grey. It
+  comes into the menu by itself once it is built. An area or group without any such screen is not shown.
 
 ## The call
 
@@ -75,7 +76,7 @@ A record belongs to its list, so the list stays marked while a record is open. O
 ## Risks
 
 - When small, the names show with a mouse only, not on a touch screen.
-- Most entries of an administrator open a page that says "not built yet". They must be hidden before a customer signs in.
+- An administrator who shows a screen that is not built gets an entry that opens a page saying "not built yet".
 
 ## In system administration
 

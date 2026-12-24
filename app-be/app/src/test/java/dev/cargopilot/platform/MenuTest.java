@@ -79,6 +79,19 @@ class MenuTest extends CompanyTest {
         restore(admin);
     }
 
+    @Test
+    void aProgramThatIsNotBuiltIsHiddenUntilAnAdministratorShowsIt() throws Exception {
+        String admin = token("acme", "admin");
+        assertThat(program(admin, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
+        for (JsonNode program : done("GET", "/api/context", admin, null).path("programs")) {
+            assertThat(program.path("hidden").asBoolean()).as(program.path("code").asString()).isEqualTo(program.path("path").isNull());
+        }
+        done("PUT", "/api/menu/PROGRAM/OCE_MST_OEM", admin, "{\"hidden\":false}");
+        assertThat(program(admin, "OCE_MST_OEM").path("hidden").asBoolean()).isFalse();
+        restore(admin);
+        assertThat(program(admin, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
+    }
+
     /** AC-3, rule 5 */
     @Test
     void ac3AHiddenProgramStillOpens() throws Exception {

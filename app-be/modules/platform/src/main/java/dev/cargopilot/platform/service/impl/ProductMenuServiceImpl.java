@@ -34,18 +34,19 @@ class ProductMenuServiceImpl implements ProductMenuService {
     @Override
     public Product read() {
         var menu = new ArrayList<MenuNode>();
-        areas.findAll().forEach(area -> menu.add(node(MenuKind.AREA, area, area.getCode(), null)));
+        areas.findAll().forEach(area -> menu.add(node(MenuKind.AREA, area, area.getCode(), null, false)));
         // The areas and then the groups are in the session by now, so nothing here asks the database again.
-        groups.findAll().forEach(group -> menu.add(node(MenuKind.GROUP, group, codeOf(group), group.getMenuArea().getCode())));
+        groups.findAll().forEach(group -> menu.add(node(MenuKind.GROUP, group, codeOf(group), group.getMenuArea().getCode(), false)));
         var all = programs.findAll();
-        all.forEach(program -> menu.add(node(MenuKind.PROGRAM, program, program.getCode(), codeOf(program.getMenuGroup()))));
+        // Out of the menu until it is built. An administrator can still show it, and nothing has to be changed when it is.
+        all.forEach(program -> menu.add(node(MenuKind.PROGRAM, program, program.getCode(), codeOf(program.getMenuGroup()), !program.isBuilt())));
         return new Product(menu, all.stream().filter(Program::isBuilt).map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
                 controls.findAll().stream().filter(control -> control.getProgramCode() != null)
                         .map(control -> new ProgramButton(control.getProgramCode(), control.getCode())).collect(Collectors.toUnmodifiableSet()));
     }
 
-    private static MenuNode node(MenuKind kind, MenuEntry entry, String code, String parent) {
-        return new MenuNode(kind, code, parent, entry.getName(), entry.getNames(), null, entry.getSortOrder(), false);
+    private static MenuNode node(MenuKind kind, MenuEntry entry, String code, String parent, boolean hidden) {
+        return new MenuNode(kind, code, parent, entry.getName(), entry.getNames(), null, entry.getSortOrder(), hidden);
     }
 
     /** The code of a group alone is unique in its area only. */

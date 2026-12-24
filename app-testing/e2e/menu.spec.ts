@@ -82,7 +82,7 @@ test('the search finds a screen without accents, and the keyboard opens it', asy
   await expect(box).toBeHidden();
 });
 
-test('an administrator sees the screens that are not built, and they say so', async ({ page }) => {
+test('a screen that is not built is in no menu, and its address says so to an administrator', async ({ page }) => {
   await expect(page.getByTestId('area-OCE')).toHaveCount(0);
   await page.goto('/u/0/en/OCE_MST_OEM');
   await expect(page.getByText('You do not have access to this screen.')).toBeVisible();
@@ -91,9 +91,12 @@ test('an administrator sees the screens that are not built, and they say so', as
   await page.goto('/login');
   await page.getByRole('button', { name: 'Use another account' }).click();
   await signIn(page, 'acme', 'admin');
-  await page.getByTestId('area-OCE').click();
-  await expect(page.getByRole('heading', { name: 'House B/L' })).toBeVisible();
-  await page.getByTestId('menu-OCE_MST_OEM').click();
+  await expect(page.getByTestId('area-ADM')).toBeVisible();
+  await expect(page.getByTestId('area-OCE')).toHaveCount(0);
+  await page.getByTestId('action-menu-search').click();
+  await page.getByTestId('menu-search').fill('OCE_MST_OEM');
+  await expect(page.getByTestId('menu-OCE_MST_OEM')).toHaveCount(0);
+  await page.goto('/u/1/en/OCE_MST_OEM');
   await expect(page).toHaveURL('/u/1/en/OCE_MST_OEM');
   await expect(page.getByTestId('tab-OCE_MST_OEM')).toHaveText(/Export master B\/L/);
   await expect(page.getByTestId('not-built')).toBeVisible();

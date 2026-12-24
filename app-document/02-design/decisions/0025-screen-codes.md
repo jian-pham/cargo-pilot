@@ -53,7 +53,7 @@ The owner asked on 2026-12-24 for the whole list at once: 286 screens in 38 grou
 `platform` holds it, and it is written nowhere else. The names and the grouping are ours. A code in it is reserved, not planned: only
 what the [scope](../../01-business/scope.md) names is built.
 
-- **A screen that is not built has no permission.** Only a role of the system sees it, in grey, and it opens a page that says so. The
+- **A screen that is not built has no permission.** Only a role of the system has it. It is hidden until an administrator shows it (2026-12-24), and opens a page that says so. The
   migration that comes with the screen sets the permission. It is not in the catalog either, so no package can sell it.
 - **Export and import** start with `E` and `I` where one group has both, as in `OCE_MST_EPO` and `OCE_MST_IPO`. The two letters after it
   mean the same in ocean and air. The bills themselves keep the names of the trade: `OEM`, `OIM`, `AEH`.
