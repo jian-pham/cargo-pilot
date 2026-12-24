@@ -14,7 +14,11 @@ export type PanelState = {
   show: (view: string) => void;
   /** The whole address of the list with that record. */
   href: (id: string | number) => string;
-  open: (id: string | number) => void;
+  /** Opens a record to read, or with its form, or at one of its parts. */
+  open: (id: string | number, how?: { edit?: true; view?: string }) => void;
+  /** The form of the open record was asked for in the list. The panel shows it as soon as the record is there, and then says so. */
+  editWanted: boolean;
+  editTaken: () => void;
   close: () => void;
   /** A new record got its number: the panel goes on with it. */
   saved: (id: string | number) => void;
@@ -41,16 +45,24 @@ export function usePanel(href: PanelState['href'], wanted: string): PanelState {
   /** `before` is what the address still says for a moment after a new record was saved. */
   const [at, setAt] = useState<{ id: string; key: number; before: string | null }>({ id: wanted, key: 0, before: null });
   if (at.before !== null && wanted === at.id) setAt({ ...at, before: null });
+  /** The record whose form was asked for. */
+  const [toEdit, setToEdit] = useState<string | null>(null);
   const moved = wanted !== at.id && wanted !== at.before;
   const leave = () => setAt({ id: wanted, key: at.key + 1, before: null });
   if (moved && !unsaved) leave();
   return {
     id: at.id, key: at.key, view, show, href,
-    open: (id) => pushAddress(href(id)),
+    open: (id, { edit, view: part } = {}) => {
+      setToEdit(edit ? String(id) : null);
+      if (edit || part) show(edit ? 'details' : part!);
+      pushAddress(href(id));
+    },
+    editWanted: toEdit !== null && toEdit === at.id,
+    editTaken: () => setToEdit(null),
     close: () => pushAddress(href('')),
     saved: (id) => { setAt({ id: String(id), key: at.key, before: at.id }); replaceAddress(href(id)); },
     asking: moved && unsaved,
     leave,
-    stay: () => replaceAddress(href(at.id)),
+    stay: () => { setToEdit(null); replaceAddress(href(at.id)); },
   };
 }

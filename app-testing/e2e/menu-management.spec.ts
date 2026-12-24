@@ -61,7 +61,7 @@ test('the screens the company bought are read, and the rights of a role lead to 
   await page.goto('/u/0/en/ADM_MNU_PGM');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Master data › Companies');
   await page.goto('/u/0/en/ADM_MNU_ROL');
-  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('link', { name: 'ADMIN', exact: true })).toBeVisible();
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('gridcell', { name: 'ADMIN', exact: true })).toBeVisible();
 });
 
 test('a short list shows all its rows, also when a long text makes one higher', async ({ page }) => {

@@ -44,6 +44,12 @@ export async function open(page: Page, path = '/system/en/tenants') {
 /** The row of a list, by what the screen names as its key. */
 export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]`);
 
+/** Takes an entry of the menu at the start of that row. */
+export async function openRow(page: Page, key: string, entry = 'view') {
+  await row(page, key).getByTestId('row-actions').click();
+  await page.getByTestId(`action-row-${entry}`).click();
+}
+
 /** The record that is open over its list. */
 export const panel = (page: Page) => page.getByTestId('record-panel');
 

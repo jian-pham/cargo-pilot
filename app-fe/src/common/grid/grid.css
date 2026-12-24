@@ -53,11 +53,9 @@
 }
 
 /*
- * The row of the record that is open beside its list: RecordLink says which one. From the press on another row until that one is open,
- * the pressed row has the colour instead (CargoListGrid). While several cells are selected no row has it, as with gridnova's own rows:
- * two fills over each other hide which cells are in the selection.
+ * The row of the record that is open beside its list: its button says so (RowMenu). While several cells are selected it has no colour,
+ * as with gridnova's own rows: two fills over each other hide which cells are in the selection.
  */
-.gn-root.cp-grid:not([data-pressed] *, :has(.gn-cell-range)) [role='row']:has(a[aria-current]),
-[data-pressed] .gn-root.cp-grid:not(:has(.gn-cell-range)) .gn-row-focused {
+.gn-root.cp-grid:not(:has(.gn-cell-range)) [role='row']:has([aria-current]) {
   &, .gn-cell { background: var(--gn-selected); }
 }

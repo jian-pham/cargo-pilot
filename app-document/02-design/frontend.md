@@ -149,8 +149,8 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | Part | Does |
 | --- | --- |
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
-| `ListWithPanel`, `RecordPanel`, `RecordLink` | The list with the panel; its title, pencil and tabs; the link in a row |
-| `CargoListGrid` with `onOpen` | A click anywhere on the row |
+| `ListWithPanel`, `RecordPanel` | The list with the panel; its title, pencil and tabs |
+| `CargoListGrid` with `actions` | The button at the start of the row. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
 | `opened` in `screens.ts` | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |
@@ -194,7 +194,7 @@ owner's rule of 2026-12-23 **every table is this grid**, short lists too: `Cargo
 that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 
 - Import only `CargoDataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
-- `cargoColumns<T>(t)` in `src/common/grid/columns.tsx` makes the columns that most lists share: `text('name')`, `record('code', panel, 'id')`
+- `cargoColumns<T>(t)` in `src/common/grid/columns.tsx` makes the columns that most lists share: `text('name')`, `record('code')`
   and `active((row) => row.active)`. The heading is the text of that name in the messages of the screen. Any other column is written out.
 - The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
   follow the language of the application.

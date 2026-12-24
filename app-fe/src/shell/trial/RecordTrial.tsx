@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { create } from 'zustand';
 import { DetailList } from '@/common/components/DetailList';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { useRecordActions } from '@/common/grid/useRecordActions';
 import { Notice } from '@/common/components/Notice';
-import { ListWithPanel, RecordLink, RecordPanel, type View } from '@/common/components/RecordPanel';
+import { ListWithPanel, RecordPanel, type View } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
@@ -98,17 +99,18 @@ export function RecordTrialList({ search }: Pick<ScreenProps, 'search'>) {
   const all = useShipments((state) => state.all);
   const panel = useRecordPanel(CODE, search);
   const columns: ListColumn<Shipment>[] = [
-    { key: 'number', header: 'Number', cell: (s) => <RecordLink panel={panel} id={s.id}>{s.number}</RecordLink> },
+    { key: 'number', header: 'Number', cell: (s) => <span className="font-medium">{s.number}</span> },
     { key: 'customer', header: 'Customer', cell: (s) => s.customer },
     { key: 'from', header: 'From', cell: (s) => s.from },
     { key: 'to', header: 'To', cell: (s) => s.to },
     { key: 'status', header: 'Status', cell: (s) => <Status open={s.open} /> },
   ];
+  const actions = useRecordActions<Shipment>(panel, { id: (s) => s.id, name: (s) => s.number, canEdit: () => true });
   return (
     <ListWithPanel panel={panel} record={<Beside key={panel.id} id={panel.id} panel={panel} />}>
       <h1 className="text-xl font-semibold">Record trial</h1>
-      <Notice tone="info">Sample shipments. Click a row to open it beside the list. The arrow in the panel opens it in a tab of its own.</Notice>
-      <CargoListGrid columns={columns} rowKey={(s) => s.id} onOpen={(s) => panel.open(s.id)} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
+      <Notice tone="info">Sample shipments. The button of a row opens it beside the list. The arrow in the panel opens it in a tab of its own.</Notice>
+      <CargoListGrid columns={columns} rowKey={(s) => s.id} actions={actions} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
     </ListWithPanel>
   );
 }

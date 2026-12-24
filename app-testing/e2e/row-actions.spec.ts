@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+import { openRow, openScreen, panel, signIn } from './session';
+
+test('a click on a row opens nothing, and its button views, edits and shows the history', async ({ page }) => {
+  await page.goto('/login?redirect=/MDM_CMP_PTN');
+  await signIn(page, 'acme', 'ops');
+  await page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true }).click();
+  await page.getByRole('gridcell', { name: /^Blue Ocean Garments/ }).click();
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(panel(page)).toHaveCount(0);
+
+  await openRow(page, 'BLUEOCEAN');
+  await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(panel(page).getByLabel('Name')).toHaveCount(0);
+  await expect(page.getByRole('row').filter({ has: page.locator('[aria-current]') })).toContainText('BLUEOCEAN');
+
+  // The form of the record that is open already, and once more after it was closed.
+  await openRow(page, 'BLUEOCEAN', 'edit');
+  await expect(panel(page).getByLabel('Name')).toHaveValue(/Blue Ocean/);
+  await openRow(page, 'BLUEOCEAN', 'edit');
+  await panel(page).getByTestId('action-cancel-edit').click();
+  await expect(panel(page).getByTestId('action-edit')).toBeVisible();
+  await expect(panel(page).getByLabel('Name')).toHaveCount(0);
+
+  await openRow(page, 'BLUEOCEAN', 'history');
+  await expect(panel(page).getByTestId('view-history')).toHaveAttribute('aria-selected', 'true');
+  // Of a record that is not open yet.
+  await panel(page).getByTestId('action-close-panel').click();
+  await openRow(page, 'BLUEOCEAN', 'edit');
+  await expect(panel(page).getByLabel('Name')).toHaveValue(/Blue Ocean/);
+});
+
+test('who may only read is not offered to edit', async ({ page }) => {
+  await page.goto('/login?redirect=/MDM_CMP_PTN');
+  await signIn(page, 'acme', 'viewer');
+  await page.getByRole('row').filter({ hasText: 'BLUEOCEAN' }).getByTestId('row-actions').click();
+  await expect(page.getByRole('menuitem')).toHaveText(['View', 'History']);
+});
+
+test('a role is deleted from its row, after a question', async ({ page }) => {
+  const code = `E2E-${Date.now().toString(36)}`.toUpperCase();
+  await page.goto('/login?redirect=/ADM_ORG_ROL_new');
+  await signIn(page, 'acme', 'admin');
+  await page.getByTestId('field-code').fill(code);
+  await page.getByTestId('field-name').fill('To delete');
+  await page.getByTestId('action-submit').click();
+  await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
+  await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await openRow(page, code, 'delete');
+  await page.getByTestId('action-cancel').click();
+  await expect(page.getByRole('gridcell', { name: code, exact: true })).toBeVisible();
+  await openRow(page, code, 'delete');
+  await page.getByTestId('action-confirm').click();
+  await expect(page.getByRole('gridcell', { name: code, exact: true })).toHaveCount(0);
+  // Its tab is closed with it.
+  await expect(page.getByRole('tab', { name: code })).toHaveCount(0);
+});

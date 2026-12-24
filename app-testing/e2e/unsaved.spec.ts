@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { panel, signIn } from './session';
+import { openRow, panel, signIn } from './session';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'acme', 'ops');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
 });
 
 test('two new records are open at once, each with its own text', async ({ page }) => {
@@ -38,9 +38,7 @@ test('another record beside the list is asked about first when something is not 
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
   const name = panel(page).getByLabel('Name');
   await name.fill('Do not lose me');
-  // By a click on the row, not on its link.
-  const row = page.getByRole('row').filter({ hasText: 'BLUEOCEAN' });
-  await row.getByText('Blue Ocean Garments').click();
+  await openRow(page, 'BLUEOCEAN');
   await page.getByTestId('action-cancel').click();
   await expect(name).toHaveValue('Do not lose me');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
@@ -49,7 +47,7 @@ test('another record beside the list is asked about first when something is not 
   await page.goBack();
   await page.getByTestId('action-cancel').click();
   await expect(name).toHaveValue('Do not lose me');
-  await row.getByText('Blue Ocean Garments').click();
+  await openRow(page, 'BLUEOCEAN');
   await page.getByTestId('action-confirm').click();
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
   await expect(name).toHaveCount(0);

@@ -18,6 +18,12 @@ export async function signIn(page: Page, tenant: string, loginId: string, passwo
 /** The record beside its list (ADR 0026). */
 export const panel = (page: Page) => page.locator('[role=tabpanel]:not([hidden])').getByTestId('record-panel');
 
+/** Takes an entry of the menu at the start of a row, found by a text in it. */
+export async function openRow(page: Page, text: string, entry = 'view') {
+  await page.getByRole('row').filter({ has: page.getByRole('gridcell', { name: text, exact: true }) }).getByTestId('row-actions').click();
+  await page.getByTestId(`action-row-${entry}`).click();
+}
+
 /** Takes an entry of a shared select. Its list opens in the page, not in the browser. */
 export async function choose(page: Page, select: Locator, entry: string) {
   await select.click();

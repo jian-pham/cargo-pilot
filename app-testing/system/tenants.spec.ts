@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, panel, uniqueCode } from './session';
+import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, openRow, panel, uniqueCode } from './session';
 
 const field = (page: Page, name: string) => page.getByTestId(`field-${name}`);
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`).first();
@@ -172,6 +172,10 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await page.getByTestId('search').press('Enter');
   await expect(row(page, code)).toContainText('Northwind Toronto');
   await expect(row(page, code)).toContainText('31/12/2029');
+  await openRow(page, code, 'subscriptions');
+  await expect(panel(page).getByText('31/12/2029')).toBeVisible();
+  await openRow(page, code, 'edit');
+  await expect(panel(page).getByTestId('field-name')).toHaveValue('Northwind Toronto');
 });
 
 test('the list is filtered by state and by customer', async ({ page }) => {

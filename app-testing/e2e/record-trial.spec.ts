@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { panel, signIn } from './session';
+import { openRow, panel, signIn } from './session';
 
 // Both ways to open a record (ADR 0026). Only in a build with NEXT_PUBLIC_TRIAL=on; see components.spec.ts.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
@@ -7,14 +7,14 @@ test.skip(process.env.TRIAL !== 'on', 'the application was built without the tri
 test('a record is read beside its list, changed with the pencil, and opened in a tab of its own', async ({ page }) => {
   await page.goto('/login?redirect=/RECORD_TRIAL');
   await signIn(page, 'acme', 'viewer');
-  await page.getByText('Delta Freight').click();
+  await openRow(page, 'Delta Freight');
   await expect(panel(page).getByRole('heading', { name: 'SHP-26-0002' })).toBeVisible();
   await panel(page).getByTestId('view-charges').click();
   await expect(panel(page).getByText('Ocean freight')).toBeVisible();
-  // The part that is shown stays with the next record.
-  await page.getByText('Nordic Timber').click();
+  // Viewing the next record starts with its details.
+  await openRow(page, 'Nordic Timber');
   await expect(panel(page).getByRole('heading', { name: 'SHP-26-0003' })).toBeVisible();
-  await expect(panel(page).getByText('Ocean freight')).toBeVisible();
+  await expect(panel(page).getByText('Ocean freight')).toHaveCount(0);
 
   await panel(page).getByTestId('action-edit').click();
   await panel(page).getByLabel('Vessel').fill('Changed 001');

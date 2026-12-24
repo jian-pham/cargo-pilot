@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { BACKEND, COLUMNS, ok, OWN_COLUMNS, PARTNERS, READER, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
 
@@ -9,6 +10,12 @@ type Story = StoryObj<typeof meta>;
 const answering = (answer: unknown) => ({ backend: { ...BACKEND, 'GET /partners': answer } });
 
 export const Default: Story = {};
+export const ActionsOfARow: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByTestId('row-actions'))[1]!);
+    await waitFor(() => expect(screen.getByTestId('action-row-edit')).toBeVisible());
+  },
+};
 export const ReadOnly: Story = { parameters: { backend: { ...BACKEND, 'GET /context': ok(READER) } } };
 export const Searched: Story = { parameters: at('MDM_CMP_PTN', { q: 'delta' }) };
 export const NoMatch: Story = { parameters: at('MDM_CMP_PTN', { q: 'zebra' }) };

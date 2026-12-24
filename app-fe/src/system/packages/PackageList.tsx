@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
@@ -21,7 +22,7 @@ export function PackageList() {
   const programs = usePrograms().data?.data;
   const make = cargoColumns<Package>(t);
   const columns: ListColumn<Package>[] = [
-    make.record('code', panel, 'id', { header: system('code') }),
+    make.record('code', { header: system('code') }),
     make.text('name', { header: system('displayName') }),
     make.text('maxUsers'),
     {
@@ -30,13 +31,14 @@ export function PackageList() {
     },
     make.text('tenants'),
   ];
+  const actions = useRecordActions<Package>(panel, { id: (p) => p.id, name: (p) => p.code, canEdit: () => true });
   return (
     <ListWithPanel panel={panel} record={<PackagePanel panel={panel} />}>
       <Page title={system('packages')}>
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
           <NewButton onClick={() => panel.open('new')} />
         </SearchForm>
-        <CargoListGrid columns={columns} query={usePackages(search)} rowKey={(p) => p.code} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={usePackages(search)} rowKey={(p) => p.code} actions={actions} onPage={(page) => change({ page })}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
       </Page>
     </ListWithPanel>

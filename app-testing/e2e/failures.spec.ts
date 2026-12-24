@@ -44,7 +44,7 @@ test('404: a record that does not exist says so in its panel, with a way home', 
 test('401: when the session ends, the sign-in page says why and leads back', async ({ page, context }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'acme', 'viewer');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await context.clearCookies({ name: 'cp_access_0' });
   await page.evaluate(() => {
     const key = 'cargo-pilot.accounts';

@@ -1,25 +1,21 @@
 'use client';
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { createContext, Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { isPlainClick } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 
-/** Changes when another record is open or was refused: the list then stops marking the row that was pressed. */
-export const PanelAnswer = createContext('');
-
 /**
  * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
- * the list, which keeps its width. The rows beside it can still be clicked.
+ * the list, which keeps its width. The rows beside it can still be used.
  */
 export function ListWithPanel({ panel, record, children }: { panel: PanelState; record: ReactNode; children: ReactNode }) {
   const t = useTranslations('common');
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <div className="size-full overflow-auto p-6"><div className="grid gap-4"><PanelAnswer value={`${panel.asking} ${panel.id}`}>{children}</PanelAnswer></div></div>
+      <div className="size-full overflow-auto p-6"><div className="grid gap-4">{children}</div></div>
       {/* The frame stays when another record is opened, so it slides in only once. */}
       {panel.id && (
         <aside data-testid="record-panel" className="
@@ -32,14 +28,6 @@ export function ListWithPanel({ panel, record, children }: { panel: PanelState; 
     </div>
   );
 }
-
-/** What names a record in its list. The row of the open one is marked, see grid.css. */
-export const RecordLink = ({ panel, id, children }: { panel: PanelState; id: string | number; children: ReactNode }) => (
-  <a href={panel.href(id)} onClick={(e) => { if (isPlainClick(e)) { e.preventDefault(); panel.open(id); } }} aria-current={panel.id === String(id) || undefined} className="
-    font-medium text-primary
-    hover:underline
-  ">{children}</a>
-);
 
 /** One more part of a record, such as its history. It is loaded when it is opened. `keep` it while it holds a form, so that a look at another part loses nothing. */
 export type View = { key: string; name: string; content: ReactNode; keep?: boolean };
@@ -60,6 +48,14 @@ type Props = {
 /** The record in the side panel: first to read, with a pencil to change it, and one tab for each part. Title and tabs stay while the rest scrolls. */
 export function RecordPanel({ panel, title, note, status, actions, onEdit, views = [], children }: Props) {
   const t = useTranslations('common');
+  // The list may ask for the form before the record is there. Once it was there, no pencil means that the form is open already.
+  const canEdit = useRef(false);
+  useEffect(() => {
+    if (onEdit) canEdit.current = true;
+    if (!panel.editWanted || !canEdit.current) return;
+    panel.editTaken();
+    onEdit?.();
+  });
   const view = views.some(({ key }) => key === panel.view) ? panel.view : 'details';
   return (
     <div className="flex h-full flex-col">

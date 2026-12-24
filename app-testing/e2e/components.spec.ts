@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { openRow, openScreen, signIn } from './session';
 
 // The trial page exists only in a build with NEXT_PUBLIC_TRIAL=on. TRIAL=on says that this is one.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
@@ -48,7 +48,7 @@ for (const kind of ['Dialog', 'Sheet']) {
     await expect(popup).toBeVisible();
     if (kind === 'Dialog') await popup.getByLabel('In the dialog').fill('kept');
     await openScreen(page, 'MDM_CMP_PTN');
-    await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+    await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
     await expect(popup).toBeHidden();
     // The other tab works, and an Escape in it does not reach the hidden one.
     await page.getByRole('searchbox').fill('blue');
@@ -71,7 +71,7 @@ test('a question waits when the user goes back to another tab', async ({ page })
   await expect(question).toBeVisible();
   await page.goBack();
   await expect(question).toBeHidden();
-  await page.getByRole('link', { name: 'BLUEOCEAN' }).click();
+  await openRow(page, 'BLUEOCEAN');
   await page.getByTestId('tab-COMPONENTS').click();
   await expect(question).toBeVisible();
   await page.getByTestId('action-confirm').click();
