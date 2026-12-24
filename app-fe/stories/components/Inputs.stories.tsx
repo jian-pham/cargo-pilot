@@ -5,7 +5,6 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/common/ui/fie
 import { Input } from '@/common/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/common/ui/input-group';
 import { Label } from '@/common/ui/label';
-import { NativeSelect, NativeSelectOption } from '@/common/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/common/ui/radio-group';
 import { Switch } from '@/common/ui/switch';
 import { Textarea } from '@/common/ui/textarea';
@@ -51,7 +50,4 @@ export const Radio: Story = {
 };
 export const Switches: Story = {
   render: () => <div className="flex items-center gap-4"><Switch aria-label="On" defaultChecked /><Switch aria-label="Off" /><Switch aria-label="Small" size="sm" defaultChecked /></div>,
-};
-export const BrowserSelect: Story = {
-  render: () => <NativeSelect aria-label="Mode"><NativeSelectOption value="SEA">Sea</NativeSelectOption><NativeSelectOption value="AIR">Air</NativeSelectOption></NativeSelect>,
 };

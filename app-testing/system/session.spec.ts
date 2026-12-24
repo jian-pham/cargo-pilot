@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, row } from './session';
+import { choose, open, row } from './session';
 
 test('a visitor signs in, stays signed in over a reload, and signs out', async ({ page, context }) => {
   await page.goto('/system/customers?q=demo');
@@ -46,7 +46,7 @@ test('the language is in the address, wins over the remembered one, and is compl
 
 test('changing the language keeps the page and its search, also while signing in', async ({ page }) => {
   await page.goto('/system/en/customers?q=demo');
-  await page.getByTestId('language').selectOption('vi');
+  await choose(page, page.getByTestId('language'), 'Tiếng Việt');
   await expect(page).toHaveURL('/system/login?redirect=%2Fsystem%2Fvi%2Fcustomers%3Fq%3Ddemo');
   await page.getByTestId('field-loginId').fill('sysadmin');
   await page.getByTestId('field-password').fill('cargopilot');
