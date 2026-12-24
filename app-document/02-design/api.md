@@ -67,6 +67,9 @@ or names another access than the `access-rules` files.
 | GET | `/api/system/menu` | system | | 200, every `MenuEntry` of the standard | 503 `unavailable` while no company's database could be opened since the start |
 | PUT | `/api/system/menu/{kind}/{code}` | system | As `/api/menu/{kind}/{code}` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion`, 503 `unavailable` |
 | DELETE | `/api/system/menu/{kind}/{code}` | system | | 204 | 404 `notFound`, 409 `menuNotEmpty`, 503 `unavailable` |
+| GET | `/api/system/starting-roles` | system | | 200 `[{code, name}]`, the roles a new company starts with, without `ADMIN` | |
+| GET | `/api/system/starting-roles/{code}/controls` | system | | 200 `StartingRights` | 404 `notFound` |
+| PUT | `/api/system/starting-roles/{code}/controls` | system | `{controls, version}`, the codes of all controls | 200 `StartingRights`. For companies activated later | 404 `notFound`, 409 `staleVersion` |
 | GET | `/api/system/packages` | system | `?q=&page=0&size=50` | 200, one page of `Package` | |
 | GET | `/api/system/packages/{id}` | system | | 200 `Package` | 404 `notFound` |
 | POST | `/api/system/packages` | system | `{code, name, maxUsers, programs}` | 201 `Package` | 409 `conflict` |
@@ -141,6 +144,7 @@ order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller a
 | `Customer` | `{id, code, name, contact, state, tenants, version}`. `tenants` counts them, in any state |
 | `Package` | `{id, code, name, maxUsers, programs, tenants, version}`. `programs` are codes; `tenants` counts those that have it today |
 | `Program` | `{code, name, nameEn, nameVi, active, fixed, sold, packages, controls, version}`. `name` is in the language of the caller, `packages` counts those that have it, `controls` are `{code, name}`. A `fixed` one cannot be turned off. One that is not `sold` belongs to every company, so a package cannot have it |
+| `StartingRights` | `{role, controls, version}`. `role` is `{code, name}`, `controls` as in `RoleControls`, of every program |
 | `TenantRow` | `{code, name, customerName, country, packageName, endsOn, state}`. `packageName` and `endsOn` are null without a subscription in force today |
 | `Tenant` | `{code, name, customerCode, customerName, country, currency, timeZone, language, state, stateReason, connection, subscriptions, version}`. `subscriptions` are `{id, packageCode, packageName, startsOn, endsOn}`, the newest first |
 | `Connection` | `{host, port, databaseName, username, password, poolSize}`. An answer never has `password` |

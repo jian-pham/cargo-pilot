@@ -17,6 +17,9 @@ rules:
   - { method: GET, path: "/api/system/menu", access: system }
   - { method: PUT, path: "/api/system/menu/{kind}/{code}", access: system }
   - { method: DELETE, path: "/api/system/menu/{kind}/{code}", access: system }
+  - { method: GET, path: "/api/system/starting-roles", access: system }
+  - { method: GET, path: "/api/system/starting-roles/{code}/controls", access: system }
+  - { method: PUT, path: "/api/system/starting-roles/{code}/controls", access: system }
   - { method: GET, path: "/api/system/packages", access: system }
   - { method: GET, path: "/api/system/packages/{id}", access: system }
   - { method: POST, path: "/api/system/packages", access: system }

@@ -56,10 +56,11 @@ its own connection pool, persistence unit and migration history.
 | `program_control` | The buttons of each, the same list as in every company |
 | `package`, `package_program` | What is sold together |
 | `menu_setting` | What the standard menu changes of the product, the same shape as in a company |
+| `starting_role`, `starting_role_control` | What the roles of a new company may do. Read when it is activated for the first time |
 | `subscription` | A tenant's package for a period. The database refuses two that overlap |
 | `system_account` | System administrators, with the hash of the link that may choose their password |
 | `system_refresh_token` | Their sessions, as `refresh_token` in a company's database |
-| `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package, program, menu entry or administrator |
+| `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package, program, menu entry, starting role or administrator |
 
 ```mermaid
 erDiagram
@@ -70,6 +71,8 @@ erDiagram
     package ||--o{ package_program : lists
     program ||--o{ package_program : "is in"
     program ||--o{ program_control : "can be allowed on"
+    starting_role ||--o{ starting_role_control : gives
+    program_control ||--o{ starting_role_control : "is given by"
     system_account ||--o{ system_refresh_token : holds
 ```
 

@@ -5,6 +5,7 @@ import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.entity.AuditLog;
 import dev.cargopilot.catalog.entity.Customer;
 import dev.cargopilot.catalog.entity.Program;
+import dev.cargopilot.catalog.entity.StartingRole;
 import dev.cargopilot.catalog.entity.Subscription;
 import dev.cargopilot.catalog.entity.SubscriptionPackage;
 import dev.cargopilot.catalog.entity.SystemAccount;
@@ -88,6 +89,12 @@ class AuditTrail {
         /** Null for an entry that did not exist, or does not any more. */
         static MenuFacts of(MenuNode node) {
             return node == null ? null : new MenuFacts(node.kind().name(), node.code(), node.parentCode(), node.nameEn(), node.nameVi(), node.icon(), node.sortOrder(), node.hidden());
+        }
+    }
+
+    record StartingRights(String code, String controls) {
+        static StartingRights of(StartingRole role) {
+            return new StartingRights(role.getCode(), role.getControlCodes().stream().sorted().collect(Collectors.joining(", ")));
         }
     }
 

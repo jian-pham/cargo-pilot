@@ -21,6 +21,8 @@ import dev.cargopilot.platform.repository.RoleRepository;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +49,14 @@ class TenantSetupServiceImpl implements TenantSetupService {
     public void prepareFirstOffice(ZoneId zone) {
         // A migration made it, with UTC because it cannot know better.
         offices.findByCode(Office.FIRST).filter(Office::isUntouched).ifPresent(office -> office.setTimeZone(zone));
+    }
+
+    @Override
+    public void prepareRoles(Map<String, Set<String>> rights) {
+        if (users.count() > 0) {
+            return;
+        }
+        roles.findByCodeIn(rights.keySet()).stream().filter(role -> !role.isSystem()).forEach(role -> role.allowOnly(rights.get(role.getCode())));
     }
 
     @Override

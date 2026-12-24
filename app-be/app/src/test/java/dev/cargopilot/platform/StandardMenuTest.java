@@ -18,10 +18,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import tools.jackson.databind.JsonNode;
 
-/** Programs and the standard menu, set by the system administrator. AC and rule numbers: app-document/01-business/menu-and-programs.md. */
+/** Programs, the standard menu and starting roles, set by the system administrator. AC and rule numbers: app-document/01-business/menu-and-programs.md. */
 class StandardMenuTest extends CompanyTest {
     private static final String PROGRAMS = "/api/system/programs";
     private static final String MENU = "/api/system/menu";
+    private static final String ROLES = "/api/system/starting-roles";
 
     @Autowired
     JdbcClient jdbc;
@@ -165,6 +166,47 @@ class StandardMenuTest extends CompanyTest {
         refused(409, "menuNeeded", "PUT", MENU + "/AREA/ADM", system, "{\"hidden\":true}");
         refused(409, "staleVersion", "PUT", MENU + "/GROUP/MDM_CMP", system, "{\"nameEn\":\"x\",\"version\":3}");
         refused(404, "notFound", "DELETE", MENU + "/GROUP/S_NONE", system, null);
+    }
+
+    @Test
+    void ac8ANewCompanyStartsWithTheRolesAsSetAndOthersKeepTheirs() throws Exception {
+        assertThat(done("GET", ROLES, system, null).findValuesAsString("code")).containsExactly("OPERATOR", "ACCOUNTANT", "VIEWER");
+        String path = ROLES + "/VIEWER/controls";
+        var viewer = done("GET", path, system, null);
+        assertThat(viewer.path("role").toString()).isEqualTo("{\"code\":\"VIEWER\",\"name\":\"Read only\"}");
+        assertThat(given(viewer)).containsExactly("partner:read");
+        assertThat(viewer.path("controls").get(0).toString())
+                .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true}");
+        int version = viewer.path("version").asInt();
+        String acmeBefore = rights("acme");
+        try {
+            // Saving includes opening the screen, as in a company.
+            var changed = done("PUT", path, system, "{\"controls\":[\"office:write\"],\"version\":%d}".formatted(version));
+            assertThat(given(changed)).containsExactly("office:read", "office:write");
+            assertThat(changed.path("version").asInt()).isEqualTo(version + 1);
+            assertThat(lastLog()).startsWith("CHANGE_STARTING_ROLE sysadmin").contains("office:read, office:write");
+            refused(409, "staleVersion", "PUT", path, system, "{\"controls\":[],\"version\":%d}".formatted(version));
+            refused(400, "validation", "PUT", path, system, "{\"controls\":[\"no:such\"],\"version\":%d}".formatted(version + 1));
+            refused(404, "notFound", "GET", ROLES + "/ADMIN/controls", system, null);
+
+            // Without sample users, as in production.
+            open("menubare", 9, null);
+            assertThat(rights("menubare")).isEqualTo("office:read,office:write");
+            assertThat(rights("acme")).isEqualTo(acmeBefore);
+            // Set again after it was stopped: by now its roles are its own.
+            done("PUT", path, system, "{\"controls\":[],\"version\":%d}".formatted(version + 1));
+            done("POST", "/api/system/tenants/menubare/suspend", system, null);
+            done("POST", "/api/system/tenants/menubare/activate", system, null);
+            assertThat(rights("menubare")).isEqualTo("office:read,office:write");
+        } finally {
+            int now = done("GET", path, system, null).path("version").asInt();
+            done("PUT", path, system, "{\"controls\":[\"partner:read\"],\"version\":%d}".formatted(now));
+        }
+    }
+
+    private String rights(String tenant) {
+        return TenantContext.call(tenant, () -> jdbc.sql("select coalesce(string_agg(permission, ',' order by permission), '') from platform.role_permission where role_code = 'VIEWER'")
+                .query(String.class).single());
     }
 
     /** The two databases of an installation that runs today, with what its administrators have stored. */

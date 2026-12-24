@@ -386,7 +386,7 @@ class SystemCallsTest extends RunningApplication {
     @Test
     void aCompanysAdministratorOpensNoSystemCall() throws Exception {
         String admin = token("acme", "admin");
-        for (String path : new String[] {"/customers", "/packages", "/programs", "/menu", "/tenants", "/tenants/globex", "/log"}) {
+        for (String path : new String[] {"/customers", "/packages", "/programs", "/menu", "/starting-roles", "/starting-roles/VIEWER/controls", "/tenants", "/tenants/globex", "/log"}) {
             assertThat(call("GET", ADDRESS + path, admin, null).status()).as(path).isEqualTo(401);
         }
         assertThat(call("POST", ADDRESS + "/tenants/globex/suspend", admin, null).status()).isEqualTo(401);
