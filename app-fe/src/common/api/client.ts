@@ -11,7 +11,7 @@ export const api = createApi('/api', {
   screen: () => parseTab(parseAddress(location.pathname).tab)?.code ?? null,
   leave: () => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the data of the signed-out account
-    location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
+    location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}&ended=1`);
     return new Promise(() => {});
   },
 });

@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { Notice } from '@/common/components/Notice';
+import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { useSavePartner } from './hooks';
@@ -16,11 +16,11 @@ const FIELDS = [
   { name: 'address', maxLength: 500, upperCase: false, required: false },
   { name: 'email', maxLength: 200, upperCase: false, required: false },
 ] as const;
-type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onCancel?: () => void };
+/** `onReload` starts over from what the backend holds now, when somebody else was faster. */
+type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onReload: () => void; onCancel?: () => void };
 
-export function PartnerForm({ partner, canWrite, onSaved, onCancel }: Props) {
+export function PartnerForm({ partner, canWrite, onSaved, onReload, onCancel }: Props) {
   const t = useTranslations();
-  const errorText = useErrorText();
   // What the form started from. Its version tells the backend whether somebody else was faster.
   const [start] = useState(partner);
   const save = useSavePartner(start?.id ?? null);
@@ -46,7 +46,7 @@ export function PartnerForm({ partner, canWrite, onSaved, onCancel }: Props) {
           ))}
           <form.AppField name="active">{(field) => <field.CheckInput label={t('partner.active')} disabled={!canWrite} />}</form.AppField>
         </form.Fields>
-        {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
+        {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
         <form.Buttons canWrite={canWrite} onCancel={onCancel} />
       </form.Frame>
     </form.AppForm>

@@ -74,7 +74,7 @@ class SettingServiceImpl implements SettingService {
 
     /** A screen that the user cannot open, or that has nothing to set, does not exist for them. */
     private void mustOpen(String place, RequestContext caller) {
-        if (!declared.places().containsKey(place) || programs.findMenu(caller.permissions()).stream().noneMatch(program -> program.getCode().equals(place))) {
+        if (!declared.places().containsKey(place) || programs.findMenu(caller.permissions(), false).stream().noneMatch(program -> program.getCode().equals(place))) {
             throw Problem.notFound("settings of", place);
         }
     }

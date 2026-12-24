@@ -9,5 +9,13 @@
   "edit": "Sửa", "details": "Thông tin",
   "columns": "Cột", "companyColumns": "Về cột của công ty",
   "columnsNotLoaded": "Không tải được cột của bạn. Bạn đang thấy cột mặc định.",
-  "columnsNotSaved": "Không lưu được cột của bạn."
+  "columnsNotSaved": "Không lưu được cột của bạn.",
+  "goHome": "Về trang chủ",
+  "recordMissing": "Bản ghi này không tồn tại",
+  "recordMissingText": "Bản ghi có thể đã bị xóa, hoặc đường dẫn bị sai.",
+  "recordForbidden": "Bạn không có quyền xem bản ghi này",
+  "askAdministrator": "Nếu cần cho công việc, hãy liên hệ quản trị viên của công ty bạn.",
+  "loadNewVersion": "Tải bản mới",
+  "loadNewVersionTitle": "Tải bản mới?",
+  "loadNewVersionText": "Những gì bạn đã nhập mà chưa lưu sẽ bị thay thế."
 }

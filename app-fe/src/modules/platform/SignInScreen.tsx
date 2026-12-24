@@ -8,8 +8,8 @@ import { Card, CardContent } from '@/common/ui/card';
 import { SignInPanel } from './SignInPanel';
 
 /** The whole page at /login. The page itself only reads the address and the cookies. */
-export const SignInScreen = ({ redirect, add, theme }: { redirect: string; add: boolean; theme: Theme }) =>
-  <SignInFrame theme={theme} preferences={<LocaleSwitch />}><SignInPanel redirect={redirect} add={add} /></SignInFrame>;
+export const SignInScreen = ({ redirect, add, ended = false, theme }: { redirect: string; add: boolean; ended?: boolean; theme: Theme }) =>
+  <SignInFrame theme={theme} preferences={<LocaleSwitch />}><SignInPanel redirect={redirect} add={add} ended={ended} /></SignInFrame>;
 
 /** Around the pages of a company's users who are not signed in. */
 export function SignInFrame({ theme, preferences, children }: { theme: Theme; preferences?: ReactNode; children: ReactNode }) {

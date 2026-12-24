@@ -11,5 +11,6 @@
   "signOutAnyway": "Sign out",
   "refresh": "Refresh", "close": "Close", "closeOthers": "Close the others", "closeLeft": "Close those to the left",
   "closeRight": "Close those to the right", "closeAll": "Close all", "refreshTitle": "Refresh without saving?",
-  "refreshAnyway": "Refresh"
+  "refreshAnyway": "Refresh",
+  "notFoundText": "Check the address, or pick a screen from the menu."
 }

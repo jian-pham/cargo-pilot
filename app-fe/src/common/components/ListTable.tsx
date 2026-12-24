@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
+import { statusOf, toneOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
 import { type ColumnDef, DataGrid, type GridApi } from '@/common/grid/DataGrid';
 import { useTab } from '@/common/navigation/tab-context';
@@ -120,7 +121,7 @@ export function ListTable<T>({ columns, query, rowKey, empty, onOpen, onPage, ar
   return (
     <>
       {error != null && (
-        <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('retry')}</Button>}>{errorText.message(error)}</Notice>
+        <Notice tone={toneOf(statusOf(error))} status={statusOf(error)} action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('retry')}</Button>}>{errorText.message(error)}</Notice>
       )}
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {data?.data.length === 0 && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}

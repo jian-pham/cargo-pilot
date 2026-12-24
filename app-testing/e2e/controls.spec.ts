@@ -41,7 +41,8 @@ test('roles AC-3, AC-5: a control that is taken away in the middle of work hides
   await call('PUT', `/roles/${role.id}/controls`, { controls: [], version: changed.version });
   await page.getByRole('searchbox').fill('blue');
   await page.getByRole('searchbox').press('Enter');
-  await expect(page.getByText('You do not have access to this screen.')).toBeVisible();
+  // The other open tab lost its screen too, and is hidden.
+  await expect(page.getByText('You do not have access to this screen.').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('searchbox')).toHaveCount(0);
 
   // The package has a limit of active users. Choosing the password was a change of the user too.

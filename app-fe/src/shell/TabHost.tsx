@@ -11,6 +11,7 @@ import { TabContext } from '@/common/navigation/tab-context';
 import { MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import { isUnsaved } from '@/common/navigation/unsaved';
 import type { AppContext, Program } from '@/modules/platform/types';
+import { ForbiddenScreen } from './Missing';
 import { matchRoute } from './routes';
 import { TabStrip } from './TabStrip';
 
@@ -23,7 +24,7 @@ const idOf = (tab: Tab) => tabId(tab.path, tab.search);
  * The URL says which tab is active; the store only lists the open ones. Every open tab stays mounted and is
  * hidden, so what the user typed survives switching.
  */
-export function TabHost({ context, path, search }: { context: AppContext; path: string; search: string }) {
+export function TabHost({ context, path, search, missing }: { context: AppContext; path: string; search: string; missing: ReactNode }) {
   const t = useTranslations('shell');
   const nav = useNavigate();
   const { tabs, ready, set } = useTabs();
@@ -118,7 +119,8 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
       <TabStrip tabs={shown.map((tab) => ({ tab, id: idOf(tab), title: title(tab), active: isHere(tab) }))} onAct={act}
         onMove={(key, to) => set(moveTab(tabs, key, to))} />
       {limitHit && <div className="border-b border-border p-2"><Notice tone="error">{t('tabLimit', { max: MAX_TABS })}</Notice></div>}
-      {route && !allowed && <div className="p-6"><Notice tone="error">{t('forbidden')}</Notice></div>}
+      {missing && <div className="min-h-0 flex-1 overflow-auto p-6">{missing}</div>}
+      {route && !allowed && !shown.some(isHere) && <div className="min-h-0 flex-1 overflow-auto p-6"><ForbiddenScreen /></div>}
       {shown.map((tab) => (
         <TabPanel key={tab.key} tabKey={tab.key} active={isHere(tab)} screen={parseTab(tab.path)?.code ?? null}>
           <TabScreen tab={tab} search={isHere(tab) ? search : tab.search} programs={context.programs} />
@@ -155,7 +157,8 @@ function TabScreen({ tab, search, programs }: { tab: Tab; search: string; progra
   const route = matchRoute(tab.path);
   const program = programs.find(({ code }) => code === route?.screen.program);
   // A right can be taken away while the tab is open.
-  if (!route || (route.screen.program !== null && !route.screen.open && !program)) return null;
+  if (!route) return null;
+  if (route.screen.program !== null && !route.screen.open && !program) return <ForbiddenScreen />;
   // The same component for ADM_ORG_ROL_new and ADM_ORG_ROL_5, so saving a new record does not mount the form again.
   const { component: Component } = route.screen;
   return <Component id={route.id} search={search} tabKey={tab.key} can={(control) => program?.controls.some(({ code }) => code === control) ?? false} />;

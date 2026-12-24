@@ -11,5 +11,6 @@
   "signOutAnyway": "Đăng xuất",
   "refresh": "Tải lại", "close": "Đóng", "closeOthers": "Đóng các tab khác", "closeLeft": "Đóng các tab bên trái",
   "closeRight": "Đóng các tab bên phải", "closeAll": "Đóng tất cả", "refreshTitle": "Tải lại mà không lưu?",
-  "refreshAnyway": "Tải lại"
+  "refreshAnyway": "Tải lại",
+  "notFoundText": "Hãy kiểm tra địa chỉ, hoặc chọn một màn hình trong menu."
 }
