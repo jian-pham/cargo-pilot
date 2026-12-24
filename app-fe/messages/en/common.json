@@ -1,4 +1,5 @@
 {
+  "timeThere": "Now there: {time}",
   "search": "Search", "new": "New", "save": "Save", "saved": "Saved.", "addedElsewhere": "“{name}” was added. The list does not show it now.", "loading": "Loading…", "previous": "Previous",
   "next": "Next", "total": "{total} records", "required": "Required", "retry": "Try again",
   "readOnly": "You can view this record but not change it.", "close": "Close", "cancel": "Cancel", "choose": "Choose…",

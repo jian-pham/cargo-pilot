@@ -1,8 +1,8 @@
 'use client';
 import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
-import type { Option } from '@/common/form/labelled';
-import { timeZoneOptions } from '@/common/form/timeZones';
+import type { Option } from './labelled';
+import { timeZoneOptions } from './timeZones';
 
 /** ISO 3166-1. The browser knows the name of each code, but cannot list the codes. */
 const COUNTRIES = `
@@ -23,7 +23,7 @@ export function usePlaceNames() {
   }, [locale]);
 }
 
-/** What a new tenant chooses from. */
+/** What a form offers, sorted in the language of the page. */
 export function usePlaces(): Record<'countries' | 'currencies' | 'timeZones', Option[]> {
   const locale = useLocale();
   const names = usePlaceNames();

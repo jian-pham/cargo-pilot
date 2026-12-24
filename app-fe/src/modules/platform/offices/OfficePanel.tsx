@@ -11,7 +11,7 @@ import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { RecordHistory } from '../history/RecordHistory';
 import { useAppContext } from '../hooks';
-import { Clock } from './Clock';
+import { Clock } from '@/common/components/Clock';
 import { useOffice } from './hooks';
 import { OfficeForm } from './OfficeForm';
 import { OfficeUsers } from './OfficeUsers';

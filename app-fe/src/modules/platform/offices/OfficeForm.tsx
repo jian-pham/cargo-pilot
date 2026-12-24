@@ -7,7 +7,7 @@ import { Notice } from '@/common/components/Notice';
 import { useAppForm } from '@/common/form';
 import { timeZoneOptions } from '@/common/form/timeZones';
 import { required } from '@/common/form/validators';
-import { Clock } from './Clock';
+import { Clock } from '@/common/components/Clock';
 import { useSaveOffice } from './hooks';
 import type { Office } from './types';
 

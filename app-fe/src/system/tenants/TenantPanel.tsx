@@ -21,7 +21,7 @@ import { useEditing } from '@/common/form/useEditing';
 import { ConnectionForm } from './ConnectionForm';
 import { FirstAdministratorForm } from './FirstAdministratorForm';
 import { useTenant, useTenantState } from './hooks';
-import { usePlaceNames } from './places';
+import { usePlaceNames } from '@/common/form/places';
 import { SubscriptionForm } from './SubscriptionForm';
 import { TenantForm } from './TenantForm';
 import type { Subscription, Tenant } from './types';

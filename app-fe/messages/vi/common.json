@@ -1,4 +1,5 @@
 {
+  "timeThere": "Giờ ở đó: {time}",
   "search": "Tìm kiếm", "new": "Thêm mới", "save": "Lưu", "saved": "Đã lưu.", "addedElsewhere": "Đã thêm “{name}”. Danh sách hiện không hiển thị mục này.", "loading": "Đang tải…", "previous": "Trước",
   "next": "Sau", "total": "{total} bản ghi", "required": "Bắt buộc", "retry": "Thử lại",
   "readOnly": "Bạn chỉ được xem bản ghi này, không được sửa.", "close": "Đóng", "cancel": "Hủy", "choose": "Chọn…",

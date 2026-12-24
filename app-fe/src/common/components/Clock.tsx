@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 /** What the clock of that place shows now, so that a wrong choice is seen at once. */
 export function Clock({ zone }: { zone: string }) {
-  const t = useTranslations('office');
+  const t = useTranslations('common');
   const locale = useLocale();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

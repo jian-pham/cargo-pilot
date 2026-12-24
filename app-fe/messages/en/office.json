@@ -1,7 +1,7 @@
 {
   "code": "Code", "name": "Name", "timeZone": "Time zone", "activeUsers": "Active users", "status": "Status", "active": "Active", "inactive": "Inactive",
   "newTitle": "New office", "noMatch": "No office matches “{q}”.", "users": "{count, plural, one {# active user} other {# active users}}",
-  "timeThere": "Now there: {time}", "zoneTitle": "Change the time zone?", "zoneAction": "Change the time zone",
+  "zoneTitle": "Change the time zone?", "zoneAction": "Change the time zone",
   "zoneText": "The people of this office then see every time on the new clock, also times of older records.",
   "one": "Office", "people": "Users", "nobody": "Nobody works in this office yet."
 }

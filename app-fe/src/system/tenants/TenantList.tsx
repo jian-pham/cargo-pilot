@@ -16,7 +16,7 @@ import { Page } from '../shell/Page';
 import { type State, StateLabel } from '../shell/StateLabel';
 import { useListSearch } from '../shell/useListSearch';
 import { useTenants } from './hooks';
-import { usePlaceNames } from './places';
+import { usePlaceNames } from '@/common/form/places';
 import { TenantPanel } from './TenantPanel';
 import type { TenantRow } from './types';
 
