@@ -2,18 +2,19 @@
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
 import { showDate } from '@/common/form/date';
 import { SearchForm } from '@/common/form/SearchForm';
 import { Button } from '@/common/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
-import { PageLink } from '../shell/leave';
-import { useSystemRouter } from '../shell/navigation';
+import { useSystemPanel, useSystemRouter } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { type State, StateLabel } from '../shell/StateLabel';
 import { useListSearch } from '../shell/useListSearch';
 import { useTenants } from './hooks';
 import { usePlaceNames } from './places';
+import { TenantPanel } from './TenantPanel';
 import type { TenantRow } from './types';
 
 const STATES: State[] = ['PREPARING', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
@@ -22,6 +23,7 @@ export function TenantList() {
   const t = useTranslations('tenants');
   const system = useTranslations('system');
   const router = useSystemRouter();
+  const panel = useSystemPanel('tenants', /^[a-z][a-z0-9-]*$/);
   const places = usePlaceNames();
   const [search, change] = useListSearch('state', 'customer');
   // The address may hold anything.
@@ -29,10 +31,7 @@ export function TenantList() {
   const query = useTenants({ q: search.q, page: search.page, state, customer: search.customer || undefined });
   const states = [{ value: null, label: t('anyState') }, ...STATES.map((value) => ({ value, label: system(value) }))];
   const columns: ListColumn<TenantRow>[] = [
-    { key: 'code', header: system('code'), cell: (row) => <PageLink href={`tenants/${row.code}`} className="
-      font-medium text-primary
-      hover:underline
-    ">{row.code}</PageLink> },
+    { key: 'code', header: system('code'), cell: (row) => <RecordLink panel={panel} id={row.code}>{row.code}</RecordLink> },
     { key: 'name', header: system('displayName'), cell: (row) => row.name },
     { key: 'customer', header: t('customer'), cell: (row) => row.customerName },
     { key: 'country', header: t('country'), cell: (row) => places.country(row.country) },
@@ -41,23 +40,25 @@ export function TenantList() {
     { key: 'state', header: system('state'), cell: (row) => <StateLabel state={row.state} /> },
   ];
   return (
-    <Page title={system('tenants')}>
-      <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-        <Select items={states} value={state ?? null} onValueChange={(value) => change({ state: value ?? '' })}>
-          <SelectTrigger data-testid="filter-state" aria-label={system('state')} className="w-40"><SelectValue /></SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>
-            {states.map(({ value, label }) => <SelectItem key={label} value={value}>{label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <NewButton onClick={() => router.push('tenants/new')} />
-      </SearchForm>
-      {search.customer && (
-        <Button variant="secondary" size="sm" className="justify-self-start" data-testid="action-clear-customer" onClick={() => change({ customer: '' })}>
-          {t('ofCustomer', { code: search.customer })}<XIcon aria-label={t('clearCustomer')} />
-        </Button>
-      )}
-      <ListTable columns={columns} query={query} rowKey={(row) => row.code} onPage={(page) => change({ page })}
-        empty={t(search.q || state || search.customer ? 'noMatch' : 'empty')} />
-    </Page>
+    <ListWithPanel panel={panel} record={<TenantPanel panel={panel} />}>
+      <Page title={system('tenants')}>
+        <SearchForm q={search.q} onSearch={(q) => change({ q })}>
+          <Select items={states} value={state ?? null} onValueChange={(value) => change({ state: value ?? '' })}>
+            <SelectTrigger data-testid="filter-state" aria-label={system('state')} className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {states.map(({ value, label }) => <SelectItem key={label} value={value}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <NewButton onClick={() => router.push('tenants/new')} />
+        </SearchForm>
+        {search.customer && (
+          <Button variant="secondary" size="sm" className="justify-self-start" data-testid="action-clear-customer" onClick={() => change({ customer: '' })}>
+            {t('ofCustomer', { code: search.customer })}<XIcon aria-label={t('clearCustomer')} />
+          </Button>
+        )}
+        <ListTable columns={columns} query={query} rowKey={(row) => row.code} onOpen={(row) => panel.open(row.code)} onPage={(page) => change({ page })}
+          empty={t(search.q || state || search.customer ? 'noMatch' : 'empty')} />
+      </Page>
+    </ListWithPanel>
   );
 }

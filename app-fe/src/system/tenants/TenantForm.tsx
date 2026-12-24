@@ -1,40 +1,40 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useErrorText } from '@/common/api/errors';
-import { Notice } from '@/common/components/Notice';
+import { useState } from 'react';
+import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { useSaveTenant } from './hooks';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import type { Tenant } from './types';
 
-const valuesOf = ({ name, language }: Tenant) => ({ name, language });
+type Props = { tenant: Tenant; onSaved: () => void; onReload: () => void; onCancel: () => void };
 
 /** The two facts of a tenant that may change. */
-export function TenantForm({ tenant }: { tenant: Tenant }) {
+export function TenantForm({ tenant, onSaved, onReload, onCancel }: Props) {
   const system = useTranslations('system');
   const common = useTranslations('common');
-  const errorText = useErrorText();
-  const save = useSaveTenant(tenant);
+  // What the form started from. Its version tells the backend whether somebody else was faster.
+  const [start] = useState(tenant);
+  const save = useSaveTenant(start);
   const form = useAppForm({
-    defaultValues: valuesOf(tenant),
-    onSubmit: async ({ value, formApi }) => {
+    defaultValues: { name: start.name, language: start.language },
+    onSubmit: async ({ value }) => {
       try {
-        const { data } = await save.mutateAsync(value);
-        if (formApi.state.values === value) formApi.reset(valuesOf(data));
+        await save.mutateAsync(value);
+        onSaved();
       } catch { /* shown below the fields */ }
     },
   });
   return (
     <form.AppForm>
       <form.Frame refusal={save.error} className="grid gap-4">
-        <div className="grid grid-cols-[1fr_10rem] items-start gap-4">
+        <form.Fields canWrite>
           <form.AppField name="name" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={system('displayName')} maxLength={200} />}</form.AppField>
           <form.AppField name="language">{(field) => <field.SelectInput label={common('language')} options={LANGUAGE_OPTIONS} />}</form.AppField>
-        </div>
-        {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
-        {save.isSuccess && <Notice tone="success">{common('saved')}</Notice>}
-        <div><form.SubmitButton>{common('save')}</form.SubmitButton></div>
+        </form.Fields>
+        {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
+        <form.Buttons canWrite onCancel={onCancel} />
       </form.Frame>
     </form.AppForm>
   );

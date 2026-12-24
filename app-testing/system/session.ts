@@ -38,4 +38,7 @@ export async function open(page: Page, path = '/system/en/tenants') {
 /** The row of a list, by what the screen names as its key. */
 export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]`);
 
+/** The record that is open over its list. */
+export const panel = (page: Page) => page.getByTestId('record-panel');
+
 export const uniqueCode = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

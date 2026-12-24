@@ -155,7 +155,8 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | `opened` in `screens.ts` | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |
 
-Offices, users and partners are in panels, roles in tabs. The trial page `RECORD_TRIAL` shows one record both ways.
+Offices, users and partners are in panels, roles in tabs. At `/system`, tenants, customers and packages are in panels, with
+`useSystemPanel(page)` in place of `useRecordPanel`. The trial page `RECORD_TRIAL` shows one record both ways.
 
 ## Components
 
