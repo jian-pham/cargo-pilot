@@ -15,16 +15,15 @@ type Props = { tabs: Shown[]; onAct: (action: 'close' | 'refresh', tabs: Tab[]) 
 /** The open tabs. They are moved by dragging, or with Ctrl+Shift+Left and Right; the right button opens what else can be done. */
 export function TabStrip({ tabs, onAct, onMove }: Props) {
   const t = useTranslations('shell');
-  const keys = useTranslations('shortcuts');
   const nav = useNavigate();
   const here = tabs.findIndex(({ active }) => active);
   const go = (step: number) => { const next = tabs.at((here + step) % tabs.length)?.tab; if (next) nav.push(next.path + next.search); };
-  useShortcuts(here < 0 ? [] : [
-    { keys: 'alt+pagedown', name: keys('nextTab'), run: () => go(1) },
-    { keys: 'alt+pageup', name: keys('previousTab'), run: () => go(-1) },
-    { keys: 'alt+r', name: t('refresh'), run: () => onAct('refresh', [tabs[here]!.tab]) },
-    { keys: 'alt+w', name: t('close'), run: () => onAct('close', [tabs[here]!.tab]) },
-  ]);
+  useShortcuts(here < 0 ? {} : {
+    'tab.next': () => go(1),
+    'tab.previous': () => go(-1),
+    'tab.refresh': () => onAct('refresh', [tabs[here]!.tab]),
+    'tab.close': () => onAct('close', [tabs[here]!.tab]),
+  });
   const [dragged, setDragged] = useState<string | null>(null);
 
   function over(event: DragEvent, to: number) {

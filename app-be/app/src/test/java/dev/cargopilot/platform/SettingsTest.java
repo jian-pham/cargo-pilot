@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The calls for settings. AC numbers: app-document/01-business/tenant-options.md. */
 class SettingsTest extends CompanyTest {
     private static final String PARTNERS = "/api/settings/MDM_CMP_PTN";
+    private static final String KEYS = "/api/settings/shortcuts";
     private static final String OWN = PARTNERS + "/own-columns";
 
     @Autowired
@@ -84,6 +86,49 @@ class SettingsTest extends CompanyTest {
             refused(400, "validation", "PUT", OWN, leo, "{\"columns\":[" + wrong + "]}");
         }
         assertThat(done("GET", PARTNERS, leo, null).path("ownColumns").asBoolean()).isFalse();
+    }
+
+    /** AC numbers do not apply: 02-design/shortcuts-of-users.md. */
+    @Test
+    void aUserChoosesTheirOwnKeysAndNobodyElses() throws Exception {
+        String ana = userWith("acme", "key-ana", "UTC");
+        assertThat(keys(ana)).isEqualTo("{}");
+        String wanted = "{\"shortcuts\":{\"list.new\":\"alt+a\",\"tab.close\":null}}";
+        done("PUT", KEYS, ana, wanted);
+        assertThat(json(keys(ana))).isEqualTo(json("{\"list.new\":\"alt+a\",\"tab.close\":null}"));
+        assertThat(keys(userWith("acme", "key-ben", "UTC"))).isEqualTo("{}");
+        assertThat(keys(userWith("globex", "key-ana", "UTC"))).isEqualTo("{}");
+
+        // Saving the same again is no change, and an empty map is that of the product.
+        done("PUT", KEYS, ana, wanted);
+        assertThat(TenantContext.call("acme", () -> jdbc.sql("select count(*) from common.change_log where entity = 'SettingValue' and login_id = 'key-ana'")
+                .query(Integer.class).single())).isEqualTo(1);
+        done("PUT", KEYS, ana, "{\"shortcuts\":{}}");
+        assertThat(keys(ana)).isEqualTo("{}");
+        assertThat(TenantContext.call("acme", () -> jdbc.sql("select count(*) from platform.setting_value where login_id = 'key-ana'").query(Integer.class).single())).isZero();
+    }
+
+    @Test
+    void keysOfAnotherFormAreRefused() throws Exception {
+        String ida = userWith("acme", "key-ida", "UTC");
+        var many = new StringBuilder("\"a.b\":null");
+        for (int i = 0; i < 100; i++) {
+            many.append(",\"a.").append((char) ('a' + i / 26)).append((char) ('a' + i % 26)).append("\":null");
+        }
+        for (String wrong : new String[] {"null", "{\"x\":\"alt+a\"}", "{\"list.new\":\"\"}", "{\"list.new\":\"alt+a b\"}", "{\"list.new\":\"shift+mod+a\"}",
+                "{\"list.new\":\"alt+" + "a".repeat(21) + "\"}", "{" + many + "}"}) {
+            refused(400, "validation", "PUT", KEYS, ida, "{\"shortcuts\":" + wrong + "}");
+        }
+        assertThat(keys(ida)).isEqualTo("{}");
+        refused(401, "unauthenticated", "PUT", KEYS, null, "{\"shortcuts\":{}}");
+    }
+
+    private String keys(String token) throws Exception {
+        return done("GET", "/api/context", token, null).path("shortcuts").toString();
+    }
+
+    private static JsonNode json(String text) {
+        return JsonMapper.shared().readTree(text);
     }
 
     @Test

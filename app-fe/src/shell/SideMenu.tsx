@@ -44,7 +44,7 @@ export function SideMenu({ programs, path, initialWide }: { programs: Program[];
   const [opened, setOpened] = useState(SEARCH);
   const nav = useRef<HTMLElement>(null);
   const all = [...programs, ...trialPrograms];
-  useShortcuts([{ keys: 'mod+k', name: t('searchMenu'), run: () => { setOpened(SEARCH); setOpen(true); } }]);
+  useShortcuts({ 'menu.search': () => { setOpened(SEARCH); setOpen(true); } });
   const code = parseTab(path)?.code;
   const current = all.find((p) => p.code === code);
   const row = cn('h-9 w-full shrink-0 gap-3 px-2.5 font-normal', wide ? 'justify-start max-md:justify-center' : 'justify-center');

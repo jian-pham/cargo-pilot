@@ -1,9 +1,7 @@
 'use client';
 import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { useTab } from '@/common/navigation/tab-context';
-import { bind, openPopup, type Shortcut } from './registry';
-
-export type { Shortcut } from './registry';
+import { bind, openPopup, type Shortcuts } from './registry';
 
 const PopupContext = createContext<string | null>(null);
 
@@ -19,9 +17,9 @@ export function PopupShortcuts({ question = false, children }: { question?: bool
 
 /**
  * Shortcuts for as long as this component is on the page. Where it stands decides their layer: in a dialog, in a tab, or else in
- * the whole application. Of two in one layer, the one drawn last wins.
+ * the whole application. Of two in one layer, the one drawn last wins. The names, and the keys that belong to them, are in actions.ts.
  */
-export function useShortcuts(shortcuts: Shortcut[]) {
+export function useShortcuts(shortcuts: Shortcuts) {
   const popup = useContext(PopupContext);
   const tab = useTab();
   const place = tab?.key ?? null;

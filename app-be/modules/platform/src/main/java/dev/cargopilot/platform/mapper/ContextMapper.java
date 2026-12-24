@@ -21,7 +21,7 @@ import org.mapstruct.Mapping;
 public interface ContextMapper {
     @Mapping(target = "office", source = "office")
     @Mapping(target = "tenantName", source = "tenantName")
-    ContextResponse toResponse(RequestContext caller, String tenantName, Office office, List<Program> programs,
+    ContextResponse toResponse(RequestContext caller, String tenantName, Office office, List<Program> programs, Map<String, String> shortcuts,
             @Context Map<String, List<ProgramControl>> controls, @Context Locale locale);
 
     @Mapping(target = "timeZone", expression = "java(office.getTimeZone().getId())")

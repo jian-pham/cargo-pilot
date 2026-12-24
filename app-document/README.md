@@ -22,6 +22,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | Built, for partners, offices and users. Not built: fields that need another right (AC-7) | Backend tests of AC-1 to 6 and 8 to 11; E2E of AC-1, 2, 5, 9 |
 | [Menu, programs and who sees them](01-business/menu-and-programs.md) | Approved | [Approved](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | Not built: the three screens | |
 | [Options of a tenant](01-business/tenant-options.md) | Approved | [Approved](02-design/settings.md) | Tasks 1 and 2 of 7: users arrange the columns of the partner list. Not built: values of a tenant, the file, backups | Backend tests of AC-1 to 3, 5, 6, 11 to 13, partly on the resolving alone; E2E of the columns |
+| Shortcuts, also of a user's own | Asked for by the owner, no file | [Shortcuts](02-design/shortcuts.md), [of a user](02-design/shortcuts-of-users.md), approved | Built at both sites | Backend tests and E2E at both sites |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 

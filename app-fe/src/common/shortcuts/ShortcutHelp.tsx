@@ -1,40 +1,70 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { create } from 'zustand';
 import { DetailList } from '@/common/components/DetailList';
+import { Loading } from '@/common/components/Loading';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/common/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 import { useShortcuts } from '.';
-import { current, type Layer, listen, showKeys } from './registry';
+import { type Action, ALL_ACTIONS, keysInForce, type OwnKeys } from './actions';
+import { type Layer, listen, type Reachable, reachable, showKeys, useKeys, working } from './registry';
 
-type Line = { layer: Layer; keys: string; name: string };
+// With the grid, which most pages with a frame do not need for this.
+const ShortcutSettings = dynamic(() => import('./ShortcutSettings').then((m) => m.ShortcutSettings), { loading: () => <Loading /> });
+
 const LAYERS: Layer[] = ['popup', 'screen', 'app'];
-export const HELP_KEYS = 'mod+/';
+const NONE: OwnKeys = {};
 
-const useHelp = create<{ lines: Line[] | null }>(() => ({ lines: null }));
-const close = () => useHelp.setState({ lines: null });
+const useHelp = create<{ here: Reachable[] | null }>(() => ({ here: null }));
+const close = () => useHelp.setState({ here: null });
 /** Opens the list. It is read before it opens, because it is a popup itself and would hide the screen's. */
-export const showShortcuts = () => useHelp.setState({ lines: current().map(({ layer, shortcut: { keys, name } }) => ({ layer, keys, name })) });
+export const showShortcuts = () => useHelp.setState({ here: reachable() });
 
-/** Once on every page with a frame: it hears the keys, and shows what they do here when asked. */
-export function ShortcutHelp() {
+type Props = {
+  /** What the user set, once it is known. */
+  own?: OwnKeys;
+  /** useKeepShortcuts, as it is. */
+  keep: { mutate: (own: OwnKeys) => void; error: unknown };
+  /** Those that this site has. */
+  actions?: readonly Action[];
+};
+
+/** Once on every page with a frame: it hears the keys, shows what they do here when asked, and lets the user set others. */
+export function ShortcutHelp({ own = NONE, keep, actions = ALL_ACTIONS }: Props) {
   const t = useTranslations('shortcuts');
-  const lines = useHelp((state) => state.lines);
+  const here = useHelp((state) => state.here);
+  const keys = useKeys();
   useEffect(listen, []);
-  useShortcuts([{ keys: HELP_KEYS, name: t('help'), run: showShortcuts }]);
+  useLayoutEffect(() => useKeys.setState(keysInForce(own), true), [own]);
+  useShortcuts({ 'help.open': showShortcuts });
+  const lines = working(here ?? [], keys);
   return (
-    <Dialog open={lines !== null} onOpenChange={(next) => { if (!next) close(); }}>
-      <DialogContent data-testid="shortcuts">
-        <DialogHeader><DialogTitle>{t('title')}</DialogTitle><DialogDescription>{t('text')}</DialogDescription></DialogHeader>
-        {LAYERS.map((layer) => {
-          const own = lines?.filter((line) => line.layer === layer) ?? [];
-          return own.length > 0 && (
-            <section key={layer} className="grid gap-2">
-              <h2 className="font-medium">{t(layer)}</h2>
-              <DetailList items={own.map(({ keys, name }) => ({ label: showKeys(keys), value: name }))} />
-            </section>
-          );
-        })}
+    <Dialog open={here !== null} onOpenChange={(next) => { if (!next) close(); }}>
+      <DialogContent data-testid="shortcuts" className="max-h-[calc(100%-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>{t('title')}</DialogTitle></DialogHeader>
+        <Tabs defaultValue="here" className="min-w-0 gap-4">
+          <TabsList>
+            <TabsTrigger value="here" data-testid="view-here">{t('here')}</TabsTrigger>
+            <TabsTrigger value="all" data-testid="view-all">{t('all')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="here" className="grid gap-4">
+            <DialogDescription>{t('text')}</DialogDescription>
+            {LAYERS.map((layer) => {
+              const inLayer = lines.filter((line) => line.layer === layer);
+              return inLayer.length > 0 && (
+                <section key={layer} className="grid gap-2">
+                  <h2 className="font-medium">{t(layer)}</h2>
+                  <DetailList items={inLayer.map((line) => ({ label: showKeys(line.keys), value: t(`actions.${line.action}`) }))} />
+                </section>
+              );
+            })}
+          </TabsContent>
+          <TabsContent value="all" className="grid min-w-0 gap-3">
+            <ShortcutSettings own={own} keep={keep} actions={actions} />
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

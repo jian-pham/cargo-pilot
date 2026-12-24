@@ -1,6 +1,6 @@
 # Shortcuts of a user: design
 
-- **Status:** Draft (2026-12-24). The owner asked that users set their own shortcuts, as in VS Code. Nothing of it is built.
+- **Status:** Approved (2026-12-24) and built at both sites. The owner asked that users set their own shortcuts, as in VS Code.
 - **Builds on:** [Keyboard shortcuts](shortcuts.md) for the layers, [Settings](settings.md) for storing
 - **Module:** `src/common/shortcuts` for both sites; `platform` stores for tenants, `catalog` for system administrators
 
@@ -28,13 +28,14 @@
 ## Rules
 
 1. **An action has a fixed name**, such as `form.save`, `list.new`, `tab.close`. What is stored and what the code binds is that name, never the
-   keys. All actions stand in one file with their default keys, so the list can show those of screens that are not open.
+   keys. All actions stand in one file, `actions.ts`, with their default keys, so the list can show those of screens that are not open.
 2. **Only differences are stored**: `{"list.new": "alt+a", "tab.close": null}`. A default that we change later reaches everybody who did not
-   touch it.
+   touch it. When it changes into keys that a user gave to something else, the user's choice wins and ours is without keys.
 3. **Two actions collide only when both can work at once**: in the same layer, or one of them everywhere. Popups and screens may share a key,
-   because the popup wins, as today.
-4. **Refused keys:** one letter or digit alone, Enter, Escape, Tab, the arrows, and what the browser keeps (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`,
-   `Ctrl+Tab`). `F1` to `F12` are allowed, except `F5`, `F11` and `F12`.
+   because the popup wins, as today. Giving back our key asks too, when something else has it by now.
+4. **Refused keys:** any key without Ctrl or Alt, as it writes, deletes or scrolls, except `F1` to `F12` without `F5`, `F11` and `F12`; Enter,
+   Escape, Tab and the arrows, also with Ctrl or Alt; what the browser or the system keeps (`Ctrl+N`, `Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`,
+   `Ctrl+PageUp`, `Ctrl+PageDown`, `Alt+F4`); and what everybody edits text with (`Ctrl+A`, `C`, `X`, `V`, `Y`, `Z`).
 5. A stored name that no longer exists, or keys that are now refused, are ignored, never an error.
 6. The keys within a cell of the grid stay as they are. They belong to the grid.
 7. `Ctrl+/` can be changed too. The menu of the account always leads to the list, so nobody is locked out.
@@ -47,7 +48,12 @@
 | `/system` | A column `shortcuts` of type `jsonb` on the account, in the catalog | With `GET /api/system/context` |
 
 The backend checks the form and the size, not whether an action exists: only the frontend knows the actions. One call at each site saves
-the whole map: `PUT /api/settings/shortcuts` and `PUT /api/system/shortcuts`.
+the whole map: `PUT /api/settings/shortcuts` and `PUT /api/system/shortcuts`. An empty map leaves nothing stored.
+
+Choosing keys is no new version of a system administrator's account, so nobody who has it open is refused with `staleVersion`. It has no line in
+the log of the system either. For tenants it is a change of a `SettingValue` in the history, like the columns.
+
+When saving fails, the user is told and has the keys that are stored.
 
 ## Rejected alternatives
 
@@ -56,15 +62,11 @@ the whole map: `PUT /api/settings/shortcuts` and `PUT /api/system/shortcuts`.
 - **A file to edit**, as VS Code also has. Nobody in an office wants it.
 - **Keys set by the tenant for all its users.** Nobody has asked, and `setting_value` allows it later without a change.
 
-## Tasks
+## Decided
 
-1. Names for the actions in one file; `useShortcuts` takes a name instead of keys. Nothing changes for the user.
-2. Storing and reading at both sites, with tests that one user's keys do not reach another.
-3. The view "All": change, conflict, reset, search. Tests at both sites.
+By the owner on 2026-12-24, each as proposed.
 
-## Questions
-
-| | Question | Proposal |
+| | Question | Answer |
 | --- | --- | --- |
 | 1 | Are the keys kept with the account, or in the browser? | With the account |
 | 2 | May a company set keys for all its users? | Not now |

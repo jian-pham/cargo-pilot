@@ -48,7 +48,7 @@ its own connection pool, persistence unit and migration history.
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
 | `program`, `package`, `package_program` | What can be sold, and in which package |
 | `subscription` | A tenant's package for a period. The database refuses two that overlap |
-| `system_account` | System administrators, with the hash of the link that may choose their password |
+| `system_account` | System administrators, with the hash of the link that may choose their password, and the shortcuts they chose |
 | `system_refresh_token` | Their sessions, as `refresh_token` in a company's database |
 | `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package or administrator |
 

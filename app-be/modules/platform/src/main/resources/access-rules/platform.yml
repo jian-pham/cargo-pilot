@@ -29,6 +29,8 @@ rules:
   - { method: GET, path: "/api/settings/{place}", access: signed-in, program: none }
   - { method: PUT, path: "/api/settings/{place}/own-columns", access: signed-in, program: none }
   - { method: DELETE, path: "/api/settings/{place}/own-columns", access: signed-in, program: none }
+  # The keys a user chose for themselves, whatever screens they have.
+  - { method: PUT, path: "/api/settings/shortcuts", access: signed-in, program: none }
   - { method: GET, path: "/api/roles", access: ["role:read", "user:read"], program: none }
   - { method: POST, path: "/api/roles", access: ["role:write"], program: none }
   - { method: PUT, path: "/api/roles/{id}", access: ["role:write"], program: none }

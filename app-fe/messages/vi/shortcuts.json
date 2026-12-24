@@ -1,5 +1,53 @@
 {
-  "title": "Phím tắt", "text": "Những phím dùng được ở đây lúc này. Hộp thoại được ưu tiên hơn màn hình, màn hình hơn toàn ứng dụng.",
-  "help": "Hiện danh sách này", "popup": "Trong hộp thoại này", "screen": "Trên màn hình này", "app": "Ở mọi nơi",
-  "nextTab": "Tab kế tiếp", "previousTab": "Tab trước"
+  "title": "Phím tắt",
+  "text": "Những phím dùng được ở đây lúc này. Hộp thoại được ưu tiên hơn màn hình, màn hình hơn toàn ứng dụng.",
+  "here": "Ở đây lúc này",
+  "all": "Tất cả",
+  "popup": "Trong hộp thoại này",
+  "screen": "Trên màn hình này",
+  "app": "Ở mọi nơi",
+  "change": "Bấm vào một dòng để chọn phím khác. Phím đi theo tài khoản của bạn và có tác dụng ngay.",
+  "searchName": "Tìm theo tên",
+  "searchKeys": "Tìm theo phím",
+  "clearKeys": "Thôi tìm theo phím",
+  "resetAll": "Đặt lại tất cả",
+  "press": "Hãy bấm phím…",
+  "ask": "{name}: hãy bấm phím mới. Escape để hủy, Delete để bỏ phím.",
+  "askSearch": "Hãy bấm phím cần tìm. Escape để hủy.",
+  "refused": "Không dùng được {keys}: phím này của trình duyệt hoặc dùng để gõ chữ. Hãy thử Ctrl hoặc Alt với phím khác.",
+  "taken": "{keys} đang được dùng cho: {other}. Chuyển sang dùng cho “{name}”?",
+  "take": "Dùng ở đây",
+  "leave": "Giữ như cũ",
+  "notKept": "Chưa lưu được phím của bạn.",
+  "none": "Không có phím tắt nào phù hợp.",
+  "does": "Tác dụng",
+  "where": "Ở đâu",
+  "keys": "Phím",
+  "own": "Đã đổi",
+  "mine": "Của tôi",
+  "changeOf": "Đổi phím của: {name}",
+  "resetOf": "Đặt lại phím của: {name}",
+  "everywhere": "Mọi nơi",
+  "lists": "Danh sách",
+  "forms": "Biểu mẫu",
+  "actions": {
+    "help": {
+      "open": "Hiện các phím tắt"
+    },
+    "menu": {
+      "search": "Tìm trong menu"
+    },
+    "tab": {
+      "next": "Tab kế tiếp",
+      "previous": "Tab trước",
+      "refresh": "Làm mới tab",
+      "close": "Đóng tab"
+    },
+    "list": {
+      "new": "Bản ghi mới"
+    },
+    "form": {
+      "save": "Lưu"
+    }
+  }
 }

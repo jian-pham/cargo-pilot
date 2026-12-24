@@ -16,7 +16,9 @@ import type { Theme } from '@/common/components/theme';
 import { parseSystem } from '@/common/navigation/address';
 import { TabContext } from '@/common/navigation/tab-context';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
+import type { Action, OwnKeys } from '@/common/shortcuts/actions';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
+import { useKeepShortcuts } from '@/common/shortcuts/useKeepShortcuts';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -26,6 +28,10 @@ import { LeaveProvider, PageLink, useLeave } from './leave';
 
 /** The whole menu. Each entry is a folder of src/system and of app/system/[lang]. */
 const MENU = ['tenants', 'customers', 'packages', 'administrators', 'log'] as const;
+
+const CONTEXT = ['system', 'context'];
+/** There are no tabs here, and the menu needs no search. */
+const ACTIONS: Action[] = ['help.open', 'list.new', 'form.save'];
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 
@@ -40,7 +46,8 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
   const errorText = useErrorText();
   const path = usePathname();
   const { leave } = useLeave();
-  const { data, error, refetch } = useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') });
+  const { data, error, refetch } = useQuery({ queryKey: CONTEXT, queryFn: () => systemApi.get<{ loginId: string; displayName: string; shortcuts: OwnKeys }>('/context') });
+  const keep = useKeepShortcuts(CONTEXT, (body) => systemApi.put('/shortcuts', body));
   // Each page is one place for unsaved text, as a tab is for tenants.
   const place = useMemo(() => ({ key: path, active: true, popups: null, screen: null }), [path]);
   const user = data?.data;
@@ -89,7 +96,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
           : error ? <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>
             : <Loading />}
       </main>
-      <ShortcutHelp />
+      <ShortcutHelp own={user?.shortcuts} keep={keep} actions={ACTIONS} />
       <Toaster />
     </div>
   );

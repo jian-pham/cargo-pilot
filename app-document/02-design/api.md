@@ -24,7 +24,8 @@ or names another access than the `access-rules` files.
 | POST | `/api/users/{id}/password-link` | `user:write` | | 201 `{link, expiresAt}`, every session of that user is over | 404 `notFound`, 409 `userInactive`, `notYoursToGive`, 503 `unavailable` |
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
-| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group` and the `controls` this user has on it, `[{code, name}]` | |
+| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group` and the `controls` this user has on it, `[{code, name}]`. `shortcuts` as the user set them | |
+| PUT | `/api/settings/shortcuts` | signed-in | `{shortcuts}`, all that differ from the product: keys by the name of the action, such as `{"list.new": "alt+a", "tab.close": null}`, null for none | 204 | |
 | GET | `/api/settings/{place}` | signed-in | `place` is the code of a screen | 200 `Settings` | 404 `notFound`: the screen has nothing to set, or the caller cannot open it |
 | PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
@@ -51,7 +52,8 @@ or names another access than the `access-rules` files.
 | POST | `/api/system/administrators` | system | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
 | PUT | `/api/system/administrators/{id}` | system | `{displayName, active, version}` | 200, the administrator | 404 `notFound`, 409 `ownAccount`, `lastAdministrator`, `staleVersion`, 503 `unavailable` |
 | POST | `/api/system/administrators/{id}/password-link` | system | | 201 `{link, expiresAt}`, every session of that person is over | 404 `notFound`, 503 `unavailable` |
-| GET | `/api/system/context` | system | | 200 `{loginId, displayName}` | |
+| GET | `/api/system/context` | system | | 200 `{loginId, displayName, shortcuts}` | |
+| PUT | `/api/system/shortcuts` | system | `{shortcuts}`, as for tenants | 204 | |
 | GET | `/api/system/customers` | system | `?q=&page=0&size=50` | 200, one page of `Customer` | |
 | GET | `/api/system/customers/{id}` | system | | 200 `Customer` | 404 `notFound` |
 | POST | `/api/system/customers` | system | `{code, name, contact}` | 201 `Customer` | 409 `conflict` |

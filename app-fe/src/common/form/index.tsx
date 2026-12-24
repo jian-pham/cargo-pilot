@@ -17,9 +17,9 @@ function ReportUnsaved({ changed }: { changed: boolean }) {
   return null;
 }
 
-/** Ctrl+S, where a form has a button to send it. */
+/** The shortcut that saves, where a form has a button to send it. */
 function SubmitShortcut({ send }: { send: () => void }) {
-  useShortcuts([{ keys: 'mod+s', name: useTranslations('common')('save'), run: send }]);
+  useShortcuts({ 'form.save': send });
   return null;
 }
 
