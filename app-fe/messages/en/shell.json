@@ -1,5 +1,6 @@
 {
   "menu": "Menu", "company": "Company: {name}", "office": "Office: {name}", "searchMenu": "Search the menu",
+  "collapseMenu": "Collapse the menu", "expandMenu": "Widen the menu",
   "home": "Home", "profile": "Profile settings", "welcome": "Hello, {name}", "pickScreen": "Pick a screen from the menu to start.",
   "signOutAll": "Sign out of all accounts", "addAccount": "Add another account", "closeTab": "Close {name}",
   "tabLimit": "Close a tab first: at most {max} can be open.", "notFound": "This page does not exist.",

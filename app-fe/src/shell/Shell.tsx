@@ -21,7 +21,7 @@ import { TabHost } from './TabHost';
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 
-export function Shell({ slot, theme, children }: { slot: number; theme: Theme; children: ReactNode }) {
+export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme: Theme; wideMenu: boolean; children: ReactNode }) {
   const t = useTranslations();
   const path = parseAddress(usePathname()).tab;
   const query = useSearchParams().toString();
@@ -31,12 +31,12 @@ export function Shell({ slot, theme, children }: { slot: number; theme: Theme; c
 
   return (
     <SlotProvider value={slot}>
-      <div data-ready={useHydrated()} className="grid h-screen grid-cols-[3rem_1fr] grid-rows-[3rem_1fr]">
+      <div data-ready={useHydrated()} className="grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]">
         <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
           <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('app.name')}</strong>
           {context && <AccountMenu slot={slot} theme={theme} user={context} />}
         </header>
-        <SideMenu programs={context?.programs ?? []} path={path} />
+        <SideMenu programs={context?.programs ?? []} path={path} initialWide={wideMenu} />
         <main className="flex min-h-0 min-w-0 flex-col">
           {/* Only the "does not exist" text of an unknown address. It must go when the user moves on without a page load. */}
           {matchRoute(path) === null && children}
