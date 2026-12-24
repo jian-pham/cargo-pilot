@@ -1,0 +1,119 @@
+package dev.cargopilot.platform.service.impl;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.cargopilot.platform.config.SettingDeclarations;
+import dev.cargopilot.platform.service.impl.SettingResolver.Stored;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The levels of 02-design/settings.md. AC numbers: app-document/01-business/tenant-options.md. */
+class SettingResolverTest {
+    private static final String INVOICE = "ACC_OPR_INV";
+    private static final String PAYMENT = "ACC_OPR_PAY";
+    private static final String SIZE = "page-size";
+    private static final String FILE = """
+            blocks:
+              list:
+                page-size: { type: choice, choices: [20, 50, 100], default: 50, taste: true }
+            places:
+              ACC_OPR_INV: { uses: [list], values: { warn-twice: { type: boolean, default: true } }, popups: [picker] }
+              ACC_OPR_PAY: { uses: [list] }
+            popups:
+              picker: { uses: [list], values: { start-text: { type: text, max: 5, default: "" } } }
+            """;
+
+    private static SettingDeclarations read(String text) throws IOException {
+        return SettingDeclarations.read(new ByteArrayResource(text.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static Stored company(String place, String name, Object value) {
+        return new Stored(place, name, false, json(value), false);
+    }
+
+    private static Stored own(String place, String name, Object value) {
+        return new Stored(place, name, true, json(value), false);
+    }
+
+    private static JsonNode json(Object value) {
+        return JsonMapper.shared().valueToTree(value);
+    }
+
+    private static SettingResolver with(Stored... stored) throws IOException {
+        return new SettingResolver(read(FILE), List.of(stored));
+    }
+
+    private static int size(SettingResolver settings, String screen) {
+        return settings.ofScreen(screen).get(SIZE).asInt();
+    }
+
+    @Test
+    void ac2WithoutAnyValueTheDefaultCounts() throws Exception {
+        assertThat(with().ofScreen(INVOICE)).containsEntry(SIZE, json(50)).containsEntry("warn-twice", json(true));
+        assertThat(with().ofScreen(PAYMENT)).containsOnlyKeys(SIZE);
+    }
+
+    @Test
+    void ac11AScreenGoesBeforeTheGeneralLevel() throws Exception {
+        var settings = with(company("GENERAL", SIZE, 20), company(INVOICE, SIZE, 100));
+        assertThat(size(settings, INVOICE)).isEqualTo(100);
+        assertThat(size(settings, PAYMENT)).isEqualTo(20);
+    }
+
+    @Test
+    void ac12ScreensFollowTheirBlockExceptOneWithItsOwnValue() throws Exception {
+        assertThat(size(with(company("GENERAL", SIZE, 20), company("block:list", SIZE, 100)), INVOICE)).isEqualTo(100);
+        var settings = with(company("block:list", SIZE, 100), company(PAYMENT, SIZE, 20));
+        assertThat(size(settings, INVOICE)).isEqualTo(100);
+        assertThat(size(settings, PAYMENT)).isEqualTo(20);
+    }
+
+    @Test
+    void ac13APopupFollowsTheScreenThatOpenedIt() throws Exception {
+        assertThat(with(company("GENERAL", SIZE, 20), company(INVOICE, SIZE, 100)).ofPopup(INVOICE, "picker"))
+                .containsEntry(SIZE, json(100)).containsEntry("warn-twice", json(true)).containsEntry("start-text", json(""));
+        // Its own value counts wherever it opens, and one for this screen goes before that.
+        var popup = company("popup:picker", SIZE, 20);
+        assertThat(with(company(INVOICE, SIZE, 100), popup).ofPopup(INVOICE, "picker")).containsEntry(SIZE, json(20));
+        assertThat(with(popup, company(INVOICE + "/popup:picker", SIZE, 50)).ofPopup(INVOICE, "picker")).containsEntry(SIZE, json(50));
+    }
+
+    @Test
+    void aUserGoesBeforeTheCompanyAtOnePlaceOnly() throws Exception {
+        assertThat(size(with(own(INVOICE, SIZE, 20), company(INVOICE, SIZE, 100)), INVOICE)).isEqualTo(20);
+        assertThat(size(with(own("GENERAL", SIZE, 20), company(INVOICE, SIZE, 100)), INVOICE)).isEqualTo(100);
+        // Not a matter of taste, so whatever stands there does not count.
+        assertThat(with(own(INVOICE, "warn-twice", false)).ofScreen(INVOICE)).containsEntry("warn-twice", json(true));
+        assertThat(size(with(own(INVOICE, SIZE, 20), new Stored("GENERAL", SIZE, false, json(100), true)), INVOICE)).as("locked").isEqualTo(100);
+    }
+
+    @Test
+    void aValueThatIsNotAllowedAnyMoreIsPassedOver() throws Exception {
+        assertThat(size(with(company(INVOICE, SIZE, 70), company("GENERAL", SIZE, 20)), INVOICE)).isEqualTo(20);
+        assertThat(with(company("popup:picker", "start-text", "too long")).ofPopup(INVOICE, "picker")).containsEntry("start-text", json(""));
+    }
+
+    @Test
+    void everyPlaceThatCountsIsAskedFor() throws Exception {
+        assertThat(SettingResolver.placesOf(read(FILE), INVOICE))
+                .containsExactlyInAnyOrder(INVOICE, "GENERAL", "block:list", "popup:picker", INVOICE + "/popup:picker");
+    }
+
+    @Test
+    void aMistakeInAFileIsRefused() {
+        assertThatThrownBy(() -> read("places: { A: { uses: [nothing] } }")).hasMessageContaining("unknown block");
+        assertThatThrownBy(() -> read("places: { A: { popups: [nothing] } }")).hasMessageContaining("unknown popup");
+        assertThatThrownBy(() -> read("places: { A: { values: { x: { type: number, max: 5, default: 9 } } } }")).hasMessageContaining("own default");
+        assertThatThrownBy(() -> read("places: { A: { values: { x: { type: boolean } } } }")).hasMessageContaining("needs a type and a default");
+        assertThatThrownBy(() -> read("places: { A: { values: { x: { type: choice, default: 1 } } } }")).hasMessageContaining("needs choices");
+        assertThatThrownBy(() -> read("places: { A: { values: { x: { type: text, default: a } } }, B: { values: { x: { type: text, default: a } } } }"))
+                .hasMessageContaining("declared twice");
+        assertThatThrownBy(() -> read("places: { A: { colums: {} } }")).hasMessageContaining("colums");
+    }
+}

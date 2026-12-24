@@ -6,7 +6,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | Schema | Tables |
 | --- | --- |
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
-| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control` |
+| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `setting_value` |
 | `master` | `trade_partner` |
 
 ```mermaid
@@ -17,6 +17,7 @@ erDiagram
     role ||--o{ user_role : "is given by"
     app_user ||--o{ user_role : has
     office ||--o{ app_user : "sets the clock of"
+    app_user |o--o{ setting_value : "has of their own"
     app_user ||--o{ refresh_token : holds
     menu_area ||--o{ menu_group : holds
     menu_group ||--o{ program : holds

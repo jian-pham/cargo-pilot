@@ -25,6 +25,9 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
 | GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group` and the `controls` this user has on it, `[{code, name}]` | |
+| GET | `/api/settings/{place}` | signed-in | `place` is the code of a screen | 200 `Settings` | 404 `notFound`: the screen has nothing to set, or the caller cannot open it |
+| PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
+| DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
 | GET | `/api/roles` | `role:read`, `user:read` | `?q=&page=0&size=50` | 200, one page of `Role` | |
 | POST | `/api/roles` | `role:write` | `{code, name, controls}`. A copy sends the controls of the other role | 201 `RoleControls` | 403 `notInPackage`, 409 `conflict`, `notYoursToGive` |
 | PUT | `/api/roles/{id}` | `role:write` | `{name, version}` | 200 `Role` | 404 `notFound`, 409 `roleIsSystem`, `staleVersion` |
@@ -103,6 +106,12 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 - A control that the package lost is not shown. The role keeps it without effect, whatever is saved.
 - After the end of the subscription offices, users and roles are read only: 403 `subscriptionReadOnly`, later `subscriptionEnded`. Making a user
   inactive and making a link still work.
+
+## Body of settings
+
+`Settings` is `{place, values, popups, columns, ownColumns, columnsLocked}`, already decided between the levels ([Settings](settings.md)).
+`values` are by name, `popups` hold the values of each popup when this screen opens it, and `columns` are `{name, width, hidden, fixed}` in
+order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller arranged them.
 
 ## Bodies of the system calls
 

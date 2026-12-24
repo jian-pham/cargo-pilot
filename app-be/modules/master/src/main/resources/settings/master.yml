@@ -1,0 +1,5 @@
+# What a company and its users can set on the screens of this module (02-design/settings.md).
+# columns: in the order of the product. fixed: it cannot be hidden.
+places:
+  MDM_CMP_PTN:
+    columns: { code: { fixed: true }, name: {}, taxId: {}, email: {}, status: {} }

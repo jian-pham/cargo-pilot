@@ -43,6 +43,11 @@ class PlatformModule {
     }
 
     @Bean
+    SettingDeclarations settingDeclarations() {
+        return SettingDeclarations.load();
+    }
+
+    @Bean
     JwtEncoder jwtEncoder(JwtKeys keys) {
         return new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(keys.signingKey())));
     }

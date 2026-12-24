@@ -1,0 +1,16 @@
+package dev.cargopilot.platform.dto;
+
+import java.util.List;
+import java.util.Map;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * What counts for one user on one screen, already decided between the levels.
+ *
+ * @param popups the values of each popup when this screen opens it
+ * @param columns of the grid, in the order in which they stand
+ * @param ownColumns whether this user arranged them, so there is something to undo
+ * @param columnsLocked whether users follow the company
+ */
+public record SettingsResponse(String place, Map<String, JsonNode> values, Map<String, Map<String, JsonNode>> popups,
+        List<ColumnResponse> columns, boolean ownColumns, boolean columnsLocked) {}

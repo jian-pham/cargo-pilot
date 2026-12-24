@@ -17,7 +17,9 @@ public enum PlatformError implements ErrorCode {
     USER_LIMIT_REACHED(409, "userLimitReached"),
     USER_INACTIVE(409, "userInactive"),
     /** The value of its text is how many active users the office has. */
-    OFFICE_IN_USE(409, "officeInUse");
+    OFFICE_IN_USE(409, "officeInUse"),
+    /** The company decided this one for all its users. */
+    SETTING_LOCKED(409, "settingLocked");
 
     private final int status;
     private final String code;

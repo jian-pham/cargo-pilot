@@ -1,0 +1,134 @@
+package dev.cargopilot.platform.config;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.cargopilot.platform.constant.SettingType;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Everything that can be set, as the modules declare it in settings/{module}.yml. A mistake in a file stops the start.
+ *
+ * @param blocks settings about one subject, by the name of the block. Screens and popups share them
+ * @param places by the code of the screen
+ * @param popups by the name of the popup, wherever it opens
+ */
+public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<String, Place> places, Map<String, Place> popups) {
+    private static final String FILES = "classpath*:settings/*.yml";
+    private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+
+    /**
+     * @param uses the blocks it follows
+     * @param values its own settings, which no other place has
+     * @param columns of its grid, in the order of the product
+     * @param popups that can be opened from it
+     */
+    public record Place(List<String> uses, Map<String, Setting> values, Map<String, Column> columns, List<String> popups) {
+        public Place {
+            uses = uses == null ? List.of() : uses;
+            values = values == null ? Map.of() : values;
+            columns = columns == null ? Map.of() : columns;
+            popups = popups == null ? List.of() : popups;
+        }
+    }
+
+    /** @param fixed it cannot be hidden */
+    public record Column(boolean fixed) {}
+
+    /**
+     * @param initial the value of the product
+     * @param choices for a CHOICE
+     * @param min for a NUMBER
+     * @param max for a NUMBER, and the longest TEXT
+     * @param taste a user may have a value of their own
+     */
+    public record Setting(SettingType type, @JsonProperty("default") JsonNode initial, List<JsonNode> choices, Integer min, Integer max, boolean taste) {
+        /** Whether this can be a value of the setting. */
+        public boolean allows(JsonNode value) {
+            return switch (type) {
+                case BOOLEAN -> value.isBoolean();
+                case CHOICE -> choices.contains(value);
+                case TEXT -> value.isString() && (max == null || value.asString().length() <= max);
+                case NUMBER -> value.isNumber() && (min == null || value.asDouble() >= min) && (max == null || value.asDouble() <= max);
+            };
+        }
+    }
+
+    public SettingDeclarations {
+        blocks = blocks == null ? Map.of() : blocks;
+        places = places == null ? Map.of() : places;
+        popups = popups == null ? Map.of() : popups;
+        blocks.forEach((name, settings) -> settings.forEach((setting, declared) -> check(name + "." + setting, declared)));
+        var all = new LinkedHashMap<>(places);
+        all.putAll(popups);
+        for (var place : all.entrySet()) {
+            place.getValue().values().forEach((setting, declared) -> check(place.getKey() + "." + setting, declared));
+            for (String block : place.getValue().uses()) {
+                must(blocks.containsKey(block), place.getKey() + " uses an unknown block: " + block);
+            }
+            for (String popup : place.getValue().popups()) {
+                must(popups.containsKey(popup), place.getKey() + " opens an unknown popup: " + popup);
+            }
+        }
+        // One name is one setting. A popup follows its screen by name, so two of them would be mixed up.
+        var seen = new ArrayList<String>();
+        blocks.values().forEach(block -> seen.addAll(block.keySet()));
+        all.values().forEach(place -> seen.addAll(place.values().keySet()));
+        must(seen.size() == seen.stream().distinct().count(), "a setting is declared twice, put it in a block: " + seen);
+    }
+
+    private static void check(String name, Setting setting) {
+        must(setting != null && setting.type() != null && setting.initial() != null, name + " needs a type and a default");
+        must((setting.type() == SettingType.CHOICE) == (setting.choices() != null), name + " needs choices when it is a choice, and only then");
+        must(setting.allows(setting.initial()), name + " does not allow its own default");
+    }
+
+    private static void must(boolean right, String otherwise) {
+        if (!right) {
+            throw new IllegalStateException("settings files are wrong: " + otherwise);
+        }
+    }
+
+    static SettingDeclarations load() {
+        try {
+            return read(new PathMatchingResourcePatternResolver().getResources(FILES));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public static SettingDeclarations read(Resource... files) throws IOException {
+        var blocks = new LinkedHashMap<String, Map<String, Setting>>();
+        var places = new LinkedHashMap<String, Place>();
+        var popups = new LinkedHashMap<String, Place>();
+        for (Resource file : files) {
+            try (var text = file.getInputStream()) {
+                var part = JSON.convertValue(new Yaml(new SafeConstructor(new LoaderOptions())).load(text), Part.class);
+                add(blocks, part.blocks());
+                add(places, part.places());
+                add(popups, part.popups());
+            }
+        }
+        return new SettingDeclarations(blocks, places, popups);
+    }
+
+    private static <T> void add(Map<String, T> all, Map<String, T> some) {
+        if (some != null) {
+            some.forEach((name, value) -> must(all.put(name, value) == null, name + " is in two files"));
+        }
+    }
+
+    /** One file. Only all of them together can be checked, because a screen may use the block of another module. */
+    private record Part(Map<String, Map<String, Setting>> blocks, Map<String, Place> places, Map<String, Place> popups) {}
+}

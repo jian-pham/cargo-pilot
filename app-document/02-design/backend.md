@@ -22,6 +22,7 @@ modules/master/src/main/
       impl/         the rules and the transactions
   resources/
     access-rules/master.yml             every API and who may call it
+    settings/master.yml                 what can be set on its screens
     db/migration/master/                migrations
     messages/en/, messages/vi/          texts for users
 ```
