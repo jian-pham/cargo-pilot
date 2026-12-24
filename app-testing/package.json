@@ -6,8 +6,14 @@
   "scripts": {
     "e2e": "playwright test",
     "e2e:system": "playwright test -c playwright.system.config.ts",
+    "load:test": "node --test load/result.test.mjs",
+    "load:up": "node load/run.mjs up",
     "load:smoke": "node load/run.mjs smoke",
-    "load": "node load/run.mjs load"
+    "load": "node load/run.mjs load",
+    "load:stress": "node load/run.mjs stress",
+    "load:soak": "node load/run.mjs soak",
+    "load:round": "node load/run.mjs round",
+    "load:down": "node load/run.mjs down"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
