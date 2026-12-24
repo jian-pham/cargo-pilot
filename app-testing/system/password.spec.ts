@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, uniqueCode } from './session';
+import { editor, open, saveRow, uniqueCode } from './session';
 
 const PASSWORD = 'correct horse battery';
 
@@ -7,9 +7,9 @@ test('a new administrator chooses a password with the link and signs in', async 
   await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   await page.getByTestId('action-new').click();
-  await page.getByTestId('field-loginId').fill(loginId);
-  await page.getByTestId('field-displayName').fill('Ada Lovelace');
-  await page.getByTestId('action-submit').click();
+  await editor(page, 'Login ID').fill(loginId);
+  await editor(page, 'Name').fill('Ada Lovelace');
+  await saveRow(page);
   const path = `/system/password#${(await page.getByTestId('link').inputValue()).split('#')[1]}`;
 
   const theirs = await (await browser.newContext({ baseURL })).newPage();

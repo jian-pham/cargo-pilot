@@ -16,25 +16,26 @@ export const useOwnLoginId = () =>
 
 /** Forgotten when its panel closes: an edit starts from the version the backend holds now. */
 export const useAdministrator = (id: string) =>
-  useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Administrator>(`/administrators/${id}`), enabled: id !== 'new', gcTime: 0 });
+  useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Administrator>(`/administrators/${id}`), gcTime: 0 });
 
-type Input = { loginId: string; displayName: string; active: boolean };
+type Input = { administrator: Administrator | null; loginId: string; displayName: string; active: boolean };
 type Saved = { administrator: Administrator; made?: MadeLink };
 
 /** Creates without an `administrator`, which also brings a link, otherwise changes that one. `gcTime` 0: the link does not stay in memory. */
-export function useSaveAdministrator(administrator: Administrator | null) {
+export function useSaveAdministrator() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ loginId, displayName, active }: Input): Promise<Saved> => {
+    mutationFn: async ({ administrator, loginId, displayName, active }: Input): Promise<Saved> => {
       if (administrator) {
         return { administrator: (await systemApi.put<Administrator>(`/administrators/${administrator.id}`, { displayName, active, version: administrator.version })).data };
       }
       const { administrator: created, ...made } = (await systemApi.post<NewAdministrator>('/administrators', { loginId, displayName })).data;
       return { administrator: created, made };
     },
+    // Resolves when the list has it too.
     onSuccess: (saved) => {
       client.setQueryData([...KEY, 'one', String(saved.administrator.id)], { data: saved.administrator, meta: null });
-      void client.invalidateQueries({ queryKey: [...KEY, 'list'] });
+      return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
     },
     gcTime: 0,
   });

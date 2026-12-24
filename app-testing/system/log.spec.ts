@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, createDatabase, DB_HOST, DB_PASSWORD, open, uniqueCode } from './session';
+import { call, createDatabase, DB_HOST, DB_PASSWORD, editor, open, rowClosed, saveRow, uniqueCode } from './session';
 
 const line = (id: number, action: string, tenantCode: string | null, before: object | null, after: object | null) =>
   ({ id, at: { epoch: 1784116800123, local: '2026-07-15T08:00:00.123-04:00', zone: 'America/Toronto', offset: '-04:00' }, by: 'ada', action, tenantCode, before, after });
@@ -36,10 +36,10 @@ test('a change shows on the log at once', async ({ page }) => {
   const code = uniqueCode('L').toUpperCase();
   await page.getByTestId('menu-customers').click();
   await page.getByTestId('action-new').click();
-  await page.getByTestId('field-code').fill(code);
-  await page.getByTestId('field-name').fill('Logged');
-  await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(/\/customers\?open=\d+$/);
+  await editor(page, 'Code').fill(code);
+  await editor(page, 'Name').fill('Logged');
+  await saveRow(page);
+  await rowClosed(page);
   await page.getByTestId('menu-log').click();
   await expect(rows.filter({ hasText: code })).toContainText('Customer added');
 });

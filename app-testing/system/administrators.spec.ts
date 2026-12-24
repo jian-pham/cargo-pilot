@@ -1,12 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, open, openRow, panel, row as rowOf, uniqueCode } from './session';
+import { CODE_IN_USE, editor, open, openRow, panel, row as rowOf, rowClosed, uniqueCode } from './session';
 
 /** Adds an administrator, returns the link that was shown, and leaves the panel open. */
 async function add(page: Page, loginId: string) {
   await page.getByTestId('action-new').click();
-  await page.getByTestId('field-loginId').fill(loginId);
-  await page.getByTestId('field-displayName').fill('Ada Lovelace');
-  await page.getByTestId('action-submit').click();
+  await editor(page, 'Login ID').fill(loginId);
+  await editor(page, 'Name').fill('Ada Lovelace');
+  await page.keyboard.press('Enter');
   await expect(page.getByTestId('link')).toHaveValue(/\/password#.+/);
   return page.getByTestId('link').inputValue();
 }
@@ -22,15 +22,17 @@ test('an administrator is added, and the link is shown once and copied', async (
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, '/system/en/administrators');
   await page.getByTestId('action-new').click();
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByText('Required')).toHaveCount(2);
-  await page.getByTestId('field-loginId').fill('sysadmin');
-  await page.getByTestId('field-displayName').fill('Somebody');
-  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('You get a link')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Login ID is required')).toBeVisible();
+  await editor(page, 'Login ID').fill('sysadmin');
+  await editor(page, 'Name').fill('Somebody');
+  await page.keyboard.press('Enter');
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
-  await page.getByTestId('action-close-panel').click();
-  await page.getByTestId('action-confirm').click();
-  await expect(panel(page)).toHaveCount(0);
+  await expect(editor(page, 'Name')).toHaveValue('Somebody');
+  await page.getByTestId('action-row-cancel').click();
+  await rowClosed(page);
+  await expect(page.getByText(CODE_IN_USE)).toHaveCount(0);
 
   const loginId = uniqueCode('a');
   const link = await add(page, loginId);
@@ -55,19 +57,19 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   const loginId = uniqueCode('a');
   await add(page, loginId);
   const row = rowOf(page, loginId);
-  await page.getByTestId('action-edit').click();
-  await expect(page.getByTestId('field-loginId')).toBeDisabled();
-  await page.getByTestId('field-displayName').fill('Grace Hopper');
-  await page.getByTestId('field-active').click();
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByTestId('action-edit')).toBeVisible();
-  await expect(panel(page)).toContainText('Inactive');
-  await find(page, loginId);
+  await openRow(page, loginId, 'edit');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(editor(page, 'Login ID')).toHaveCount(0);
+  await editor(page, 'Name').fill('Grace Hopper');
+  await editor(page, 'State').click();
+  await page.getByRole('option', { name: 'Inactive', exact: true }).click();
+  await page.getByTestId('action-row-save').click();
+  await rowClosed(page);
   await expect(row).toContainText('Grace Hopper');
   await expect(row).toContainText('Inactive');
 
-  // Nobody can shut oneself out.
   await find(page, 'sysadmin');
+  // Nobody can shut oneself out.
   await openRow(page, 'sysadmin');
   await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
   await page.getByTestId('action-edit').click();

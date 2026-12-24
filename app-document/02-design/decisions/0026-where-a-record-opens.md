@@ -43,21 +43,24 @@ The owner decided that a side panel is not the first choice where the table alre
 
 Between the last two, how complex the record is decides. Each screen says in its design which one it uses.
 
-**State: not built.** Today only a new area or group of the menu is typed in its row, and a few switches are in the row. How it shall work:
+**State: built** for the first four screens of the table below, on both sites. The editors are those of gridnova; nothing is drawn by us in a cell.
 
 1. "Edit" in the menu of the row opens the editors of the whole row at once, not of a single cell: several fields then make one save with one version.
-2. Enter saves and Escape gives up. What the backend refuses is said above the table, and the row stays open with what was typed.
-3. "New" adds an empty row and opens it. "Delete" asks first, as everywhere.
-4. One row is open at a time. Leaving it with something not saved asks first (point 7).
+   The button at the end of the row becomes Save and Cancel.
+2. Enter, Ctrl+S or Save saves, Escape or Cancel gives up. What the backend refuses is said above the table, and the row stays open with what was typed; a field that it
+   names is marked. When somebody else was faster, their version can be loaded, after a question.
+3. "New" adds an empty row and opens it. "Delete" asks first, as everywhere, and is offered only where the backend has a call for it.
+4. One row is open at a time. Pressing another row saves the open one, as gridnova does it, or stays when something is wrong. A search, another page, opening or closing a level of a tree, or
+   closing the tab asks first when something was typed (point 7).
+5. "View" still opens the side panel, to read. Its "Edit" leads to the row in a tree, which is always there. Customers and administrators keep their form in the
+   panel, because a link can open a record that is on no row of the present page.
 
-A first look at the present screens, a proposal for the owner:
-
-| Screen | Fits in its row | Why |
+| Screen | In its row | Why |
 | --- | --- | --- |
-| Programs (`/system`) | Yes | Name, other names, index, on or off |
-| Standard menu, master menu | Yes | The same, and the group and the icon as columns |
-| Customers (`/system`) | Yes | Code, name, contact |
-| Administrators (`/system`) | Yes, but the link for the password needs a place | Sign-in name, name, active |
+| Programs (`/system`) | Built | Name, other names, index. On or off is a switch in the row |
+| Standard menu, master menu | Built | Name, other names, and the group and the icon as columns |
+| Customers (`/system`) | Built | Code, name, contact |
+| Administrators (`/system`) | Built. The panel opens after a new one, with the link for the password | Sign-in name, name, active |
 | Offices, partners, users | No | They have a history, and more fields than the table shows |
 | Tenants, packages | No | Several parts, or a list of programs |
 | Starting roles (`/system`) | No, in the side panel since 2026-12-24 | The table of rights fits there, the owner found. Whether the roles of a tenant leave their tab too is open |

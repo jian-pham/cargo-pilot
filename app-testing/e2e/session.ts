@@ -64,3 +64,9 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
     expect(frame.y + frame.height - main.y - main.height).toBeLessThan(30);
   }).toPass();
 }
+
+/** The editor of a column in the row that is open. gridnova names it after the heading. */
+export const editor = (page: Page, column: string) => page.locator('.gn-cell-row-editing').getByLabel(column, { exact: true });
+export const saveRow = (page: Page) => page.getByTestId('action-row-save').click();
+/** Saved or given up. */
+export const rowClosed = (page: Page) => expect(page.getByTestId('action-row-save')).toHaveCount(0);

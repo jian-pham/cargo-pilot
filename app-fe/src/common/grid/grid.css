@@ -52,6 +52,9 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
 }
 
+/* In a list the star that says "must be filled in" matters only while a row is open. */
+[data-list] .gn-root:not(:has(.gn-row-editing)) .gn-required { display: none; }
+
 /*
  * The row that the user is on, in every grid: pressed, or reached with the arrow keys. Until there is one, it is the row of the record
  * that is open beside its list, whose cells say so (CargoListGrid). So one row at most is marked. While several cells are selected no row

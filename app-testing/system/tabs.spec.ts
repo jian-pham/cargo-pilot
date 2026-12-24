@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { open } from './session';
+import { editor, open } from './session';
 
 const names = (page: Page) => page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
 const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
@@ -11,18 +11,18 @@ const choose = async (page: Page, tab: string, action: string) => {
 test('each page opens in a tab that keeps its search and its text, also over a reload', async ({ page }) => {
   await open(page, '/system/en/customers?q=demo');
   await page.getByTestId('action-new').click();
-  await page.getByTestId('field-name').fill('Half typed');
+  await editor(page, 'Name').fill('Half typed');
   await page.getByTestId('menu-packages').click();
   await expect(page).toHaveURL('/system/en/packages');
   await expect.poll(() => names(page)).toEqual(['customers', 'packages']);
-  await expect(page.getByTestId('field-name')).toBeHidden();
+  await expect(editor(page, 'Name')).toBeHidden();
   await page.getByTestId('menu-customers').click();
-  await expect(page).toHaveURL('/system/en/customers?q=demo&open=new');
-  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+  await expect(page).toHaveURL('/system/en/customers?q=demo');
+  await expect(editor(page, 'Name')).toHaveValue('Half typed');
 
   await page.getByRole('button', { name: 'Close Customers' }).click();
   await page.getByTestId('action-cancel').click();
-  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+  await expect(editor(page, 'Name')).toHaveValue('Half typed');
   page.on('dialog', (dialog) => void dialog.accept());
   await page.reload();
   await expect.poll(() => names(page)).toEqual(['customers', 'packages']);
@@ -42,9 +42,9 @@ test('a page is open twice, each copy with its own search', async ({ page }) => 
   await page.getByTestId('tab-customers').click();
   await expect(shown(page).getByTestId('search')).toHaveValue('demo');
   await shown(page).getByTestId('action-new').click();
-  await expect(page).toHaveURL('/system/en/customers?q=demo&open=new');
+  await expect(shown(page).getByTestId('action-row-save')).toBeVisible();
   await page.getByTestId('tab-customers?i=2').click();
-  await expect(shown(page).getByTestId('record-panel')).toHaveCount(0);
+  await expect(shown(page).getByTestId('action-row-save')).toHaveCount(0);
   await expect.poll(() => names(page)).toEqual(['customers', 'customers?i=2']);
 });
 

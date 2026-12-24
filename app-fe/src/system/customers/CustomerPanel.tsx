@@ -23,13 +23,6 @@ export function CustomerPanel({ panel }: { panel: PanelState }) {
   const common = useTranslations('common');
   const { data, error, refetch } = useCustomer(panel.id);
   const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
-  if (panel.id === 'new') {
-    return (
-      <RecordPanel panel={panel} title={t('new')}>
-        <CustomerForm customer={null} onReload={() => {}} onSaved={({ id }) => { panel.saved(id); done(); }} />
-      </RecordPanel>
-    );
-  }
   const customer = data?.data;
   if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (

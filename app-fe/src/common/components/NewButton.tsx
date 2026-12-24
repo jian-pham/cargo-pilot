@@ -5,8 +5,8 @@ import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 
 /** "New" above a list, also with a shortcut. */
-export function NewButton({ onClick }: { onClick: () => void }) {
+export function NewButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
   const name = useTranslations('common')('new');
-  useShortcuts({ 'list.new': onClick });
-  return <Button data-testid="action-new" onClick={onClick}><PlusIcon aria-hidden />{name}</Button>;
+  useShortcuts(disabled ? {} : { 'list.new': onClick });
+  return <Button data-testid="action-new" disabled={disabled} onClick={onClick}><PlusIcon aria-hidden />{name}</Button>;
 }

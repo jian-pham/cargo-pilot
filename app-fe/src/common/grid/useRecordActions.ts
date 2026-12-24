@@ -9,6 +9,8 @@ type Options<T> = {
   name: (row: T) => string;
   /** Whether this user may change this record. Without it nobody can. */
   canEdit?: (row: T) => boolean;
+  /** Opens the row itself, where the table shows every field. Without it the form in the panel opens. */
+  editRow?: (row: T) => void;
   /** The panel has a part with the history. */
   history?: true;
   /** What else this screen offers, below the usual entries. */
@@ -16,14 +18,19 @@ type Options<T> = {
 };
 
 /** The entries that every list with a side panel has: view and edit, then its history and what the screen adds. */
-export function useRecordActions<T>(panel: PanelState, { id, name, canEdit, history, more }: Options<T>): RowActions<T> {
+export function useRecordActions<T>(panel: PanelState, { id, name, canEdit, editRow, history, more }: Options<T>): RowActions<T> {
   const t = useTranslations('common');
   return {
     name,
     isOpen: (row) => panel.id === String(id(row)),
     of: (row) => [
       { key: 'view', label: t('view'), icon: EyeIcon, href: panel.href(id(row)), run: () => panel.open(id(row), { view: 'details' }) },
-      ...(canEdit?.(row) ? [{ key: 'edit', label: t('edit'), icon: PencilIcon, run: () => panel.open(id(row), { edit: true }) }] : []),
+      ...(canEdit?.(row) ? [{ key: 'edit', label: t('edit'), icon: PencilIcon, ...(editRow && { takesFocus: true as const }), run: () => {
+        if (!editRow) { panel.open(id(row), { edit: true }); return; }
+        // It lies over the list, so over the row too.
+        if (panel.id) panel.close();
+        editRow(row);
+      } }] : []),
       ...(history ? [{ key: 'history', label: t('history'), icon: HistoryIcon, run: () => panel.open(id(row), { view: 'history' }) }] : []),
       ...(more?.(row) ?? []),
     ],

@@ -23,7 +23,7 @@ async function tokenOf(page: Page): Promise<string> {
 }
 
 /** Prepares and checks records past the screen, with a session of its own: one for a test, because a sign-in is slow on purpose. */
-export async function call(page: Page, method: 'get' | 'post', path: string, data?: object) {
+export async function call(page: Page, method: 'get' | 'post' | 'put', path: string, data?: object) {
   const token = tokens.get(page) ?? tokenOf(page);
   tokens.set(page, token);
   const answer = await page.request[method](`/api/system${path}`, { data, headers: { Authorization: `Bearer ${await token}` } });
@@ -59,7 +59,7 @@ export async function openMenu(page: Page, row: Locator) {
 }
 
 /** The row of a list, by what the screen names as its key, without the part that holds its menu. */
-export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]:not(:has([data-testid=row-actions]))`);
+export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]:not(:has([data-testid=row-actions], [data-testid=action-row-save]))`);
 
 /** Takes an entry of the menu of that row. */
 export async function openRow(page: Page, key: string, entry = 'view') {
@@ -95,3 +95,9 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
     expect(frame.y + frame.height - main.y - main.height).toBeLessThan(30);
   }).toPass();
 }
+
+/** The editor of a column in the row that is open. gridnova names it after the heading. */
+export const editor = (page: Page, column: string) => page.locator('.gn-cell-row-editing').getByLabel(column, { exact: true });
+export const saveRow = (page: Page) => page.getByTestId('action-row-save').click();
+/** Saved or given up. */
+export const rowClosed = (page: Page) => expect(page.getByTestId('action-row-save')).toHaveCount(0);
