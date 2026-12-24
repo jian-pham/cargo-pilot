@@ -23,6 +23,8 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await page.getByLabel('Name').press('Control+s');
   await expect(page.getByText('Required').first()).toBeVisible();
   await page.keyboard.press('Alt+PageUp');
+  // The address changes a moment before the tab does, and the next key counts from the tab.
+  await expect(page.getByTestId('tab-HOME')).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL('/u/0/en');
   await page.keyboard.press('Alt+PageDown');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
