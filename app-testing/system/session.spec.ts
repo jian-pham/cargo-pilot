@@ -84,7 +84,7 @@ test('an unknown page or record says so inside the frame, and leads back', async
   await open(page, '/system/en/nothing-here');
   for (const [address, box, text] of [
     ['/system/en/nothing-here', 'screen-missing', 'This page does not exist.'],
-    ['/system/en/starting-roles/NOBODY', 'record-missing', 'This record does not exist'],
+    ['/system/en/starting-roles?open=NOBODY', 'record-missing', 'This record does not exist'],
   ]) {
     await page.goto(address!);
     await expect(page.getByTestId(box!)).toContainText(text!);
