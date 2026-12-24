@@ -19,7 +19,7 @@ export const activityListQuery = (get: Fetcher, { page, ...filters }: ActivitySe
   queryFn: () => get<Activity[]>('/activities', { ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)), page }),
 });
 
-export const activityQuery = (get: Fetcher, id: number) => ({
+export const activityQuery = (get: Fetcher, id: string) => ({
   queryKey: ['activities', 'one', id],
   queryFn: () => get<ActivityDetail>(`/activities/${id}`),
 });

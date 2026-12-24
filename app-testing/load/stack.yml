@@ -1,0 +1,12 @@
+# Laid over ../../deploy/docker-compose.yml by run.mjs: a stack of its own for load, with other ports and its own volumes, which is
+# thrown away after the round. The other ports of the services are closed, so it can stand beside the developer's stack.
+name: cargo-pilot-load
+services:
+  db: { ports: !override [] }
+  broker: { ports: !override [] }
+  redis: { ports: !override [] }
+  app:
+    ports: !override []
+    labels: { cargo-pilot.commit: "${LOAD_COMMIT:?run it with load/run.mjs up}" }
+  gateway: { ports: !override [] }
+  web: { ports: !override ["127.0.0.1:3090:3000"] }

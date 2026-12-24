@@ -40,3 +40,7 @@ jobs:
         working-directory: deploy
       - run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && pnpm run e2e
         working-directory: app-testing
+      # Answers only, no times: shared runners are uneven. It uses the stack above, which is thrown away with the runner.
+      - run: pnpm run load:test && pnpm run load:smoke
+        working-directory: app-testing
+        env: { LOAD_STACK: cargo-pilot }
