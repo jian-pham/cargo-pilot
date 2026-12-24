@@ -111,6 +111,8 @@ test('the interface and the menu follow the chosen language', async ({ page }) =
   await page.getByLabel('Tên đăng nhập').fill('viewer');
   await page.getByLabel('Mật khẩu').fill('cargopilot');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  // As in signIn: a click before the page has its scripts does nothing.
+  await page.locator('[data-ready=true]').first().waitFor();
   await page.getByRole('button', { name: 'Dữ liệu gốc' }).click();
   await expect(page.getByRole('link', { name: 'Đối tác' })).toBeVisible();
 });
