@@ -7,13 +7,16 @@
     "ADD_SUBSCRIPTION": "Thêm đăng ký gói", "FIRST_ADMINISTRATOR_LINK": "Liên kết cho quản trị viên đầu tiên",
     "CREATE_CUSTOMER": "Thêm khách hàng", "CHANGE_CUSTOMER": "Sửa khách hàng", "SUSPEND_CUSTOMER": "Tạm ngưng khách hàng",
     "ACTIVATE_CUSTOMER": "Kích hoạt khách hàng", "CREATE_PACKAGE": "Thêm gói", "CHANGE_PACKAGE": "Sửa gói",
+    "ADD_PROGRAM": "Thêm màn hình", "CHANGE_PROGRAM": "Sửa màn hình", "DELETE_PROGRAM": "Xóa màn hình",
+    "CHANGE_MENU": "Sửa menu chuẩn", "CHANGE_STARTING_ROLE": "Sửa vai trò ban đầu",
     "CREATE_ADMINISTRATOR": "Thêm quản trị viên", "CHANGE_ADMINISTRATOR": "Sửa quản trị viên",
     "ADMINISTRATOR_PASSWORD_LINK": "Liên kết mật khẩu mới"
   },
   "fields": {
     "code": "Mã", "name": "Tên", "names": "Tên khác", "state": "Trạng thái", "contact": "Liên hệ", "host": "Máy chủ", "port": "Cổng", "databaseName": "Cơ sở dữ liệu",
     "username": "Người dùng", "poolSize": "Số kết nối", "maxUsers": "Số người dùng tối đa", "programs": "Chương trình", "loginId": "Tên đăng nhập",
-    "displayName": "Tên", "active": "Hoạt động",
+    "displayName": "Tên", "active": "Hoạt động", "controls": "Các nút",
+    "kind": "Loại", "parentCode": "Thuộc", "icon": "Biểu tượng", "sortOrder": "Thứ tự", "hidden": "Ẩn",
     "packageCode": "Gói", "startsOn": "Bắt đầu", "endsOn": "Kết thúc", "customerCode": "Khách hàng", "language": "Ngôn ngữ", "email": "Email"
   }
 }

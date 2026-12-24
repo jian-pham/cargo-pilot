@@ -23,12 +23,12 @@ async function tokenOf(page: Page): Promise<string> {
 }
 
 /** Prepares and checks records past the screen, with a session of its own: one for a test, because a sign-in is slow on purpose. */
-export async function call(page: Page, method: 'get' | 'post' | 'put', path: string, data?: object) {
+export async function call(page: Page, method: 'get' | 'post' | 'put' | 'delete', path: string, data?: object) {
   const token = tokens.get(page) ?? tokenOf(page);
   tokens.set(page, token);
   const answer = await page.request[method](`/api/system${path}`, { data, headers: { Authorization: `Bearer ${await token}` } });
   expect(answer.ok(), await answer.text()).toBe(true);
-  return (await answer.json()).data;
+  return answer.status() === 204 ? undefined : (await answer.json()).data;
 }
 
 /** Signs in and lands on `path`. */
@@ -66,6 +66,9 @@ export const editRow = (page: Page, key: string) => row(page, key).getByRole('gr
 export const panel = (page: Page) => page.getByTestId('record-panel');
 
 export const uniqueCode = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** A free code of a program in that group. */
+export const programCode = (group = 'MDM_CMP') => `${group}_${Array.from({ length: 3 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('')}`.replace(/_NEW$/, '_NEX');
 
 /** Takes an entry of a shared select. Its list opens in the page, not in the browser. */
 export async function choose(page: Page, select: Locator, entry: string) {

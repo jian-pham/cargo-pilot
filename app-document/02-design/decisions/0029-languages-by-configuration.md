@@ -17,8 +17,8 @@ be written that nobody could read on any page.
 2. **No start without texts.** A listed language needs `messages/{code}` with the same keys as the default; otherwise the backend stops
    at the start and says which one is missing.
 3. **One check for every record**, `@SupportedLanguage` for the language of a user and of a company, `Names.checked` for `names`. A
-   language that is not on the list is refused at its field. This changes point 3 of [0028](0028-names-by-language.md), by which any
-   language could be written before the interface had it.
+   language that is not on the list is refused at its field. [0028](0028-names-by-language.md), point 3, first
+   allowed any language.
 4. **A name that is stored stays.** One in a language that is not on the list, written earlier or before the language was taken off, is
    neither lost nor refused when its entry is saved. It cannot be changed, and goes only with the entry or when the entry is reset.
 5. **The databases do not know the list.** Their two checks are dropped, so a new language needs no migration.

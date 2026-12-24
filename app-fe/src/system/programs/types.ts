@@ -1,9 +1,20 @@
+import type { Named } from '@/common/menu/names';
+
+/** What can be done on the screen. `code` is the right to it, such as `invoice:write`. */
+export type Control = Named & { code: string };
 /** `fixed` cannot be turned off: the screens of administration. */
-export type Program = {
-  code: string; name: string; names: Record<string, string>; active: boolean; fixed: boolean;
+export type Program = Named & {
+  code: string; active: boolean; fixed: boolean;
   /** In packages. Any other belongs to every company. */
   sold: boolean;
   /** How many packages have it. */
   packages: number;
-  controls: { code: string; name: string }[]; version: number;
+  /** Added by a system administrator, not by a release. Only such a one can be deleted, and get other buttons. */
+  own?: boolean;
+  /** The product keeps this code for a screen that is not built. It is only read, until it is added. */
+  reserved?: boolean;
+  controls: Control[];
+  /** Null for a reserved one. */
+  version: number | null;
 };
+export type NewProgram = Named & Pick<Program, 'code' | 'controls'>;

@@ -1,4 +1,5 @@
 import type { ColumnEdit } from '@/common/grid/rowEditing';
+import type { SupportedLanguage } from '@/common/languages/types';
 
 /** One main name, and the names in other languages where somebody wrote them (ADR 0028). */
 export type Named = { name: string; names: Record<string, string> };
@@ -25,7 +26,10 @@ export function readNames(text: string): Named['names'] | null {
     return null;
   }
 }
+/** As they are sent: without spaces around them, and without the empty ones. */
+export const tidyNames = (names: Named['names']): Named['names'] =>
+  Object.fromEntries(Object.entries(names).map(([language, name]) => [language, name.trim()]).filter(([, name]) => name));
 /** How a grid edits the column with the other names: a select of the `languages`, called `label`, and the name in the chosen one. */
-export const namesEdit = <T,>(languages: { value: string; label: string }[], label: string, of: (row: T) => Named['names'], put: (row: T, names: Named['names']) => T): ColumnEdit<T> => ({
-  value: (row) => namesText(of(row)), names: label, options: () => languages, check: (text) => (readNames(text) ? undefined : 'names'), put: (row, text) => put(row, readNames(text) ?? {}),
+export const namesEdit = <T,>(languages: SupportedLanguage[], label: string, of: (row: T) => Named['names'], put: (row: T, names: Named['names']) => T): ColumnEdit<T> => ({
+  value: (row) => namesText(of(row)), names: label, options: () => languages.map(({ code, name }) => ({ value: code, label: name })), check: (text) => (readNames(text) ? undefined : 'names'), put: (row, text) => put(row, readNames(text) ?? {}),
 });

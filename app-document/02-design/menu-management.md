@@ -151,7 +151,11 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - Rows cannot be dragged while a search or a role leaves some out: nobody could see where one lands.
 - A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
 - Other names are written one language at a time: a select of the language and the name beside it, in one cell (`namesEditor.ts`), as the owner decided on 2026-12-24. The languages come from
-  `useNameLanguages`, for now those of the interface.
+  the backend (`useLanguages`, [ADR 0029](decisions/0029-languages-by-configuration.md)).
+- **Programs** shows every code of the product; one that is only reserved is grey and says "Not built". "New" opens a form in the side panel, because
+  the table does not show all of a program: code, names and buttons. It starts with the code and names of the chosen reserved program, or the beginning of a
+  code in the chosen area or group. One that was added is also changed there; one of the product keeps its editors in the row, for its names
+  (`form` of `useRowEditing`). "Delete" stands above the list and works only for an added one.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.

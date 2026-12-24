@@ -187,8 +187,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   /** A double click, or a key: the editors of the row where it is changed there, otherwise its record. Whether something was there to open. */
   function openRow(line: Line<T>, column: string) {
     if (held) return false;
-    if (editing && (editing.canEdit?.(line.row) ?? true)) editing.open(keyOf(line), column);
-    else if (actions?.open) actions.open(line.row);
+    if (editing?.edit(line.row, keyOf(line), column)) return true;
+    if (actions?.open) actions.open(line.row);
     else return false;
     return true;
   }

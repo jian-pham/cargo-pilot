@@ -38,6 +38,8 @@ type Options<T> = {
   save: (row: T, typed: Typed, isNew: boolean) => Promise<string | number | void>;
   /** Leave it out where every row can be changed. */
   canEdit?: (row: T) => boolean;
+  /** For a record that has more than the table shows: opens its form, which then takes the place of the editors in the row. */
+  form?: (row: T) => (() => void) | undefined;
   /** It lies over the list, so it closes when a row is opened. */
   panel?: PanelState;
 };
@@ -53,6 +55,8 @@ export type RowEditing<T> = Options<T> & {
   chosen: string | null;
   isNew: boolean;
   open: (key: string | number, column?: string) => void;
+  /** Opens the row, or the form of its record. False where it cannot be changed. */
+  edit: (row: T, key: string | number, column?: string) => boolean;
   /** Without `at` the new row is the first one. */
   add: (row: T, at?: (rows: T[]) => number) => void;
   /** Saves the open row, or gives it up. */
@@ -75,10 +79,17 @@ export function useRowEditing<T>(options: Options<T>): RowEditing<T> {
     if (options.panel?.id) options.panel.close();
     set((now) => (now.job ? { ...now, next: wanted } : { job: wanted, next: null }));
   };
+  const open = (key: string | number, column?: string) => ask({ key, column });
   return {
     ...options, job, next, active: job !== null, saving, chosen, isNew: job?.blank !== undefined, choose, bind, finish,
     save: async (...row) => { setSaving(true); try { return await options.save(...row); } finally { setSaving(false); } },
-    open: (key, column) => ask({ key, column }),
+    open,
+    edit: (row, key, column) => {
+      if (!(options.canEdit?.(row) ?? true)) return false;
+      const form = options.form?.(row);
+      if (form) form(); else open(key, column);
+      return true;
+    },
     add: (row, at = () => 0) => ask({ key: NEW_ROW, blank: { row, at } }),
     done: (key) => { if (key != null) choose(String(key)); set((now) => ({ job: now.next, next: null })); },
     stay: () => set((now) => ({ ...now, next: null })),

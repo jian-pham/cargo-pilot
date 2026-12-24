@@ -1,5 +1,5 @@
 {
-  "controls": "What can be allowed",
+  "controls": "Buttons",
   "packages": "Packages",
   "inMenu": "Open in the standard menu",
   "turn": "Turn {name} on or off",
@@ -10,5 +10,18 @@
   "turnOff": "Turn off",
   "noMatch": "No program matches “{q}”.",
   "everyCompany": "Every company",
-  "offEveryText": "It leaves every menu and its calls are refused, in every tenant. Data and rights stay."
+  "offEveryText": "It leaves every menu and its calls are refused, in every tenant. Data and rights stay.",
+  "notBuilt": "Not built",
+  "newProgram": "New program",
+  "newWith": "Add {code}",
+  "codeText": "Area, group and screen, such as ACC_OPR_INV. It never changes.",
+  "controlsText": "All codes begin with the same word, and one is “read”, which opens the screen: invoice:read, invoice:write. A button works only when the version that runs asks for its code.",
+  "openName": "Open",
+  "addControl": "Add a button",
+  "removeControl": "Remove this button",
+  "needsPackage": "No company sees an added program until one of its packages has it.",
+  "toPackages": "Go to the packages",
+  "reservedText": "The product keeps this code for a screen that is not built yet. Choose its row and “New” to add it now.",
+  "deleteTitle": "Delete {name}?",
+  "deleteText": "It leaves the standard menu, and the starting roles lose its buttons. If the product keeps this code, it is shown as not built again."
 }

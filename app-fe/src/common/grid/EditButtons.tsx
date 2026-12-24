@@ -39,7 +39,7 @@ export function EditButtons<T>({ editing, rows, rowKey, add, remove }: Props<T>)
     <div className="grid justify-items-end" data-testid="edit-buttons">
       <div className={cn('col-start-1 row-start-1 flex gap-2', active && 'invisible')}>
         {add && <Button data-testid="action-new" title={add.hint} disabled={!canAdd} onClick={add.run}><PlusIcon aria-hidden />{add.name ?? t('new')}</Button>}
-        <Button variant="outline" data-testid="action-list-edit" disabled={active || !mayEdit} onClick={() => editing.open(chosen!)}><PencilIcon aria-hidden />{t('edit')}</Button>
+        <Button variant="outline" data-testid="action-list-edit" disabled={active || !mayEdit} onClick={() => editing.edit(row!, chosen!)}><PencilIcon aria-hidden />{t('edit')}</Button>
         {remove && <Button variant="outline" data-testid="action-list-delete" disabled={active || !removal} onClick={() => { setAsked(removal!); setAsking(true); }}><Trash2Icon aria-hidden />{t('delete')}</Button>}
       </div>
       <div className={cn('col-start-1 row-start-1 flex gap-2', !active && 'invisible')}>

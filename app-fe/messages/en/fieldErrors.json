@@ -1,6 +1,11 @@
 {
   "NotBlank": "Required", "invalid": "Not valid.", "date": "Not a date. Type it as 23/12/2026.",
   "Pattern": "Contains a character that is not allowed, or starts or ends wrongly.", "names": "At most 100 characters in each language.", "codeUsed": "This code is already used.",
+  "inUse": "This code is already used.", "SupportedLanguage": "A name in a language that is not supported cannot be added or changed.",
+  "programCode": "Area, group and screen of three capital letters each, such as ACC_OPR_INV; _002 to _099 for a further version. No part is NEW.",
+  "programGroup": "The menu of the product has no such area and group.",
+  "buttonCode": "Two words in small letters with a colon between, such as invoice:write.", "buttonThing": "All codes must begin with the same word.",
+  "buttonRead": "One button must be “read”, which opens the screen.",
   "locationCode": "Two letters of the country and three more, such as VNHPH, or X- and 2 to 8 letters or digits.",
   "tenantCode": "Start with a letter a-z, then only a-z, 0-9 and -.", "endBeforeStart": "The end is before the start.",
   "Positive": "Must be greater than zero.", "passwordLength": "At least 12 characters.",

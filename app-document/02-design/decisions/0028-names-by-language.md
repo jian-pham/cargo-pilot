@@ -11,10 +11,10 @@ database of every tenant and a new field in every call and form.
 ## Decision
 
 1. **`name` is the main name.** It is required, and shown whenever there is none in the language of the reader. For the product it is English.
-2. **`names` holds the others**, `jsonb` by language: `{"vi": "Đối tác", "ja": "取引先"}`. A key is a language of two letters, a value
+2. **`names` holds the others**, `jsonb` by language: `{"vi": "Đối tác", "ja": "取引先"}`. A key is a supported language, a value
    is not blank and has at most 100 characters. The backend checks that; the database only checks that it is an object.
-3. **The language of the reader** is that of the page, which the user chose. A language the interface itself does not have can
-   already be written; it counts once the interface has it.
+3. **The language of the reader** is that of the page, which the user chose. Only a supported language can
+   be written; [ADR 0029](0029-languages-by-configuration.md) says which, and what happens to names that are stored already.
 4. **Layers merge by language.** The standard may change `vi` and a tenant `ja`: both count. A language that is taken away
    follows the layer before again ([Menu and programs](../menu-management.md)).
 5. **Administrators choose a language and type the name in it.** The owner decided this on 2026-12-24 and took back the field in which the names were typed as JSON.
