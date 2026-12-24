@@ -105,7 +105,7 @@ public final class MenuLayer {
         return wanted;
     }
 
-    /** The code of an entry that nobody has yet. No screen makes a program: a developer writes one. */
+    /** The code of an entry that nobody has yet. A program is not made in the menu, but on the screen Programs. */
     private void requireNewCode(MenuKind kind, String code) {
         if (kind == MenuKind.PROGRAM) {
             throw Problem.notFound(kind.name(), code);
@@ -115,7 +115,7 @@ public final class MenuLayer {
         }
     }
 
-    private static String name(String text) {
+    public static String name(String text) {
         String clean = TextCleaner.clean(text);
         if (text != null && clean == null) {
             throw Problem.field("name", "NotBlank");
@@ -124,7 +124,7 @@ public final class MenuLayer {
     }
 
     /** Checked here and not by annotations, so that a wrong one is reported at the field, whichever language it is. */
-    private static Map<String, String> names(Map<String, String> sent) {
+    public static Map<String, String> names(Map<String, String> sent) {
         if (sent == null) {
             return null;
         }

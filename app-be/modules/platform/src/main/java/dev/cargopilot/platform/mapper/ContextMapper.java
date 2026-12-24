@@ -1,6 +1,7 @@
 package dev.cargopilot.platform.mapper;
 
 import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.dto.AreaResponse;
 import dev.cargopilot.platform.dto.BoughtProgramResponse;
@@ -10,7 +11,6 @@ import dev.cargopilot.platform.dto.MenuEntryResponse;
 import dev.cargopilot.platform.dto.ProgramResponse;
 import dev.cargopilot.platform.dto.OfficeResponse;
 import dev.cargopilot.platform.entity.Office;
-import dev.cargopilot.platform.entity.ProgramControl;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,16 +30,16 @@ public interface ContextMapper {
     @Mapping(target = "code", source = "program.code")
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
     @Mapping(target = "hidden", source = "hidden")
-    ProgramResponse toResponse(MenuNode program, String path, AreaResponse area, MenuEntryResponse group, List<ProgramControl> controls, boolean hidden, @Context Locale locale);
+    ProgramResponse toResponse(MenuNode program, String path, AreaResponse area, MenuEntryResponse group, List<MenuControl> controls, boolean hidden, @Context Locale locale);
 
     @Mapping(target = "code", source = "program.code")
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
-    BoughtProgramResponse toBought(MenuNode program, AreaResponse area, MenuEntryResponse group, List<ProgramControl> controls, @Context Locale locale);
+    BoughtProgramResponse toBought(MenuNode program, AreaResponse area, MenuEntryResponse group, List<MenuControl> controls, @Context Locale locale);
 
-    List<ControlResponse> toControls(List<ProgramControl> controls, @Context Locale locale);
+    List<ControlResponse> toControls(List<MenuControl> controls, @Context Locale locale);
 
     @Mapping(target = "name", expression = "java(control.nameIn(locale))")
-    ControlResponse toResponse(ProgramControl control, @Context Locale locale);
+    ControlResponse toResponse(MenuControl control, @Context Locale locale);
 
     @Mapping(target = "name", expression = "java(area.nameIn(locale))")
     AreaResponse toArea(MenuNode area, @Context Locale locale);

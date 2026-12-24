@@ -14,7 +14,9 @@ rules:
   - { method: POST, path: "/api/system/customers/{id}/suspend", access: system }
   - { method: POST, path: "/api/system/customers/{id}/activate", access: system }
   - { method: GET, path: "/api/system/programs", access: system }
+  - { method: POST, path: "/api/system/programs", access: system }
   - { method: PUT, path: "/api/system/programs/{code}", access: system }
+  - { method: DELETE, path: "/api/system/programs/{code}", access: system }
   - { method: GET, path: "/api/system/menu", access: system }
   - { method: PUT, path: "/api/system/menu/{kind}/{code}", access: system }
   - { method: DELETE, path: "/api/system/menu/{kind}/{code}", access: system }

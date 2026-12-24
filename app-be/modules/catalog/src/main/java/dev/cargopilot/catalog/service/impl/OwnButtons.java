@@ -1,0 +1,76 @@
+package dev.cargopilot.catalog.service.impl;
+
+import dev.cargopilot.catalog.dto.NewControl;
+import dev.cargopilot.catalog.entity.ProgramControl;
+import dev.cargopilot.catalog.repository.SoldControlRepository;
+import dev.cargopilot.catalog.repository.StartingRoleRepository;
+import dev.cargopilot.common.error.FieldError;
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.security.KnownRights;
+import dev.cargopilot.platform.api.MenuLayer;
+import dev.cargopilot.platform.api.ProgramButton;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
+
+/** The buttons of a program that the system administrator added. Entering one must never hand out a right that the product has. */
+@Component
+class OwnButtons {
+    private static final int STEP = 10;
+
+    private final SoldControlRepository controls;
+    private final StartingRoleRepository roles;
+    private final KnownRights known;
+
+    OwnButtons(SoldControlRepository controls, StartingRoleRepository roles, KnownRights known) {
+        this.controls = controls;
+        this.roles = roles;
+        this.known = known;
+    }
+
+    /** Leaves the program with these, in this order. The starting roles lose those that go. */
+    List<ProgramControl> replace(String program, List<NewControl> wanted) {
+        check(program, wanted);
+        var had = controls.findByProgramCodeOrderBySortOrderAscIdAsc(program).stream().collect(Collectors.toMap(ProgramControl::getCode, Function.identity()));
+        var kept = new ArrayList<ProgramControl>();
+        for (NewControl one : wanted) {
+            var control = had.containsKey(one.code()) ? had.remove(one.code()) : new ProgramControl(program, one.code());
+            control.set(MenuLayer.name(one.name()), Objects.requireNonNullElse(MenuLayer.names(one.names()), Map.of()), (kept.size() + 1) * STEP);
+            kept.add(control);
+        }
+        if (!had.isEmpty()) {
+            controls.deleteAll(had.values());
+            Set<String> gone = had.keySet();
+            roles.findAll().forEach(role -> role.takeAway(program, gone));
+        }
+        return controls.saveAllAndFlush(kept);
+    }
+
+    private void check(String program, List<NewControl> wanted) {
+        if (wanted.isEmpty()) {
+            return;
+        }
+        String opening = ProgramButton.openingOf(wanted.getFirst().code());
+        var seen = new HashSet<String>();
+        for (int i = 0; i < wanted.size(); i++) {
+            String code = wanted.get(i).code();
+            String field = "controls[" + i + "].code";
+            if (!seen.add(code) || known.contains(code) || controls.findByCode(code).filter(other -> !other.getProgramCode().equals(program)).isPresent()) {
+                throw Problem.field(field, FieldError.IN_USE);
+            }
+            // One thing for all of them: giving a role any button gives it the read of the same thing.
+            if (!ProgramButton.openingOf(code).equals(opening)) {
+                throw Problem.field(field, FieldError.INVALID);
+            }
+        }
+        if (!seen.contains(opening)) {
+            throw Problem.field("controls", FieldError.INVALID);
+        }
+    }
+}

@@ -6,6 +6,7 @@ import dev.cargopilot.platform.dto.UserRight;
 import dev.cargopilot.platform.entity.AppUser;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
@@ -43,6 +44,10 @@ public interface AppUserRepository extends AccountRepository<AppUser> {
               or exists (select 1 from AppUser a join a.roles s where a.loginId = :loginId and s.system = true)
             where u.loginId = :loginId and u.active = true""")
     List<UserRight> findRights(String loginId);
+
+    /** Which of these codes the roles of an active user hold. For the rights that this database does not know. */
+    @Query("select distinct p from AppUser u join u.roles r join r.permissions p where u.loginId = :loginId and u.active = true and p in :codes")
+    Set<String> findHeld(String loginId, Collection<String> codes);
 
     @Override
     @Modifying

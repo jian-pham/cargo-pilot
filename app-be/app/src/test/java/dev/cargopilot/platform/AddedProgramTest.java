@@ -1,0 +1,284 @@
+package dev.cargopilot.platform;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.cargopilot.catalog.TestDatabases;
+import dev.cargopilot.common.tenancy.TenantContext;
+import java.util.ArrayList;
+import java.util.List;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import tools.jackson.databind.JsonNode;
+
+/** Programs and buttons that the system administrator adds. AC numbers: app-document/01-business/menu-and-programs.md. */
+class AddedProgramTest extends CompanyTest {
+    private static final String PROGRAMS = "/api/system/programs";
+    private static final String MENU = "/api/system/menu";
+    private static final String CODE = "MDM_CMP_ZZZ";
+    private static final String BUTTONS = "[{\"code\":\"visit:read\",\"name\":\"See visits\"},{\"code\":\"visit:write\",\"name\":\"Plan\",\"names\":{\"vi\":\"Sua\"}}]";
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    @Qualifier("catalog")
+    DataSource catalog;
+
+    private String system;
+
+    @BeforeEach
+    void signIn() throws Exception {
+        system = systemToken("sysadmin");
+    }
+
+    /** The other tests share the catalog. */
+    @AfterEach
+    void takeAway() throws Exception {
+        for (JsonNode pack : done("GET", "/api/system/packages?size=100", system, null)) {
+            if (pack.path("programs").toString().contains(CODE)) {
+                sell(pack.path("id").asLong(), "\"MDM_CMP_PTN\"");
+            }
+        }
+        for (JsonNode program : done("GET", PROGRAMS, system, null)) {
+            if (program.path("own").asBoolean()) {
+                done("DELETE", PROGRAMS + "/" + program.path("code").asString(), system, null);
+            }
+        }
+    }
+
+    private JsonNode add(String code, String more) throws Exception {
+        var reply = call("POST", PROGRAMS, system, "{\"code\":\"%s\",\"name\":\"Visits\"%s}".formatted(code, more));
+        assertThat(reply.status()).as(reply.body().toString()).isEqualTo(201);
+        return reply.body().path("data");
+    }
+
+    private JsonNode change(String fields) throws Exception {
+        return done("PUT", PROGRAMS + "/" + CODE, system, "{%s,\"version\":%d}".formatted(fields, find(PROGRAMS, CODE).path("version").asInt()));
+    }
+
+    private void sell(long id, String programs) throws Exception {
+        String path = "/api/system/packages/" + id;
+        var pack = done("GET", path, system, null);
+        done("PUT", path, system, "{\"name\":\"x\",\"maxUsers\":9,\"programs\":[%s],\"version\":%d}".formatted(programs, pack.path("version").asInt()));
+    }
+
+    private JsonNode find(String path, String code) throws Exception {
+        for (JsonNode one : done("GET", path, system, null)) {
+            if (one.path("code").asString().equals(code)) {
+                return one;
+            }
+        }
+        return json.nullNode();
+    }
+
+    private JsonNode seen(String token, String code) throws Exception {
+        for (JsonNode one : done("GET", "/api/context", token, null).path("programs")) {
+            if (one.path("code").asString().equals(code)) {
+                return one;
+            }
+        }
+        return json.nullNode();
+    }
+
+    private void refusedField(String field, String method, String path, String body) throws Exception {
+        var reply = call(method, path, system, body);
+        assertThat(reply.status() + " " + reply.body().path("code").asString() + " " + reply.body().path("fields").findValuesAsString("name")).as(body).isEqualTo("400 validation [" + field + "]");
+    }
+
+    private String lastLog() {
+        return JdbcClient.create(catalog).sql("select action || ' ' || created_by || ' ' || coalesce(before_value::text, '-') || ' ' || coalesce(after_value::text, '-') from catalog.audit_log order by id desc limit 1")
+                .query(String.class).single();
+    }
+
+    @Test
+    void ac17And19And20AnAddedProgramIsArrangedLikeAnyOtherAndGoesAgain() throws Exception {
+        var added = add(CODE, ",\"names\":{\"vi\":\"Tham\"}");
+        assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"name\":\"Visits\",\"names\":{\"vi\":\"Tham\"},\"active\":true,\"fixed\":false,\"own\":true,"
+                + "\"sold\":true,\"packages\":0,\"controls\":[],\"version\":0}");
+        assertThat(lastLog()).startsWith("ADD_PROGRAM sysadmin - ").contains(CODE);
+        assertThat(find(PROGRAMS, CODE)).isEqualTo(added);
+        var group = new ArrayList<String>();
+        done("GET", MENU, system, null).forEach(entry -> {
+            if (entry.path("parentCode").asString("").equals("MDM_CMP")) {
+                group.add(entry.path("code").asString());
+            }
+        });
+        assertThat(group).endsWith(CODE);
+        assertThat(find(MENU, CODE).path("hidden").asBoolean()).isFalse();
+
+        // The company is opened after it was added, so its list and that of the catalog are compared with an added program there.
+        long id = open("addedto", 9, null);
+        open("addednot", 9, null);
+        String admin = token("addedto", "admin");
+        assertThat(seen(admin, CODE).isNull()).isTrue();
+        sell(id, "\"MDM_CMP_PTN\",\"MDM_CMP_ZZZ\"");
+        assertThat(seen(admin, CODE).path("name").asString()).isEqualTo("Visits");
+        assertThat(seen(tokenFor("addedto", "viewer"), CODE).isNull()).as("no button, so no role has it").isTrue();
+        assertThat(seen(token("addednot", "admin"), CODE).isNull()).isTrue();
+
+        change("\"name\":\"Calls\"");
+        done("PUT", MENU + "/PROGRAM/" + CODE, system, "{\"parentCode\":\"ADM_ORG\",\"version\":%d}".formatted(find(MENU, CODE).path("version").asInt()));
+        assertThat(seen(admin, CODE).path("name").asString()).isEqualTo("Calls");
+        assertThat(seen(admin, CODE).path("group").path("code").asString()).isEqualTo("ADM_ORG");
+        change("\"active\":false");
+        assertThat(seen(admin, CODE).isNull()).isTrue();
+        change("\"active\":true");
+        assertThat(seen(admin, CODE).isNull()).isFalse();
+
+        refused(409, "programInPackage", "DELETE", PROGRAMS + "/" + CODE, system, null);
+        sell(id, "\"MDM_CMP_PTN\"");
+        done("DELETE", PROGRAMS + "/" + CODE, system, null);
+        assertThat(lastLog()).startsWith("DELETE_PROGRAM sysadmin {").endsWith("} -");
+        assertThat(find(PROGRAMS, CODE).isNull()).isTrue();
+        assertThat(find(MENU, CODE).isNull()).isTrue();
+        refused(404, "notFound", "DELETE", PROGRAMS + "/" + CODE, system, null);
+        refused(409, "programOfProduct", "DELETE", PROGRAMS + "/MDM_CMP_PTN", system, null);
+    }
+
+    @Test
+    void ac18WrongCodesAreRefusedAndReservedOnesAreNot() throws Exception {
+        for (String code : List.of("mdm_cmp_zzz", "MDM_CMP", "MDM_CMP_ZZZZ", "MDM_CMP_NEW", "MDM_CMP_ZZZ_001", "MDM_CMP_ZZZ_2", "MDM_CMP_ZZZ_100", "MDM_ZZZ_ONE", "ZZZ_CMP_ONE")) {
+            refusedField("code", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\"x\"}".formatted(code));
+        }
+        refusedField("name", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\" \"}".formatted(CODE));
+        refusedField("names", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\"x\",\"names\":{\"vi\":\"\"}}".formatted(CODE));
+        refused(409, "conflict", "POST", PROGRAMS, system, "{\"code\":\"MDM_CMP_PTN\",\"name\":\"x\"}");
+        add("MDM_CMP_ZZZ_002", "");
+        refused(409, "conflict", "POST", PROGRAMS, system, "{\"code\":\"MDM_CMP_ZZZ_002\",\"name\":\"x\"}");
+
+        // Reserved by the product for a screen that is not built, and hidden until now.
+        String admin = token("acme", "admin");
+        assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
+        add("OCE_MST_OEM", "");
+        assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isFalse();
+        assertThat(find(MENU, "OCE_MST_OEM").path("name").asString()).isEqualTo("Visits");
+        assertThat(seen(admin, "OCE_MST_OEM").isNull()).as("acme did not buy it").isTrue();
+        done("DELETE", PROGRAMS + "/OCE_MST_OEM", system, null);
+        assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
+    }
+
+    @Test
+    void ac22And23And25ButtonsAreGivenToRolesAndTakenBack() throws Exception {
+        add(CODE, ",\"controls\":" + BUTTONS);
+        assertThat(find(PROGRAMS, CODE).path("controls").toString()).isEqualTo("[{\"code\":\"visit:read\",\"name\":\"See visits\",\"names\":{}},{\"code\":\"visit:write\",\"name\":\"Plan\",\"names\":{\"vi\":\"Sua\"}}]");
+        String starting = "/api/system/starting-roles/VIEWER/controls";
+        var before = done("GET", starting, system, null);
+        assertThat(before.path("controls").findValuesAsString("code")).contains("visit:read", "visit:write");
+        try {
+            var ticked = done("PUT", starting, system, "{\"controls\":[\"partner:read\",\"visit:write\"],\"version\":%d}".formatted(before.path("version").asInt()));
+            assertThat(given(ticked)).containsExactlyInAnyOrder("partner:read", "visit:read", "visit:write");
+            open("addedthird", 9, null);
+            assertThat(TenantContext.call("addedthird", () -> jdbc.sql("select permission from platform.role_permission where role_code = 'VIEWER'").query(String.class).list()))
+                    .containsExactlyInAnyOrder("partner:read", "visit:read", "visit:write");
+
+            // A company that exists already.
+            String admin = token("globex", "admin");
+            String viewer = tokenFor("globex", "viewer");
+            String path = "/api/roles/" + role(admin, "VIEWER") + "/controls";
+            var table = done("GET", path, admin, null);
+            assertThat(table.path("controls").findValuesAsString("code")).doesNotContain("visit:read");
+            refused(403, "notInPackage", "PUT", path, admin, "{\"controls\":[\"visit:write\"],\"version\":%d}".formatted(table.path("role").path("version").asInt()));
+            long id = packageOf("globex");
+            var had = done("GET", "/api/system/packages/" + id, system, null);
+            try {
+                sellTo(had, CODE);
+                assertThat(seen(admin, CODE).path("controls").findValuesAsString("code")).containsExactly("visit:read", "visit:write");
+                assertThat(seen(viewer, CODE).isNull()).isTrue();
+                assertThat(done("GET", path, admin, null).path("controls").findValuesAsString("code")).contains("visit:read", "visit:write");
+                assertThat(given(allow(admin, "VIEWER", "\"partner:read\",\"visit:write\""))).containsExactlyInAnyOrder("partner:read", "visit:read", "visit:write");
+                assertThat(seen(viewer, CODE).path("controls").toString()).isEqualTo("[{\"code\":\"visit:read\",\"name\":\"See visits\"},{\"code\":\"visit:write\",\"name\":\"Plan\"}]");
+                assertThat(done("GET", "/api/programs", admin, null).findValuesAsString("code")).contains(CODE, "visit:write");
+                // It opens no call.
+                refused(403, "forbidden", "GET", "/api/users", viewer, null);
+
+                change("\"controls\":[{\"code\":\"visit:read\",\"name\":\"Look\"}]");
+                assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("visit:write (Plan; vi: Sua)", "visit:read (Look)");
+                assertThat(seen(viewer, CODE).path("controls").toString()).isEqualTo("[{\"code\":\"visit:read\",\"name\":\"Look\"}]");
+                assertThat(done("GET", "/api/context", viewer, null).path("permissions").toString()).doesNotContain("visit:write");
+                assertThat(given(done("GET", starting, system, null))).containsExactlyInAnyOrder("partner:read", "visit:read");
+                assertThat(given(allow(admin, "VIEWER", "\"partner:read\""))).containsExactly("partner:read");
+                assertThat(TenantContext.call("globex", () -> jdbc.sql("select permission from platform.role_permission where role_code = 'VIEWER'").query(String.class).list()))
+                        .as("the code that was removed went when the role was saved").containsExactly("partner:read");
+            } finally {
+                allow(admin, "VIEWER", "\"partner:read\",\"location:read\"");
+                sellTo(had, null);
+            }
+        } finally {
+            int now = done("GET", starting, system, null).path("version").asInt();
+            done("PUT", starting, system, "{\"controls\":[\"partner:read\",\"location:read\"],\"version\":%d}".formatted(now));
+        }
+    }
+
+    private long packageOf(String tenant) throws Exception {
+        String code = done("GET", "/api/system/tenants/" + tenant, system, null).path("subscriptions").get(0).path("packageCode").asString();
+        return find("/api/system/packages?size=100", code).path("id").asLong();
+    }
+
+    /** The package as it was, with one program more or without it. */
+    private void sellTo(JsonNode had, String more) throws Exception {
+        String path = "/api/system/packages/" + had.path("id").asLong();
+        var programs = new ArrayList<String>();
+        had.path("programs").forEach(program -> programs.add(program.asString()));
+        if (more != null) {
+            programs.add(more);
+        }
+        done("PUT", path, system, "{\"name\":%s,\"maxUsers\":%d,\"programs\":%s,\"version\":%d}".formatted(had.path("name"), had.path("maxUsers").asInt(),
+                json.writeValueAsString(programs), done("GET", path, system, null).path("version").asInt()));
+    }
+
+    @Test
+    void ac24AButtonNeverHandsOutARightOfTheProduct() throws Exception {
+        String body = "{\"code\":\"MDM_CMP_ZZZ\",\"name\":\"x\",\"controls\":[%s]}";
+        String one = "{\"code\":\"%s\",\"name\":\"x\"}";
+        refusedField("controls[0].code", "POST", PROGRAMS, body.formatted(one.formatted("user:write")));
+        refusedField("controls[1].code", "POST", PROGRAMS, body.formatted(one.formatted("visit:read") + "," + one.formatted("role:write")));
+        refusedField("controls[1].code", "POST", PROGRAMS, body.formatted(one.formatted("visit:read") + "," + one.formatted("visit:read")));
+        refusedField("controls[1].code", "POST", PROGRAMS, body.formatted(one.formatted("visit:read") + "," + one.formatted("other:write")));
+        refusedField("controls[0].code", "POST", PROGRAMS, body.formatted(one.formatted("VISIT")));
+        // Its read would be that of the users.
+        refusedField("controls", "POST", PROGRAMS, body.formatted(one.formatted("user:invent")));
+        refusedField("controls", "POST", PROGRAMS, body.formatted(one.formatted("visit:write")));
+        assertThat(find(PROGRAMS, CODE).isNull()).as("a refusal stores nothing").isTrue();
+
+        add(CODE, ",\"controls\":" + BUTTONS);
+        refusedField("controls[0].code", "POST", PROGRAMS, "{\"code\":\"MDM_CMP_ZZY\",\"name\":\"x\",\"controls\":[%s]}".formatted(one.formatted("visit:read")));
+        int version = find(PROGRAMS, "MDM_CMP_PTN").path("version").asInt();
+        refused(409, "programOfProduct", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"controls\":[],\"version\":%d}".formatted(version));
+    }
+
+    /** What the migration of a later release does, in a catalog of its own: plain inserts, as always. */
+    @Test
+    void ac21ALaterReleaseWithTheSameCodeTakesOver() throws Exception {
+        var at = TestDatabases.empty("takeover_catalog");
+        var database = new DriverManagerDataSource("jdbc:postgresql://" + at.host() + ":" + at.port() + "/takeover_catalog", "takeover_catalog", at.password());
+        Flyway.configure().dataSource(database).schemas("catalog").locations("classpath:db/migration/catalog").load().migrate();
+        var sql = JdbcClient.create(database);
+        sql.sql("insert into catalog.program (code, name, own, sort_order, active, created_by, created_at, updated_by, updated_at) values "
+                + "('MDM_CMP_ZZZ', 'Typed', true, 90, false, 'a', now(), 'a', now()), ('MDM_CMP_ZZY', 'Other', true, 95, true, 'a', now(), 'a', now())").update();
+        sql.sql("insert into catalog.program_control (program_code, code, name, sort_order) values ('MDM_CMP_ZZZ', 'visit:read', 'x', 10), ('MDM_CMP_ZZZ', 'visit:odd', 'x', 20), "
+                + "('MDM_CMP_ZZY', 'route:read', 'x', 10)").update();
+        sql.sql("insert into catalog.starting_role_control values ('VIEWER', 'MDM_CMP_ZZZ', 'visit:read'), ('VIEWER', 'MDM_CMP_ZZY', 'route:read')").update();
+        sql.sql("insert into catalog.package (code, name, max_users, created_by, created_at, updated_by, updated_at) values ('OWN', 'Own', 5, 'a', now(), 'a', now())").update();
+        sql.sql("insert into catalog.package_program select p.id, g.id from catalog.package p, catalog.program g where p.code = 'OWN' and g.code = 'MDM_CMP_ZZZ'").update();
+
+        sql.sql("insert into catalog.program (code, name, names, sold, created_by, created_at, updated_by, updated_at) values "
+                + "('MDM_CMP_ZZX', 'Beside', '{}', true, 'system', now(), 'system', now()), ('MDM_CMP_ZZZ', 'Released', '{\"vi\": \"Moi\"}', true, 'system', now(), 'system', now())").update();
+        sql.sql("insert into catalog.program_control (program_code, code, name, sort_order) values ('MDM_CMP_ZZZ', 'visit:read', 'Open', 10), ('MDM_CMP_ZZZ', 'route:read', 'Routes', 20)").update();
+
+        assertThat(sql.sql("select code || ' ' || name || ' ' || names || ' ' || own || ' ' || active from catalog.program where code like 'MDM\\_CMP\\_ZZ%' order by code").query(String.class).list())
+                .containsExactly("MDM_CMP_ZZX Beside {} false true", "MDM_CMP_ZZY Other {} true true", "MDM_CMP_ZZZ Released {\"vi\": \"Moi\"} false true");
+        assertThat(sql.sql("select program_code || ' ' || code || ' ' || name from catalog.program_control where program_code like 'MDM\\_CMP\\_ZZ%' order by sort_order").query(String.class).list())
+                .containsExactly("MDM_CMP_ZZZ visit:read Open", "MDM_CMP_ZZZ route:read Routes");
+        assertThat(sql.sql("select g.code from catalog.package_program k join catalog.program g on g.id = k.program_id join catalog.package p on p.id = k.package_id where p.code = 'OWN'").query(String.class).list())
+                .containsExactly("MDM_CMP_ZZZ");
+        assertThat(sql.sql("select control_code from catalog.starting_role_control where program_code like 'MDM\\_CMP\\_ZZ%'").query(String.class).list())
+                .as("the right to another program's button is not carried over").containsExactly("visit:read");
+    }
+}

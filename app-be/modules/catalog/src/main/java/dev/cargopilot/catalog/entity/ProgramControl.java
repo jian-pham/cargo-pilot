@@ -9,7 +9,7 @@ import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** A button of a program. Migrations add the rows, here and in platform, and the application compares the two. */
+/** A button of a program. Migrations add those of the product, here and in platform, and the application compares the two. */
 @Entity
 @Table(schema = "catalog")
 public class ProgramControl extends BaseEntity {
@@ -25,12 +25,33 @@ public class ProgramControl extends BaseEntity {
 
     protected ProgramControl() {}
 
+    /** Of a program that the system administrator added. */
+    public ProgramControl(String programCode, String code) {
+        this.programCode = programCode;
+        this.code = code;
+    }
+
+    public void set(String name, Map<String, String> names, int sortOrder) {
+        this.name = name;
+        this.names = names;
+        this.sortOrder = sortOrder;
+    }
+
     public String getProgramCode() {
         return programCode;
     }
 
     public String getCode() {
         return code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    /** By language. One that is missing reads {@link #getName}. */
+    public Map<String, String> getNames() {
+        return names;
     }
 
     /** In the language of the reader, or else the main name. */

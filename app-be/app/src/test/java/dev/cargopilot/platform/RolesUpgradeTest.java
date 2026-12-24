@@ -78,8 +78,8 @@ class RolesUpgradeTest extends RunningApplication {
     }
 
     @Test
-    void aRoleCannotHoldARightThatDoesNotExist() {
-        assertThatThrownBy(() -> TenantContext.call("acme", () -> jdbc.sql("insert into platform.role_permission values ('VIEWER', 'nothing:read')").update()))
-                .hasMessageContaining("role_permission_control");
+    void aRoleHoldsOnlyWhatLooksLikeARight() {
+        assertThatThrownBy(() -> TenantContext.call("acme", () -> jdbc.sql("insert into platform.role_permission values ('VIEWER', 'nothing')").update()))
+                .hasMessageContaining("role_permission_form");
     }
 }

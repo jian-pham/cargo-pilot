@@ -8,6 +8,7 @@ import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.ProgramButton;
@@ -18,11 +19,9 @@ import dev.cargopilot.platform.dto.RoleControlResponse;
 import dev.cargopilot.platform.dto.RoleControlsChange;
 import dev.cargopilot.platform.dto.RoleControlsResponse;
 import dev.cargopilot.platform.dto.RoleResponse;
-import dev.cargopilot.platform.entity.ProgramControl;
 import dev.cargopilot.platform.entity.Role;
 import dev.cargopilot.platform.mapper.RoleMapper;
 import dev.cargopilot.platform.repository.AppUserRepository;
-import dev.cargopilot.platform.repository.ProgramControlRepository;
 import dev.cargopilot.platform.repository.RoleRepository;
 import dev.cargopilot.platform.service.RightsService;
 import dev.cargopilot.platform.service.RoleService;
@@ -46,14 +45,14 @@ class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roles;
     private final AppUserRepository users;
-    private final ProgramControlRepository controls;
+    private final Controls controls;
     private final CompanyMenu menu;
     private final RightsService rights;
     private final PackageCheck packages;
     private final RoleMapper mapper;
     private final CompanySettings settings;
 
-    RoleServiceImpl(RoleRepository roles, AppUserRepository users, ProgramControlRepository controls, CompanyMenu menu, RightsService rights,
+    RoleServiceImpl(RoleRepository roles, AppUserRepository users, Controls controls, CompanyMenu menu, RightsService rights,
             PackageCheck packages, RoleMapper mapper, CompanySettings settings) {
         this.roles = roles;
         this.users = users;
@@ -118,9 +117,9 @@ class RoleServiceImpl implements RoleService {
         return answer(roles.saveAndFlush(role), caller);
     }
 
-    /** Leaves the role with these controls, and with those it has outside the package. */
+    /** Leaves the role with these controls, and with those it has outside the package. A code of a button that was removed goes. */
     private void give(Role role, Set<String> codes, RequestContext caller) {
-        var all = controls.findAll().stream().collect(Collectors.toMap(ProgramControl::getCode, Function.identity()));
+        var all = controls.all().stream().collect(Collectors.toMap(MenuControl::code, Function.identity()));
         if (!all.keySet().containsAll(codes)) {
             throw Problem.field("controls", FieldError.INVALID);
         }
@@ -128,19 +127,19 @@ class RoleServiceImpl implements RoleService {
         codes.stream().map(ProgramButton::openingOf).filter(all::containsKey).forEach(wanted::add);
         var added = new HashSet<>(wanted);
         added.removeAll(role.getPermissions());
-        added.stream().map(code -> all.get(code).getProgramCode()).filter(Objects::nonNull).forEach(program -> packages.requireShown(caller.tenant(), program));
+        added.stream().map(code -> all.get(code).programCode()).filter(Objects::nonNull).forEach(program -> packages.requireShown(caller.tenant(), program));
         rights.requireOwn(caller.loginId(), added);
-        role.getPermissions().stream().filter(code -> !isInPackage(all.get(code), caller)).forEach(wanted::add);
+        role.getPermissions().stream().filter(code -> all.containsKey(code) && !isInPackage(all.get(code), caller)).forEach(wanted::add);
         role.allowOnly(wanted);
     }
 
-    private boolean isInPackage(ProgramControl control, RequestContext caller) {
-        return control.getProgramCode() == null || packages.shows(caller.tenant(), control.getProgramCode());
+    private boolean isInPackage(MenuControl control, RequestContext caller) {
+        return control.programCode() == null || packages.shows(caller.tenant(), control.programCode());
     }
 
     private RoleControlsResponse answer(Role role, RequestContext caller) {
-        var ofProgram = controls.findAllByOrderBySortOrderAscIdAsc().stream().filter(control -> isInPackage(control, caller))
-                .collect(Collectors.groupingBy(control -> Objects.requireNonNullElse(control.getProgramCode(), NO_PROGRAM)));
+        var ofProgram = controls.all().stream().filter(control -> isInPackage(control, caller))
+                .collect(Collectors.groupingBy(control -> Objects.requireNonNullElse(control.programCode(), NO_PROGRAM)));
         var answer = new ArrayList<RoleControlResponse>();
         menu.now().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM)
                 .forEach(program -> add(answer, program, ofProgram.getOrDefault(program.code(), List.of()), role, caller));
@@ -148,9 +147,9 @@ class RoleServiceImpl implements RoleService {
         return new RoleControlsResponse(mapper.toResponse(role), answer);
     }
 
-    private void add(List<RoleControlResponse> answer, MenuNode program, List<ProgramControl> some, Role role, RequestContext caller) {
+    private void add(List<RoleControlResponse> answer, MenuNode program, List<MenuControl> some, Role role, RequestContext caller) {
         some.forEach(control -> answer.add(mapper.toResponse(control, program,
-                role.isSystem() || role.getPermissions().contains(control.getCode()), caller.locale())));
+                role.isSystem() || role.getPermissions().contains(control.code()), caller.locale())));
     }
 
     private Role changeable(long id) {

@@ -84,12 +84,14 @@ class StartingRoleServiceImpl implements StartingRoleService {
 
     @Override
     public Map<String, Set<String>> rights() {
-        return roles.findAll().stream().collect(Collectors.toMap(StartingRole::getCode, StartingRole::getControlCodes));
+        // A release that replaced an added program may have left out a button of it.
+        var exist = controls.findAll().stream().map(ProgramControl::getCode).collect(Collectors.toSet());
+        return roles.findAll().stream().collect(Collectors.toMap(StartingRole::getCode, role -> role.getControlCodes().stream().filter(exist::contains).collect(Collectors.toSet())));
     }
 
     /** In the order of the standard menu, as far as it is known. */
     private StartingRightsResponse answer(StartingRole role, Locale locale) {
-        var names = programs.list(locale).stream().collect(Collectors.toMap(SystemProgramResponse::code, SystemProgramResponse::name));
+        var names = programs.list().stream().collect(Collectors.toMap(SystemProgramResponse::code, SystemProgramResponse::name));
         var order = menu.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM).map(MenuNode::code).toList();
         var given = role.getControlCodes();
         return new StartingRightsResponse(mapper.toResponse(role), controls.findAllByOrderBySortOrderAscIdAsc().stream()

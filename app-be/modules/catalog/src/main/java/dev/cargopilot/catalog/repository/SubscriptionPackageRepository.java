@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface SubscriptionPackageRepository extends JpaRepository<SubscriptionPackage, Long> {
     Optional<SubscriptionPackage> findByCode(String code);
 
+    boolean existsByProgramsCode(String program);
+
     /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
     @Query("select p from SubscriptionPackage p where p.code ilike :pattern escape '\\' or p.name ilike :pattern escape '\\'")
     Page<SubscriptionPackage> search(String pattern, Pageable page);

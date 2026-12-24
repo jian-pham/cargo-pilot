@@ -49,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
     // The companies whose tests sign in as a user of the samples. Every other one starts empty.
     "cargopilot.migration.sample-tenants=acme,globex,initech,umbrella,hooli,soylent,stark,oscorp,"
             + "bundled,upgraded,lapsed,expired,titled,twofold-ca,twofold-mx,paused,grouped-a,broken,roled,rolelapsed,peopled,userlapsed,lastone,officelapsed,"
-            + "menuown,menulapsed",
+            + "menuown,menulapsed,addedto,addednot",
     "logging.file.name=build/tmp/app-under-test.log",
     "logging.level.com.zaxxer.hikari=DEBUG",
     "logging.level.org.flywaydb=DEBUG"

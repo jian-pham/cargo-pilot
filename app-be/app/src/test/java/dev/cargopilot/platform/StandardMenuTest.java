@@ -100,8 +100,8 @@ class StandardMenuTest extends CompanyTest {
     @Test
     void aProgramTellsWhatItIsAndCanBeNamed() throws Exception {
         var partners = program("MDM_CMP_PTN");
-        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "names", "active", "fixed", "sold", "packages", "controls", "version");
-        assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\"},{\"code\":\"partner:write\",\"name\":\"Save\"}]");
+        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "names", "active", "fixed", "own", "sold", "packages", "controls", "version");
+        assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\",\"names\":{\"vi\":\"Mở\"}},{\"code\":\"partner:write\",\"name\":\"Save\",\"names\":{\"vi\":\"Lưu\"}}]");
         assertThat(partners.path("sold").asBoolean()).isTrue();
         assertThat(partners.path("packages").asInt()).isPositive();
         var users = program("ADM_ORG_USR");

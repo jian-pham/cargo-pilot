@@ -5,6 +5,7 @@ import dev.cargopilot.catalog.dto.DatabaseConnection;
 import dev.cargopilot.catalog.entity.AuditLog;
 import dev.cargopilot.catalog.entity.Customer;
 import dev.cargopilot.catalog.entity.Program;
+import dev.cargopilot.catalog.entity.ProgramControl;
 import dev.cargopilot.catalog.entity.StartingRole;
 import dev.cargopilot.catalog.entity.Subscription;
 import dev.cargopilot.catalog.entity.SubscriptionPackage;
@@ -14,6 +15,7 @@ import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
 import dev.cargopilot.platform.api.MenuNode;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -80,9 +82,18 @@ class AuditTrail {
     }
 
     /** The names are those that count, whoever set them. */
-    record ProgramFacts(String code, String name, String names, boolean active) {
-        static ProgramFacts of(Program program, MenuNode named) {
-            return new ProgramFacts(program.getCode(), named.name(), text(named.names()), program.isActive());
+    record ProgramFacts(String code, String name, String names, boolean active, String controls) {
+        static ProgramFacts of(Program program, MenuNode named, List<ProgramControl> controls) {
+            return new ProgramFacts(program.getCode(), named.name(), text(named.names()), program.isActive(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")));
+        }
+
+        private static String text(ProgramControl control) {
+            String names = AuditTrail.text(control.getNames());
+            return control.getCode() + " (" + control.getName() + (names.isEmpty() ? "" : "; " + names) + ")";
+        }
+
+        private static String text(Map<String, String> names) {
+            return AuditTrail.text(names);
         }
     }
 

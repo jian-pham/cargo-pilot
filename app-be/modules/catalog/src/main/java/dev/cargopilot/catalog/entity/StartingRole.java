@@ -29,6 +29,11 @@ public class StartingRole extends BaseEntity {
         controls.addAll(wanted);
     }
 
+    /** Buttons that do not exist any more. */
+    public void takeAway(String program, Collection<String> codes) {
+        controls.removeIf(control -> control.programCode().equals(program) && codes.contains(control.controlCode()));
+    }
+
     public String getCode() {
         return code;
     }

@@ -20,10 +20,9 @@ public interface ProgramMapper {
     @Mapping(target = "code", source = "program.code")
     @Mapping(target = "name", source = "named.name")
     @Mapping(target = "names", source = "named.names")
-    SystemProgramResponse toResponse(Program program, MenuNode named, long packages, List<ProgramControl> controls, @Context Locale locale);
+    SystemProgramResponse toResponse(Program program, MenuNode named, long packages, List<ProgramControl> controls);
 
-    @Mapping(target = "name", expression = "java(control.nameIn(locale))")
-    ButtonResponse toButton(ProgramControl control, @Context Locale locale);
+    ButtonResponse toButton(ProgramControl control);
 
     StartingRoleResponse toResponse(StartingRole role);
 

@@ -2,6 +2,7 @@ package dev.cargopilot.catalog.config;
 
 import dev.cargopilot.catalog.entity.MenuSetting;
 import dev.cargopilot.catalog.entity.Program;
+import dev.cargopilot.catalog.entity.ProgramControl;
 import dev.cargopilot.catalog.entity.Subscription;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.repository.SoldControlRepository;
@@ -11,7 +12,11 @@ import dev.cargopilot.catalog.repository.SubscriptionRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.TenantPackages;
+import dev.cargopilot.platform.api.AddedProgram;
+import dev.cargopilot.platform.api.MenuControl;
+import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
+import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.MenuTree;
 import dev.cargopilot.platform.api.MenuValues;
 import dev.cargopilot.platform.api.ProductMenuService.Product;
@@ -19,6 +24,7 @@ import dev.cargopilot.platform.api.ProgramButton;
 import dev.cargopilot.platform.api.StandardMenu;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -92,7 +98,10 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     record ProgramState(boolean sold, boolean active) {}
 
     /** Everything that was read at one moment. */
-    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Set<ProgramButton> buttons, List<MenuValues> menu) {}
+    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
+
+    /** What releases brought, for the comparison with each company's database. */
+    private record Release(Set<String> programs, Set<ProgramButton> buttons) {}
 
     private final TenantRepository tenants;
     private final SubscriptionRepository subscriptions;
@@ -100,8 +109,10 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     private final SoldControlRepository controls;
     private final StandardMenuRepository settings;
     private final TransactionTemplate tx;
-    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Set.of(), List.of());
+    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of());
     /** The menu of the product, from the first company's database that was opened. Every one has the same: one release wrote them all. */
+    private volatile List<MenuNode> released;
+    /** The same with the programs that the system administrator added. */
     private volatile MenuTree product;
     private volatile MenuTree standard = MenuTree.of(List.of());
     private volatile ProductDifference difference;
@@ -159,7 +170,12 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
         return standard;
     }
 
-    /** The menu before the standard. Empty until the database of a company was opened. */
+    @Override
+    public List<AddedProgram> added() {
+        return now.added();
+    }
+
+    /** The menu before the standard, with the added programs. Empty until the database of a company was opened. */
     public Optional<MenuTree> product() {
         return Optional.ofNullable(product);
     }
@@ -171,13 +187,13 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
      */
     synchronized void compare(Product read) {
         try {
-            ProductDifference.refuse(now.programs().keySet(), now.buttons(), read);
+            ProductDifference.refuse(now.release().programs(), now.release().buttons(), read);
         } catch (ProductDifference e) {
             difference = e;
             throw e;
         }
-        if (product == null) {
-            product = MenuTree.of(read.menu());
+        if (released == null) {
+            released = List.copyOf(read.menu());
             merge();
         }
     }
@@ -187,13 +203,18 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
      * When only one does, only that company is not served. One that could not be opened says nothing, and is compared later.
      */
     void mustHaveAgreed() {
-        if (product == null && difference != null) {
+        if (released == null && difference != null) {
             throw difference;
         }
     }
 
     private void merge() {
-        if (product != null) {
+        if (released != null) {
+            var nodes = new ArrayList<>(released);
+            // After the others: one with a code that the product reserves takes the place of that entry.
+            now.added().stream().map(AddedProgram::toNode).filter(node -> released.stream().anyMatch(group -> group.kind() == MenuKind.GROUP && group.code().equals(node.parentCode())))
+                    .forEach(nodes::add);
+            product = MenuTree.of(nodes);
             standard = product.with(now.menu(), MenuLayer.STANDARD_PREFIX);
         }
     }
@@ -204,9 +225,15 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
             var byTenant = subscriptions.findAllWithPrograms().stream().collect(Collectors.groupingBy(s -> s.getTenant().getId()));
             var companies = tenants.findAll().stream()
                     .collect(Collectors.toUnmodifiableMap(Tenant::getCode, t -> Company.of(t, byTenant.getOrDefault(t.getId(), List.of()))));
-            var states = programs.findAll().stream().collect(Collectors.toUnmodifiableMap(Program::getCode, p -> new ProgramState(p.isSold(), p.isActive())));
-            var buttons = controls.findAll().stream().map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet());
-            return new Snapshot(companies, states, buttons, settings.findAll().stream().map(MenuSetting::values).toList());
+            var all = programs.findAllByOrderByName();
+            var states = all.stream().collect(Collectors.toUnmodifiableMap(Program::getCode, p -> new ProgramState(p.isSold(), p.isActive())));
+            var buttons = controls.findAllByOrderBySortOrderAscIdAsc().stream().collect(Collectors.groupingBy(ProgramControl::getProgramCode));
+            var release = new Release(all.stream().filter(p -> !p.isOwn()).map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
+                    all.stream().filter(p -> !p.isOwn()).flatMap(p -> buttons.getOrDefault(p.getCode(), List.of()).stream())
+                            .map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet()));
+            var added = all.stream().filter(Program::isOwn).map(p -> new AddedProgram(p.getCode(), p.getName(), p.getNames(), p.getSortOrder(), buttons.getOrDefault(p.getCode(), List.of())
+                    .stream().map(c -> new MenuControl(c.getProgramCode(), c.getCode(), c.getName(), c.getNames())).toList())).toList();
+            return new Snapshot(companies, states, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
         });
         merge();
         outdated = false;

@@ -19,9 +19,11 @@ const TEXTS = {
   lastAdministrator: ['This is the last active administrator. Add or activate another one first.', 'Đây là quản trị viên cuối cùng còn hoạt động. Hãy thêm hoặc kích hoạt một người khác trước.'],
   menuNotEmpty: ['This still holds something. Move or delete that first.', 'Mục này vẫn còn chứa mục khác. Hãy chuyển hoặc xóa chúng trước.'],
   menuNeeded: ['The programs for administration can be neither hidden nor turned off, because nobody could undo it.', 'Không thể ẩn hoặc tắt các màn hình quản trị, vì sẽ không ai hoàn tác được.'],
+  programOfProduct: ['This program belongs to the product: it cannot be deleted, and its buttons cannot be changed. You can turn it off or hide it.', 'Màn hình này thuộc sản phẩm: không thể xóa và không thể sửa các nút của nó. Bạn có thể tắt hoặc ẩn nó.'],
+  programInPackage: ['A package has this program. Take it out of every package first.', 'Có gói đang chứa màn hình này. Hãy bỏ nó khỏi mọi gói trước.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
-const REQUIRED = ['Required.', 'Bắt buộc.'];
+const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'] };
 class Refusal extends Error {
   constructor(status, code, fields = []) { super(code); Object.assign(this, { status, code, fields }); }
 }
@@ -33,7 +35,7 @@ function reset() {
     next: 100, sessions: new Map(), log: [],
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
-    settings: new Map(), off: new Map(),
+    settings: new Map(), off: new Map(), added: [],
     roles: [['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
@@ -56,18 +58,37 @@ const PRODUCT = [
   ['AREA', 'ADM', null, 'Administration', 'Quản trị', 30, true], ['GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, true], ['PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, true],
 ].map(([kind, code, parentCode, name, vi, sortOrder, fixed = false]) => ({ kind, code, parentCode, name, names: { vi }, icon: null, sortOrder, hidden: false, fixed }));
 const FIELDS = ['parentCode', 'name', 'names', 'icon', 'sortOrder', 'hidden'];
-const productOf = (kind, code) => PRODUCT.find((n) => n.kind === kind && n.code === code);
+/** The product with the programs that were added, each at the end of its group. */
+const base = () => [...PRODUCT, ...db.added];
+const productOf = (kind, code) => base().find((n) => n.kind === kind && n.code === code);
 function node(kind, code) {
   const product = productOf(kind, code), setting = db.settings.get(`${kind}:${code}`);
   const { version = null, ...own } = setting ?? {};
   return { ...(product ?? { kind, code, parentCode: null, icon: null, hidden: false, fixed: false }), ...own, own: !product, changed: product ? Object.keys(own) : [], version };
 }
-const menu = () => [...PRODUCT.map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
-const programs = (language) => PRODUCT.filter((n) => n.kind === 'PROGRAM').map(({ code, fixed }) => {
+const menu = () => [...base().map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
+const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, fixed, controls: own }) => {
   const { name, names } = node('PROGRAM', code);
-  const controls = [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, ...texts]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name: texts[language] }));
-  return { code, name, names, active: true, fixed, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
+  return { code, name, names, active: true, fixed, own: !!own, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
+const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
+/** The rules of the buttons of an added program. */
+function buttonsOf(program, list = []) {
+  const seen = new Set(), others = programs().filter((p) => p.code !== program).flatMap((p) => p.controls.map((c) => c.code));
+  const thing = list[0]?.code?.split(':')[0];
+  list.forEach((c, i) => {
+    const field = `controls[${i}].code`;
+    if (!c.name?.trim()) invalid(`controls[${i}].name`, 'NotBlank');
+    if (!/^[a-z][a-z-]*:[a-z][a-z-]*$/.test(c.code ?? '')) invalid(field, c.code ? 'Pattern' : 'NotBlank');
+    if (seen.has(c.code) || others.includes(c.code)) invalid(field, 'inUse');
+    if (c.code.split(':')[0] !== thing) invalid(field);
+    seen.add(c.code);
+  });
+  if (list.length && !seen.has(`${thing}:read`)) invalid('controls');
+  return list.map(({ code, name, names }) => ({ code, name: name.trim(), names: names ?? {} }));
+}
+const programFacts = ({ code, name, names, active, controls }) => ({ code, name, names: Object.entries(names).map(([l, n]) => `${l}: ${n}`).join(', '), active, controls: controls.map((c) => `${c.code} (${c.name})`).join(', ') });
 /** Keeps what differs from the product. */
 function setMenu(kind, code, body) {
   const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
@@ -78,7 +99,7 @@ function setMenu(kind, code, body) {
   if (Object.keys(own).length) db.settings.set(key, { ...own, version: version === null ? 0 : version + 1 }); else db.settings.delete(key);
 }
 const rightsOf = (role, language) => ({ role: { code: role.code, name: role.name }, version: role.version,
-  controls: programs(language).flatMap((p) => p.controls.map((c) => ({ ...c, programCode: p.code, programName: language ? p.names.vi ?? p.name : p.name, given: role.given.includes(c.code) }))) });
+  controls: programs().flatMap((p) => p.controls.map((c) => ({ code: c.code, name: language ? c.names.vi ?? c.name : c.name, programCode: p.code, programName: language ? p.names.vi ?? p.name : p.name, given: role.given.includes(c.code) }))) });
 let actor = 'seed';
 function add(action, tenantCode, before, after) {
   const now = new Date();
@@ -183,11 +204,42 @@ const ROUTES = [
     if (action === 'suspend') for (const t of db.tenants) if (t.customerCode === c.code && t.state === 'ACTIVE') t.state = 'SUSPENDED';
     return [200, showCustomer(c)];
   }]),
-  ['GET', '/programs', ({ language }) => [200, programs(language)]],
-  ['PUT', '/programs/:id', ({ id, body, language }) => {
-    const one = () => find(programs(language), (p) => p.code === id);
+  ['GET', '/programs', () => [200, programs()]],
+  ['POST', '/programs', ({ body }) => {
+    need(body, 'code', 'name');
+    const parentCode = body.code.slice(0, 7);
+    if (!/^(?!([A-Z]{3}_){0,2}NEW(_|$))[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0(0[2-9]|[1-9][0-9]))?$/.test(body.code)) invalid('code', 'Pattern');
+    if (!PRODUCT.some((n) => n.kind === 'GROUP' && n.code === parentCode)) invalid('code');
+    unique(programs(), 'code', body.code);
+    const controls = buttonsOf(body.code, body.controls ?? []);
+    const last = Math.max(0, ...menu().filter((n) => n.kind === 'PROGRAM' && n.parentCode === parentCode).map((n) => n.sortOrder));
+    db.settings.delete(`PROGRAM:${body.code}`);
+    db.off.delete(body.code);
+    db.added.push({ kind: 'PROGRAM', code: body.code, parentCode, name: body.name.trim(), names: body.names ?? {}, icon: null, sortOrder: last + 10, hidden: false, fixed: false, controls });
+    const made = programs().find((p) => p.code === body.code);
+    add('ADD_PROGRAM', null, null, programFacts(made));
+    return [201, made];
+  }],
+  ['DELETE', '/programs/:id', ({ id }) => {
+    const old = find(programs(), (p) => p.code === id);
+    if (!old.own) refuse(409, 'programOfProduct');
+    if (old.packages) refuse(409, 'programInPackage');
+    add('DELETE_PROGRAM', null, programFacts(old), null);
+    db.added = db.added.filter((p) => p.code !== id);
+    db.settings.delete(`PROGRAM:${id}`);
+    for (const role of db.roles) role.given = role.given.filter((code) => !old.controls.some((c) => c.code === code));
+    return [204];
+  }],
+  ['PUT', '/programs/:id', ({ id, body }) => {
+    const one = () => find(programs(), (p) => p.code === id);
     fresh(one(), body);
     if (one().fixed && body.active === false) refuse(409, 'menuNeeded');
+    if (body.controls) {
+      if (!one().own) refuse(409, 'programOfProduct');
+      const controls = buttonsOf(id, body.controls), gone = one().controls.filter((c) => !controls.some((k) => k.code === c.code)).map((c) => c.code);
+      db.added.find((p) => p.code === id).controls = controls;
+      for (const role of db.roles) role.given = role.given.filter((code) => !gone.includes(code));
+    }
     setMenu('PROGRAM', id, { name: body.name, names: body.names });
     db.off.set(id, { active: body.active ?? one().active, version: body.version + 1 });
     return [200, one()];
@@ -334,6 +386,6 @@ createServer(async (request, response) => {
   } catch (error) {
     if (!(error instanceof Refusal)) { console.error(error); return send(500, { status: 500, code: 'internal', message: 'Internal error', detail: '', fields: [] }); }
     const message = TEXTS[error.code][language];
-    return send(error.status, { status: error.status, code: error.code, message, detail: error.code, fields: error.fields.map((f) => ({ ...f, message: REQUIRED[language] })) });
+    return send(error.status, { status: error.status, code: error.code, message, detail: error.code, fields: error.fields.map((f) => ({ ...f, message: FIELD_TEXTS[f.code][language] })) });
   }
 }).listen(Number(process.argv[2] ?? 8099), () => console.log('mock of the system calls is ready'));

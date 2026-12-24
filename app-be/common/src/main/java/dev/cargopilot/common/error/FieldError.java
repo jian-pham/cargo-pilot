@@ -6,6 +6,8 @@ import java.util.List;
 public record FieldError(String name, String code, List<Object> values) {
     /** For a value of the wrong type, or a constraint without a text of its own. */
     public static final String INVALID = "invalid";
+    /** Something else has this value already. */
+    public static final String IN_USE = "inUse";
     public static final String MISSING = "NotNull";
 
     public static FieldError of(String name, String code, Object... values) {
