@@ -1,6 +1,6 @@
 # Locations
 
-- **Status:** Draft. Everything here is a proposal until the owner approves it.
+- **Status:** Approved (2026-12-24)
 
 ## Goal
 
@@ -63,15 +63,15 @@ The screen is `MDM_LOC_LCN`, whose code and place in the menu exist already. A p
 - **AC-9** Given two users with one location open, when the second saves, then it is refused as stale.
 - **AC-10** Given a viewer, then they read the list, see no button to add or edit, and a write call is refused.
 - **AC-11** Given a changed location, then its history shows who changed what, and when.
-- **AC-12** Given a new company, then it starts with the list of question 2.
+- **AC-12** Given a new company, then it starts with the list of answer 2.
 
 The half of AC-7 about a record can be tested only when a record names a location.
 
-## Open questions
+## Answered by the owner on 2026-12-24
 
-1. One screen for all places, or a screen of its own for ports? **Recommended: one screen with kinds.** Haiphong is a seaport and has an airport, under one
-   code, and would otherwise be kept twice. `MDM_LOC_PRT` then stays unused.
-2. What does a company start with? **Recommended: about 50 seaports and airports that we choose, mostly in Asia, Europe and North America**, with time
-   zones that we checked. The company adds the rest, and companies that exist already get the same list. An empty list makes the first day slow. All of UN/LOCODE is more than 100,000 places, nearly all never used, and
-   without time zones. Its terms of use would also have to be read first: what we found about them is contradictory.
-3. May a company add places without a UN/LOCODE? **Recommended: yes, as in rule 2.** Otherwise its own depot or warehouse cannot be chosen.
+1. One screen for all places, with kinds. Haiphong is a seaport and has an airport, under one code, and would otherwise be kept twice.
+   `MDM_LOC_PRT` stays unused.
+2. A company starts with about 50 seaports and airports that we choose, with time zones that we checked, and adds the rest itself. Companies
+   that exist already get the same list. All of UN/LOCODE was rejected: more than 100,000 places, nearly all never used, without time zones, and
+   under terms of use that are not clear to us.
+3. A company may add places without a UN/LOCODE, as in rule 2.

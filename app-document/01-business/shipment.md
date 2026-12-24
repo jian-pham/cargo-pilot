@@ -59,4 +59,4 @@ This file assumes a shipment, so nothing of it is approved or built before quest
    This would add a state change, a second EDI event and criteria for both.
 2. Can a shipment be cancelled? **Recommended: yes, with a reason, and never deleted.**
 3. What does the shipment number look like? **Recommended: `SE2612-0001`**, for sea export, year, month, sequence.
-4. Ports: a table with a screen, or a fixed list? **Recommended: a seeded table in `master`, no screen yet.** The later draft of [Locations](locations.md) proposes a screen.
+4. Ports: a table with a screen, or a fixed list? **Recommended: a seeded table in `master`, no screen yet.** Answered since: [Locations](locations.md) has a screen, approved on 2026-12-24.

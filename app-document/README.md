@@ -23,7 +23,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [Menu, programs and who sees them](01-business/menu-and-programs.md) | Approved | [Approved](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | Built, for the system administrator and for a company. The section on index, names and arranging is built and **waits for approval**. Not built: ticking a whole area of rights at once | Backend tests of AC-1 to 8 and 10; E2E of AC-1, 3, 5, 6, 10 to 16 |
 | [Options of a tenant](01-business/tenant-options.md) | Approved | [Approved](02-design/settings.md); [file and backups](02-design/settings-file.md) | Tasks 1 to 3 of 7: users arrange the columns of the partner list, and a company sets the rows on a page for all lists or one. The configuration file and its weekly and monthly backups. Not built: other options | Backend tests of AC-1 to 13, the last on the resolving alone; E2E of the columns, the rows, the file and restoring |
 | Shortcuts, also of a user's own | Asked for by the owner, no file | [Shortcuts](02-design/shortcuts.md), [of a user](02-design/shortcuts-of-users.md), approved | Built at both sites | Backend tests and E2E at both sites |
-| [Locations](01-business/locations.md), with the ports | **Draft, waiting for the owner** | | | |
+| [Locations](01-business/locations.md), with the ports | Approved | [Draft, waiting for the owner](02-design/locations.md) | | |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 
