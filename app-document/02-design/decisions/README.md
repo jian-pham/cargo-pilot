@@ -19,7 +19,7 @@ The file of a decision has its exact status. This table is the overview.
 | [0010](0010-access-rules.md) | Roles in the database, API rules in a file | Yes | The file |
 | [0011](0011-frontend-calls-and-components.md) | Frontend calls and components | Yes | Partly |
 | [0012](0012-gridnova-data-grid.md) | The gridnova data grid | Yes | Yes |
-| [0013](0013-addresses.md) | Addresses | No | Yes |
+| [0013](0013-addresses.md) | Addresses | Yes | Yes |
 | [0014](0014-time-and-office-time-zone.md) | Time as an epoch, shown on the office's clock | Partly | Backend |
 | [0015](0015-backend-module-layout.md) | The same packages in every backend module | Yes | Yes |
 | [0016](0016-refusals-and-languages.md) | Refusals and languages | Partly | Backend and gateway |

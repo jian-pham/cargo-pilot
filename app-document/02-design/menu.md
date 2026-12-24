@@ -1,6 +1,6 @@
 # Menu: design
 
-- **Status:** Draft, waiting for the owner. **Built**, because the owner asked for it: on 2026-12-23 three levels and a search, on
+- **Status:** Approved by the owner on 2026-12-24. **Built**, because the owner asked for it: on 2026-12-23 three levels and a search, on
   2026-12-24 a side menu with names that can be made small, and a panel with a column for each group. The rest is how that was done.
 - **Module:** `platform` in the backend, `src/shell` in the frontend
 

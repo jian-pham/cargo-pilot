@@ -1,7 +1,7 @@
 # 0013. Addresses name the account, the language, the tab and the search
 
 - **Date:** 2026-12-23
-- **Status:** Proposed, waiting for the owner
+- **Status:** Accepted by the owner on 2026-12-24
 
 ## Context
 

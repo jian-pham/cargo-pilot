@@ -1,7 +1,7 @@
 # Calls for system administrators: design
 
-- **Status:** Draft. On 2026-12-23 the owner asked to build system administration, with one account at a time. The shapes below
-  are the proposal that both sides build against. A row moves to [API](api.md) when the backend has it.
+- **Status:** Approved by the owner on 2026-12-24. The owner asked for system administration on 2026-12-23, with one account at a time.
+  Both sides build against the shapes below. A row moves to [API](api.md) when the backend has it.
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md)
 - **Levels and rules:** [Three levels](three-levels.md). **Screens:** [Screens for administration](administration-screens.md)
 

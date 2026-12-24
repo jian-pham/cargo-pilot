@@ -1,6 +1,6 @@
 # Backend
 
-- **Status:** Draft, waiting for the owner
+- **Status:** Approved by the owner on 2026-12-24
 
 Where things are in a module, and how to add to one. Reasons are in the [decisions](decisions/), mainly
 [0015](decisions/0015-backend-module-layout.md). The frontend's side is in [Frontend](frontend.md).

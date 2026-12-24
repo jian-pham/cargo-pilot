@@ -1,6 +1,6 @@
 # Frontend
 
-- **Status:** Draft, waiting for the owner
+- **Status:** Approved by the owner on 2026-12-24
 
 What `src/common` gives every module, and how a feature calls the backend. Reasons are in the [decisions](decisions/).
 The backend's side is in [Architecture](architecture.md). States: **Built**, **Planned**.
