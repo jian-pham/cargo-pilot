@@ -10,7 +10,7 @@ import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { copyOf, parseCopied, parseNth, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { freeNewRecord, useTabs } from '@/common/navigation/tabs';
 import { useRecordTab } from '@/common/navigation/useRecordTab';
 import { RightsTable } from '@/common/rights/RightsTable';

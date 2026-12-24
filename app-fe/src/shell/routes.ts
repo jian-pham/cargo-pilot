@@ -1,34 +1,35 @@
 import type { Fetcher } from '@/common/api/types';
 import { parseTab } from '@/common/navigation/address';
-import type { Screen } from '@/common/navigation/screen';
-import { masterScreens } from '@/modules/master/screens';
+import type { Page } from '@/common/navigation/page';
+import { HomeScreen } from '@/modules/platform/HomeScreen';
 import { contextQuery } from '@/modules/platform/queries';
-import { platformScreens } from '@/modules/platform/screens';
 import { NotBuilt } from './NotBuilt';
-import { trialScreens } from './trial/screens';
+import { PAGES, RECORD_PAGES } from './pages';
 
-/** Every screen of the app. A new module adds its list here; a new screen is added in its module only. */
-const screens: Screen[] = [
-  ...platformScreens,
-  ...masterScreens,
-  ...trialScreens,
-];
+/** For any signed-in user, and without a code. */
+const HOME: Page = { component: HomeScreen, open: true };
+const NOT_BUILT: Page = { component: NotBuilt };
 
-/** Whether we have a screen for a program. The menu also lists those that are still to come. */
-export const isBuilt = (code: string) => screens.some((screen) => screen.program === code);
+const find = (pages: Record<string, Page>, code: string) => (Object.hasOwn(pages, code) ? pages[code] : undefined);
+
+/** Whether we have a page for a program. The menu also lists those that are still to come. */
+export const isBuilt = (code: string) => find(PAGES, code) !== undefined;
 
 /** The form of a code (ADR 0025). Whether there is such a program, only the backend knows. */
 const CODE = /^[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0\d\d)?$/;
 
-export type Route = { screen: Screen; id: string };
+/** `code` is empty for the home page, `id` for a list. */
+export type Route = { code: string; id: string; page: Page };
 
-/** Which {tab} of the address is which screen, for the server and the browser. null is a 404. */
+/** Which {tab} of the address is which page, for the server and the browser. null is a 404. */
 export function matchRoute(tab: string): Route | null {
-  const target = tab === '' ? { code: null, id: '' } : parseTab(tab);
-  const screen = target && screens.find((s) => s.program === target.code && !!s.record === (target.id !== ''));
-  if (screen) return { screen, id: target.id };
-  return target?.code && target.id === '' && CODE.test(target.code) ? { screen: { program: target.code, component: NotBuilt }, id: '' } : null;
+  if (tab === '') return { code: '', id: '', page: HOME };
+  const target = parseTab(tab);
+  if (!target) return null;
+  const { code, id } = target;
+  const page = find(id === '' ? PAGES : RECORD_PAGES, code) ?? (id === '' && CODE.test(code) ? NOT_BUILT : undefined);
+  return page ? { code, id, page } : null;
 }
 
-/** What the server loads before the first HTML: the shell's own data and the screen's. */
-export const queriesFor = (route: Route | null, search: string, get: Fetcher) => [contextQuery(get), ...(route?.screen.queries?.(get, route.id, search) ?? [])];
+/** What the server loads before the first HTML: the shell's own data and the page's. */
+export const queriesFor = (route: Route | null, search: string, get: Fetcher) => [contextQuery(get), ...(route?.page.queries?.(get, route.id, search) ?? [])];

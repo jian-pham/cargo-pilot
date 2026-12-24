@@ -1,0 +1,8 @@
+import { opened, type Page } from '@/common/navigation/page';
+import { OptionsScreen } from './OptionsScreen';
+import { backupListQuery, backupQuery, optionsQuery } from './queries';
+
+export const options: Page = {
+  component: OptionsScreen,
+  queries: (get, _, search) => [optionsQuery(get), backupListQuery(get), ...opened(search, (id) => backupQuery(get, id))],
+};

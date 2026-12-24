@@ -15,19 +15,15 @@ export function opened<T>(search: string, query: (id: string) => T): T[] {
 }
 
 /**
- * One screen, as its module declares it in `screens.ts`. The server reads the declaration too, so `screens.ts` must
- * not be a 'use client' file, and the component must come from one.
+ * One page, as the `index.ts` of its folder declares it. Which code opens it stands in `src/shell/pages.ts` only. The server reads the
+ * declaration too, so `index.ts` must not be a 'use client' file, and the component must come from one.
  */
-export type Screen = {
-  /** The backend program the user needs; its code is also the address. null: the home screen, for any signed-in user. */
-  program: string | null;
+export type Page = {
+  component: ComponentType<ScreenProps>;
+  /** What the server loads so the first HTML already holds the page's data. `id` is empty for a list. */
+  queries?: (get: Fetcher, id: string, search: string) => { queryKey: readonly unknown[]; queryFn: () => Promise<Envelope<unknown>> }[];
   /** Opens for any signed-in user, although it has a code: it is no program of the backend, and no role gives it. */
   open?: true;
-  /** The name of such a screen, a key in `shell.json`. The backend names every other one. */
+  /** The name of such a page, a key in `shell.json`. The backend names every other one. */
   title?: 'profile';
-  /** Shows one record, `id` being its number or `new`. Otherwise the program's list, and `id` is empty. */
-  record?: true;
-  /** What the server loads so the first HTML already holds the screen's data. */
-  queries?: (get: Fetcher, id: string, search: string) => { queryKey: readonly unknown[]; queryFn: () => Promise<Envelope<unknown>> }[];
-  component: ComponentType<ScreenProps>;
 };

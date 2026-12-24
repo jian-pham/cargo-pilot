@@ -8,7 +8,7 @@ import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { formatListSearch, type ListSearch, parseListSearch, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useOfficeList } from './hooks';
 import { OfficePanel } from './OfficePanel';

@@ -12,7 +12,7 @@ import { inOrder, usePlaces } from '@/common/menu/places';
 import { idOf, plain } from '@/common/menu/tree';
 import { formatListSearch, parseListSearch, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { useAppContext } from '../hooks';
 import type { Program } from '../types';
 import { boughtQuery } from './queries';

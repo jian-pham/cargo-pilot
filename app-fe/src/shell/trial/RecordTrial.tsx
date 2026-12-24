@@ -11,7 +11,7 @@ import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useRecordTab } from '@/common/navigation/useRecordTab';
 import { Button } from '@/common/ui/button';

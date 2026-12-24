@@ -11,7 +11,7 @@ import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { RecordHistory } from '../history/RecordHistory';

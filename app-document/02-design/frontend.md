@@ -139,9 +139,29 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | Where | What it does |
 | --- | --- |
 | `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |
-| `screens.ts` of a module | Names the program's code, and says if the screen is the list or the record |
+| `shell/pages.ts` | **The only index of pages**: code of the program → page. `RECORD_PAGES` holds those of one record in a tab. `/system` has its own, `system/shell/pages.ts`, because the two sites share no pages |
+| `index.ts` in the folder of a page | The page: its component and what the server loads for it. |
 | `can` of a screen | Whether the user has a control, as `can('partner:write')`. Draw only the buttons it allows |
 | A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
+
+## Which page a program opens
+
+Asked for by the owner on 2026-12-24: one index in the source of the frontend, and nothing about pages in the database.
+
+```ts
+// src/shell/pages.ts
+MDM_CMP_PTN: partners, // from '@/modules/master/partner'
+```
+
+| Rule | |
+| --- | --- |
+| Where | `src/shell/pages.ts`, one line for each code. The import above it gives the path of the page's folder |
+| The database | Holds the code, the names and the place in the menu of a program. Neither an address nor a path |
+| A code without a line | Opens "This screen is not built yet". So a program can be added before its page is deployed |
+| A line without a program | Opens for nobody: the right comes from the program |
+| One page for two codes | Allowed, as `ADM_MNU_ROL` and `ADM_ORG_ROL` |
+
+`scripts/spec-check.mjs` reads the index, and asks for a design and a story for each code in it.
 
 ## Where a record opens
 
@@ -153,7 +173,7 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | `ListWithPanel`, `RecordPanel` | The list with the panel; its title, pencil and tabs |
 | `CargoListGrid` with `actions` | The menu at the end of the row, pinned there, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
-| `opened` in `screens.ts` | The server loads the open record too |
+| `opened` in the `index.ts` of a page | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |
 
 Offices, users and partners are in panels, roles in tabs. At `/system`, tenants, customers and packages are in panels, with

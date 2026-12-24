@@ -7,7 +7,7 @@ import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { RecordHistory } from '../history/RecordHistory';
 import { useAppContext } from '../hooks';

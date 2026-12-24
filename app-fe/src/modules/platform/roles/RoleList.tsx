@@ -10,7 +10,7 @@ import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { copyOf, formatListSearch, type ListSearch, parseListSearch, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { freeNewRecord, useTabs } from '@/common/navigation/tabs';
 import { toast } from '@/common/ui/sonner';
 import { useDeleteRole, useRoleList } from './hooks';

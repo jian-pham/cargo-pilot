@@ -6,7 +6,7 @@ import { MenuEditor } from '@/common/menu/MenuEditor';
 import { ENTRY_ID } from '@/common/menu/tree';
 import { formatListSearch, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useAppContext } from '../hooks';
 import { useRoleControls } from '../roles/hooks';

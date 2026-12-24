@@ -13,8 +13,14 @@ const problems = [];
 
 const designs = all(/^app-document\/02-design\/.*\.md$/).map(({ text }) => text).join('\n');
 const stories = all(/^app-fe\/stories\/screens\/.*\.stories\.tsx$/).map(({ text }) => text).join('\n');
-const screens = new Set(all(/^app-fe\/src\/modules\/.*\/screens\.ts$/).flatMap(({ text }) => [...text.matchAll(/program: '(\w+)'/g)].map((found) => found[1])));
-if (!screens.size) problems.push('no screen was found in app-fe/src/modules/*/screens.ts: does this check still read them the right way?');
+/** The keys of the table `PAGES` in one of the two indexes. */
+function pagesOf(file) {
+  const table = readFileSync(file, 'utf8').split('export const PAGES')[1]?.split('\n}')[0] ?? '';
+  const names = [...table.matchAll(/^ {2}'?([\w/-]+)'?: /gm)].map((found) => found[1]);
+  if (!names.length) problems.push(`no page was found in ${file}: does this check still read it the right way?`);
+  return names;
+}
+const screens = pagesOf('app-fe/src/shell/pages.ts');
 for (const code of screens) {
   if (!new RegExp(`\\b${code}\\b`).test(designs)) problems.push(`${code}: no document in app-document/02-design names this screen`);
   // A record has its number behind the code: at('ADM_ORG_ROL_3').
@@ -22,9 +28,8 @@ for (const code of screens) {
 }
 
 // The pages of system administrators. They have no Storybook yet, so only their design is asked for.
-for (const file of files) {
-  const page = file.match(/^app-fe\/app\/system\/\[lang\]\/([^[]+)\/page\.tsx$/)?.[1];
-  if (page && !designs.includes(`\`/${page}\``) && !designs.includes(`\`/system/{lang}/${page}\``)) {
+for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
+  if (!designs.includes(`\`/${page}\``) && !designs.includes(`\`/system/{lang}/${page}\``)) {
     problems.push(`/system/{lang}/${page}: no document in app-document/02-design names this page by its address`);
   }
 }
@@ -83,4 +88,4 @@ if (problems.length) {
   console.error(`\n${problems.join('\n')}`);
   process.exit(1);
 }
-console.log(`ok: ${screens.size} screens have a design and a story`);
+console.log(`ok: ${screens.length} screens have a design and a story`);

@@ -6,7 +6,7 @@ import { useRecordActions } from '@/common/grid/useRecordActions';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { formatFilters, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import type { ScreenProps } from '@/common/navigation/screen';
+import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useAppContext } from '../hooks';
 import { ActivityFilters } from './ActivityFilters';

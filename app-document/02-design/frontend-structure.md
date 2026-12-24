@@ -15,7 +15,7 @@ src/
     components/      our own, made of ui: LocaleSwitch, ThemeSwitch
     art/             logos and drawings
   modules/<module>/  the names of the backend's modules
-    screens.ts       the list of its screens
+    {feature}/index.ts  its pages, for the index in shell/pages.ts
     api/             all that other modules may import
     <feature>/
       screens/       one file per screen
