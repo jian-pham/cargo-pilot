@@ -26,7 +26,7 @@ export const ok = (data: unknown, meta: unknown = null) => ({ body: { data, meta
 export const refusal = (status: number, code: string, message: string, fields: { name: string; code: string; message: string }[] = []) =>
   ({ status, body: { status, code, message, detail: message, fields } });
 
-const moment = (local: string) => ({ epoch: Date.parse(local), local, zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' });
+export const moment = (local: string) => ({ epoch: Date.parse(local), local, zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' });
 /** Two lines of the history of a record. */
 export const historyOf = (entity: string, path: string) => ok([
   { id: 2, at: moment('2026-12-24T09:12:00+07:00'), loginId: 'anna', userName: 'Anna Berg', screen: null, apiMethod: 'PUT', apiPath: `/api/${path}/{id}`, entity, action: 'UPDATE', changes: [{ field: 'name', before: 'Old name', after: 'New name' }] },
