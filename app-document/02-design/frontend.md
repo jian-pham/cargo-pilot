@@ -199,6 +199,8 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 - The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
   follow the language of the application.
 - **The row that the user is on is marked** in every grid, by `grid.css`: a screen does nothing for it.
+  `--grid-current-row` changes the colour: on `:root` for all grids, on an element around a grid for that one, such as
+  `className="[--grid-current-row:var(--color-warning-subtle)]"`.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
 - `arrangeable` on a `CargoListGrid` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
