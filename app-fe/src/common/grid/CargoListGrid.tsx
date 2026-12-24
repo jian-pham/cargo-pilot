@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type MouseEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { statusOf, toneOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
@@ -12,8 +12,10 @@ import type { ColumnChoice } from '@/common/settings/types';
 import { Button } from '@/common/ui/button';
 import { Card } from '@/common/ui/card';
 import { Empty, EmptyDescription } from '@/common/ui/empty';
+import { isPlainClick } from '@/common/navigation/links';
 import { Notice } from '@/common/components/Notice';
 import { Pager } from '@/common/components/Pager';
+import { PanelAnswer } from '@/common/components/RecordPanel';
 
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
   /** Long text goes on to more lines and makes its row higher, instead of being cut off. */
@@ -119,6 +121,21 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
     arrange(held.map(({ colId, width, hidden = false }) => ({ name: colId, hidden, width: colId === sized && width ? Math.min(Math.round(width), WIDEST) : widths.get(colId) ?? null })));
   }
 
+  // A row opens on the click, which ends with the release, and the address follows later still. Until then the pressed row has the
+  // colour of the open one (grid.css), or the row that was open would light up again under the new focus.
+  const answer = useContext(PanelAnswer);
+  const [pressed, setPressed] = useState<string | null>(null);
+  if (pressed !== null && pressed !== answer) setPressed(null);
+  function press(e: MouseEvent) {
+    const cell = (e.target as Element).closest('.gn-row .gn-cell');
+    if (!onOpen || !cell || !isPlainClick(e)) return;
+    // The row that is open already gets no answer, and needs no mark.
+    if (cell.closest('.gn-row')!.querySelector('a[aria-current]')) return setPressed(null);
+    setPressed(answer);
+    // Released on another cell it is no click, so nothing opens.
+    window.addEventListener('mouseup', (up) => { if (!cell.contains(up.target as Node)) setPressed(null); }, { once: true });
+  }
+
   const shared = useMemo(() => ({ columns, rowKey, drawn }), [columns, rowKey, drawn]);
 
   return (
@@ -130,10 +147,12 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
       {data?.data.length === 0 && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared}>
-          <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
-            rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
-            onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }}
-            onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />
+          <div data-pressed={pressed !== null || undefined} onMouseDown={press}>
+            <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
+              rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
+              onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }}
+              onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />
+          </div>
         </Columns>
       )}
       {onPage && data?.meta && data.meta.total > 0 && (
