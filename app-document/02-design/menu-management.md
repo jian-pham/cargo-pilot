@@ -1,6 +1,7 @@
 # Menu, programs and who sees them: design
 
-- **Status:** Draft, waiting for the owner. Its business file was approved on 2026-12-24. Nothing here is built.
+- **Status:** Approved (2026-12-24). Nothing here is built. The section "Bodies" was written after the approval and settles
+  only how the calls look.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
 - **Module:** `catalog` for the standard, `platform` for the tenant
@@ -49,13 +50,42 @@ not start when they differ.
 Refusals: 409 `menuNotEmpty`, `menuStandard` for deleting what the tenant did not make, `menuNeeded` for rule 8, `staleVersion`; 403
 `programOff`.
 
+## Bodies
+
+One entry of a menu, for both administrators. The answer to `GET` is all of them, in the order of the menu, hidden ones too.
+
+| Field of `MenuEntry` | Is |
+| --- | --- |
+| `kind`, `code` | `AREA` `ADM`, `GROUP` `ADM_ORG`, `PROGRAM` `ADM_ORG_ROL`. The code of a group has its area in front, because a group's own code is unique in its area only ([ADR 0025](decisions/0025-screen-codes.md)). It stays when the group moves |
+| `parentCode` | The area of a group, the group of a program, null for an area |
+| `nameEn`, `nameVi`, `icon`, `sortOrder`, `hidden` | As they count now, all layers applied. `icon` only for an area |
+| `own` | Made by this administrator. Only such an entry can be deleted |
+| `changed` | Names of the fields in which this layer differs from the one before, such as `["nameEn"]` |
+| `fixed` | Cannot be hidden (rule 8) |
+| `version` | Of the setting in this layer, null while there is none |
+
+- `PUT` takes `{parentCode, nameEn, nameVi, icon, sortOrder, hidden, version}`, the values that shall count. The backend stores only those
+  that differ from the layer before, and no row when none does. The answer is the entry. A code nobody has makes an own area or group: it
+  starts with `S_` in the standard and with `X_` in a tenant.
+- `DELETE` answers 204. For an own entry it deletes it, or refuses with `menuNotEmpty`; for any other it goes back to the layer before.
+- `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder. The backend checks only the form.
+
+| Call | Body or answer |
+| --- | --- |
+| `GET /api/system/programs` | As today, and for each `nameEn`, `nameVi`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
+| `PUT /api/system/programs/{code}` | `{nameEn, nameVi, active, version}`. A `fixed` one cannot be turned off: 409 `menuNeeded` |
+| `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
+| `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
+| `GET /api/programs` | `menu:read`. What the tenant bought: `[{code, name, area, group, controls}]` as in `GET /api/context` |
+| `GET /api/context` | Each program also has `hidden`, true when it, its group or its area is hidden: its address still opens (AC-3). Each `area` also has `icon` |
+
 ## Screens
 
 | Screen | System administrator | Tenant administrator |
 | --- | --- | --- |
 | Program Management | `/system/{lang}/programs` | `ADM_MNU_PGM`, only to read |
 | Master Menu | `/system/{lang}/menu` | `ADM_MNU_MST` |
-| Menu Role Management | `/system/{lang}/starting-roles` | `ADM_MNU_ROL`, which is the screen of roles |
+| Menu Role Management | `/system/{lang}/starting-roles` | `ADM_MNU_ROL`, which shows the list of `ADM_ORG_ROL` |
 
 The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 
