@@ -1,4 +1,4 @@
-# 0025. Designs are kept in Storybook
+# 0027. Designs are kept in Storybook
 
 - **Date:** 2026-12-23
 - **Status:** Accepted by the owner. Built.

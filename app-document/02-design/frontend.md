@@ -179,7 +179,7 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 - Select, combobox and date are fetched when a form draws one, about 85 KB that sign-in does not load.
 - Our changes to the files of shadcn/ui: each popup takes its container from `in-tab.ts`, texts are translated, and the toast
   does without `next-themes`. Keep them when a component is updated.
-- **Storybook** draws every component and every state of a screen, without a backend ([ADR 0025](decisions/0025-storybook.md)).
+- **Storybook** draws every component and every state of a screen, without a backend ([ADR 0027](decisions/0027-storybook.md)).
 - **Trial pages** for developers show every component, `COMPONENTS`, the grid with freight lines, `FREIGHT_TRIAL`, and a record in a panel and in a tab, `RECORD_TRIAL`. They exist only
   in a build with `NEXT_PUBLIC_TRIAL=on`.
 
