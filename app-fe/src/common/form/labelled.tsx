@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useContext, useId } from 'react';
+import { type ReactNode, useContext, useId, useLayoutEffect, useRef } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { Field, FieldError, FieldLabel } from '@/common/ui/field';
 import { RefusalContext, useFieldContext } from './context';
@@ -29,6 +29,18 @@ export function useLabelled<T>() {
     'aria-describedby': error ? `${id}-error` : undefined,
   } as const;
   return { field, error, control };
+}
+
+/**
+ * Text typed, or filled in by the browser, before the page had its scripts: the box holds it but the form does not know it,
+ * and the next render would empty the box. Every box of text calls this with its id, its text and how it takes a new one.
+ */
+export function useEarlyText(id: string, text: string, take: (typed: string) => void) {
+  const first = useRef({ text, take });
+  useLayoutEffect(() => {
+    const box = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+    if (box && box.value !== first.current.text) first.current.take(box.value);
+  }, [id]);
 }
 
 export function Labelled({ label, className, error, id, children }: { label: string; className?: string; error?: string; id: string; children: ReactNode }) {
