@@ -256,7 +256,7 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 | The version in `GET /api/context`. The browser keeps no value of the company yet; columns are kept for five minutes like every answer | Task 4 |
 | `fields` and `actions` in the declaration, frozen columns and own labels | Tasks 4 to 6 |
 | `valid_from` in the table | Task 7 |
-| The configuration file and its backups | Needs a design of its own: where files are kept and who may fetch them |
+| The configuration file and its backups | [A design of its own](settings-file.md), a draft |
 
 ## Answered by the owner on 2026-12-24
 
