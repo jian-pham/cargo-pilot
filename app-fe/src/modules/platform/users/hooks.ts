@@ -12,6 +12,8 @@ import type { NewUser, User, UserInput } from './types';
 const ALL = 200;
 
 export const useUserList = (search: ListSearch) => useQuery({ ...userListQuery(api.get, search), placeholderData: keepPreviousData });
+export const useUsersOfOffice = (office: string, page: number) =>
+  useQuery({ ...userListQuery(api.get, { q: '', page }, office), placeholderData: keepPreviousData });
 export const useUserLimit = () => useQuery(userLimitQuery(api.get));
 
 /** Forgotten when its form closes: an edit starts from the version the backend holds now. */
@@ -57,11 +59,11 @@ export function useChangeUser() {
  * A link is a change of the user, so the version is read again after it. Not for oneself: the link ended the own session, and the next
  * call would leave the page before the link is copied.
  */
-export const usePasswordLink = () => useMutation({
-  mutationFn: async ({ id, own }: { id: number; own: boolean }) => {
-    const { data: made } = await api.post<MadeLink>(`/users/${id}/password-link`);
-    const user = own ? null : await api.get<User>(`/users/${id}`).then(({ data }) => data, () => null);
-    return { made, user };
-  },
-  gcTime: 0,
-});
+export function usePasswordLink() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: number; own: boolean }) => api.post<MadeLink>(`/users/${id}/password-link`),
+    onSuccess: (_, { id, own }) => { if (!own) void client.invalidateQueries({ queryKey: userQuery(api.get, String(id)).queryKey }); },
+    gcTime: 0,
+  });
+}

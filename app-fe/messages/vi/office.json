@@ -2,5 +2,6 @@
   "code": "Mã", "name": "Tên", "timeZone": "Múi giờ", "activeUsers": "Người dùng hoạt động", "status": "Trạng thái", "active": "Đang dùng", "inactive": "Ngừng dùng",
   "newTitle": "Văn phòng mới", "noMatch": "Không có văn phòng nào khớp với “{q}”.", "users": "{count} người dùng hoạt động",
   "timeThere": "Giờ ở đó: {time}", "zoneTitle": "Đổi múi giờ?", "zoneAction": "Đổi múi giờ",
-  "zoneText": "Người của văn phòng này sẽ thấy mọi thời gian theo giờ mới, kể cả thời gian của bản ghi cũ."
+  "zoneText": "Người của văn phòng này sẽ thấy mọi thời gian theo giờ mới, kể cả thời gian của bản ghi cũ.",
+  "one": "Văn phòng", "people": "Người dùng", "nobody": "Chưa có ai làm ở văn phòng này."
 }

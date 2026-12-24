@@ -27,6 +27,7 @@ and state of each feature.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - Every table is gridnova (ADR 0012): `ListTable` for a list, `DataGrid` for editing. Never a raw or shadcn table.
+- A record opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own (ADR 0026).
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
 - User-visible strings go in `messages/en/<namespace>.json`, one file per module or screen, with the same file and keys in
   `messages/vi/`. Words shared by screens go in `common.json`. Screen names come from the backend.

@@ -25,6 +25,13 @@ export const ok = (data: unknown, meta: unknown = null) => ({ body: { data, meta
 export const refusal = (status: number, code: string, message: string, fields: { name: string; code: string; message: string }[] = []) =>
   ({ status, body: { status, code, message, detail: message, fields } });
 
+const moment = (local: string) => ({ epoch: Date.parse(local), local, zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' });
+/** Two lines of the history of a record. */
+export const historyOf = (entity: string, path: string) => ok([
+  { id: 2, at: moment('2026-12-24T09:12:00+07:00'), loginId: 'anna', userName: 'Anna Berg', screen: null, apiMethod: 'PUT', apiPath: `/api/${path}/{id}`, entity, action: 'UPDATE', changes: [{ field: 'name', before: 'Old name', after: 'New name' }] },
+  { id: 1, at: moment('2026-12-22T10:05:00+07:00'), loginId: 'olivia', userName: 'Olivia Operation', screen: null, apiMethod: 'POST', apiPath: `/api/${path}`, entity, action: 'CREATE', changes: [] },
+], { page: 0, size: 20, total: 2 });
+
 const list = ({ query }: Call) => {
   const q = String(query.q ?? '').toLowerCase();
   const found = PARTNERS.filter((p) => `${p.code} ${p.name}`.toLowerCase().includes(q));
@@ -37,6 +44,7 @@ export const BACKEND: Backend = {
   'GET /partners': list,
   [`GET /partners/${FIRST.id}`]: ok(FIRST),
   [`PUT /partners/${FIRST.id}`]: ({ body }) => ok({ ...FIRST, ...body, version: FIRST.version + 1 }),
+  'GET /partners/2/history': historyOf('TradePartner', 'partners'),
   'POST /partners': ({ body }) => ok({ ...body, id: 6, version: 0 }),
   // Signing in for real would leave the story.
   'POST /auth/login': refusal(401, 'badCredentials', 'Refused'),

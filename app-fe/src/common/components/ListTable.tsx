@@ -22,6 +22,8 @@ type Props<T> = {
   rowKey: (row: T) => string | number;
   /** What to say when there is no row. */
   empty: string;
+  /** A click anywhere on a row, for a list with a panel beside it. The keyboard uses the link in the row. */
+  onOpen?: (row: T) => void;
   /** Leave it out for a list that always fits on one page. */
   onPage?: (page: number) => void;
 };
@@ -48,7 +50,7 @@ function Cell({ name, row }: { name: string; row: unknown }) {
  * A list that is read, not edited, in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found,
  * and the way to other pages. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function ListTable<T>({ columns, query, rowKey, empty, onPage }: Props<T>) {
+export function ListTable<T>({ columns, query, rowKey, empty, onOpen, onPage }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
@@ -85,7 +87,8 @@ export function ListTable<T>({ columns, query, rowKey, empty, onPage }: Props<T>
       {data?.data.length !== 0 && (data || error == null) && (
         <Columns value={shared}>
           <DataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData} height={ROW * (Math.min(rows.length || 5, MOST_ROWS) + 1) + 2}
-            rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={{ sortable: false, filter: false }} />
+            rowHeight={ROW} headerHeight={ROW} rowSelection="none"
+            onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }} headerMenu={false} defaultColumn={{ sortable: false, filter: false }} />
         </Columns>
       )}
       {onPage && data?.meta && data.meta.total > 0 && <Pager meta={data.meta} onPage={onPage} />}

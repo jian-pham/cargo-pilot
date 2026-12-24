@@ -51,3 +51,9 @@
   border-color: var(--gn-invalid);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
 }
+
+/* The row of the record that is open beside its list: RecordLink says which one. */
+.gn-root.cp-grid [role='row']:has(a[aria-current]) .gn-cell,
+.gn-root.cp-grid [role='row']:has(a[aria-current]) {
+  background: var(--gn-selected);
+}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './session';
+import { panel, signIn } from './session';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
@@ -8,39 +8,73 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('two new records are open at once, each with its own text', async ({ page }) => {
-  const list = page.getByRole('tab', { name: 'Trade partners' });
+  await page.goto('/login?add=1&redirect=/ADM_ORG_ROL');
+  await signIn(page, 'acme', 'admin');
+  const list = page.getByTestId('tab-ADM_ORG_ROL');
   // By role, because the hidden tab holds the same field.
   const name = page.getByRole('textbox', { name: 'Name' });
   const add = page.getByTestId('action-new');
   await add.click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
+  await expect(page).toHaveURL(/ADM_ORG_ROL_new$/);
   // Nothing is typed in it yet, so "New" leads back to it.
   await list.click();
   await add.click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
+  await expect(page).toHaveURL(/ADM_ORG_ROL_new$/);
   await name.fill('First');
   await list.click();
   await add.click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new?i=2');
+  await expect(page).toHaveURL(/ADM_ORG_ROL_new\?i=2$/);
   await expect(name).toHaveValue('');
   await name.fill('Second');
-  await page.getByTestId('tab-MDM_CMP_PTN_new').click();
+  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
   await expect(name).toHaveValue('First');
   await page.goBack();
   await expect(name).toHaveValue('Second');
   await expect(page.getByRole('tab')).toHaveCount(3);
 });
 
+test('another record beside the list is asked about first when something is not saved', async ({ page }) => {
+  await page.getByTestId('action-new').click();
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  const name = panel(page).getByLabel('Name');
+  await name.fill('Do not lose me');
+  // By a click on the row, not on its link.
+  const row = page.getByRole('row').filter({ hasText: 'BLUEOCEAN' });
+  await row.getByText('Blue Ocean Garments').click();
+  await page.getByTestId('action-cancel').click();
+  await expect(name).toHaveValue('Do not lose me');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  // Back leaves it too. The first step is the address of the row, which was put back.
+  await page.goBack();
+  await page.goBack();
+  await page.getByTestId('action-cancel').click();
+  await expect(name).toHaveValue('Do not lose me');
+  await row.getByText('Blue Ocean Garments').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(name).toHaveCount(0);
+
+  await panel(page).getByTestId('action-edit').click();
+  await name.fill('Also mine');
+  await panel(page).getByTestId('view-history').click();
+  await panel(page).getByTestId('view-details').click();
+  await expect(name).toHaveValue('Also mine');
+  await panel(page).getByTestId('action-close-panel').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+});
+
 test('closing a tab asks first when something is not saved', async ({ page }) => {
   await page.getByTestId('action-new').click();
   await page.getByLabel('Name').fill('Do not lose me');
-  await page.getByRole('button', { name: 'Close New partner' }).click();
+  await page.getByRole('button', { name: 'Close Trade partners' }).click();
   await page.getByTestId('action-cancel').click();
   await expect(page.getByLabel('Name')).toHaveValue('Do not lose me');
-  await page.getByRole('button', { name: 'Close New partner' }).click();
+  await page.getByRole('button', { name: 'Close Trade partners' }).click();
   await page.getByTestId('action-confirm').click();
-  await expect(page.getByRole('tab')).toHaveCount(1);
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveCount(0);
+  await expect(page).toHaveURL('/u/0/en');
 });
 
 test('leaving the page asks first, but not after the text is put back', async ({ page }) => {

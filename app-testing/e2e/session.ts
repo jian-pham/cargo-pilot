@@ -14,3 +14,6 @@ export async function signIn(page: Page, tenant: string, loginId: string, passwo
   // The HTML of the server shows buttons a moment before its scripts answer them. A refused sign-in stays on its page.
   await page.locator('[data-ready=true]').or(page.getByRole('alert').filter({ hasText: /\S/ })).first().waitFor();
 }
+
+/** The record beside its list (ADR 0026). */
+export const panel = (page: Page) => page.locator('[role=tabpanel]:not([hidden])').getByTestId('record-panel');

@@ -5,5 +5,6 @@
   "nothingFound": "Không tìm thấy.", "datePattern": "nn/tt/nnnn", "openCalendar": "Mở lịch của {name}",
   "language": "Ngôn ngữ", "signOut": "Đăng xuất", "leaveTitle": "Rời trang mà không lưu?",
   "leaveText": "Những gì đã nhập ở trang này sẽ mất.", "leave": "Rời trang, không lưu",
-  "copy": "Sao chép", "copied": "Đã sao chép"
+  "copy": "Sao chép", "copied": "Đã sao chép",
+  "edit": "Sửa", "details": "Thông tin"
 }

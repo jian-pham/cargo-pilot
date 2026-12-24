@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { openScreen, panel, signIn } from './session';
 
 const uniqueCode = () => `E2E-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -29,7 +29,7 @@ test('the server renders the screen with its data', async ({ page }) => {
   await expect(async () => expect((await page.request.get('/u/0/en/nothing-here', { headers: { cookie } })).status()).toBe(404)).toPass({ timeout: 5000 });
 });
 
-test('a new record keeps its tab, survives a reload, and unsaved text survives switching tabs', async ({ page }) => {
+test('a new record stays beside its list, survives a reload, and unsaved text survives switching tabs', async ({ page }) => {
   const code = uniqueCode();
   await page.goto('/login');
   await signIn(page, 'acme', 'ops');
@@ -40,29 +40,36 @@ test('a new record keeps its tab, survives a reload, and unsaved text survives s
   await page.getByLabel('Code').fill(code);
   await page.getByLabel('Name').fill('Half typed');
 
-  await page.getByRole('tab', { name: 'Trade partners' }).click();
+  await page.getByRole('tab', { name: 'Home' }).click();
   await expect(page.getByLabel('Name')).toBeHidden();
-  await page.getByRole('tab', { name: 'New partner' }).click();
+  await page.getByRole('tab', { name: 'Trade partners' }).click();
   await expect(page.getByLabel('Name')).toHaveValue('Half typed');
 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved.');
-  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN_\d+$/);
-  await expect(page.getByRole('tab', { name: code })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab')).toHaveCount(3);
+  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN\?open=\d+$/);
+  await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Name')).toHaveValue('Half typed');
-  await expect(page.getByRole('tab')).toHaveCount(3);
-  await page.getByRole('button', { name: `Close ${code}` }).click();
-  await expect(page.getByRole('tab')).toHaveCount(2);
-  await expect(page.getByRole('tab', { name: 'Trade partners' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
+  await expect(panel(page)).toContainText('Half typed');
+  // The list goes on beside it, and Back closes it again.
+  await page.getByRole('searchbox').fill('blue');
+  await page.getByRole('searchbox').press('Enter');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
+  await panel(page).getByTestId('action-close-panel').click();
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
+  await expect(panel(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
 });
 
 test('a read-only user cannot write', async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'acme', 'viewer');
   await page.getByRole('link', { name: 'BLUEOCEAN' }).click();
-  await expect(page.getByLabel('Name')).toBeDisabled();
+  await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByTestId('action-edit')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
 });
 
@@ -121,14 +128,13 @@ test('the language in the address wins over the remembered one', async ({ page }
   expect((await asked).headers()['accept-language']).toBe('vi');
 
   await page.getByRole('link', { name: 'BLUEOCEAN' }).click();
-  await expect(page.getByRole('tab')).toHaveCount(2);
+  await expect(panel(page)).toBeVisible();
   await page.getByTestId('account-menu').click();
   await page.getByRole('menuitem', { name: 'Ngôn ngữ' }).click();
   await page.getByRole('menuitemradio', { name: 'English' }).click();
-  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN_\d+$/);
+  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN\?q=ocean&open=\d+$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('tab')).toHaveCount(2);
-  await page.getByRole('tab', { name: 'Trade partners' }).click();
+  await panel(page).getByTestId('action-close-panel').click();
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=ocean');
 });
 
@@ -152,7 +158,7 @@ test('an address without account or language is completed and keeps its search',
     ['/u/0', '/u/0/en'],
     ['/MDM_CMP_PTN?q=blue&page=1', '/u/0/en/MDM_CMP_PTN?q=blue&page=1'],
     ['/vi/MDM_CMP_PTN?q=blue', '/u/0/vi/MDM_CMP_PTN?q=blue'],
-    ['/u/0/MDM_CMP_PTN_new?a=1', '/u/0/en/MDM_CMP_PTN_new?a=1'],
+    ['/u/0/ADM_ORG_ROL_new?a=1', '/u/0/en/ADM_ORG_ROL_new?a=1'],
   ];
   for (const [from, to] of complete) {
     await page.goto(from);

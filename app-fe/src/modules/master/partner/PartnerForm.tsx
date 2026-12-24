@@ -2,111 +2,52 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
-import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
-import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
-import { parseNth } from '@/common/navigation/address';
-import type { ScreenProps } from '@/common/navigation/screen';
-import { useRecordTab } from '@/common/navigation/useRecordTab';
-import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
-import { FieldSet } from '@/common/ui/field';
-import { HistoryButton } from '@/modules/platform/api';
-import { usePartner, useSavePartner } from './hooks';
+import { useSavePartner } from './hooks';
 import type { Partner } from './types';
 
-const GROUPS = [
-  { title: 'general', fields: ['code', 'taxId', 'name'] },
-  { title: 'contact', fields: ['address', 'email'] },
+/** The limits are those of the backend. */
+const FIELDS = [
+  { name: 'code', maxLength: 20, upperCase: true, required: true },
+  { name: 'name', maxLength: 200, upperCase: false, required: true },
+  { name: 'taxId', maxLength: 30, upperCase: false, required: false },
+  { name: 'address', maxLength: 500, upperCase: false, required: false },
+  { name: 'email', maxLength: 200, upperCase: false, required: false },
 ] as const;
-/** The backend's limits. `wide` takes the whole line. */
-const FIELDS = {
-  code: { maxLength: 20, upperCase: true, required: true, wide: false },
-  taxId: { maxLength: 30, upperCase: false, required: false, wide: false },
-  name: { maxLength: 200, upperCase: false, required: true, wide: true },
-  address: { maxLength: 500, upperCase: false, required: false, wide: true },
-  email: { maxLength: 200, upperCase: false, required: false, wide: true },
-};
+type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onCancel?: () => void };
 
-const valuesOf = (partner: Partner | null) => ({
-  code: partner?.code ?? '', name: partner?.name ?? '', taxId: partner?.taxId ?? '',
-  address: partner?.address ?? '', email: partner?.email ?? '', active: partner?.active ?? true,
-});
-
-export function PartnerForm({ id, search, tabKey, can }: ScreenProps) {
-  const isNew = id === 'new';
-  const errorText = useErrorText();
-  const { data, error } = usePartner(id);
-  if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
-  if (!isNew && !data) return <Loading />;
-  return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={can('partner:write')} />;
-}
-
-function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; nth: number; tabKey: string; canWrite: boolean }) {
+export function PartnerForm({ partner, canWrite, onSaved, onCancel }: Props) {
   const t = useTranslations();
-  const [saved, setSaved] = useState(partner);
-  const title = saved?.code ?? t('partner.newTitle') + (nth > 1 ? ` ${nth}` : '');
-
-  const becomes = useRecordTab('MDM_CMP_PTN', tabKey, title);
-
   const errorText = useErrorText();
-  const save = useSavePartner(saved?.id ?? null);
-  const onSaved = (record: Partner) => {
-    if (!saved) becomes(record.id, record.code);
-    setSaved(record);
-  };
-
+  // What the form started from. Its version tells the backend whether somebody else was faster.
+  const [start] = useState(partner);
+  const save = useSavePartner(start?.id ?? null);
   const form = useAppForm({
-    defaultValues: valuesOf(saved),
-    onSubmit: ({ value, formApi }) =>
-      save.mutateAsync({ ...value, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version: saved?.version ?? 0 },
-        {
-          onSuccess: (answer) => {
-            // What was typed while the answer was on its way stays, and stays unsaved.
-            if (formApi.state.values === value) formApi.reset(valuesOf(answer.data));
-            onSaved(answer.data);
-          },
-        }).catch(() => {}),
+    defaultValues: {
+      code: start?.code ?? '', name: start?.name ?? '', taxId: start?.taxId ?? '', address: start?.address ?? '', email: start?.email ?? '', active: start?.active ?? true,
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        onSaved((await save.mutateAsync({ ...value, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version: start?.version ?? 0 })).data);
+      } catch { /* shown below the fields */ }
+    },
   });
-
   return (
     <form.AppForm>
-      <form.Frame refusal={save.error} className="grid max-w-3xl gap-4">
-        <header>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold">{title}</h1>
-            {saved && <StatusLabel tone={saved.active ? 'success' : 'neutral'}>{t(saved.active ? 'partner.active' : 'partner.inactive')}</StatusLabel>}
-            {saved && <div className="ml-auto"><HistoryButton path={`/partners/${saved.id}/history`} name={saved.code} /></div>}
-          </div>
-          {saved && <p className="mt-1 text-muted-foreground">{saved.name}</p>}
-        </header>
+      <form.Frame refusal={save.error} className="grid gap-4">
         {!canWrite && <Notice tone="info">{t('common.readOnly')}</Notice>}
-        <FieldSet disabled={!canWrite} className="min-w-0">
-          {GROUPS.map((group) => (
-            <Card key={group.title}>
-              <CardHeader><CardTitle role="heading" aria-level={2}>{t(`partner.${group.title}`)}</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-2 gap-4">
-                {group.fields.map((name) => (
-                  <form.AppField key={name} name={name} validators={FIELDS[name].required ? { onSubmit: required } : undefined}>
-                    {(field) => (
-                      <field.TextInput label={t(`partner.${name}`)} maxLength={FIELDS[name].maxLength} upperCase={FIELDS[name].upperCase}
-                        className={FIELDS[name].wide ? 'col-span-2' : undefined} />
-                    )}
-                  </form.AppField>
-                ))}
-                {group.title === 'general' && (
-                  <form.AppField name="active">{(field) => <field.CheckInput label={t('partner.active')} disabled={!canWrite} className="
-                    col-span-2
-                  " />}</form.AppField>
-                )}
-              </CardContent>
-            </Card>
+        <form.Fields canWrite={canWrite}>
+          {FIELDS.map((one) => (
+            <form.AppField key={one.name} name={one.name} validators={one.required ? { onSubmit: required } : undefined}>
+              {(field) => <field.TextInput label={t(`partner.${one.name}`)} maxLength={one.maxLength} upperCase={one.upperCase} />}
+            </form.AppField>
           ))}
-        </FieldSet>
+          <form.AppField name="active">{(field) => <field.CheckInput label={t('partner.active')} disabled={!canWrite} />}</form.AppField>
+        </form.Fields>
         {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
-        {save.isSuccess && <Notice tone="success">{t('common.saved')}</Notice>}
-        {canWrite && <form.SubmitButton className="justify-self-start">{t('common.save')}</form.SubmitButton>}
+        <form.Buttons canWrite={canWrite} onCancel={onCancel} />
       </form.Frame>
     </form.AppForm>
   );

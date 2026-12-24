@@ -3,7 +3,7 @@ import { openScreen, signIn } from './session';
 
 const uniqueCode = () => `HIS-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
-/** Leaves the form of the new record open. */
+/** Leaves the panel of the new record open, to read. */
 async function newPartner(page: Page, code: string) {
   await openScreen(page, 'MDM_CMP_PTN');
   await page.getByRole('button', { name: 'New', exact: true }).click();
@@ -11,8 +11,10 @@ async function newPartner(page: Page, code: string) {
   await page.getByLabel('Name').fill('First name');
   await page.getByLabel('Email').fill('old@example.com');
   await save(page);
-  await expect(page).toHaveURL(/MDM_CMP_PTN_\d+$/);
+  await expect(page).toHaveURL(/MDM_CMP_PTN\?open=\d+$/);
 }
+
+const edit = (page: Page) => page.getByTestId('action-edit').click();
 
 async function save(page: Page) {
   const answer = page.waitForResponse((r) => r.url().includes('/api/partners') && r.request().method() !== 'GET');
@@ -25,12 +27,13 @@ test('AC-1, AC-5: the history of a partner says who changed what, when, on which
   await page.goto('/login');
   await signIn(page, 'acme', 'ops');
   await newPartner(page, code);
+  await edit(page);
   await page.getByLabel('Email').fill('new@example.com');
   await page.getByRole('checkbox', { name: 'Active' }).click();
   expect(await save(page)).toBe(200);
 
-  await page.getByTestId('action-history').click();
-  const panel = page.getByTestId('history');
+  await page.getByTestId('view-history').click();
+  const panel = page.getByTestId('record-panel');
   const lines = panel.locator('ol > li');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText('Changed');
@@ -42,19 +45,18 @@ test('AC-1, AC-5: the history of a partner says who changed what, when, on which
   await expect(panel.getByTestId('change-active')).toHaveText('Active: Yes → No');
   await expect(lines.nth(1)).toContainText('Created');
 
-  // A later save is there when the panel opens again.
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  // A later save is there when the history is opened again. The pencil leads back to the details.
+  await edit(page);
   await page.getByLabel('Name').fill('Second name');
   await save(page);
-  await page.getByTestId('action-history').click();
+  await page.getByTestId('view-history').click();
   await expect(lines).toHaveCount(3);
 
   // AC-5: a reader of another office sees the same change on their own clock.
-  const path = new URL(page.url()).pathname.split('/').at(-1);
-  await page.goto(`/login?add=1&redirect=/${path}`);
+  const path = page.url().split('/').at(-1);
+  await page.goto(`/login?add=1&redirect=${encodeURIComponent(`/${path}`)}`);
   await signIn(page, 'acme', 'admin');
-  await page.getByTestId('action-history').click();
+  await page.getByTestId('view-history').click();
   await expect(lines.nth(0)).toContainText('(Asia/Ho_Chi_Minh)');
 });
 
@@ -65,6 +67,8 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await newPartner(page, code);
   const other = await context.newPage();
   await other.goto(page.url());
+  await edit(page);
+  await edit(other);
   await other.getByLabel('Name').fill('From the other window');
   expect(await save(other)).toBe(200);
   await page.getByLabel('Name').fill('Too late');
@@ -93,6 +97,7 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await page.goto('/login');
   await signIn(page, 'acme', 'admin');
   await newPartner(page, code);
+  await edit(page);
   await page.getByLabel('Email').fill('new@example.com');
   await save(page);
   await page.goto('/u/0/en/ADM_LOG_ACT?from=2020-01-31&loginId=admin&screen=MDM_CMP_PTN&action=SAVE&result=done');

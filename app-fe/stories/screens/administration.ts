@@ -3,7 +3,7 @@ import type { Office } from '@/modules/platform/offices/types';
 import type { RoleControls } from '@/modules/platform/roles/types';
 import type { AppContext } from '@/modules/platform/types';
 import type { User } from '@/modules/platform/users/types';
-import { BACKEND, CONTEXT, ok } from './data';
+import { BACKEND, CONTEXT, historyOf, ok } from './data';
 
 const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
 const screenOf = (code: string, name: string, right: string) =>
@@ -38,11 +38,13 @@ export const ADMINISTRATION: Backend = {
   'GET /context': ok(ADMINISTRATOR),
   'GET /offices': page(OFFICES),
   'GET /offices/2': ok(OFFICES[1]),
+  'GET /offices/2/history': historyOf('Office', 'offices'),
   'POST /offices': ({ body }) => ok({ ...office(4, '', '', '', 0), ...body }),
   'GET /user-limit': ok({ active: 12, most: 50 }),
-  'GET /users': page(USERS),
+  'GET /users': ({ query }) => page(USERS.filter((one) => !query.office || one.office.code === query.office)),
   'GET /users/2': ok(USERS[1]),
   'GET /users/3': ok(USERS[2]),
+  'GET /users/2/history': historyOf('AppUser', 'users'),
   'POST /users/2/password-link': ok(LINK),
   'GET /roles': page(ROLES),
   'GET /roles/1/controls': ok(tableOf(0, ['partner:read'])),

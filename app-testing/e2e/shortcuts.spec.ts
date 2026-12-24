@@ -18,12 +18,14 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
   await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
   await page.keyboard.press('Alt+n');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
   // Also while typing in a field.
   await page.getByLabel('Name').press('Control+s');
   await expect(page.getByText('Required').first()).toBeVisible();
   await page.keyboard.press('Alt+PageUp');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en');
+  await page.keyboard.press('Alt+PageDown');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
   await partners(page);
   await page.keyboard.press('Alt+w');
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveCount(0);
@@ -47,9 +49,9 @@ test('a popup covers the shortcuts of its screen, and a question covers all', as
   await page.keyboard.press('Alt+PageUp');
   await page.keyboard.press('Control+k');
   await expect(page.getByTestId('menu-search')).toBeHidden();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
+  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
   await page.getByTestId('action-cancel').click();
   await expect(page.getByRole('alertdialog')).toBeHidden();
   await page.keyboard.press('Alt+PageUp');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en');
 });

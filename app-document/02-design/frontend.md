@@ -111,8 +111,8 @@ downloaded when the application is built and served by us, so no user's browser 
 ```text
 /u/{n}/{lang}/{tab}?{search}
 
-/u/0/vi/MDM_CMP_PTN_5
-/u/0/vi/MDM_CMP_PTN?q=blue&page=2
+/u/0/vi/ADM_ORG_ROL_5
+/u/0/vi/MDM_CMP_PTN?q=blue&page=2&open=5
 ```
 
 | Part | Meaning |
@@ -120,7 +120,7 @@ downloaded when the application is built and served by us, so no user's browser 
 | `{n}` | The account in this browser, as Gmail does |
 | `{lang}` | `en` or `vi`. It wins over the cookie, which remembers the last choice for the sign-in page |
 | `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record, `_new?from=5` one that starts as a copy |
-| `{search}` | What a list is showing: `q`, `page`, and later its filters. A user can edit, bookmark and send it |
+| `{search}` | What a list is showing: `q`, `page`, its filters, and `open`, the record beside it. A user can edit, bookmark and send it |
 
 A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search,
 also after a reload. The menu leads back to an open tab as it was left. Pages count from 1 in the address and from 0 in the API.
@@ -135,6 +135,21 @@ An address without account or language is redirected to the complete one, with i
 | `screens.ts` of a module | Names the program's code, and says if the screen is the list or the record |
 | `can` of a screen | Whether the user has a control, as `can('partner:write')`. Draw only the buttons it allows |
 | A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
+
+## Where a record opens
+
+**Built** ([ADR 0026](decisions/0026-where-a-record-opens.md)). In a panel beside its list, or, when it is large, in a tab.
+
+| Part | Does |
+| --- | --- |
+| `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
+| `ListWithPanel`, `RecordPanel`, `RecordLink` | The list with the panel; its title, pencil and tabs; the link in a row |
+| `ListTable` with `onOpen` | A click anywhere on the row |
+| `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
+| `opened` in `screens.ts` | The server loads the open record too |
+| `useRecordTab` | The title and address of a record in a tab |
+
+Offices, users and partners are in panels, roles in tabs. The trial page `RECORD_TRIAL` shows one record both ways.
 
 ## Components
 
@@ -159,7 +174,7 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 - Our changes to the files of shadcn/ui: each popup takes its container from `in-tab.ts`, texts are translated, and the toast
   does without `next-themes`. Keep them when a component is updated.
 - **Storybook** draws every component and every state of a screen, without a backend ([ADR 0025](decisions/0025-storybook.md)).
-- **Trial pages** for developers show every component, `COMPONENTS`, and the grid with freight lines, `FREIGHT_TRIAL`. They exist only
+- **Trial pages** for developers show every component, `COMPONENTS`, the grid with freight lines, `FREIGHT_TRIAL`, and a record in a panel and in a tab, `RECORD_TRIAL`. They exist only
   in a build with `NEXT_PUBLIC_TRIAL=on`.
 
 Icons come from `lucide-react` only. An icon that stands alone in a button needs an `aria-label` on the button; beside a text it

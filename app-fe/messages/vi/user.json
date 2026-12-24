@@ -4,5 +4,6 @@
   "stopTitle": "Ngừng {name}?", "stop": "Ngừng dùng", "stopText": "Người này sẽ bị đăng xuất ngay ở mọi nơi và không đăng nhập được cho đến khi được kích hoạt lại.",
   "linkTitle": "Tạo liên kết mật khẩu mới cho {name}?", "makeLink": "Tạo liên kết",
   "linkText": "Người này sẽ bị đăng xuất ngay ở mọi nơi. Họ đăng nhập lại sau khi chọn mật khẩu bằng liên kết.",
-  "ownLinkText": "Đây là tài khoản của bạn: bạn sẽ bị đăng xuất ngay. Hãy sao chép liên kết trước khi làm việc khác trên trang này."
+  "ownLinkText": "Đây là tài khoản của bạn: bạn sẽ bị đăng xuất ngay. Hãy sao chép liên kết trước khi làm việc khác trên trang này.",
+  "one": "Người dùng"
 }

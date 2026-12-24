@@ -87,6 +87,21 @@ export function inLanguage(address: string, language: Language): string {
   return `${address.split('?')[0]}?${params}`;
 }
 
+// {search} also names the record that is open beside its list (ADR 0026): `open=5`, or `open=new`.
+
+export function parseOpen(search: string): string {
+  const open = new URLSearchParams(search).get('open') ?? '';
+  return /^(?:new|[1-9]\d{0,17})$/.test(open) ? open : '';
+}
+
+/** The same list with this record beside it, or with none when `id` is empty. */
+export function withOpen(search: string, id: string | number): string {
+  const params = new URLSearchParams(search);
+  if (id === '') params.delete('open');
+  else params.set('open', String(id));
+  return params.size ? `?${params}` : '';
+}
+
 // {search} of a list. Pages count from 1 in the address and from 0 in the API.
 
 export type ListSearch = { q: string; page: number };

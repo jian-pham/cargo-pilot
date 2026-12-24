@@ -1,10 +1,12 @@
 'use client';
 import { createFormHook } from '@tanstack/react-form';
 import dynamic from 'next/dynamic';
+import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode } from 'react';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
+import { FieldSet } from '@/common/ui/field';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
 import { useReportUnsaved } from '../navigation/unsaved';
@@ -51,6 +53,27 @@ function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
   );
 }
 
+/** The fields of a record. They rest while they are being saved: what is typed then would be lost when the form closes. */
+function Fields({ canWrite, className, children }: { canWrite: boolean; className?: string; children: ReactNode }) {
+  const form = useFormContext();
+  return (
+    <form.Subscribe selector={(state) => state.isSubmitting}>
+      {(busy) => <FieldSet disabled={busy || !canWrite} className={cn('min-w-0', className)}>{children}</FieldSet>}
+    </form.Subscribe>
+  );
+}
+
+/** Save, and Cancel for a form that takes the place of something to read. */
+function Buttons({ canWrite, onCancel }: { canWrite: boolean; onCancel?: () => void }) {
+  const t = useTranslations('common');
+  return (
+    <div className="flex gap-2">
+      {canWrite && <SubmitButton>{t('save')}</SubmitButton>}
+      {onCancel && <Button variant="outline" data-testid="action-cancel-edit" onClick={onCancel}>{t('cancel')}</Button>}
+    </div>
+  );
+}
+
 // Fetched when a form draws one: together about 85 KB that most pages do not need. The box keeps the place of the field.
 const loading = () => <Skeleton className="h-13" />;
 const SelectInput = dynamic(() => import('./SelectInput').then((m) => m.SelectInput), { loading });
@@ -62,5 +85,5 @@ export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, DateInput, RadioInput, CheckInput, CheckListInput, SwitchInput },
-  formComponents: { Frame, SubmitButton },
+  formComponents: { Frame, SubmitButton, Fields, Buttons },
 });

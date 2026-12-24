@@ -34,7 +34,6 @@ test('roles AC-3, AC-5: a control that is taken away in the middle of work hides
   await expect(page.getByText('You can view this record but not change it.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
   await expect(page.getByLabel('Name')).toHaveValue('Half typed');
-  await page.getByRole('tab', { name: 'Trade partners' }).click();
   await expect(page.getByRole('searchbox')).toBeVisible();
   await expect(page.getByRole('button', { name: 'New', exact: true })).toHaveCount(0);
 

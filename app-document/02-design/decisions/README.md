@@ -33,3 +33,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Frontend |
 | [0025](0025-storybook.md) | Designs are kept in Storybook | Yes | Yes |
 | [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | Yes | Yes |
+| [0026](0026-where-a-record-opens.md) | A record opens in a panel beside its list, a large one in a tab | Yes | Yes |

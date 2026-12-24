@@ -29,6 +29,8 @@ A saved connection shows host, database and user. The password field is always e
 
 ## Level 2: tenant administrator
 
+Offices and users open beside their list, roles in a tab ([ADR 0026](decisions/0026-where-a-record-opens.md)).
+
 | Program | What is on it |
 | --- | --- |
 | `ADM_ORG_OFC` | List and entry: code, name, time zone chosen from a list, with the time there now |

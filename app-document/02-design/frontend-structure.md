@@ -58,7 +58,7 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Tabs change places by dragging, or with Ctrl+Shift+Left and Right on the tab. The order survives a reload | Built |
 | The right button on a tab: refresh, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text | Built |
 | Refresh loads the data of that tab's screen again and draws it anew. The other tabs are not touched | Built |
-| Two new records of one kind at once: `MDM_CMP_PTN_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
+| Two new records of one kind at once: `ADM_ORG_ROL_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 
 ## Menu
 
@@ -77,7 +77,8 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 | Field of a form | `field-<name>`, such as `field-phone`. Set by `useAppForm` |
 | Save button | `action-submit`. Set by `useAppForm` |
 | Any other button | `action-<verb>`, such as `action-confirm` |
-| Tab | `tab-<address>`, such as `tab-MDM_CMP_PTN_5` |
+| Tab | `tab-<address>`, such as `tab-ADM_ORG_ROL_5` |
+| Panel of a record, and a tab in it | `record-panel`, `view-<part>`, such as `view-history` |
 | Row of a list | gridnova's own `data-row-id="<key>"` |
 | Icon of a menu area, and a screen in the menu | `area-<code>`, `menu-<code>` |
 

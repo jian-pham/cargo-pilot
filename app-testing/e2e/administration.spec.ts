@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { openScreen, panel, signIn } from './session';
 
 const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 /** The panel of the open tab. The others stay in the page, hidden. */
@@ -30,7 +30,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await choose(page, 'field-timeZone', 'vancou', 'America/Vancouver');
   await expect(shown(page).getByTestId('time-there')).toContainText(/\d\d:\d\d/);
   await save(page);
-  await expect(page).toHaveURL(/ADM_ORG_OFC_\d+$/);
+  await expect(page).toHaveURL(/ADM_ORG_OFC\?open=\d+$/);
   await expect(shown(page).getByRole('heading', { name: code })).toBeVisible();
 
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');
@@ -56,7 +56,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await save(page);
   const link = await shown(page).getByTestId('link').inputValue();
   expect(link).toContain('/password#acme.');
-  await expect(page).toHaveURL(/ADM_ORG_USR_\d+$/);
+  await expect(page).toHaveURL(/ADM_ORG_USR\?open=\d+$/);
 
   const nora = await (await browser.newContext()).newPage();
   await nora.goto(link);
@@ -78,19 +78,24 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await expect(again.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
 
   // AC-4: somebody works in this office.
-  await page.getByRole('tab', { name: code }).first().click();
+  await page.getByRole('tab', { name: 'Offices' }).click();
+  await panel(page).getByTestId('view-users').click();
+  await expect(panel(page).getByRole('link', { name: login })).toBeVisible();
+  await panel(page).getByTestId('action-edit').click();
   await shown(page).getByTestId('field-active').click();
   await save(page);
   await expect(shown(page).getByText('This office still has active users (1). Move them to another office first.')).toBeVisible();
 
   // AC-3. The form is loaded anew: choosing the password was a change of the user.
-  await openScreen(page, 'ADM_ORG_USR', 'ADM');
-  await page.getByRole('tab', { name: login }).click();
-  await page.reload();
+  await panel(page).getByTestId('action-cancel-edit').click();
+  await panel(page).getByTestId('view-users').click();
+  await panel(page).getByRole('link', { name: login }).click();
+  await expect(page.getByRole('tab', { name: 'Users', selected: true }).first()).toBeVisible();
+  await panel(page).getByTestId('action-edit').click();
   await shown(page).getByTestId('field-active').click();
   await save(page);
   await page.getByTestId('action-confirm').click();
-  await expect(shown(page).getByText('Inactive', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Inactive', { exact: true })).toBeVisible();
   await expect(shown(page).getByTestId('action-password-link')).toHaveCount(0);
   await nora.getByRole('searchbox').fill('blue');
   await nora.getByRole('searchbox').press('Enter');
@@ -151,12 +156,14 @@ test('offices: another time zone is asked about first, and in Vietnamese the scr
   await shown(page).getByTestId('field-name').fill('Moves');
   await choose(page, 'field-timeZone', 'Toronto', 'America/Toronto');
   await save(page);
-  await expect(page).toHaveURL(/ADM_ORG_OFC_\d+$/);
+  await expect(page).toHaveURL(/ADM_ORG_OFC\?open=\d+$/);
+  await panel(page).getByTestId('action-edit').click();
   await choose(page, 'field-timeZone', 'Halifax', 'America/Halifax');
   await save(page);
   await page.getByTestId('action-cancel').click();
-  await page.reload();
-  await expect(shown(page).getByTestId('field-timeZone')).toHaveValue('America/Toronto');
+  await panel(page).getByTestId('action-cancel-edit').click();
+  await expect(panel(page)).toContainText('America/Toronto');
+  await panel(page).getByTestId('action-edit').click();
   await choose(page, 'field-timeZone', 'Halifax', 'America/Halifax');
   await save(page);
   await page.getByTestId('action-confirm').click();

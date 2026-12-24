@@ -16,6 +16,7 @@ Nothing new but two rows of rights. `platform.office` has all it needs: `code` (
 | --- | --- | --- | --- | --- | --- |
 | GET | `/api/offices` | `office:read` or `user:read` | `?q=&page=0&size=50` | 200, one page of `Office` | |
 | GET | `/api/offices/{id}` | `office:read` | | 200 `Office` | 404 `notFound` |
+| GET | `/api/offices/{id}/history` | `office:read` | `?page=0&size=50` | 200, one page of changes | 404 `notFound` |
 | POST | `/api/offices` | `office:write` | `{code, name, timeZone}` | 201 `Office` | 409 `conflict` |
 | PUT | `/api/offices/{id}` | `office:write` | `{name, timeZone, active, version}` | 200 `Office` | 404 `notFound`, 409 `officeInUse`, `staleVersion` |
 
@@ -38,7 +39,9 @@ is opened again. The screen asks before it saves this.
 
 ## Screens
 
-`ADM_ORG_OFC`, area Administration: a list, and one form with code, name, time zone from a list with the time there now, and active.
+`ADM_ORG_OFC`, area Administration: a list, and beside it one office ([ADR 0026](decisions/0026-where-a-record-opens.md)) with three tabs:
+details, users, history. Its form has code, name, time zone from a list with the time there now, and active. The tab of users needs
+`user:read` and calls `GET /api/users?office=`.
 The migration that adds the screen gives the two rights their program.
 
 ## Risks

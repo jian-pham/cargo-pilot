@@ -98,8 +98,9 @@ which fields need another right, and turns the id of a partner into a name. A ti
 ## Frontend
 
 - **`X-Screen`** is set in one place, the axios instance, from the tab in the address. `/api` of the Next server passes it on.
-- **On a record:** a button "History" opens a panel at the side: time, user, action, and `old → new` for each field. One
-  component in `src/modules/platform/history`, given the path; other modules take `HistoryButton` from `platform/api`.
+- **On a record:** a tab "History" in its panel: time, user, action, and `old → new` for each field. One
+  component in `src/modules/platform/history`, given the path; other modules take `RecordHistory` from `platform/api`.
+  Partners, offices and users have it.
   The fields of a record are named by the texts of its form,
   which `Changes.tsx` finds by the entity, so a field has one name. A record without a form yet has its names in `history.json`.
 - **Screen `ADM_LOG_ACT`:** the data grid with filters in the address: user, dates, screen, action, result. A row opens the changes,
