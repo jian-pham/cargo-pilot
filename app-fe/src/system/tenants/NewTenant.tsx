@@ -11,7 +11,7 @@ import { useCustomers } from '../customers/hooks';
 import { Page } from '../shell/Page';
 import { ConnectionFields, EMPTY_CONNECTION } from './ConnectionFields';
 import { useCreateTenant } from './hooks';
-import { LANGUAGE_OPTIONS } from './languages';
+import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import { usePlaces } from './places';
 import { EMPTY_SUBSCRIPTION, SUBSCRIPTION_FIELDS, SubscriptionFields, toSubscription } from './SubscriptionFields';
 import type { Connection } from './types';

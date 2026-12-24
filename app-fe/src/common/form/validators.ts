@@ -16,3 +16,6 @@ export const requiredDate = ({ value }: { value: string }) => required({ value }
 /** For a NumberInput that must be filled in. */
 export const between = (min: number, max: number) => ({ value }: { value: number | null }) =>
   (value === null ? 'NotBlank' : value >= min && value <= max ? undefined : 'invalid');
+
+/** For a CheckListInput where at least one must be ticked. */
+export const someChosen = ({ value }: { value: string[] }) => (value.length ? undefined : 'NotBlank');

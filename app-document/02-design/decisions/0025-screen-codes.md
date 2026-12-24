@@ -32,7 +32,7 @@ where the screen is, and with a hundred screens such short names collide.
 | None | The list | `OCE_MST_OEM` | Built |
 | `_new` | A new record | `OCE_MST_OEM_new` | Built |
 | `_{number}` | One record, to read and edit | `OCE_MST_OEM_5` | Built |
-| `_new?from={number}` | A new record that starts as a copy | `OCE_MST_OEM_new?from=5` | Planned |
+| `_new?from={number}` | A new record that starts as a copy | `OCE_MST_OEM_new?from=5` | Built, for roles |
 | `_{number}_print` | The printed form of a record | `OCE_MST_OEM_5_print` | Planned |
 
    With a version the suffix comes after it: `OCE_MST_OEM_002_5`, `OCE_MST_OEM_002_new`. A version starts with 0 and the number of a

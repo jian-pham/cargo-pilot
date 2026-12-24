@@ -28,6 +28,15 @@ export function parseTab(tab: string): { code: string; id: string } | null {
 /** The address of the nth new record. Only here the search names the tab: two new records have no number to tell them apart. */
 export const newRecord = (code: string, nth = 1) => tabName(code, 'new') + (nth > 1 ? `?i=${nth}` : '');
 
+/** The address of a new record that starts as a copy of another one (ADR 0025). */
+export const copyOf = (target: string, from: number) => `${target}${target.includes('?') ? '&' : '?'}from=${from}`;
+
+/** The number of the record that a new one is a copy of, or null. */
+export function parseCopied(search: string): string | null {
+  const from = new URLSearchParams(search).get('from') ?? '';
+  return /^[1-9]\d{0,17}$/.test(from) ? from : null;
+}
+
 /** Which new record an address means: 1 unless `i` says otherwise. */
 export function parseNth(search: string): number {
   const i = new URLSearchParams(search).get('i') ?? '';

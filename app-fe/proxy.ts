@@ -23,4 +23,4 @@ function passOn(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-export const config = { matcher: ['/((?!_next/|api/|login|favicon.ico).*)'] };
+export const config = { matcher: ['/((?!_next/|api/|login|password|favicon.ico).*)'] };

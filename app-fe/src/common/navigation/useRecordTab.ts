@@ -1,0 +1,24 @@
+import { useEffect } from 'react';
+import { tabName } from './address';
+import { useNavigate } from './links';
+import { type Tab, useTabs } from './tabs';
+
+/**
+ * Gives the tab of a record its title. What it returns is called when a new record was saved, and gives the tab the address of that
+ * record. The tab keeps its key, so the form is not mounted again.
+ */
+export function useRecordTab(program: string, tabKey: string, title: string) {
+  const nav = useNavigate();
+  const change = (next: Partial<Tab>) => {
+    const { tabs, set } = useTabs.getState();
+    set(tabs.map((tab) => (tab.key === tabKey ? { ...tab, ...next } : tab)));
+  };
+  useEffect(() => {
+    if (useTabs.getState().tabs.some((tab) => tab.key === tabKey && tab.title !== title)) change({ title });
+  });
+  return (id: number, newTitle: string) => {
+    const path = tabName(program, id);
+    change({ title: newTitle, path, search: '' });
+    nav.replace(path);
+  };
+}

@@ -36,8 +36,8 @@ A change therefore works from the next request.
 ## As built
 
 - **A control has its full code**, such as `partner:write`, in `program_control.code`, and that is the permission. Its program is a
-  column beside it, because the two differ: `activity:read` is on `ADM_LOG_ACT`. The program is null while there is no screen, as for
-  `user:*` and `role:*` today. The migration that adds the screen sets it.
+  column beside it, because the two differ: `activity:read` is on `ADM_LOG_ACT`. The program is null while there is no screen;
+  the migration that adds the screen sets it.
 - **`ADMIN` has no rows in `role_permission`.** `system` means every control, so a control that a release adds needs none.
 - `user_role` holds the two numbers only, like `role_permission`. The history shows it as the list `roles` of the user.
 - **Two calls more:** PUT and DELETE `/api/roles/{id}`, to rename and delete, which rules 1 and 6 of the business file ask for. A copy is
@@ -67,4 +67,4 @@ A change therefore works from the next request.
 - [x] 5. Limit by package (AC-4)
 - [x] 6. Screens draw the controls of `GET /api/context` (AC-5, AC-9). `can` of `ScreenProps` answers for one. A refusal with 403 asks
   for the context again, so a button goes when its right does
-- [ ] 7. Screens of roles and users, after their part of [the design](administration-screens.md) is approved
+- [x] 7. Screens of roles and users, as in [the design](administration-screens.md)

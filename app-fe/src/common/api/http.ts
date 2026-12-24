@@ -56,5 +56,7 @@ export function createApi(baseURL: string, session: Session) {
     get: async <T>(path: string, query?: PageQuery) => (await http.get<Envelope<T>>(path, { params: query })).data,
     post: async <T>(path: string, body: object = {}) => (await http.post<Envelope<T>>(path, body)).data,
     put: async <T>(path: string, body: object) => (await http.put<Envelope<T>>(path, body)).data,
+    /** Answers nothing. */
+    delete: async (path: string) => { await http.delete(path); },
   };
 }

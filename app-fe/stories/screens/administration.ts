@@ -1,0 +1,51 @@
+import type { Backend } from '../../.storybook/screens/backend';
+import type { Office } from '@/modules/platform/offices/types';
+import type { RoleControls } from '@/modules/platform/roles/types';
+import type { AppContext } from '@/modules/platform/types';
+import type { User } from '@/modules/platform/users/types';
+import { BACKEND, CONTEXT, ok } from './data';
+
+const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
+const screenOf = (code: string, name: string, right: string) =>
+  ({ code, name, ...ADM, controls: [{ code: `${right}:read`, name: `See ${name.toLowerCase()}` }, { code: `${right}:write`, name: `Add and change ${name.toLowerCase()}` }] });
+const ADMINISTRATOR: AppContext = {
+  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), screenOf('ADM_ORG_USR', 'Users', 'user'), screenOf('ADM_ORG_ROL', 'Roles', 'role')],
+};
+
+const office = (id: number, code: string, name: string, timeZone: string, activeUsers: number, active = true): Office => ({ id, code, name, timeZone, activeUsers, active, version: 1 });
+const OFFICES = [office(1, 'SGN', 'Ho Chi Minh City', 'Asia/Ho_Chi_Minh', 9), office(2, 'YYZ', 'Toronto', 'America/Toronto', 3), office(3, 'YVR', 'Vancouver', 'America/Vancouver', 0, false)];
+
+const role = (id: number, code: string, name: string, system = false) => ({ id, code, name, system, version: 1 });
+const ROLES = [role(1, 'ACCOUNTANT', 'Accounting'), role(2, 'ADMIN', 'Administrator', true), role(3, 'OPERATOR', 'Operation')];
+const tableOf = (index: number, given: string[]): RoleControls => ({
+  role: ROLES[index]!,
+  controls: ADMINISTRATOR.programs.flatMap((program) => program.controls.map((control) =>
+    ({ ...control, programCode: program.code, programName: program.name, given: ROLES[index]!.system || given.includes(control.code) }))),
+});
+
+const user = (id: number, loginId: string, displayName: string, at: Office, roles: number[], more: Partial<User> = {}): User =>
+  ({ id, loginId, displayName, email: `${loginId}@example.com`, office: at, roles: roles.map((index) => ROLES[index]!), language: 'en', active: true, version: 1, ...more });
+const USERS = [user(1, 'anna', 'Anna Berg', OFFICES[0]!, [1]), user(2, 'olivia', 'Olivia Operation', OFFICES[1]!, [0, 2]), user(3, 'paul', 'Paul Left', OFFICES[1]!, [2], { active: false })];
+
+export const LINK = {
+  link: 'http://localhost:3000/password#demo.Zm9yLXRoZS1zdG9yeS1vbmx5', expiresAt: { epoch: 1798192800000, local: '2026-12-25T17:00:00+07:00', zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' },
+};
+const page = (rows: unknown[]) => ok(rows, { page: 0, size: 50, total: rows.length });
+
+/** What an administrator of a company sees. */
+export const ADMINISTRATION: Backend = {
+  ...BACKEND,
+  'GET /context': ok(ADMINISTRATOR),
+  'GET /offices': page(OFFICES),
+  'GET /offices/2': ok(OFFICES[1]),
+  'POST /offices': ({ body }) => ok({ ...office(4, '', '', '', 0), ...body }),
+  'GET /user-limit': ok({ active: 12, most: 50 }),
+  'GET /users': page(USERS),
+  'GET /users/2': ok(USERS[1]),
+  'GET /users/3': ok(USERS[2]),
+  'POST /users/2/password-link': ok(LINK),
+  'GET /roles': page(ROLES),
+  'GET /roles/1/controls': ok(tableOf(0, ['partner:read'])),
+  'GET /roles/2/controls': ok(tableOf(1, [])),
+  'GET /roles/3/controls': ok(tableOf(2, ['partner:read', 'partner:write'])),
+};

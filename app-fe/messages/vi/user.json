@@ -1,0 +1,8 @@
+{
+  "loginId": "Tên đăng nhập", "displayName": "Tên", "email": "Email", "office": "Văn phòng", "roles": "Vai trò", "status": "Trạng thái", "active": "Đang dùng", "inactive": "Ngừng dùng",
+  "newTitle": "Người dùng mới", "noMatch": "Không có người dùng nào khớp với “{q}”.", "limit": "{active} / {most} người dùng hoạt động", "newLink": "Liên kết mật khẩu mới",
+  "stopTitle": "Ngừng {name}?", "stop": "Ngừng dùng", "stopText": "Người này sẽ bị đăng xuất ngay ở mọi nơi và không đăng nhập được cho đến khi được kích hoạt lại.",
+  "linkTitle": "Tạo liên kết mật khẩu mới cho {name}?", "makeLink": "Tạo liên kết",
+  "linkText": "Người này sẽ bị đăng xuất ngay ở mọi nơi. Họ đăng nhập lại sau khi chọn mật khẩu bằng liên kết.",
+  "ownLinkText": "Đây là tài khoản của bạn: bạn sẽ bị đăng xuất ngay. Hãy sao chép liên kết trước khi làm việc khác trên trang này."
+}

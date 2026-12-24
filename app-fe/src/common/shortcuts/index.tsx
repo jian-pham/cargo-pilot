@@ -1,5 +1,5 @@
 'use client';
-import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { useTab } from '@/common/navigation/tab-context';
 import { bind, openPopup, type Shortcut } from './registry';
 
@@ -26,6 +26,7 @@ export function useShortcuts(shortcuts: Shortcut[]) {
   const tab = useTab();
   const place = tab?.key ?? null;
   const latest = useRef({ shortcuts, shown: true });
-  useEffect(() => { latest.current = { shortcuts, shown: tab?.active ?? true }; });
+  // With the drawing, not after it: a key pressed at once must reach the tab that is shown, not the one before.
+  useLayoutEffect(() => { latest.current = { shortcuts, shown: tab?.active ?? true }; });
   useEffect(() => bind({ popup, tab: place, list: () => latest.current.shortcuts, visible: () => latest.current.shown }), [popup, place]);
 }

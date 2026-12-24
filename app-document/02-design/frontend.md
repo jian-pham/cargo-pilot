@@ -119,7 +119,7 @@ downloaded when the application is built and served by us, so no user's browser 
 | --- | --- |
 | `{n}` | The account in this browser, as Gmail does |
 | `{lang}` | `en` or `vi`. It wins over the cookie, which remembers the last choice for the sign-in page |
-| `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record |
+| `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record, `_new?from=5` one that starts as a copy |
 | `{search}` | What a list is showing: `q`, `page`, and later its filters. A user can edit, bookmark and send it |
 
 A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search,

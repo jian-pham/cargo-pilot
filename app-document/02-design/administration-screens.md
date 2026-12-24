@@ -57,7 +57,7 @@ New refusals, each 409: `officeInUse`, `userLimitReached`, `connectionFailed`. A
 
 ## Tasks
 
-- [ ] 1. The frame and sign-in
-- [ ] 2. Tenants, customers and packages, then the log and administrators
-- [ ] 3. The page that opens a link and chooses a password (users AC-1)
-- [ ] 4. `ADM_ORG_OFC` and `ADM_ORG_USR` (users AC-2 to AC-7), then `ADM_ORG_ROL`
+- [x] 1. The frame and sign-in
+- [x] 2. Tenants, customers and packages, then the log and administrators
+- [x] 3. The page that opens a link and chooses a password (users AC-1)
+- [x] 4. `ADM_ORG_OFC` and `ADM_ORG_USR` (users AC-2 to AC-7), then `ADM_ORG_ROL`

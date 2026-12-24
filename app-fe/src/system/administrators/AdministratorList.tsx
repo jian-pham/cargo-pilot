@@ -9,7 +9,7 @@ import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { Button } from '@/common/ui/button';
-import { type MadeLink, OneTimeLink } from '../shell/OneTimeLink';
+import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { AddDialog, EditDialog } from './AdministratorDialog';

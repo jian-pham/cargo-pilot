@@ -120,12 +120,12 @@ keeps its own tables and makes a `SignIn` for them.
 | Part | State |
 | --- | --- |
 | Sign-in of levels 2 and 3, several roles and one office for each user | Built |
-| Catalog tables, registering, activating and suspending a tenant | Built, without screens |
-| System calls for customers, packages, tenants, subscriptions and the log | Built, without screens |
+| Catalog tables, registering, activating and suspending a tenant | Built |
+| System calls for customers, packages, tenants, subscriptions and the log | Built |
 | Check of the package on each request, and the most users of a package | Built |
-| Calls for users, roles and their controls ([as built](roles-and-controls.md#as-built)) | Built, without screens. Not the calls for offices |
-| Sign-in and management of system administrators, the two kinds of token | Built, without screens |
-| First office and first administrator of a tenant | Built, without screens |
+| Calls for users, roles and their controls ([as built](roles-and-controls.md#as-built)) | Built, with the calls for [offices](offices.md) and the screens of all three |
+| Sign-in and management of system administrators, the two kinds of token | Built |
+| First office and first administrator of a tenant | Built |
 | Everything else in this file | Not built |
 
 ## Tasks
@@ -135,8 +135,8 @@ keeps its own tables and makes a `SignIn` for them.
 - [x] 3. System calls for customers, tenants, packages and subscriptions (tenants AC-3, AC-4)
 - [x] 4. Check of state and package on each request (tenants AC-2, AC-5)
 - [x] 5. First administrator by link, without its screen (tenants AC-10, AC-11)
-- [ ] 6. Users, offices, roles and controls: the tasks of [Roles and controls](roles-and-controls.md)
-- [ ] 7. Screens of level 1, then of level 2
+- [x] 6. Users, offices, roles and controls: the tasks of [Roles and controls](roles-and-controls.md)
+- [x] 7. Screens of level 1, then of level 2
 
 ## Answered by the owner on 2026-12-24
 

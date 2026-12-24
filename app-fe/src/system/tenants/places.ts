@@ -2,6 +2,7 @@
 import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
 import type { Option } from '@/common/form/labelled';
+import { timeZoneOptions } from '@/common/form/timeZones';
 
 /** ISO 3166-1. The browser knows the name of each code, but cannot list the codes. */
 const COUNTRIES = `
@@ -11,14 +12,6 @@ const COUNTRIES = `
   ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW
   SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI
   VN VU WF WS YE YT ZA ZM ZW`.trim().split(/\s+/);
-
-/** Browsers list some time zones under the name they had before. People search for, and other systems expect, the present one. */
-const RENAMED: Record<string, string> = {
-  'Africa/Asmera': 'Africa/Asmara', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'America/Godthab': 'America/Nuuk',
-  'America/Indianapolis': 'America/Indiana/Indianapolis', 'America/Louisville': 'America/Kentucky/Louisville', 'Asia/Calcutta': 'Asia/Kolkata',
-  'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Atlantic/Faeroe': 'Atlantic/Faroe',
-  'Europe/Kiev': 'Europe/Kyiv', 'Pacific/Enderbury': 'Pacific/Kanton', 'Pacific/Ponape': 'Pacific/Pohnpei', 'Pacific/Truk': 'Pacific/Chuuk',
-};
 
 /** Names of countries and currencies in the language of the page. */
 export function usePlaceNames() {
@@ -39,7 +32,7 @@ export function usePlaces(): Record<'countries' | 'currencies' | 'timeZones', Op
     return {
       countries: sorted(COUNTRIES.map((code) => ({ value: code, label: `${names.country(code)} (${code})` }))),
       currencies: sorted(Intl.supportedValuesOf('currency').map((code) => ({ value: code, label: `${code} · ${names.currency(code)}` }))),
-      timeZones: sorted([...new Set(Intl.supportedValuesOf('timeZone').map((name) => RENAMED[name] ?? name))].map((name) => ({ value: name, label: name }))),
+      timeZones: timeZoneOptions(),
     };
   }, [locale, names]);
 }

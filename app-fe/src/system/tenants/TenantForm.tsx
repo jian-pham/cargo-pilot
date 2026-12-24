@@ -5,7 +5,7 @@ import { Notice } from '@/common/components/Notice';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { useSaveTenant } from './hooks';
-import { LANGUAGE_OPTIONS } from './languages';
+import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import type { Tenant } from './types';
 
 const valuesOf = ({ name, language }: Tenant) => ({ name, language });

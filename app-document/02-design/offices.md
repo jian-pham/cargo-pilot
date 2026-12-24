@@ -48,4 +48,4 @@ The migration that adds the screen gives the two rights their program.
 ## Tasks
 
 - [x] 1. Calls and rights (AC-2, AC-4, AC-5)
-- [ ] 2. Screen
+- [x] 2. Screen, with the question about another time zone

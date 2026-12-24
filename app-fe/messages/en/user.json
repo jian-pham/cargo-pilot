@@ -1,0 +1,8 @@
+{
+  "loginId": "Login ID", "displayName": "Name", "email": "Email", "office": "Office", "roles": "Roles", "status": "Status", "active": "Active", "inactive": "Inactive",
+  "newTitle": "New user", "noMatch": "No user matches “{q}”.", "limit": "{active} of {most} active users", "newLink": "New password link",
+  "stopTitle": "Make {name} inactive?", "stop": "Make inactive", "stopText": "This signs the person out everywhere at once, and they cannot sign in again until somebody makes them active.",
+  "linkTitle": "New password link for {name}?", "makeLink": "Make the link",
+  "linkText": "This signs the person out everywhere at once. They sign in again after choosing a password with the link.",
+  "ownLinkText": "This is your own account: you are signed out at once. Copy the link before you do anything else on this page."
+}

@@ -2,7 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
-import type { MadeLink } from '../shell/OneTimeLink';
+import type { MadeLink } from '@/common/components/OneTimeLink';
 import type { Administrator, NewAdministrator } from './types';
 
 const KEY = ['system', 'administrators'];

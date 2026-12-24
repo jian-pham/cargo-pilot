@@ -1,10 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { openScreen, signIn } from './session';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/login');
   await signIn(page, 'acme', 'ops');
 });
+
+/** The address changes a moment before the tab is drawn, and the keys belong to what is drawn. */
+const partners = (page: Page) => expect(page.getByRole('tab', { name: 'Trade partners', selected: true })).toBeVisible();
 
 test('shortcuts of the whole application work anywhere, and those of a screen only on it', async ({ page }) => {
   await page.keyboard.press('Alt+n');
@@ -13,6 +16,7 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await page.getByTestId('menu-search').fill('partners');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
   await page.keyboard.press('Alt+n');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN_new');
   // Also while typing in a field.
@@ -20,6 +24,7 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await expect(page.getByText('Required').first()).toBeVisible();
   await page.keyboard.press('Alt+PageUp');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await partners(page);
   await page.keyboard.press('Alt+w');
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveCount(0);
 });

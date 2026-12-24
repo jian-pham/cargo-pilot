@@ -16,12 +16,13 @@
     "notFound": "bản ghi không tồn tại", "notInPackage": "không có trong gói", "subscriptionReadOnly": "gói đã hết hạn",
     "subscriptionEnded": "gói đã hết hạn", "roleIsSystem": "vai trò này không được sửa", "roleInUse": "vai trò đang được dùng", "lastAdministrator": "quản trị viên cuối cùng",
     "notYoursToGive": "cấp quyền mà mình không có", "userLimitReached": "gói đã hết số người dùng", "userInactive": "người dùng đã ngừng",
+    "officeInUse": "văn phòng còn người dùng",
     "internal": "lỗi hệ thống", "unavailable": "hệ thống không sẵn sàng"
   },
   "entities": { "TradePartner": "Đối tác", "AppUser": "Người dùng", "Role": "Vai trò", "Office": "Văn phòng" },
   "fields": {
     "AppUser": { "loginId": "Tên đăng nhập", "displayName": "Tên", "email": "Email", "active": "Đang dùng", "roles": "Vai trò", "officeCode": "Văn phòng", "language": "Ngôn ngữ" },
     "Role": { "code": "Mã", "name": "Tên", "permissions": "Quyền", "system": "Không được sửa" },
-    "Office": { "code": "Mã", "name": "Tên", "timeZone": "Múi giờ" }
+    "Office": { "code": "Mã", "name": "Tên", "timeZone": "Múi giờ", "active": "Đang dùng" }
   }
 }

@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { BrandMark, SignInArt } from '@/common/art/SignInArt';
 import { LocaleSwitch } from '@/common/components/LocaleSwitch';
 import type { Theme } from '@/common/components/theme';
@@ -7,7 +8,11 @@ import { Card, CardContent } from '@/common/ui/card';
 import { SignInPanel } from './SignInPanel';
 
 /** The whole page at /login. The page itself only reads the address and the cookies. */
-export function SignInScreen({ redirect, add, theme }: { redirect: string; add: boolean; theme: Theme }) {
+export const SignInScreen = ({ redirect, add, theme }: { redirect: string; add: boolean; theme: Theme }) =>
+  <SignInFrame theme={theme} preferences={<LocaleSwitch />}><SignInPanel redirect={redirect} add={add} /></SignInFrame>;
+
+/** Around the pages of a company's users who are not signed in. */
+export function SignInFrame({ theme, preferences, children }: { theme: Theme; preferences?: ReactNode; children: ReactNode }) {
   const name = useTranslations('app')('name');
   return (
     <div className="grid min-h-dvh bg-sunken lg:grid-cols-[5fr_7fr]">
@@ -19,11 +24,11 @@ export function SignInScreen({ redirect, add, theme }: { redirect: string; add: 
         </div>
         <Card>
           <CardContent className="px-6 py-2">
-            <SignInPanel redirect={redirect} add={add} />
+            {children}
           </CardContent>
         </Card>
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <LocaleSwitch />
+          {preferences}
           <ThemeSwitch initial={theme} />
         </div>
       </main>

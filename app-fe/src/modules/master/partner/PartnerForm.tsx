@@ -1,16 +1,15 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
-import { parseNth, tabName } from '@/common/navigation/address';
-import { useNavigate } from '@/common/navigation/links';
+import { parseNth } from '@/common/navigation/address';
 import type { ScreenProps } from '@/common/navigation/screen';
-import { useTabs } from '@/common/navigation/tabs';
+import { useRecordTab } from '@/common/navigation/useRecordTab';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { FieldSet } from '@/common/ui/field';
 import { HistoryButton } from '@/modules/platform/api';
@@ -46,27 +45,15 @@ export function PartnerForm({ id, search, tabKey, can }: ScreenProps) {
 
 function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; nth: number; tabKey: string; canWrite: boolean }) {
   const t = useTranslations();
-  const nav = useNavigate();
   const [saved, setSaved] = useState(partner);
   const title = saved?.code ?? t('partner.newTitle') + (nth > 1 ? ` ${nth}` : '');
 
-  const rename = (change: { title: string; path?: string; search?: string }) => {
-    const { tabs, set } = useTabs.getState();
-    set(tabs.map((tab) => (tab.key === tabKey ? { ...tab, ...change } : tab)));
-  };
-  useEffect(() => {
-    if (useTabs.getState().tabs.some((tab) => tab.key === tabKey && tab.title !== title)) rename({ title });
-  });
+  const becomes = useRecordTab('MDM_CMP_PTN', tabKey, title);
 
   const errorText = useErrorText();
   const save = useSavePartner(saved?.id ?? null);
   const onSaved = (record: Partner) => {
-    if (!saved) {
-      const path = tabName('MDM_CMP_PTN', record.id);
-      // The tab keeps its key, so the form is not mounted again when its address changes.
-      rename({ title: record.code, path, search: '' });
-      nav.replace(path);
-    }
+    if (!saved) becomes(record.id, record.code);
     setSaved(record);
   };
 
