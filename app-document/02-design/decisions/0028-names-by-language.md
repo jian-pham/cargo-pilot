@@ -1,8 +1,7 @@
 # 0028. A main name, and others by language in one column
 
 - **Date:** 2026-12-24
-- **Status:** Proposed. The owner asked for a main name with the others as JSON in one column and without another table. Built that way;
-  the details wait for approval.
+- **Status:** Accepted by the owner on 2026-12-24, built. The owner asked for a main name with the others as JSON in one column and without another table.
 
 ## Context
 

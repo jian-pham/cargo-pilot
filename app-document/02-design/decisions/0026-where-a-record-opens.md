@@ -1,7 +1,7 @@
 # 0026. A record is changed in its row, in a side panel, or in a tab
 
 - **Status:** Accepted, 2026-12-24. The owner chose the rule and the way it works, after ThingsBoard. The form of the address and the
-  behaviour with text that is not saved are ours.
+  behaviour with text that is not saved were ours, and the owner approved them on 2026-12-24.
 
 ## Context
 
@@ -67,7 +67,7 @@ Between the last two, how complex the record is decides. Each screen says in its
 | Administrators (`/system`) | Built. The panel opens after a new one, with the link for the password | Sign-in name, name, active |
 | Offices, partners, users | No | They have a history, and more fields than the table shows |
 | Tenants, packages | No | Several parts, or a list of programs |
-| Starting roles (`/system`) | No, in the side panel since 2026-12-24 | The table of rights fits there, the owner found. Whether the roles of a tenant leave their tab too is open |
+| Starting roles (`/system`) | No, in the side panel since 2026-12-24 | The table of rights fits there, the owner found. The roles of a tenant stay in their tab |
 
 ## How the parts of a side panel behave
 

@@ -34,4 +34,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | Yes | Yes |
 | [0026](0026-where-a-record-opens.md) | A record is changed in its row, in a side panel, or in a tab | Yes | Yes |
 | [0027](0027-storybook.md) | Designs are kept in Storybook | Yes | Yes |
-| [0028](0028-names-by-language.md) | A main name, and others by language in one column | Proposed | Yes |
+| [0028](0028-names-by-language.md) | A main name, and others by language in one column | Yes | Yes |

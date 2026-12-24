@@ -2,7 +2,7 @@
 
 - **Status:** Approved (2026-12-24). The owner asked on 2026-12-23 for the three screens Master Menu, Program Management and Menu
   Role Management, set by both the system administrator and the tenant administrator, and agreed to the rest. The last section,
-  "Names and arranging", was written afterwards and is a **proposal that waits for approval**.
+  "Names and arranging", was written afterwards; the owner approved it on 2026-12-24.
 
 ## Goal
 
@@ -60,9 +60,9 @@ other sites.
 - **AC-7** Given a user without `menu:write`, when they call it directly, then it is refused.
 - **AC-8** Given changed starting roles, then a new tenant has them and an existing one is unchanged.
 
-## Names and arranging (proposal)
+## Names and arranging
 
-The owner asked for these points on 2026-12-24, and they are built. How they are worded here, and the criteria, wait for approval.
+The owner asked for these points on 2026-12-24, and approved the wording and the criteria on the same day. They are built.
 
 1. **Order.** The menu and the list of programs are both a tree of area, group and program, in the same order. The tree shows it, so no number does.
    It is changed in the menu only (point 5); the programs follow.

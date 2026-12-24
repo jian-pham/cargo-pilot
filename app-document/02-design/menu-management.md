@@ -2,7 +2,7 @@
 
 - **Status:** Approved (2026-12-24). Built, except what "As built" names. The section "Bodies" was written after
   the approval and settles only how the calls look. The names by language ([ADR 0028](decisions/0028-names-by-language.md)) and "As
-  built in the frontend" came later at the owner's request, and wait for approval.
+  built in the frontend" came later at the owner's request; the owner approved them on 2026-12-24.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
 - **Module:** `catalog` for the standard, `platform` for the tenant
