@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { NewButton } from '@/common/components/NewButton';
 import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
@@ -52,7 +52,7 @@ export function AdministratorList() {
       <SearchForm q={search.q} onSearch={(q) => change({ q })}>
         <NewButton onClick={() => setOpen('new')} />
       </SearchForm>
-      <ListTable columns={columns} query={useAdministrators(search)} rowKey={(a) => a.loginId} onPage={(page) => change({ page })} empty={t('noMatch', { q: search.q })} />
+      <CargoListGrid columns={columns} query={useAdministrators(search)} rowKey={(a) => a.loginId} onPage={(page) => change({ page })} empty={t('noMatch', { q: search.q })} />
       {open === 'new' && <AddDialog onClose={close} onMade={({ administrator, ...made }) => setShown({ made, name: administrator.displayName })} />}
       {open && open !== 'new' && <EditDialog administrator={open} onClose={close} />}
       <ConfirmDialog open={asking !== null} title={t('linkTitle', { name: asking?.displayName ?? '' })} text={t(asking?.loginId === own ? 'ownLinkText' : 'linkText')}

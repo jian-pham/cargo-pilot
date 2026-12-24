@@ -95,7 +95,7 @@ Few kinds, each with one way to be applied. A screen gets the first three withou
 | Kind | For each | Can be set | Applied by |
 | --- | --- | --- | --- |
 | **Field** | Field of a form | Required, hidden, read-only, value offered first, own label | `useAppForm`; the backend also checks required |
-| **Column** | Column of a grid | Hidden, order, width, frozen, own label; for the grid: sort, rows on a page, row height | `ListTable`, `DataGrid` |
+| **Column** | Column of a grid | Hidden, order, width, frozen, own label; for the grid: sort, rows on a page, row height | `CargoListGrid`, `CargoDataGrid` |
 | **Action** | Button | Hidden, asks before, what follows after saving | The bar of buttons |
 | **Popup** | Popup | Size, opens by itself, what its search starts with | `Dialog`, `Sheet` |
 | **Value** | Anything a module declares | A yes or no, a number, one of a list, a text | The module's code, by `useSetting` |

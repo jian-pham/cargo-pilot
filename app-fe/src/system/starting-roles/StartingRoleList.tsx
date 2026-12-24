@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Notice } from '@/common/components/Notice';
 import { PageLink } from '../shell/leave';
 import { Page } from '../shell/Page';
@@ -20,7 +20,7 @@ export function StartingRoleList() {
   return (
     <Page title={system('starting-roles')}>
       <Notice tone="info">{t('onlyNew')}</Notice>
-      <ListTable columns={columns} query={useStartingRoles()} rowKey={(role) => role.code} empty={t('empty')} />
+      <CargoListGrid columns={columns} query={useStartingRoles()} rowKey={(role) => role.code} empty={t('empty')} />
     </Page>
   );
 }

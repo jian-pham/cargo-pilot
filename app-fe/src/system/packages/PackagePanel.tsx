@@ -1,11 +1,11 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useErrorText } from '@/common/api/errors';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
+import { PageFailure } from '../shell/Failures';
 import { useEditing } from '../shell/useEditing';
 import { usePrograms } from '../programs/hooks';
 import { usePackage } from './hooks';
@@ -14,7 +14,6 @@ import { PackageForm } from './PackageForm';
 export function PackagePanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('packages');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const { data, error, refetch } = usePackage(panel.id);
   const all = usePrograms();
   const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
@@ -23,7 +22,7 @@ export function PackagePanel({ panel }: { panel: PanelState }) {
   const record = data?.data;
   if (!programs || (!isNew && !record)) {
     const failure = all.error ?? error;
-    return <RecordPanel panel={panel} title={t(isNew ? 'new' : 'one')}>{failure ? <Notice tone="error">{errorText.message(failure)}</Notice> : <Loading />}</RecordPanel>;
+    return <RecordPanel panel={panel} title={t(isNew ? 'new' : 'one')}>{failure ? <PageFailure error={failure} onRetry={() => void (all.error ? all.refetch() : refetch())} /> : <Loading />}</RecordPanel>;
   }
   if (!record || isNew) {
     return (

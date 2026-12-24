@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo } from 'react';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Checkbox } from '@/common/ui/checkbox';
 import { FieldLabel } from '@/common/ui/field';
 import { toggle } from './rights';
@@ -42,5 +42,5 @@ export function RightsTable({ controls, chosen, disabled, onChange }: Props) {
       ),
     },
   ];
-  return <ListTable columns={columns} query={query} rowKey={(row) => row.program} empty="" />;
+  return <CargoListGrid columns={columns} query={query} rowKey={(row) => row.program} empty="" />;
 }

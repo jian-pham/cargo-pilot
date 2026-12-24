@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { showClock } from '@/common/api/moment';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { formatFilters, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/screen';
@@ -40,7 +40,7 @@ export function ActivityList({ search: address }: ScreenProps) {
   return (
     <div className="grid gap-4">
       <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...filters, page: 0 })} />
-      <ListTable columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
+      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
       <ActivityPanel id={opened} onClose={() => setOpened(null)} />
     </div>
   );

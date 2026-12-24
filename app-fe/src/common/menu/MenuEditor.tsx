@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
@@ -135,7 +135,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer }: Props) {
       </SearchForm>
       {role !== null && <Notice tone="info">{t('viewerText')}</Notice>}
       {failure && <Notice tone="error">{errorText.message(failure)}</Notice>}
-      <ListTable columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />
+      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />
       {editing && nodes && (
         <MenuEntryDialog editing={editing} nodes={nodes} prefix={prefix} api={api} lastIn={lastIn} onClose={() => setEditing(null)}
           onSaved={(parent) => { if (parent) setOpen((now) => new Set(now).add(parent)); }} />

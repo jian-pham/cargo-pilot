@@ -1,7 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
-import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { cargoColumns } from '@/common/grid/columns';
+import { ListWithPanel } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../shell/navigation';
@@ -18,15 +19,16 @@ export function PackageList() {
   const panel = useSystemPanel('packages');
   const [search, change] = useListSearch();
   const programs = usePrograms().data?.data;
+  const make = cargoColumns<Package>(t);
   const columns: ListColumn<Package>[] = [
-    { key: 'code', header: system('code'), cell: (p) => <RecordLink panel={panel} id={p.id}>{p.code}</RecordLink> },
-    { key: 'name', header: system('displayName'), cell: (p) => p.name },
-    { key: 'maxUsers', header: t('maxUsers'), cell: (p) => p.maxUsers },
+    make.record('code', panel, 'id', { header: system('code') }),
+    make.text('name', { header: system('displayName') }),
+    make.text('maxUsers'),
     {
       key: 'programs', header: t('programs'), wrap: true,
       cell: (p) => p.programs.map((code) => programs?.find((program) => program.code === code)?.name ?? code).join(', '),
     },
-    { key: 'tenants', header: t('tenants'), cell: (p) => p.tenants },
+    make.text('tenants'),
   ];
   return (
     <ListWithPanel panel={panel} record={<PackagePanel panel={panel} />}>
@@ -34,7 +36,7 @@ export function PackageList() {
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
           <NewButton onClick={() => panel.open('new')} />
         </SearchForm>
-        <ListTable columns={columns} query={usePackages(search)} rowKey={(p) => p.code} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={usePackages(search)} rowKey={(p) => p.code} onOpen={(row) => panel.open(row.id)} onPage={(page) => change({ page })}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
       </Page>
     </ListWithPanel>

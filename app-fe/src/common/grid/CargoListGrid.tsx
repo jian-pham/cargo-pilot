@@ -4,7 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useErrorText } from '@/common/api/errors';
 import { statusOf, toneOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
-import { type ColumnDef, DataGrid, type GridApi } from '@/common/grid/DataGrid';
+import { type ColumnDef, CargoDataGrid, type GridApi } from './CargoDataGrid';
 import { useTab } from '@/common/navigation/tab-context';
 import { ColumnMenu } from '@/common/settings/ColumnMenu';
 import { useColumnSettings } from '@/common/settings/hooks';
@@ -12,8 +12,8 @@ import type { ColumnChoice } from '@/common/settings/types';
 import { Button } from '@/common/ui/button';
 import { Card } from '@/common/ui/card';
 import { Empty, EmptyDescription } from '@/common/ui/empty';
-import { Notice } from './Notice';
-import { Pager } from './Pager';
+import { Notice } from '@/common/components/Notice';
+import { Pager } from '@/common/components/Pager';
 
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
   /** Long text goes on to more lines and makes its row higher, instead of being cut off. */
@@ -71,7 +71,7 @@ function Cell({ name, row }: { name: string; row: unknown }) {
  * A list that is read, not edited, in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found,
  * and the way to other pages. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function ListTable<T>({ columns, query, rowKey, empty, onOpen, onPage, arrangeable }: Props<T>) {
+export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
@@ -127,7 +127,7 @@ export function ListTable<T>({ columns, query, rowKey, empty, onOpen, onPage, ar
       {data?.data.length === 0 && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared}>
-          <DataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={ROW * (Math.min(rows.length || 5, MOST_ROWS) + 1) + 2}
+          <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={ROW * (Math.min(rows.length || 5, MOST_ROWS) + 1) + 2}
             rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
             onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }}
             onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />

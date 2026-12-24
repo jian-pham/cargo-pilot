@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, open, uniqueCode } from './session';
+import { CODE_IN_USE, open, scriptsReady, uniqueCode } from './session';
 
 const rowOf = (page: Page, loginId: string) => page.locator(`[data-row-id="${loginId}"]`);
 
@@ -68,6 +68,7 @@ test('a new link asks first and signs that person out', async ({ page, browser, 
   const password = 'a long enough one';
   expect((await theirs.request.post('/api/system/auth/password', { data: { token, password } })).status()).toBe(204);
   await theirs.goto('/system/login?redirect=/system/en/log');
+  await scriptsReady(theirs);
   await theirs.getByTestId('field-loginId').fill(loginId);
   await theirs.getByTestId('field-password').fill(password);
   await theirs.getByTestId('action-submit').click();

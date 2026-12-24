@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
-import { type ListColumn, ListTable } from '@/common/components/ListTable';
+import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
@@ -14,6 +14,7 @@ import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
 import { StateLabel } from '../shell/StateLabel';
+import { PageFailure } from '../shell/Failures';
 import { useEditing } from '../shell/useEditing';
 import { FirstAdministrator } from './FirstAdministrator';
 import { useTenant, useTenantState } from './hooks';
@@ -26,11 +27,10 @@ import type { Subscription, Tenant } from './types';
 export function TenantPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('tenants');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const { data, error, refetch } = useTenant(panel.id);
   const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
   const tenant = data?.data;
-  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
+  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={tenant.code} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={editing ? undefined : edit} views={[
       { key: 'connection', name: t('connection'), content: <ConnectionFacts tenant={tenant} /> },
@@ -110,7 +110,7 @@ function Subscriptions({ tenant }: { tenant: Tenant }) {
   ];
   return (
     <>
-      <ListTable columns={columns} rowKey={(s) => s.id} empty={t('noSubscription')} onPage={() => {}}
+      <CargoListGrid columns={columns} rowKey={(s) => s.id} empty={t('noSubscription')} onPage={() => {}}
         query={{ data: { data: tenant.subscriptions, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
       <div><AddSubscription tenant={tenant} /></div>
     </>
