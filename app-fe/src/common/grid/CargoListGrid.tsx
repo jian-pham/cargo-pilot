@@ -155,10 +155,15 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   useEffect(() => {
     if (at < 0 || !drawnGrid) return;
     drawnGrid.scrollToRow(at);
-    // That scrolls inside the grid only, and the grid may itself reach below the screen.
-    const frame = requestAnimationFrame(() => box.current?.querySelector(`[data-r="${at}"]`)?.scrollIntoView({ block: 'nearest' }));
+    // That scrolls inside the grid only, and the grid may itself reach below the screen. It draws its rows a little later, so for some
+    // frames the row is looked for by its key: what stands at that place now may still be another one.
+    let left = 10;
+    let frame = requestAnimationFrame(function show() {
+      box.current?.querySelector(`[data-row-id="${CSS.escape(String(toRow))}"]`)?.scrollIntoView({ block: 'nearest' });
+      if (--left) frame = requestAnimationFrame(show);
+    });
     return () => cancelAnimationFrame(frame);
-  }, [drawnGrid, at]);
+  }, [drawnGrid, at, toRow]);
   const heights = useRef(new Map<string | number, number>());
   const [tall, setTall] = useState<ReadonlyMap<string | number, number>>(new Map());
   const drawn = useCallback((id: string | number, height: number) => {
