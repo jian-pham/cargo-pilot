@@ -35,7 +35,7 @@ system administrators do is in the log of the [catalog](tenants-and-subscription
 | --- | --- |
 | Time | The server's clock, to the millisecond. Shown to the second on the clock of the reader's office |
 | Who | Login id and name as they were, and the office. Work without a user is `system` |
-| Screen | The program, such as `PARTNER`. Empty when the call did not come from our screens |
+| Screen | The program, such as `MDM_CMP_PTN`. Empty when the call did not come from our screens |
 | API | Method and path, such as `PUT /api/partners/{id}` |
 | Record | What kind, its id, and the code people know it by |
 | Action | Created, changed, deleted; or signed in, signed out, saved, confirmed, printed, exported |

@@ -5,13 +5,13 @@ const uniqueCode = () => `HIS-${Date.now().toString(36)}${Math.random().toString
 
 /** Leaves the form of the new record open. */
 async function newPartner(page: Page, code: string) {
-  await openScreen(page, 'PARTNER');
+  await openScreen(page, 'MDM_CMP_PTN');
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByLabel('Code').fill(code);
   await page.getByLabel('Name').fill('First name');
   await page.getByLabel('Email').fill('old@example.com');
   await save(page);
-  await expect(page).toHaveURL(/PARTNER_\d+$/);
+  await expect(page).toHaveURL(/MDM_CMP_PTN_\d+$/);
 }
 
 async function save(page: Page) {
@@ -95,7 +95,7 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await newPartner(page, code);
   await page.getByLabel('Email').fill('new@example.com');
   await save(page);
-  await page.goto('/u/0/en/ADM_LOG_ACT?from=2020-01-31&loginId=admin&screen=PARTNER&action=SAVE&result=done');
+  await page.goto('/u/0/en/ADM_LOG_ACT?from=2020-01-31&loginId=admin&screen=MDM_CMP_PTN&action=SAVE&result=done');
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('31/01/2020');
   await expect(page.getByLabel('Action', { exact: true })).toContainText('Saved');
   await page.getByRole('row').filter({ hasText: code }).first().getByRole('button').click();
@@ -121,7 +121,7 @@ test('the filters of the actions stay in the address, and an action shows its ch
 test('AC-9: without the right the screen is not in the menu and does not open', async ({ page }) => {
   await page.goto('/login');
   await signIn(page, 'acme', 'viewer');
-  await expect(page.getByTestId('area-MASTER')).toBeVisible();
+  await expect(page.getByTestId('area-MDM')).toBeVisible();
   await expect(page.getByTestId('area-ADM')).toHaveCount(0);
   await page.goto('/u/0/en/ADM_LOG_ACT');
   await expect(page.getByText('You do not have access to this screen.')).toBeVisible();

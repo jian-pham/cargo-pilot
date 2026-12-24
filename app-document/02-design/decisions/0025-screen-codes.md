@@ -74,7 +74,7 @@ is built.
 
 ## Consequences
 
-- New migrations rename the program in both kinds of database, the catalog and each tenant's. An address with `PARTNER` answers 404;
+- Built on 2026-12-24. New migrations rename the program in both kinds of database, the catalog and each tenant's. An address with `PARTNER` answers 404, what the history recorded before keeps the old code;
   the product is not released.
 - The code is read by the addresses, the list of screens, packages, `X-Screen` and the tests. All change together, in one step.
-- Rights such as `partner:read` keep their names until roles are built, and then follow the code, as in `MDM_CMP_PTN:read`.
+- Rights keep names of their own, such as `partner:read`: one right can be needed on several screens.

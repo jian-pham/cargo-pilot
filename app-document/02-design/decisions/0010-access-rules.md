@@ -28,8 +28,8 @@ flowchart LR
 
    ```yaml
    rules:
-     - { method: GET,  path: "/api/partners",      access: ["partner:read"], program: PARTNER }
-     - { method: PUT,  path: "/api/partners/{id}", access: ["partner:write"], program: PARTNER }
+     - { method: GET,  path: "/api/partners",      access: ["partner:read"], program: MDM_CMP_PTN }
+     - { method: PUT,  path: "/api/partners/{id}", access: ["partner:write"], program: MDM_CMP_PTN }
      - { method: POST, path: "/api/auth/login",    access: public }
      - { method: GET,  path: "/api/context",       access: signed-in, program: none }
      - { method: GET,  path: "/api/system/context", access: system }

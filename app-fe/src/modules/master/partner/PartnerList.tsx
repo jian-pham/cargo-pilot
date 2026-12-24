@@ -15,9 +15,9 @@ export function PartnerList({ search: address, can }: Pick<ScreenProps, 'search'
   const t = useTranslations();
   const nav = useNavigate();
   const search = parseListSearch(address);
-  const setSearch = (next: ListSearch) => nav.push(tabName('PARTNER') + formatListSearch(next));
+  const setSearch = (next: ListSearch) => nav.push(tabName('MDM_CMP_PTN') + formatListSearch(next));
   const columns: ListColumn<Partner>[] = [
-    { key: 'code', header: t('partner.code'), cell: (p) => <AppLink href={tabName('PARTNER', p.id)} className="
+    { key: 'code', header: t('partner.code'), cell: (p) => <AppLink href={tabName('MDM_CMP_PTN', p.id)} className="
       font-medium text-primary
       hover:underline
     ">{p.code}</AppLink> },
@@ -29,7 +29,7 @@ export function PartnerList({ search: address, can }: Pick<ScreenProps, 'search'
   return (
     <div className="grid gap-4">
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
-        {can('partner:write') && <NewButton onClick={() => nav.push(freeNewRecord('PARTNER'))} />}
+        {can('partner:write') && <NewButton onClick={() => nav.push(freeNewRecord('MDM_CMP_PTN'))} />}
       </SearchForm>
       <ListTable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} onPage={(page) => setSearch({ ...search, page })}
         empty={search.q ? t('partner.noMatch', { q: search.q }) : t('partner.empty')} />

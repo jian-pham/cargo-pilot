@@ -9,8 +9,8 @@ type Story = StoryObj<typeof meta>;
 
 export const MenuOpen: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByTestId('area-MASTER'));
-    await waitFor(() => expect(screen.getByTestId('menu-PARTNER')).toBeVisible());
+    await userEvent.click(await canvas.findByTestId('area-MDM'));
+    await waitFor(() => expect(screen.getByTestId('menu-MDM_CMP_PTN')).toBeVisible());
   },
 };
 
@@ -31,4 +31,4 @@ export const Loading: Story = { parameters: { backend: { ...BACKEND, 'GET /conte
 
 export const UnknownAddress: Story = { parameters: at('NOTHING') };
 
-export const NotAllowed: Story = { parameters: { ...at('PARTNER'), backend: { ...BACKEND, 'GET /context': ok({ ...CONTEXT, programs: [] }) } } };
+export const NotAllowed: Story = { parameters: { ...at('MDM_CMP_PTN'), backend: { ...BACKEND, 'GET /context': ok({ ...CONTEXT, programs: [] }) } } };

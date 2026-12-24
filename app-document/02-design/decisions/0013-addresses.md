@@ -11,10 +11,10 @@ lost on a reload. The form was also written down in seven files.
 
 ## Decision
 
-1. An address is `/u/{n}/{lang}/{tab}?{search}`, for example `/u/0/vi/PARTNER?q=blue&page=2`. Home is `/u/0/vi`.
+1. An address is `/u/{n}/{lang}/{tab}?{search}`, for example `/u/0/vi/MDM_CMP_PTN?q=blue&page=2`. Home is `/u/0/vi`.
 2. `{tab}` is the program's code, then `_` and the record's id or `new`. The owner agreed to this form on 2026-12-23. Two
    functions build and read it, so it can change without touching a screen.
-3. `{tab}` alone says which tab it is, except for new records, which have no number yet: `PARTNER_new?i=2` is the second one. The search belongs to the tab and never opens another one.
+3. `{tab}` alone says which tab it is, except for new records, which have no number yet: `MDM_CMP_PTN_new?i=2` is the second one. The search belongs to the tab and never opens another one.
 4. The language in the address wins. The cookie holds the last choice, for the sign-in page and for addresses without one.
 5. An incomplete address is redirected to the complete one, and keeps its search.
 6. One file, `src/common/navigation/address.ts`, knows the form. The proxy, the server and the browser use it.

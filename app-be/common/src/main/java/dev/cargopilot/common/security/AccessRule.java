@@ -36,7 +36,7 @@ record AccessRule(HttpMethod method, String path, List<String> access, String pr
         }
         boolean ofCompany = !access.contains(PUBLIC) && !access.contains(SYSTEM);
         if (ofCompany != (program != null) || (program != null && !program.equals(NO_PROGRAM) && !program.matches("[A-Z][A-Z0-9_]*"))) {
-            throw new IllegalStateException("program must be a code such as PARTNER, or none, for the calls of a company's users and is not for others: "
+            throw new IllegalStateException("program must be a code such as MDM_CMP_PTN, or none, for the calls of a company's users and is not for others: "
                     + method + " " + path + " " + program);
         }
     }

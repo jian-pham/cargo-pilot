@@ -17,7 +17,7 @@ import { buildTree, searchPrograms } from './menu-tree';
 import { trialPrograms } from './trial/screens';
 
 /** By the code of the area. One without an icon here gets a folder. */
-const ICONS: Record<string, LucideIcon> = { MASTER: DatabaseIcon, ADM: ShieldIcon };
+const ICONS: Record<string, LucideIcon> = { MDM: DatabaseIcon, ADM: ShieldIcon };
 
 const SEARCH = 'SEARCH';
 const SELECTED = 'bg-selected text-selected-foreground hover:bg-selected hover:text-selected-foreground';

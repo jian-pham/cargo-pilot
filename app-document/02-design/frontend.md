@@ -111,8 +111,8 @@ downloaded when the application is built and served by us, so no user's browser 
 ```text
 /u/{n}/{lang}/{tab}?{search}
 
-/u/0/vi/PARTNER_5
-/u/0/vi/PARTNER?q=blue&page=2
+/u/0/vi/MDM_CMP_PTN_5
+/u/0/vi/MDM_CMP_PTN?q=blue&page=2
 ```
 
 | Part | Meaning |
@@ -126,8 +126,8 @@ A tab is known by `{tab}` only. Changing the language or the search keeps the sa
 also after a reload. The menu leads back to an open tab as it was left. Pages count from 1 in the address and from 0 in the API.
 An invalid value is ignored, never an error. An unknown `{tab}` answers 404. The access cookie is bound to `/u/{n}`.
 
-An address without account or language is redirected to the complete one, with its search: `/PARTNER?q=blue` becomes
-`/u/0/en/PARTNER?q=blue`. Home is `/u/0/en`.
+An address without account or language is redirected to the complete one, with its search: `/MDM_CMP_PTN?q=blue` becomes
+`/u/0/en/MDM_CMP_PTN?q=blue`. Home is `/u/0/en`.
 
 | Where | What it does |
 | --- | --- |

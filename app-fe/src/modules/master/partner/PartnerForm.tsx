@@ -62,7 +62,7 @@ function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; n
   const save = useSavePartner(saved?.id ?? null);
   const onSaved = (record: Partner) => {
     if (!saved) {
-      const path = tabName('PARTNER', record.id);
+      const path = tabName('MDM_CMP_PTN', record.id);
       // The tab keeps its key, so the form is not mounted again when its address changes.
       rename({ title: record.code, path, search: '' });
       nav.replace(path);

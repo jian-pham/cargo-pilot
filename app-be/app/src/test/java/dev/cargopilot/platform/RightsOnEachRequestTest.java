@@ -59,7 +59,7 @@ class RightsOnEachRequestTest extends RunningApplication {
         assertThat(reader.get(0).path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\"}]");
         var programs = context(token("acme", "admin")).path("programs");
         assertThat(programs).extracting(program -> program.path("code").asString() + " " + program.path("controls").findValuesAsString("code"))
-                .contains("PARTNER [partner:read, partner:write]", "ADM_LOG_ACT [activity:read]");
+                .contains("MDM_CMP_PTN [partner:read, partner:write]", "ADM_LOG_ACT [activity:read]");
     }
 
     @Test

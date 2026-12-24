@@ -55,8 +55,8 @@ class SkeletonTest extends RunningApplication {
                 .header("Authorization", "Bearer " + token("acme", "viewer")).header("Accept-Language", "vi").build();
         var data = json.readTree(http.send(request, HttpResponse.BodyHandlers.ofString()).body()).path("data");
         assertThat(data.path("programs").get(0).path("name").asString()).isEqualTo("Đối tác");
-        assertThat(data.path("programs").get(0).path("area").toString()).isEqualTo("{\"code\":\"MASTER\",\"name\":\"Dữ liệu gốc\"}");
-        assertThat(data.path("programs").get(0).path("group").toString()).isEqualTo("{\"code\":\"COMPANIES\",\"name\":\"Doanh nghiệp\"}");
+        assertThat(data.path("programs").get(0).path("area").toString()).isEqualTo("{\"code\":\"MDM\",\"name\":\"Dữ liệu gốc\"}");
+        assertThat(data.path("programs").get(0).path("group").toString()).isEqualTo("{\"code\":\"CMP\",\"name\":\"Doanh nghiệp\"}");
         assertThat(data.path("permissions").toString()).isEqualTo("[\"partner:read\"]");
         assertThat(data.path("programs").get(0).path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Mở\"}]");
     }

@@ -32,4 +32,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0023](0023-saving-twice.md) | Saving twice makes one record | Yes | No |
 | [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Frontend |
 | [0025](0025-storybook.md) | Designs are kept in Storybook | Yes | Yes |
-| [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | Yes | Being built |
+| [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | Yes | Yes |

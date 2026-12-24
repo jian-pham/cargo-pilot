@@ -26,7 +26,7 @@ abstract class CompanyTest extends RunningApplication {
     protected long open(String code, int maxUsers, LocalDate end) throws Exception {
         String system = systemToken("sysadmin");
         String upper = code.toUpperCase();
-        long id = done("POST", "/api/system/packages", system, "{\"code\":\"%s\",\"name\":\"x\",\"maxUsers\":%d,\"programs\":[\"PARTNER\"]}".formatted(upper, maxUsers))
+        long id = done("POST", "/api/system/packages", system, "{\"code\":\"%s\",\"name\":\"x\",\"maxUsers\":%d,\"programs\":[\"MDM_CMP_PTN\"]}".formatted(upper, maxUsers))
                 .path("id").asLong();
         done("POST", "/api/system/customers", system, "{\"code\":\"%s\",\"name\":\"x\"}".formatted(upper));
         var db = TestDatabases.empty(code);

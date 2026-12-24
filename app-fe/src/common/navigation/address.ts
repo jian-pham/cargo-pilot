@@ -1,7 +1,7 @@
 /**
  * The whole form of an address, for the proxy, the server and the browser:
  *
- *   /u/{account}/{language}/{tab}?{search}      /u/0/vi/PARTNER?q=blue&page=2
+ *   /u/{account}/{language}/{tab}?{search}      /u/0/vi/MDM_CMP_PTN?q=blue&page=2
  *
  * Nothing else may know it. Inside the app a target is only `{tab}?{search}`; the home screen is the empty string.
  */
@@ -16,7 +16,7 @@ export const parseLanguage = (value: string | undefined): Language | null => LAN
 
 // {tab}. Only these two functions build and read it.
 
-/** `PARTNER` is the list, `PARTNER_5` a record, `PARTNER_new` a record that does not exist yet. */
+/** `MDM_CMP_PTN` is the list, `MDM_CMP_PTN_5` a record, `MDM_CMP_PTN_new` a record that does not exist yet. */
 export const tabName = (code: string, id: string | number = '') => (id === '' ? code : `${code}_${id}`);
 
 /** Read from the end, because a code may contain underscores. So a code must not itself end in `_new` or `_` and a number. */

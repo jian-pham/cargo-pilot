@@ -40,7 +40,7 @@ class RolesTest extends CompanyTest {
         var viewer = done("GET", "/api/roles/" + role(admin, "VIEWER") + "/controls", admin, null);
         assertThat(viewer.path("role").path("system").asBoolean()).isFalse();
         assertThat(viewer.path("controls").get(0).toString())
-                .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"PARTNER\",\"programName\":\"Trade partners\",\"given\":true}");
+                .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true}");
         assertThat(viewer.path("controls").findValuesAsString("code"))
                 .containsExactly("partner:read", "partner:write", "activity:read", "user:read", "user:write", "role:read", "role:write");
         assertThat(viewer.path("controls").get(3).path("programCode").isNull()).isTrue();
@@ -133,7 +133,7 @@ class RolesTest extends CompanyTest {
 
         // Rule 3: saved meanwhile by somebody who does not see them, and still there.
         done("PUT", path, admin, "{\"controls\":[\"activity:read\"],\"version\":%d}".formatted(table.path("role").path("version").asInt()));
-        done("PUT", "/api/system/packages/" + id, system, without.replace("[]", "[\"PARTNER\"]").replace("\"version\":0", "\"version\":1"));
+        done("PUT", "/api/system/packages/" + id, system, without.replace("[]", "[\"MDM_CMP_PTN\"]").replace("\"version\":0", "\"version\":1"));
         assertThat(given(done("GET", path, admin, null))).containsExactly("partner:read", "partner:write", "activity:read");
         assertThat(call("GET", "/api/partners", operator, null).status()).isEqualTo(200);
     }

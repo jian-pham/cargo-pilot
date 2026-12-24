@@ -156,7 +156,7 @@ function TabScreen({ tab, search, programs }: { tab: Tab; search: string; progra
   const program = programs.find(({ code }) => code === route?.screen.program);
   // A right can be taken away while the tab is open.
   if (!route || (route.screen.program !== null && !route.screen.open && !program)) return null;
-  // The same component for PARTNER_new and PARTNER_5, so saving a new record does not mount the form again.
+  // The same component for MDM_CMP_PTN_new and MDM_CMP_PTN_5, so saving a new record does not mount the form again.
   const { component: Component } = route.screen;
   return <Component id={route.id} search={search} tabKey={tab.key} can={(control) => program?.controls.some(({ code }) => code === control) ?? false} />;
 }

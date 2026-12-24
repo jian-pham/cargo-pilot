@@ -9,11 +9,11 @@
 
 ```mermaid
 sequenceDiagram
-    participant S as Screen PARTNER_5
+    participant S as Screen MDM_CMP_PTN_5
     participant N as Next /api
     participant B as Backend
     participant D as Tenant's database
-    S->>N: PUT /api/partners/5, X-Screen: PARTNER
+    S->>N: PUT /api/partners/5, X-Screen: MDM_CMP_PTN
     N->>B: forwards both, and the trace id
     B->>D: one transaction: the partner, and a row in change_log
     B-->>S: the answer

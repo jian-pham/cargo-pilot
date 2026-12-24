@@ -113,10 +113,10 @@ class SystemCallsTest extends RunningApplication {
 
     @Test
     void packagesListTheirProgramsAndCountTheirTenants() throws Exception {
-        assertThat(ok(200, "GET", "/programs", null).toString()).contains("{\"code\":\"PARTNER\",\"name\":\"Trade partners\"}");
-        var made = ok(201, "POST", "/packages", "{\"code\":\"STARTER\",\"name\":\"Starter\",\"maxUsers\":3,\"programs\":[\"PARTNER\"]}");
+        assertThat(ok(200, "GET", "/programs", null).toString()).contains("{\"code\":\"MDM_CMP_PTN\",\"name\":\"Trade partners\"}");
+        var made = ok(201, "POST", "/packages", "{\"code\":\"STARTER\",\"name\":\"Starter\",\"maxUsers\":3,\"programs\":[\"MDM_CMP_PTN\"]}");
         assertThat(made.propertyNames()).containsExactlyInAnyOrder("id", "code", "name", "maxUsers", "programs", "tenants", "version");
-        assertThat(made.path("programs").toString()).isEqualTo("[\"PARTNER\"]");
+        assertThat(made.path("programs").toString()).isEqualTo("[\"MDM_CMP_PTN\"]");
         String path = "/packages/" + made.path("id").asLong();
 
         refused(409, "conflict", "POST", "/packages", "{\"code\":\"STARTER\",\"name\":\"x\",\"maxUsers\":3,\"programs\":[]}");
@@ -134,7 +134,7 @@ class SystemCallsTest extends RunningApplication {
         assertThat(changed.path("maxUsers").asInt()).isEqualTo(4);
         assertThat(changed.path("tenants").asInt()).isEqualTo(1);
         // Only the programs differ: that is a change of the package as well.
-        changed = ok(200, "PUT", path, "{\"name\":\"Starter\",\"maxUsers\":4,\"programs\":[\"PARTNER\"],\"version\":1}");
+        changed = ok(200, "PUT", path, "{\"name\":\"Starter\",\"maxUsers\":4,\"programs\":[\"MDM_CMP_PTN\"],\"version\":1}");
         assertThat(changed.path("version").asInt()).isEqualTo(2);
         refused(409, "staleVersion", "PUT", path, "{\"name\":\"Late\",\"maxUsers\":4,\"programs\":[],\"version\":1}");
         assertThat(ok(200, "GET", "/packages?q=start", null).get(0)).isEqualTo(changed);

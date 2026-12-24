@@ -48,7 +48,7 @@ test('taking a program away from a package in use asks first', async ({ page }) 
   await needPrograms(page, 'SHIPMENT', 'INVOICE');
   await open(page, '/system/packages');
   const code = uniqueCode('P').toUpperCase();
-  const { id } = await call(page, 'post', '/packages', { code, name: 'Starter', maxUsers: 10, programs: ['PARTNER', 'SHIPMENT'] });
+  const { id } = await call(page, 'post', '/packages', { code, name: 'Starter', maxUsers: 10, programs: ['MDM_CMP_PTN', 'SHIPMENT'] });
   await call(page, 'post', '/tenants', {
     code: uniqueCode('t'), name: 'Initech', customerCode: 'DEMO', country: 'CA', currency: 'CAD', timeZone: 'America/Toronto', language: 'en',
     packageCode: code, startsOn: '2026-01-01', endsOn: null,
@@ -63,14 +63,14 @@ test('taking a program away from a package in use asks first', async ({ page }) 
   await expect(page.getByRole('alertdialog')).toContainText('1 tenant loses the screens of: Shipments.');
   await page.getByTestId('action-cancel').click();
   await expect(page.getByTestId('field-programs-SHIPMENT')).not.toBeChecked();
-  expect(await programs()).toEqual(['PARTNER', 'SHIPMENT']);
+  expect(await programs()).toEqual(['MDM_CMP_PTN', 'SHIPMENT']);
   await page.getByTestId('action-submit').click();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByText('Saved.')).toBeVisible();
-  expect(await programs()).toEqual(['PARTNER']);
+  expect(await programs()).toEqual(['MDM_CMP_PTN']);
 
   // Adding takes nothing away.
   await page.getByTestId('field-programs-INVOICE').click();
   await page.getByTestId('action-submit').click();
-  await expect.poll(programs).toEqual(['PARTNER', 'INVOICE']);
+  await expect.poll(programs).toEqual(['MDM_CMP_PTN', 'INVOICE']);
 });

@@ -6,12 +6,12 @@ import { partnerListQuery, partnerQuery } from './partner/queries';
 
 export const masterScreens: Screen[] = [
   {
-    program: 'PARTNER',
+    program: 'MDM_CMP_PTN',
     queries: (get, _, search) => [partnerListQuery(get, parseListSearch(search))],
     component: PartnerList,
   },
   {
-    program: 'PARTNER',
+    program: 'MDM_CMP_PTN',
     record: true,
     queries: (get, id) => (id === 'new' ? [] : [partnerQuery(get, id)]),
     component: PartnerForm,

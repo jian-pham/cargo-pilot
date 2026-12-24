@@ -28,7 +28,7 @@ test('a visitor signs in, stays signed in over a reload, and signs out', async (
 });
 
 test('signing in leads only to a page of system administration', async ({ page, baseURL }) => {
-  for (const target of ['https://example.com/x', '//example.com', '/\\example.com', 'javascript:alert(1)', '/u/0/en/PARTNER']) {
+  for (const target of ['https://example.com/x', '//example.com', '/\\example.com', 'javascript:alert(1)', '/u/0/en/MDM_CMP_PTN']) {
     await page.goto(`/system/login?redirect=${encodeURIComponent(target)}`);
     await page.getByTestId('field-loginId').fill('sysadmin');
     await page.getByTestId('field-password').fill('cargopilot');

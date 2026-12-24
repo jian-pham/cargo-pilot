@@ -23,7 +23,7 @@
 `GET /api/context` lists the screens in the order of the menu. Each names the levels above it, and the frontend makes the tree.
 
 ```json
-{ "code": "PARTNER", "name": "Trade partners", "area": { "code": "MASTER", "name": "Master data" }, "group": { "code": "COMPANIES", "name": "Companies" } }
+{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data" }, "group": { "code": "CMP", "name": "Companies" } }
 ```
 
 One flat list, because the tabs need it too and an empty branch cannot occur.

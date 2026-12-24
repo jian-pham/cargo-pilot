@@ -1,8 +1,8 @@
 # Every API of this module, one by one (ADR 0010). access: public, signed-in, or permissions of which one is enough.
 # program: the one the call belongs to, which the package of the company must have, or none. Every call but public ones says it.
 rules:
-  - { method: GET, path: "/api/partners", access: ["partner:read"], program: PARTNER }
-  - { method: GET, path: "/api/partners/{id}", access: ["partner:read"], program: PARTNER }
-  - { method: GET, path: "/api/partners/{id}/history", access: ["partner:read"], program: PARTNER }
-  - { method: POST, path: "/api/partners", access: ["partner:write"], program: PARTNER }
-  - { method: PUT, path: "/api/partners/{id}", access: ["partner:write"], program: PARTNER }
+  - { method: GET, path: "/api/partners", access: ["partner:read"], program: MDM_CMP_PTN }
+  - { method: GET, path: "/api/partners/{id}", access: ["partner:read"], program: MDM_CMP_PTN }
+  - { method: GET, path: "/api/partners/{id}/history", access: ["partner:read"], program: MDM_CMP_PTN }
+  - { method: POST, path: "/api/partners", access: ["partner:write"], program: MDM_CMP_PTN }
+  - { method: PUT, path: "/api/partners/{id}", access: ["partner:write"], program: MDM_CMP_PTN }
