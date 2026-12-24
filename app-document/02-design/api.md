@@ -23,6 +23,7 @@ or names another access than the `access-rules` files.
 | PUT | `/api/users/{id}` | `user:write` | `{displayName, email, office, roles, language, active, version}` | 200 `User`. Making somebody inactive ends every session of them | 404 `notFound`, 409 `lastAdministrator`, `notYoursToGive`, `userLimitReached`, `staleVersion`, 503 `unavailable` |
 | POST | `/api/users/{id}/password-link` | `user:write` | | 201 `{link, expiresAt}`, every session of that user is over | 404 `notFound`, 409 `userInactive`, `notYoursToGive`, 503 `unavailable` |
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
+| GET | `/api/languages` | public | | 200 list of `Language`, in the order to offer them. For both sites, the same for everybody | |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
 | GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group`, the `controls` this user has on it, `[{code, name}]`, and `hidden`. `shortcuts` as the user set them | |
 | GET | `/api/menu` | `menu:read` | | 200, every `MenuEntry` of the company in the order of the menu, hidden ones too | |
@@ -118,7 +119,7 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 
 - Success: `{ "data": ..., "meta": { "page", "size", "total" } | null }`.
 - Refusal: `{ "status", "code", "message", "detail", "fields": [{ "name", "code", "message" }] }`. `message` is for the user, in the
-  language of `Accept-Language` (`en`, `vi`). Programs read `code`. `detail` is English, for developers.
+  language of `Accept-Language`, or English when it is not one of `/api/languages`. Programs read `code`. `detail` is English, for developers.
 - A time in a request: epoch milliseconds. In an answer: `{ "epoch": 1766480400000, "local": "2025-12-23T04:00:00-05:00", "zone": "America/Toronto", "offset": "-05:00" }`
   ([ADR 0014](decisions/0014-time-and-office-time-zone.md)).
 
@@ -127,6 +128,7 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 | Name | Fields |
 | --- | --- |
 | `Office` | `{id, code, name, timeZone, activeUsers, active, version}`. `timeZone` is a name such as `America/Toronto`; an offset is refused |
+| `Language` | `{code, name, default}`. `name` is in the language itself, `default` is true for one. A `language` or a key of `names` that is not in this list is refused at its field with `SupportedLanguage`; a name that is stored in another one stays ([ADR 0029](decisions/0029-languages-by-configuration.md)) |
 | `User` | `{id, loginId, displayName, email, office, roles, language, active, version}`. `office` is `{code, name, timeZone}`, `roles` are `{code, name}`. A request names both by code |
 | `Role` | `{id, code, name, system, version}`. A `system` role has every control and cannot be changed |
 | `RoleControls` | `{role, controls}`. `controls` are `{code, name, programCode, programName, given}` of the whole package, in the order of the menu. |

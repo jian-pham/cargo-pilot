@@ -9,13 +9,14 @@ import java.util.HashMap;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.context.MessageSource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.context.ContextConfiguration;
 
 /** Finds the codes of every module by itself. */
 @SpringJUnitConfig
-@ContextConfiguration(classes = ErrorTextsTest.Texts.class)
+@ContextConfiguration(classes = ErrorTextsTest.Texts.class, initializers = ConfigDataApplicationContextInitializer.class)
 class ErrorTextsTest {
     @org.springframework.context.annotation.Configuration
     @org.springframework.context.annotation.ComponentScan("dev.cargopilot.common.i18n")

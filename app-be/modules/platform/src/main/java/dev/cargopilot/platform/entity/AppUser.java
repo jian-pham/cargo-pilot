@@ -20,7 +20,7 @@ public class AppUser extends Account {
 
     private String officeCode;
 
-    /** The tag of a common.i18n.Language. For what is sent to the user; the screens have theirs in the address. */
+    /** The code of a common.i18n.Language. For what is sent to the user; the screens have theirs in the address. */
     private String language;
 
     // One query for the roles of a whole page of users.

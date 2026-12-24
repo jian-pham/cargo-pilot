@@ -9,6 +9,7 @@ import dev.cargopilot.catalog.repository.StandardMenuRepository;
 import dev.cargopilot.catalog.service.StandardMenuService;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.platform.api.MenuChange;
 import dev.cargopilot.platform.api.MenuEntry;
 import dev.cargopilot.platform.api.MenuKind;
@@ -30,13 +31,16 @@ class StandardMenuServiceImpl implements StandardMenuService {
     private final ProgramVersions versions;
     private final CatalogCopy copy;
     private final AuditTrail audit;
+    private final Languages languages;
 
-    StandardMenuServiceImpl(StandardMenuRepository settings, SoldProgramRepository programs, ProgramVersions versions, CatalogCopy copy, AuditTrail audit) {
+    StandardMenuServiceImpl(StandardMenuRepository settings, SoldProgramRepository programs, ProgramVersions versions, CatalogCopy copy, AuditTrail audit,
+            Languages languages) {
         this.settings = settings;
         this.programs = programs;
         this.versions = versions;
         this.copy = copy;
         this.audit = audit;
+        this.languages = languages;
     }
 
     @Override
@@ -98,6 +102,6 @@ class StandardMenuServiceImpl implements StandardMenuService {
     private MenuLayer layer(Collection<MenuSetting> stored) {
         MenuTree product = copy.product()
                 .orElseThrow(() -> Problem.of(CommonError.UNAVAILABLE, "no database of a company could be opened since the start, and only those have the menu of the product"));
-        return new MenuLayer(product, stored.stream().map(MenuSetting::values).toList(), MenuLayer.STANDARD_PREFIX);
+        return new MenuLayer(product, stored.stream().map(MenuSetting::values).toList(), MenuLayer.STANDARD_PREFIX, languages);
     }
 }

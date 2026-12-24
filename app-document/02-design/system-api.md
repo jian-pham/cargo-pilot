@@ -9,6 +9,8 @@ Everything is under `/api/system`, answers an `Envelope` or a refusal like every
 `cargopilot-system`, except the calls marked public. A page is asked for with `q`, `page` and `size`. `Moment` is the answer
 form of a time in [API](api.md); a date is `2026-12-23`.
 
+The languages are the same on both sites, so they have one public call outside: `GET /api/languages` in [API](api.md).
+
 ## Sign-in
 
 | Method | Path | Request | Success | Refusals |

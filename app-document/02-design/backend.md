@@ -75,6 +75,15 @@ A test fails when a class is in another package, or when an arrow goes another w
 The directory with the packages above, a line in `settings.gradle` and in `app/build.gradle`, and a `ModuleSchema` bean.
 `catalog` has no such bean: its schema is in a database of its own.
 
+## Add a language
+
+The list is `cargopilot.languages` in `application.yml` ([ADR 0029](decisions/0029-languages-by-configuration.md)). No migration is needed.
+
+1. `messages/{code}` in `common` and in every module, with the files and keys of `messages/en`.
+2. A line in `cargopilot.languages`: the code, and the name in the language itself.
+3. In the frontend `messages/{code}`, and the code and name in `LANGUAGES` and `LANGUAGE_NAMES` of `src/common/navigation/address.ts`.
+4. `node scripts/spec-check.mjs` says what is missing. The backend does not start without the texts.
+
 ## Time
 
 One moment, with its hour, minute, second and millisecond, in three places:

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -20,18 +19,20 @@ import org.springframework.core.io.support.PropertiesLoaderUtils;
  * language in the file name and each file listed by hand; here a module only adds its files.
  */
 class ModuleMessageSource extends AbstractMessageSource {
-    private final Map<Language, Map<String, String>> texts = new EnumMap<>(Language.class);
+    private final Languages languages;
+    private final Map<Language, Map<String, String>> texts = new HashMap<>();
 
-    ModuleMessageSource() {
+    ModuleMessageSource(Languages languages) {
+        this.languages = languages;
         // Every text goes through MessageFormat, with or without values, so a quote is always written twice.
         setAlwaysUseMessageFormat(true);
-        for (Language language : Language.values()) {
+        for (Language language : languages.supported()) {
             texts.put(language, read(language));
         }
-        var expected = texts.get(Language.DEFAULT).keySet();
+        var expected = texts.get(languages.defaultLanguage()).keySet();
         texts.forEach((language, found) -> {
             if (!found.keySet().equals(expected)) {
-                throw new IllegalStateException("messages in " + language.tag() + " and " + Language.DEFAULT.tag()
+                throw new IllegalStateException("messages in " + language.code() + " and " + languages.defaultCode()
                         + " differ: " + difference(found.keySet(), expected));
             }
         });
@@ -40,15 +41,18 @@ class ModuleMessageSource extends AbstractMessageSource {
     private static Map<String, String> read(Language language) {
         var all = new HashMap<String, String>();
         try {
-            for (var file : new PathMatchingResourcePatternResolver().getResources("classpath*:messages/" + language.tag() + "/*.properties")) {
+            for (var file : new PathMatchingResourcePatternResolver().getResources("classpath*:messages/" + language.code() + "/*.properties")) {
                 PropertiesLoaderUtils.loadProperties(new EncodedResource(file, StandardCharsets.UTF_8)).forEach((key, text) -> {
                     if (all.put((String) key, (String) text) != null) {
-                        throw new IllegalStateException("message " + key + " is written twice in " + language.tag());
+                        throw new IllegalStateException("message " + key + " is written twice in " + language.code());
                     }
                 });
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+        if (all.isEmpty()) {
+            throw new IllegalStateException("cargopilot.languages has " + language.code() + " (" + language.name() + "), but no module has messages/" + language.code() + "/*.properties");
         }
         return all;
     }
@@ -62,7 +66,7 @@ class ModuleMessageSource extends AbstractMessageSource {
 
     @Override
     protected MessageFormat resolveCode(String code, Locale locale) {
-        String text = texts.get(Language.of(locale)).get(code);
+        String text = texts.get(languages.of(locale)).get(code);
         return text == null ? null : new MessageFormat(text, locale);
     }
 }

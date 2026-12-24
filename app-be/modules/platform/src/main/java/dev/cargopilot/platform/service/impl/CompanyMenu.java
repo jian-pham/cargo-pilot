@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.service.impl;
 
+import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuTree;
 import dev.cargopilot.platform.api.StandardMenu;
@@ -13,10 +14,12 @@ import org.springframework.stereotype.Component;
 class CompanyMenu {
     private final StandardMenu standard;
     private final MenuSettingRepository settings;
+    private final Languages languages;
 
-    CompanyMenu(StandardMenu standard, MenuSettingRepository settings) {
+    CompanyMenu(StandardMenu standard, MenuSettingRepository settings, Languages languages) {
         this.standard = standard;
         this.settings = settings;
+        this.languages = languages;
     }
 
     MenuTree now() {
@@ -24,6 +27,6 @@ class CompanyMenu {
     }
 
     MenuLayer with(Collection<MenuSetting> own) {
-        return new MenuLayer(standard.menu(), own.stream().map(MenuSetting::values).toList(), MenuLayer.COMPANY_PREFIX);
+        return new MenuLayer(standard.menu(), own.stream().map(MenuSetting::values).toList(), MenuLayer.COMPANY_PREFIX, languages);
     }
 }

@@ -136,7 +136,7 @@ Its buttons:
   then its buttons cannot be changed.
 - **AC-25** Given a button that roles have, when it is removed from its program, then nobody has it from the next request.
 - **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it as reserved, with the name of the standard menu, and it
-  can be neither changed, deleted nor put in a package until it is added. The owner asked for this after the approval of the others, on 2026-12-24.
+  can be neither changed, deleted nor put in a package until it is added. Asked for and approved by the owner on 2026-12-24, after the others.
 
 Not decided: whether other records, such as partners and offices, can be deleted, and what happens to one that is in use. Today they are made inactive.
 

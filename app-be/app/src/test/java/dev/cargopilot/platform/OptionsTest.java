@@ -3,6 +3,7 @@ package dev.cargopilot.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.common.i18n.Language;
+import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.platform.config.SettingDeclarations;
 import java.io.IOException;
@@ -27,6 +28,8 @@ class OptionsTest extends CompanyTest {
     SettingDeclarations declared;
     @Autowired
     MessageSource texts;
+    @Autowired
+    Languages languages;
 
     @AfterEach
     void asTheProductHasIt() {
@@ -151,7 +154,7 @@ class OptionsTest extends CompanyTest {
     }
 
     private void has(String text) {
-        for (Language language : Language.values()) {
+        for (Language language : languages.supported()) {
             assertThat(texts.getMessage("setting." + text, null, language.locale())).as(text).isNotBlank();
         }
     }

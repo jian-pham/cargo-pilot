@@ -5,6 +5,10 @@
  *
  * Nothing else may know it. Inside the app a target is only `{tab}?{search}`; the home screen is the empty string.
  */
+/**
+ * Those that the pages have texts for, the default first. The backend's configuration has the list that counts (ADR 0029): it is asked
+ * with `useLanguages`. An address is read before any call, so this one stays; scripts/spec-check.mjs compares the two.
+ */
 export const LANGUAGES = ['en', 'vi'] as const;
 export type Language = (typeof LANGUAGES)[number];
 /** Each in its own language, so that its speakers find it. */

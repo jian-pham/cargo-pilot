@@ -48,6 +48,12 @@ springdoc:
     use-root-path: true
   default-flat-param-object: true
 cargopilot:
+  # The only list of languages (ADR 0029), each with its name in itself. One needs messages/{code} in every module.
+  languages:
+    default-code: en
+    supported:
+      - { code: en, name: English }
+      - { code: vi, name: Tiếng Việt }
   migration:
     locations: classpath:db/migration
     out-of-order: false

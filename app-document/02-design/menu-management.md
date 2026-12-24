@@ -101,7 +101,7 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 
 - `PUT` takes `version` and those of `{parentCode, name, names, icon, sortOrder, hidden}` that were changed. One that is absent stays as this
   layer has it, so that a value nobody touched goes on following the standard. Null means the same as absent. One equal to the layer before removes the own value, and a
-  row without any goes. `names` are sent whole; a language that is left out follows the layer before again. The answer is the entry. A code nobody has makes an own area or group: it
+  row without any goes. `names` are sent whole; a language that is left out follows the layer before again, and one that is not supported is refused, or kept if it is stored ([ADR 0029](decisions/0029-languages-by-configuration.md)). The answer is the entry. A code nobody has makes an own area or group: it
   starts with `S_` in the standard and with `X_` in a tenant.
 - `DELETE` answers 204. For an own entry it deletes it, or refuses with `menuNotEmpty`; for any other it goes back to the layer before.
 - `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder. The backend checks only the form.

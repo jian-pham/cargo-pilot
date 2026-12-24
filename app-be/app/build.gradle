@@ -30,6 +30,13 @@ dependencies {
 
 tasks.named('jar') { enabled = false }
 
+// A language that only the tests have, with the English texts: RunningApplication configures it, LanguagesTest uses it.
+tasks.named('processTestResources') {
+    ['common', 'modules/catalog', 'modules/platform', 'modules/master'].each { module ->
+        from("../${module}/src/main/resources/messages/en") { into 'messages/ja' }
+    }
+}
+
 // ModuleBoundariesTest reads the modules' sources, ApiListTest the list of APIs.
 tasks.named('test') {
     inputs.files(fileTree('../modules') { include '*/src/main/**' })

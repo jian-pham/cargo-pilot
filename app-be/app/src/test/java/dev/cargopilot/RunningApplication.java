@@ -50,6 +50,10 @@ import tools.jackson.databind.json.JsonMapper;
     "cargopilot.migration.sample-tenants=acme,globex,initech,umbrella,hooli,soylent,stark,oscorp,"
             + "bundled,upgraded,lapsed,expired,titled,twofold-ca,twofold-mx,paused,grouped-a,broken,roled,rolelapsed,peopled,userlapsed,lastone,officelapsed,"
             + "menuown,menulapsed,addedto,addednot",
+    // One more than the product has, so that nothing in the code or the databases can count on two.
+    "cargopilot.languages.supported[0].code=en", "cargopilot.languages.supported[0].name=English",
+    "cargopilot.languages.supported[1].code=vi", "cargopilot.languages.supported[1].name=Tiếng Việt",
+    "cargopilot.languages.supported[2].code=ja", "cargopilot.languages.supported[2].name=日本語",
     "logging.file.name=build/tmp/app-under-test.log",
     "logging.level.com.zaxxer.hikari=DEBUG",
     "logging.level.org.flywaydb=DEBUG"

@@ -23,7 +23,9 @@ const TEXTS = {
   programInPackage: ['A package has this program. Take it out of every package first.', 'Có gói đang chứa màn hình này. Hãy bỏ nó khỏi mọi gói trước.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
-const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'] };
+const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
+/** As the backend is configured. Its call needs no sign-in. */
+const LANGUAGES = [{ code: 'en', name: 'English', default: true }, { code: 'vi', name: 'Tiếng Việt', default: false }];
 class Refusal extends Error {
   constructor(status, code, fields = []) { super(code); Object.assign(this, { status, code, fields }); }
 }
@@ -76,6 +78,10 @@ const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, f
   return { code, name, names, active: true, fixed, own: !!own, reserved, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
+/** A name in a language that is not supported is refused, unless it is there already. */
+const checkNames = (field, names, had = {}) => Object.entries(names ?? {}).forEach(([code, name]) => {
+  if (!LANGUAGES.some((l) => l.code === code) && had[code] !== name) invalid(field, 'SupportedLanguage');
+});
 /** The rules of the buttons of an added program. */
 function buttonsOf(program, list = []) {
   const seen = new Set(), others = programs().filter((p) => p.code !== program).flatMap((p) => p.controls.map((c) => c.code));
@@ -83,6 +89,7 @@ function buttonsOf(program, list = []) {
   list.forEach((c, i) => {
     const field = `controls[${i}].code`;
     if (!c.name?.trim()) invalid(`controls[${i}].name`, 'NotBlank');
+    checkNames(`controls[${i}].names`, c.names);
     if (!/^[a-z][a-z-]*:[a-z][a-z-]*$/.test(c.code ?? '')) invalid(field, c.code ? 'Pattern' : 'NotBlank');
     if (seen.has(c.code) || others.includes(c.code)) invalid(field, 'inUse');
     if (c.code.split(':')[0] !== thing) invalid(field);
@@ -216,6 +223,7 @@ const ROUTES = [
     if (!/^(?!([A-Z]{3}_){0,2}NEW(_|$))[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0(0[2-9]|[1-9][0-9]))?$/.test(body.code)) invalid('code', 'Pattern');
     if (!PRODUCT.some((n) => n.kind === 'GROUP' && n.code === parentCode)) invalid('code');
     unique(programs().filter((p) => !p.reserved), 'code', body.code);
+    checkNames('names', body.names);
     const controls = buttonsOf(body.code, body.controls ?? []);
     const last = Math.max(0, ...menu().filter((n) => n.kind === 'PROGRAM' && n.parentCode === parentCode).map((n) => n.sortOrder));
     db.settings.delete(`PROGRAM:${body.code}`);
@@ -238,6 +246,7 @@ const ROUTES = [
   ['PUT', '/programs/:id', ({ id, body }) => {
     const one = () => find(programs(), (p) => p.code === id && !p.reserved);
     fresh(one(), body);
+    checkNames('names', body.names, one().names);
     if (one().fixed && body.active === false) refuse(409, 'menuNeeded');
     if (body.controls) {
       if (!one().own) refuse(409, 'programOfProduct');
@@ -255,6 +264,7 @@ const ROUTES = [
     if ((old?.version ?? null) !== body.version) refuse(409, 'staleVersion');
     if (!old) need(body, 'name', 'sortOrder', ...(kind === 'AREA' ? [] : ['parentCode']));
     if (old?.fixed && body.hidden) refuse(409, 'menuNeeded');
+    checkNames('names', body.names, old?.names);
     setMenu(kind, id, body);
     return [200, node(kind, id)];
   }],
@@ -380,6 +390,7 @@ createServer(async (request, response) => {
     response.end(status === 204 ? undefined : JSON.stringify(value));
   };
   try {
+    if (url.pathname === '/api/languages') return send(200, { data: LANGUAGES, meta: null });
     if (url.pathname === '/reset') { reset(); return send(204); }
     let text = '';
     for await (const chunk of request) text += chunk;

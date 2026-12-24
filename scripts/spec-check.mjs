@@ -34,6 +34,28 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
   }
 }
 
+// The languages (ADR 0029): the backend's configuration, the frontend's list and the message files of both.
+{
+  const configured = readFileSync('app-be/app/src/main/resources/application.yml', 'utf8').split(/^ {2}languages:\n/m)[1]?.split(/^ {2}\S/m)[0] ?? '';
+  const backend = [...configured.matchAll(/\{ code: (\w+), name: (.+?) \}/g)].map(([, code, name]) => `${code} ${name}`);
+  const fallback = /default-code: (\w+)/.exec(configured)?.[1];
+  const address = readFileSync('app-fe/src/common/navigation/address.ts', 'utf8');
+  const codes = [...(/LANGUAGES = \[(.*?)\]/.exec(address)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((found) => found[1]);
+  const names = Object.fromEntries([...(/LANGUAGE_NAMES.*?= \{(.*?)\}/.exec(address)?.[1] ?? '').matchAll(/(\w+): '(.*?)'/g)].map(([, code, name]) => [code, name]));
+  const frontend = codes.map((code) => `${code} ${names[code]}`);
+  if (!backend.length || !codes.length) problems.push('no language was found in application.yml or address.ts: does this check still read them the right way?');
+  if (backend.join() !== frontend.join()) problems.push(`languages differ: application.yml of the backend has ${backend.join(', ')}, and address.ts of the frontend ${frontend.join(', ')}`);
+  if (fallback !== codes[0]) problems.push(`the default language of the backend is ${fallback}, and the first one of address.ts ${codes[0]}`);
+  const folders = new Map();
+  for (const file of files) {
+    const [, folder, code] = /^(app-fe|app-be\/.*src\/main\/resources)\/messages\/(\w+)\//.exec(file) ?? [];
+    if (folder) folders.set(folder, (folders.get(folder) ?? new Set()).add(code));
+  }
+  for (const [folder, found] of folders) {
+    if ([...found].sort().join() !== [...codes].sort().join()) problems.push(`${folder}/messages has ${[...found].sort().join(', ')}, and the languages are ${[...codes].sort().join(', ')}`);
+  }
+}
+
 /** The word before a number, as in "users AC-3" or `andTenantsAc9`, and the document it means. */
 const FEATURES = {
   history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',

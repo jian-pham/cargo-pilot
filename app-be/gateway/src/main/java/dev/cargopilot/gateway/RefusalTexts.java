@@ -8,12 +8,12 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.EncodedResource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
 import org.springframework.stereotype.Component;
 
-/** The texts of refusals. The files are those of common, which the build copies in, so they are written once. */
+/** The texts of refusals. The files are those of common, which the build copies in, so they are written once. Each language with a file counts. */
 @Component
 class RefusalTexts {
     private static final String DEFAULT = "en";
@@ -21,9 +21,9 @@ class RefusalTexts {
     private final Map<String, Properties> texts = new HashMap<>();
 
     RefusalTexts() throws IOException {
-        for (String language : new String[] {DEFAULT, "vi"}) {
-            var file = new ClassPathResource("messages/" + language + "/common.properties");
-            texts.put(language, PropertiesLoaderUtils.loadProperties(new EncodedResource(file, StandardCharsets.UTF_8)));
+        for (var file : new PathMatchingResourcePatternResolver().getResources("classpath*:messages/*/common.properties")) {
+            String[] path = file.getURL().getPath().split("/");
+            texts.put(path[path.length - 2], PropertiesLoaderUtils.loadProperties(new EncodedResource(file, StandardCharsets.UTF_8)));
         }
     }
 

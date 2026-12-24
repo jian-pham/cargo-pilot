@@ -1,5 +1,6 @@
 package dev.cargopilot.catalog.dto;
 
+import dev.cargopilot.common.i18n.SupportedLanguage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,7 +19,7 @@ public record NewTenant(
         @NotNull String country,
         @NotNull String currency,
         @NotNull String timeZone,
-        @NotNull @Pattern(regexp = "en|vi") String language,
+        @NotNull @SupportedLanguage String language,
         @NotNull @Valid DatabaseConnection connection,
         @NotBlank String packageCode,
         @NotNull LocalDate startsOn,

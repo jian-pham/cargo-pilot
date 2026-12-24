@@ -149,7 +149,7 @@ class GatewayTest extends GatewayTestBase {
 
     @Test
     void opensOnlyTheListedPaths() throws Exception {
-        for (String path : new String[] {"/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/password-link",
+        for (String path : new String[] {"/api/languages", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/password-link",
             "/api/system/auth/login", "/api/system/auth/refresh", "/api/system/auth/logout", "/api/system/auth/password"}) {
             assertThat(send(request(path, null).POST(BodyPublishers.ofString("{}"))).statusCode()).isEqualTo(200);
         }

@@ -62,6 +62,8 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 
 ## Texts
 
+Which languages a user can choose comes from the backend: `useLanguages()` of `src/common/languages`. How one is added: [Backend](backend.md#add-a-language).
+
 One file per language and namespace: `messages/en/partner.json`, `messages/vi/partner.json`. The file name is the first part
 of the key, so `useTranslations('partner')` reads that file and `t('common.save')` reads `common.json`.
 

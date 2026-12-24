@@ -37,6 +37,7 @@ cargopilot.gateway:
   # Exact paths that need neither a token nor Redis.
   open-paths:
     - /actuator/health
+    - /api/languages
     - /api/auth/login
     - /api/auth/refresh
     - /api/auth/logout

@@ -1,10 +1,10 @@
 package dev.cargopilot.platform.dto;
 
+import dev.cargopilot.common.i18n.SupportedLanguage;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Set;
 
@@ -14,6 +14,6 @@ public record UserChange(
         @Email @Size(max = 200) String email,
         @NotBlank String office,
         @NotEmpty Set<@NotNull String> roles,
-        @NotNull @Pattern(regexp = "en|vi") String language,
+        @NotNull @SupportedLanguage String language,
         @NotNull Boolean active,
         int version) {}

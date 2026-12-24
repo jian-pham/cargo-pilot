@@ -3,6 +3,8 @@ package dev.cargopilot.platform.api;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.i18n.Languages;
+import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.mapping.TextCleaner;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,16 +26,15 @@ public final class MenuLayer {
     /** Of those that a company adds, so that a later one of the product or the standard never takes their place. */
     public static final String COMPANY_PREFIX = "X_";
     private static final String OWN_CODE = "[A-Z0-9]{2,20}";
-    /** Also of a language that the application does not have yet: its names can be written before. */
-    private static final String LANGUAGE = "[a-z]{2}";
-    private static final int MOST_LETTERS = 100;
 
     private final MenuTree before;
     private final List<MenuValues> stored;
     private final String prefix;
     private final MenuTree tree;
+    private final Languages languages;
 
-    public MenuLayer(MenuTree before, Collection<MenuValues> stored, String prefix) {
+    public MenuLayer(MenuTree before, Collection<MenuValues> stored, String prefix, Languages languages) {
+        this.languages = languages;
         this.before = before;
         this.stored = List.copyOf(stored);
         this.prefix = prefix;
@@ -85,7 +86,8 @@ public final class MenuLayer {
             requireNewCode(kind, code);
         }
         String name = name(change.name());
-        var names = names(change.names());
+        var names = change.names() == null ? null
+                : Names.checked("names", change.names(), tree.find(kind, code).map(MenuNode::names).orElse(Map.of()), languages);
         if (change.parentCode() != null && (kind == MenuKind.AREA || tree.find(kind.parent(), change.parentCode()).isEmpty())) {
             throw Problem.field("parentCode", FieldError.INVALID);
         }
@@ -120,22 +122,6 @@ public final class MenuLayer {
         if (text != null && clean == null) {
             throw Problem.field("name", "NotBlank");
         }
-        return clean;
-    }
-
-    /** Checked here and not by annotations, so that a wrong one is reported at the field, whichever language it is. */
-    public static Map<String, String> names(Map<String, String> sent) {
-        if (sent == null) {
-            return null;
-        }
-        var clean = new TreeMap<String, String>();
-        sent.forEach((language, text) -> {
-            String name = TextCleaner.clean(text);
-            if (!language.matches(LANGUAGE) || name == null || name.length() > MOST_LETTERS) {
-                throw Problem.field("names", FieldError.INVALID);
-            }
-            clean.put(language, name);
-        });
         return clean;
     }
 

@@ -8,6 +8,8 @@ rules:
   - { method: POST, path: "/api/auth/refresh", access: public, action: NOT_RECORDED }
   - { method: POST, path: "/api/auth/logout", access: public, action: SIGN_OUT }
   - { method: POST, path: "/api/auth/password-link", access: public, action: CHOOSE_PASSWORD }
+  # Which languages there are, for the sign-in page of both sites too.
+  - { method: GET, path: "/api/languages", access: public }
   # The public keys that check our tokens. For the gateway, which does not pass this address on to callers.
   - { method: GET, path: "/.well-known/jwks.json", access: public }
   - { method: POST, path: "/api/auth/logout-everywhere", access: signed-in, program: none, action: SIGN_OUT }

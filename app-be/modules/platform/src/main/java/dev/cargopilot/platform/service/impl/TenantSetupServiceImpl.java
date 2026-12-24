@@ -3,7 +3,7 @@ package dev.cargopilot.platform.service.impl;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.history.ActivityAction;
 import dev.cargopilot.common.history.ActivityLog;
-import dev.cargopilot.common.i18n.Language;
+import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.signin.PasswordLinks;
 import dev.cargopilot.common.signin.SignIn;
@@ -35,14 +35,17 @@ class TenantSetupServiceImpl implements TenantSetupService {
     private final SignIn<AppUser, RefreshToken> signIn;
     private final PasswordLinks links;
     private final ActivityLog activities;
+    private final Languages languages;
 
-    TenantSetupServiceImpl(OfficeRepository offices, RoleRepository roles, AppUserRepository users, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links, ActivityLog activities) {
+    TenantSetupServiceImpl(OfficeRepository offices, RoleRepository roles, AppUserRepository users, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links, ActivityLog activities,
+            Languages languages) {
         this.offices = offices;
         this.roles = roles;
         this.users = users;
         this.signIn = signIn;
         this.links = links;
         this.activities = activities;
+        this.languages = languages;
     }
 
     @Override
@@ -77,6 +80,6 @@ class TenantSetupServiceImpl implements TenantSetupService {
         if (users.existsByRolesCodeAndActiveTrue(Role.ADMINISTRATOR)) {
             throw Problem.of(PlatformError.ADMINISTRATOR_EXISTS, "the company has an active administrator");
         }
-        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Office.FIRST, List.of(administrators), Language.DEFAULT.tag()));
+        return users.saveAndFlush(new AppUser(loginId, TextCleaner.clean(displayName), TextCleaner.clean(email), Office.FIRST, List.of(administrators), languages.defaultCode()));
     }
 }

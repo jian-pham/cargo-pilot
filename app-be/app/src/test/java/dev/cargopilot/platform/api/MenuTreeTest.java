@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.i18n.Language;
+import dev.cargopilot.common.i18n.Languages;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 class MenuTreeTest {
     private static final String STANDARD = MenuLayer.STANDARD_PREFIX;
     private static final String COMPANY = MenuLayer.COMPANY_PREFIX;
+    private static final Languages LANGUAGES = new Languages("en", List.of(new Language("en", "English"), new Language("vi", "Tiếng Việt"), new Language("ja", "日本語")));
 
     /** OCE holds OCE_JOB with two programs and OCE_BIL with one, ADM holds what a company needs. */
     private static final MenuTree PRODUCT = MenuTree.of(List.of(
@@ -65,7 +68,7 @@ class MenuTreeTest {
     /** Each language follows the layer before until this layer has a name in it, and one that nobody wrote reads the main name. */
     @Test
     void ac10NamesAreKeptByLanguage() {
-        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY);
+        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY, LANGUAGES);
         var wanted = layer.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, Map.of("vi", "OCE_JOB vi", "ja", " Shigoto "), null, null, null, null));
         assertThat(wanted.names()).isEqualTo(Map.of("ja", "Shigoto"));
         var group = PRODUCT.with(List.of(wanted), COMPANY).find(MenuKind.GROUP, "OCE_JOB").orElseThrow();
@@ -74,9 +77,9 @@ class MenuTreeTest {
         assertThat(group.nameIn(Locale.ENGLISH)).isEqualTo("OCE_JOB en");
         assertThat(new MenuNode(MenuKind.AREA, "A", null, "Main", Map.of(), null, 1, false).nameIn(Locale.of("vi"))).isEqualTo("Main");
 
-        var own = new MenuLayer(PRODUCT, List.of(wanted), COMPANY);
+        var own = new MenuLayer(PRODUCT, List.of(wanted), COMPANY, LANGUAGES);
         assertThat(own.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, Map.of(), null, null, null, null)).isEmpty()).isTrue();
-        for (var names : List.of(Map.of("vi", " "), Map.of("Vietnamese", "x"), Map.of("vi", "x".repeat(101)))) {
+        for (var names : List.of(Map.of("vi", " "), Map.of("Vietnamese", "x"), Map.of("ko", "x"), Map.of("vi", "x".repeat(101)))) {
             refusedField("names", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, names, null, null, null, null)));
         }
     }
@@ -125,14 +128,14 @@ class MenuTreeTest {
         var hidden = PRODUCT.with(List.of(values(MenuKind.AREA, "ADM", null, null, null, true), values(MenuKind.PROGRAM, "ADM_ORG_USR", null, null, null, true)), COMPANY);
         assertThat(hidden.isOutOfSight(hidden.find(MenuKind.PROGRAM, "ADM_ORG_USR").orElseThrow())).isFalse();
 
-        var layer = new MenuLayer(PRODUCT, List.of(values(MenuKind.GROUP, "OCE_JOB", null, null, null, true)), COMPANY);
+        var layer = new MenuLayer(PRODUCT, List.of(values(MenuKind.GROUP, "OCE_JOB", null, null, null, true)), COMPANY, LANGUAGES);
         refused("this would hide a program that a company needs", () -> layer.changed(MenuKind.PROGRAM, "ADM_ORG_USR", change(null, null, null, null, true)));
         refused("this would hide a program that a company needs", () -> layer.changed(MenuKind.GROUP, "ADM_ORG", change(null, null, null, null, true)));
         refused("this would hide a program that a company needs", () -> layer.changed(MenuKind.AREA, "ADM", change(null, null, null, null, true)));
         refused("this would hide a program that a company needs", () -> layer.changed(MenuKind.PROGRAM, "ADM_ORG_USR", change("OCE_JOB", null, null, null, null)));
         assertThat(layer.changed(MenuKind.PROGRAM, "ADM_ORG_USR", change("OCE_BIL", null, null, null, null)).parentCode()).isEqualTo("OCE_BIL");
         // It moved away, so its old group may go.
-        var moved = new MenuLayer(PRODUCT, List.of(values(MenuKind.PROGRAM, "ADM_ORG_USR", "OCE_BIL", null, null, null)), COMPANY);
+        var moved = new MenuLayer(PRODUCT, List.of(values(MenuKind.PROGRAM, "ADM_ORG_USR", "OCE_BIL", null, null, null)), COMPANY, LANGUAGES);
         assertThat(moved.changed(MenuKind.GROUP, "ADM_ORG", change(null, null, null, null, true)).hidden()).isTrue();
         refused("this would hide a program that a company needs", () -> moved.changed(MenuKind.GROUP, "OCE_BIL", change(null, null, null, null, true)));
     }
@@ -140,7 +143,7 @@ class MenuTreeTest {
     @Test
     void onlyWhatIsSentChangesAndOnlyWhatDiffersIsStored() {
         var stored = values(MenuKind.GROUP, "OCE_JOB", null, "Jobs", null, true);
-        var layer = new MenuLayer(PRODUCT, List.of(stored), COMPANY);
+        var layer = new MenuLayer(PRODUCT, List.of(stored), COMPANY, LANGUAGES);
         assertThat(layer.changed(MenuKind.GROUP, "OCE_JOB", change(null, null, null, 70, null)))
                 .isEqualTo(new MenuValues(MenuKind.GROUP, "OCE_JOB", null, "Jobs", Map.of("vi", "Jobs vi"), null, 70, true));
         // As the layer before: the own value goes.
@@ -153,7 +156,7 @@ class MenuTreeTest {
 
     @Test
     void aNewEntryNeedsACodeOfItsLayerAndAllValues() {
-        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY);
+        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY, LANGUAGES);
         var full = change("OCE", "New", "Moi", 5, null);
         assertThat(layer.changed(MenuKind.GROUP, "X_NEW", full)).isEqualTo(new MenuValues(MenuKind.GROUP, "X_NEW", "OCE", "New", Map.of("vi", "Moi"), null, 5, null));
         for (String code : new String[] {"NEW", "S_NEW", "X_new", "X_", "OCE_NEW"}) {
@@ -168,7 +171,7 @@ class MenuTreeTest {
 
     @Test
     void aMoveGoesOneLevelUpAndNowhereElse() {
-        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY);
+        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY, LANGUAGES);
         refusedField("parentCode", () -> layer.changed(MenuKind.PROGRAM, "OCE_JOB_ONE", change("OCE", null, null, null, null)));
         refusedField("parentCode", () -> layer.changed(MenuKind.PROGRAM, "OCE_JOB_ONE", change("X_GONE", null, null, null, null)));
         refusedField("parentCode", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", change("OCE_JOB", null, null, null, null)));
@@ -180,7 +183,7 @@ class MenuTreeTest {
     @Test
     void ac5AnOwnEntryIsDeletedOnlyWhenItIsEmpty() {
         var layer = new MenuLayer(PRODUCT, List.of(values(MenuKind.GROUP, "X_FULL", "OCE", "Full", 1, null), values(MenuKind.GROUP, "X_EMPTY", "OCE", "Empty", 2, null),
-                values(MenuKind.PROGRAM, "OCE_JOB_ONE", "X_FULL", null, null, null)), COMPANY);
+                values(MenuKind.PROGRAM, "OCE_JOB_ONE", "X_FULL", null, null, null)), COMPANY, LANGUAGES);
         refused("still holds something", () -> layer.requireRemovable(MenuKind.GROUP, "X_FULL"));
         layer.requireRemovable(MenuKind.GROUP, "X_EMPTY");
         // Back to the standard, which is no deletion.

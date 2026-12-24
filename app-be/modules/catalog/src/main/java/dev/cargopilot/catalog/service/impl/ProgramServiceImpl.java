@@ -20,6 +20,8 @@ import dev.cargopilot.catalog.service.ProgramService;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.i18n.Languages;
+import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.platform.api.AddedProgram;
 import dev.cargopilot.platform.api.MenuChange;
 import dev.cargopilot.platform.api.MenuKind;
@@ -49,9 +51,10 @@ class ProgramServiceImpl implements ProgramService {
     private final CatalogCopy copy;
     private final AuditTrail audit;
     private final ProgramMapper mapper;
+    private final Languages languages;
 
     ProgramServiceImpl(SoldProgramRepository programs, SoldControlRepository controls, StandardMenuRepository settings, SubscriptionPackageRepository packages,
-            OwnButtons buttons, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper) {
+            OwnButtons buttons, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper, Languages languages) {
         this.programs = programs;
         this.controls = controls;
         this.settings = settings;
@@ -61,6 +64,7 @@ class ProgramServiceImpl implements ProgramService {
         this.copy = copy;
         this.audit = audit;
         this.mapper = mapper;
+        this.languages = languages;
     }
 
     @Override
@@ -131,7 +135,7 @@ class ProgramServiceImpl implements ProgramService {
         settings.findByKindAndCode(MenuKind.PROGRAM, code).ifPresent(settings::delete);
         int last = copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && group.equals(node.parentCode()) && !node.code().equals(code))
                 .mapToInt(MenuNode::sortOrder).max().orElse(0);
-        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(body.name()), Objects.requireNonNullElse(MenuLayer.names(body.names()), Map.of()), last + STEP));
+        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(body.name()), Names.checked("names", Objects.requireNonNullElse(body.names(), Map.of()), Map.of(), languages), last + STEP));
         var its = buttons.replace(code, Objects.requireNonNullElse(body.controls(), List.of()));
         audit.add(AuditAction.ADD_PROGRAM, null, null, AuditTrail.ProgramFacts.of(added, named(added, Optional.empty()), its));
         copy.loadAfterCommit();
@@ -165,7 +169,7 @@ class ProgramServiceImpl implements ProgramService {
                 uses.getOrDefault(program.getCode(), 0L), buttons.getOrDefault(program.getCode(), List.of()))).toList();
     }
 
-    private static MenuNode named(Program program, Optional<MenuSetting> row) {
+    private MenuNode named(Program program, Optional<MenuSetting> row) {
         return layer(program, row).tree().find(MenuKind.PROGRAM, program.getCode()).orElseThrow();
     }
 
@@ -173,8 +177,8 @@ class ProgramServiceImpl implements ProgramService {
      * The program alone, without its place in the menu, which is known only after a company's database was opened. A place that was
      * set stays stored: this changes the names only.
      */
-    private static MenuLayer layer(Program program, Optional<MenuSetting> row) {
+    private MenuLayer layer(Program program, Optional<MenuSetting> row) {
         var product = new MenuNode(MenuKind.PROGRAM, program.getCode(), null, program.getName(), program.getNames(), null, 0, false);
-        return new MenuLayer(MenuTree.of(List.of(product)), row.map(MenuSetting::values).stream().toList(), MenuLayer.STANDARD_PREFIX);
+        return new MenuLayer(MenuTree.of(List.of(product)), row.map(MenuSetting::values).stream().toList(), MenuLayer.STANDARD_PREFIX, languages);
     }
 }

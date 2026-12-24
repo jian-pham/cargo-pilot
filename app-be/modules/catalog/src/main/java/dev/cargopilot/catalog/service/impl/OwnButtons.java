@@ -6,6 +6,8 @@ import dev.cargopilot.catalog.repository.SoldControlRepository;
 import dev.cargopilot.catalog.repository.StartingRoleRepository;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.i18n.Languages;
+import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.security.KnownRights;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.ProgramButton;
@@ -27,11 +29,13 @@ class OwnButtons {
     private final SoldControlRepository controls;
     private final StartingRoleRepository roles;
     private final KnownRights known;
+    private final Languages languages;
 
-    OwnButtons(SoldControlRepository controls, StartingRoleRepository roles, KnownRights known) {
+    OwnButtons(SoldControlRepository controls, StartingRoleRepository roles, KnownRights known, Languages languages) {
         this.controls = controls;
         this.roles = roles;
         this.known = known;
+        this.languages = languages;
     }
 
     /** Leaves the program with these, in this order. The starting roles lose those that go. */
@@ -41,7 +45,8 @@ class OwnButtons {
         var kept = new ArrayList<ProgramControl>();
         for (NewControl one : wanted) {
             var control = had.containsKey(one.code()) ? had.remove(one.code()) : new ProgramControl(program, one.code());
-            control.set(MenuLayer.name(one.name()), Objects.requireNonNullElse(MenuLayer.names(one.names()), Map.of()), (kept.size() + 1) * STEP);
+            var names = Names.checked("controls[" + kept.size() + "].names", Objects.requireNonNullElse(one.names(), Map.of()), Objects.requireNonNullElse(control.getNames(), Map.of()), languages);
+            control.set(MenuLayer.name(one.name()), names, (kept.size() + 1) * STEP);
             kept.add(control);
         }
         if (!had.isEmpty()) {
