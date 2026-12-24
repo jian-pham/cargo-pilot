@@ -52,8 +52,11 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
 }
 
-/* The row of the record that is open beside its list: RecordLink says which one. */
-.gn-root.cp-grid [role='row']:has(a[aria-current]) .gn-cell,
-.gn-root.cp-grid [role='row']:has(a[aria-current]) {
+/*
+ * The row of the record that is open beside its list: RecordLink says which one. While several cells are selected the row steps back,
+ * as gridnova's own rows do: two fills over each other hide which cells are in the selection.
+ */
+.gn-root.cp-grid:not(:has(.gn-cell-range)) [role='row']:has(a[aria-current]) .gn-cell,
+.gn-root.cp-grid:not(:has(.gn-cell-range)) [role='row']:has(a[aria-current]) {
   background: var(--gn-selected);
 }
