@@ -1,10 +1,12 @@
 'use client';
 import { useLocale } from 'next-intl';
 import { type ComponentProps, createContext, type MouseEvent, useContext } from 'react';
-import { formatAddress, parseAddress, parseLanguage } from './address';
+import { formatAddress, formatSystem, fromTab, parseAddress, parseLanguage } from './address';
+import { useTab } from './tab-context';
 
-const SlotContext = createContext(0);
-export const SlotProvider = SlotContext.Provider;
+/** Whose addresses these are: those of an account, by its number in this browser, or those of system administration. */
+const SiteContext = createContext<number | 'system'>(0);
+export const SiteProvider = SiteContext.Provider;
 
 /**
  * Next follows the History API only after it has put its own functions on `history`, which it does in an effect. Before
@@ -28,14 +30,16 @@ export function replaceAddress(address: string) {
 export const isPlainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
 
 /**
- * Inside the app a target is `{tab}?{search}`, such as MDM_CMP_PTN_5, never /u/0/vi/MDM_CMP_PTN_5. The rest is added here only.
+ * Inside the app a target is `{tab}?{search}`, such as MDM_CMP_PTN_5, never /u/0/vi/MDM_CMP_PTN_5. At /system it is `{page}?{search}`,
+ * such as packages?open=5. The rest is added here only, and also which copy of a tab it is.
  */
 export function useNavigate() {
-  const account = useContext(SlotContext);
+  const site = useContext(SiteContext);
+  const from = useTab();
   const language = parseLanguage(useLocale());
   const href = (target: string) => {
-    const { tab, search } = parseAddress(`/${target}`);
-    return formatAddress({ account, language, tab, search });
+    const { tab, search } = parseAddress(`/${fromTab(target, from)}`);
+    return site === 'system' ? formatSystem({ language, page: tab, search }) : formatAddress({ account: site, language, tab, search });
   };
   return {
     href,

@@ -7,7 +7,7 @@ import { iconName, MENU_ICONS } from '@/common/menu/icons';
 import { SideBar, SideBarItem } from '@/common/menu/SideBar';
 import { parseTab } from '@/common/navigation/address';
 import { AppLink, useNavigate } from '@/common/navigation/links';
-import { useTabs } from '@/common/navigation/tabs';
+import { openTarget, useTabs } from '@/common/navigation/tabs';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/common/ui/input-group';
@@ -24,7 +24,7 @@ const SELECTED = 'bg-selected text-selected-foreground hover:bg-selected hover:t
  * The areas at the side, with their names or as icons only. An area opens a panel over the screen, with a column for each of its
  * groups, and choosing a screen closes it again; see 02-design/menu.md.
  */
-export function SideMenu({ programs, path, initialWide }: { programs: Program[]; path: string; initialWide: boolean }) {
+export function SideMenu({ programs, path, here, initialWide }: { programs: Program[]; path: string; here: string; initialWide: boolean }) {
   const t = useTranslations('shell');
   const [open, setOpen] = useState(false);
   // What opened the panel last. It stays when the panel closes, so the focus finds its way back.
@@ -63,14 +63,14 @@ export function SideMenu({ programs, path, initialWide }: { programs: Program[];
       <PopoverContent anchor={nav} side="right" align="start" sideOffset={0} collisionPadding={0} aria-label={useTranslations('common')('menu')} className="
         h-(--anchor-height) w-max max-w-(--available-width) min-w-72 rounded-none p-0
       ">
-        <Panel key={opened} programs={shown} current={current} area={opened === SEARCH ? null : opened} onDone={() => setOpen(false)} />
+        <Panel key={opened} programs={shown} current={current} here={here} area={opened === SEARCH ? null : opened} onDone={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );
 }
 
 /** `area` is the one to show; null shows all. A search always looks in all. */
-function Panel({ programs, current, area: wanted, onDone }: { programs: Program[]; current?: Program; area: string | null; onDone: () => void }) {
+function Panel({ programs, current, here, area: wanted, onDone }: { programs: Program[]; current?: Program; here: string; area: string | null; onDone: () => void }) {
   const t = useTranslations();
   const nav = useNavigate();
   const { tabs } = useTabs();
@@ -78,8 +78,7 @@ function Panel({ programs, current, area: wanted, onDone }: { programs: Program[
   const searching = text.trim() !== '';
   const found = searchPrograms(programs, text);
   const areas = buildTree(found).filter((area) => searching || wanted === null || wanted === area.code);
-  // The menu leads back to an open tab as it was left.
-  const target = (code: string) => code + (tabs.find((tab) => tab.path === code)?.search ?? '');
+  const target = (code: string) => openTarget(tabs, code, here);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

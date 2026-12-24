@@ -2,10 +2,10 @@
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { RecordFailure, StatePage } from '@/common/components/StatePage';
-import { PageLink } from './leave';
+import { AppLink } from '@/common/navigation/links';
 
 /** The way out of a page that cannot be shown. */
-const home = <PageLink href="tenants" />;
+const home = <AppLink href="tenants" />;
 
 export function PageMissing() {
   const t = useTranslations('common');

@@ -8,7 +8,10 @@ import { required } from '@/common/form/validators';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { useCustomers } from '../customers/hooks';
 import { Page } from '../shell/Page';
-import { useSystemRouter } from '../shell/navigation';
+import { withOpen } from '@/common/navigation/address';
+import { useNavigate } from '@/common/navigation/links';
+import { useTab } from '@/common/navigation/tab-context';
+import { useTabs } from '@/common/navigation/tabs';
 import { ConnectionFields, EMPTY_CONNECTION } from './ConnectionFields';
 import { useCreateTenant } from './hooks';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
@@ -27,7 +30,8 @@ export function NewTenant() {
   const system = useTranslations('system');
   const common = useTranslations('common');
   const errorText = useErrorText();
-  const router = useSystemRouter();
+  const nav = useNavigate();
+  const tab = useTab();
   const places = usePlaces();
   const [q, search] = useState('');
   const customers = useCustomers({ q }).data?.data ?? [];
@@ -38,7 +42,10 @@ export function NewTenant() {
       try {
         // The checks of the fields leave no number empty.
         const { data } = await create.mutateAsync({ ...value, ...toSubscription(value), connection: value.connection as Connection });
-        router.replace(`tenants?open=${data.code}`);
+        // The form is done with, so its tab goes, and the list shows what was made of it.
+        const { tabs, set } = useTabs.getState();
+        set(tabs.filter((other) => other.key !== tab?.key));
+        nav.replace(`tenants${withOpen(tabs.find(({ path }) => path === 'tenants')?.search ?? '', data.code)}`);
       } catch { /* shown below the fields */ }
     },
   });

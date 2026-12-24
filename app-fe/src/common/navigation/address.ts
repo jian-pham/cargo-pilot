@@ -25,8 +25,8 @@ export function parseTab(tab: string): { code: string; id: string } | null {
   return match?.[1] ? { code: match[1], id: match[2] ?? '' } : null;
 }
 
-/** The address of the nth new record. Only here the search names the tab: two new records have no number to tell them apart. */
-export const newRecord = (code: string, nth = 1) => tabName(code, 'new') + (nth > 1 ? `?i=${nth}` : '');
+/** The address of the nth new record. */
+export const newRecord = (code: string, nth = 1) => tabName(code, 'new') + withNth('', nth);
 
 /** The address of a new record that starts as a copy of another one (ADR 0025). */
 export const copyOf = (target: string, from: number) => `${target}${target.includes('?') ? '&' : '?'}from=${from}`;
@@ -37,16 +37,33 @@ export function parseCopied(search: string): string | null {
   return /^[1-9]\d{0,17}$/.test(from) ? from : null;
 }
 
-/** Which new record an address means: 1 unless `i` says otherwise. */
+// The same {tab} can be open more than once: `MDM_CMP_PTN?i=2` is its second copy, `MDM_CMP_PTN_new?i=2` a second new record. Nothing
+// else in the search tells tabs apart.
+
+/** The search with the number of the copy, which the first one does not need. */
+export function withNth(search: string, nth: number): string {
+  const params = new URLSearchParams(search);
+  params.delete('i');
+  const rest = params.toString();
+  return nth > 1 ? `?i=${nth}${rest && `&${rest}`}` : rest && `?${rest}`;
+}
+
+/** Which copy an address means: 1 unless `i` says otherwise. */
 export function parseNth(search: string): number {
   const i = new URLSearchParams(search).get('i') ?? '';
   return /^[1-9]\d?$/.test(i) ? Number(i) : 1;
 }
 
-/** What makes two addresses the same tab: {tab}, and for a new record also which one it is. */
-export function tabId(tab: string, search: string): string {
-  const target = parseTab(tab);
-  return target?.id === 'new' ? newRecord(target.code, parseNth(search)) : tab;
+/** What makes two addresses the same tab: {tab}, and which copy of it. */
+export const tabId = (tab: string, search: string) => tab + withNth('', parseNth(search));
+
+/** A target that a tab leads to. Where that is the same {tab}, as for a search or the record beside a list, it means the same copy. */
+export function fromTab(target: string, from: { path: string; search: string } | null): string {
+  const [path, ...rest] = target.split('?');
+  const search = rest.join('?');
+  if (!from || path !== from.path || new URLSearchParams(search).has('i')) return target;
+  const nth = parseNth(from.search);
+  return nth > 1 ? path + withNth(search, nth) : target;
 }
 
 // The whole address.

@@ -125,15 +125,16 @@ downloaded when the application is built and served by us, so no user's browser 
 | `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record, `_new?from=5` one that starts as a copy |
 | `{search}` | What a list is showing: `q`, `page`, its filters, and `open`, the record beside it. A user can edit, bookmark and send it |
 
-A tab is known by `{tab}` only. Changing the language or the search keeps the same tab open; each tab remembers its own search,
-also after a reload. The menu leads back to an open tab as it was left. Pages count from 1 in the address and from 0 in the API.
+A tab is known by `{tab}`, and by `i` when the same one is open more than once: `MDM_CMP_PTN?i=2` is the second copy. What the copy opens in
+its own list stays in it; the screens do not know about `i`. Changing the language or the search keeps the same tab open; each tab remembers its own search,
+also after a reload. The menu leads back to an open tab as it was left: of several copies to the one that is shown, else the first. Pages count from 1 in the address and from 0 in the API.
 An invalid value is ignored, never an error. An unknown `{tab}` answers 404. The access cookie is bound to `/u/{n}`.
 
 An address without account or language is redirected to the complete one, with its search: `/MDM_CMP_PTN?q=blue` becomes
 `/u/0/en/MDM_CMP_PTN?q=blue`. Home is `/u/0/en`.
 
 System administrators have `/system/{lang}/{page}?{search}`, without an account ([ADR 0024](decisions/0024-system-address.md)). Inside
-`src/system` a target is `{page}?{search}`, opened with `PageLink` or `useSystemRouter`.
+`src/system` a target is `{page}?{search}`, opened with the same `AppLink` and `useNavigate`: the frame says which site it is.
 
 | Where | What it does |
 | --- | --- |
@@ -213,7 +214,7 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 
 Tried on 2026-12-23 in Chromium with a test page of 10,000 rows: sorting, editing, totals, a refused value, both themes
 and languages, and a grid hidden, resized and shown again, or created while hidden. Not checked: other browsers, a screen
-reader, touch, pasting from Excel, saving to the backend, and twelve tabs with a grid each.
+reader, touch, pasting from Excel, saving to the backend, and ten tabs with a grid each.
 
 ## Known defects
 

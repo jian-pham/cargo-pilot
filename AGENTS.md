@@ -31,7 +31,8 @@ and state of each feature.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   It opens from the button of its row (`actions` of the list, `useRecordActions`), never by a click on the row.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
-  An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `PageLink` or `useSystemRouter`.
+  An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `AppLink` or `useNavigate`, and it opens in
+  a tab as on the tenants' site. A new page is an entry in `src/system/shell/pages.ts`.
 - **Both sites, in the same task.** A change to how the tenants' site looks or behaves (menu, header, tables, forms, record panel, sign-in, error
   pages, shortcuts) is also made in `/system`, and the reverse, without being asked. What both need goes in `src/common`, not in two copies.
   Test both. Skip a site only when the change has no meaning there, or the owner named one site, and say so with the reason in the report.

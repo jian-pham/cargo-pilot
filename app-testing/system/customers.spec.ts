@@ -28,7 +28,7 @@ test('a customer is added, changed, suspended and activated', async ({ page }) =
   await page.getByTestId('action-activate').click();
   await expect(page.getByTestId('action-suspend')).toBeVisible();
 
-  await page.getByTestId('menu-customers').click();
+  await page.getByTestId('action-close-panel').click();
   await page.getByTestId('search').fill(code);
   await page.getByTestId('search').press('Enter');
   await expect(page).toHaveURL(`/system/en/customers?q=${code}`);
@@ -63,13 +63,13 @@ test('a record opens over the list, which stays usable, and the address names it
   await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
 });
 
-test('leaving a page asks first when something is not saved', async ({ page }) => {
+test('closing a record asks first when something is not saved', async ({ page }) => {
   await open(page, '/system/en/customers?open=new');
   await page.getByTestId('field-name').fill('Half typed');
-  await page.getByTestId('menu-customers').click();
+  await page.getByTestId('action-close-panel').click();
   await page.getByTestId('action-cancel').click();
   await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
-  await page.getByTestId('menu-customers').click();
+  await page.getByTestId('action-close-panel').click();
   await page.getByTestId('action-confirm').click();
   await expect(page).toHaveURL('/system/en/customers');
 });

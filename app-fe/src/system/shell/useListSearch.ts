@@ -1,15 +1,16 @@
 'use client';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ListSearch, parseListSearch } from '@/common/navigation/address';
+import { useNavigate } from '@/common/navigation/links';
+import { useTab } from '@/common/navigation/tab-context';
 
 /**
- * What a list shows, kept in the address: `q`, `page` and the filters named here. A new search or filter starts at the first
- * page. An empty filter is left out. The record that is open stays open.
+ * What the list of this tab shows, kept in the address: `q`, `page` and the filters named here. A new search or filter starts at the
+ * first page. An empty filter is left out. The record that is open stays open.
  */
 export function useListSearch<F extends string = never>(...filters: F[]) {
-  const params = useSearchParams();
-  const router = useRouter();
-  const path = usePathname();
+  const tab = useTab();
+  const nav = useNavigate();
+  const params = new URLSearchParams(tab?.search);
   const search = {
     ...parseListSearch(params.toString()),
     ...Object.fromEntries(filters.map((name) => [name, params.get(name) ?? ''])),
@@ -20,7 +21,7 @@ export function useListSearch<F extends string = never>(...filters: F[]) {
     if (page > 0) query.set('page', String(page + 1));
     const open = params.get('open');
     if (open) query.set('open', open);
-    router.push(query.size ? `${path}?${query}` : path);
+    nav.push(`${tab?.path ?? ''}${query.size ? `?${query}` : ''}`);
   };
   return [search, change] as const;
 }

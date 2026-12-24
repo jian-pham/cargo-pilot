@@ -21,9 +21,12 @@ in common with forwarding.
 5. **Its rights are a list of its own** in the catalog. They are no programs or controls of a tenant and cannot be given by one.
 6. **The backend separates the two** by the token's `aud`: a tenant's token is refused at `/api/system`, a system token everywhere else.
 
-7. **The language is in the address**: `/system/{lang}/{page}?{search}`, such as `/system/vi/packages/5`. The owner asked for it on
+7. **The language is in the address**: `/system/{lang}/{page}?{search}`, such as `/system/vi/packages?open=5`. The owner asked for it on
    2026-12-24, for the reason in [ADR 0013](0013-addresses.md): a link opens in the sender's language. An address without a language
    is sent on to the complete one. `/system/login` and `/system/password` have none, as `/login`. Before this it was only in the cookie.
+
+8. **Its pages open in tabs**, as the screens of the tenants, with the same part of the code. The owner asked for it on 2026-12-24; before, one page
+   replaced the other. The browser keeps the addresses of the open tabs in `sessionStorage`, and never a token.
 
 ## Rejected alternatives
 

@@ -1,0 +1,8 @@
+{
+  "closeTab": "Close {name}", "tabLimit": "Close a tab first: at most {max} can be open.", "unsavedTitle": "Close without saving?",
+  "unsavedText": "What you typed in “{name}” will be lost.", "discard": "Close without saving",
+  "refreshTitle": "Refresh without saving?", "refreshAnyway": "Refresh", "signOutTitle": "Sign out without saving?",
+  "signOutText": "Text that is not saved in the open tabs will be lost.", "signOutAnyway": "Sign out", "refresh": "Refresh",
+  "duplicate": "Duplicate", "close": "Close", "closeOthers": "Close the others", "closeLeft": "Close those to the left",
+  "closeRight": "Close those to the right", "closeAll": "Close all"
+}

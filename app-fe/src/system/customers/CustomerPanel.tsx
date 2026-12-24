@@ -9,7 +9,7 @@ import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
-import { PageLink } from '../shell/leave';
+import { AppLink } from '@/common/navigation/links';
 import { StateLabel } from '../shell/StateLabel';
 import { PageFailure } from '../shell/Failures';
 import { useEditing } from '@/common/form/useEditing';
@@ -39,7 +39,7 @@ export function CustomerPanel({ panel }: { panel: PanelState }) {
           <DetailList items={[
             { label: t('contact'), value: customer.contact },
             { label: t('tenants'), value: customer.tenants > 0 ? (
-              <PageLink href={`tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</PageLink>
+              <AppLink href={`tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</AppLink>
             ) : 0 },
           ]} />
           <StateButton customer={customer} />

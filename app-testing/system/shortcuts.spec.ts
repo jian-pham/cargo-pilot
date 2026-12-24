@@ -23,8 +23,8 @@ test('an administrator chooses their own keys, which stay with the account', asy
   await mine.getByTestId('account-menu').click();
   await mine.getByTestId('action-shortcuts').click();
   await mine.getByTestId('view-all').click();
-  // Only what this site has: no tabs, no search of the menu.
-  await expect(mine.getByTestId('shortcuts').getByTestId(/^keys-/)).toHaveCount(3);
+  // Only what this site has: no search of the menu.
+  await expect(mine.getByTestId('shortcuts').getByTestId(/^keys-/)).toHaveCount(7);
   const saved = mine.waitForResponse((answer) => answer.url().endsWith('/api/system/shortcuts') && answer.status() === 204);
   await mine.getByTestId('keys-list.new').click();
   await mine.keyboard.press('Control+s');

@@ -22,7 +22,7 @@ src/
       components/    parts of those screens
       hooks.ts       the only way to the backend
       queries.ts  types.ts  columns.ts
-  shell/             frame, menu, tabs; joins the modules
+  shell/             frame, menu, what the tabs hold; joins the modules
   system/            /system, for system administrators: imports only common (ADR 0024)
     session/  shell/  password/
     <feature>/       tenants, customers, packages, administrators, log
@@ -49,14 +49,17 @@ ESLint refuses a raw `button`, `input`, `select`, `textarea`, `label`, `table`, 
 
 ## Tabs
 
+The same on both sites: `common/tabs/TabHost.tsx`, which gets the screens from `shell/TenantTabs.tsx` or `system/shell/SystemTabs.tsx`.
+
 | Rule | State |
 | --- | --- |
 | The address says which tab is active. An open tab stays mounted, so its text survives | Built |
-| At most 12 tabs, kept for each account over a reload | Built |
+| At most 10 tabs on each site, asked for by the owner on 2026-12-24, kept for each account over a reload. One more is refused with a message, and the user stays where they are | Built |
+| The same screen can be open more than once: "Duplicate" in the menu of a tab. The copy is named "Customers (2)" and has its own search, record and text. The menu at the side never makes a copy | Built |
 | **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. An open dialog leaves the menu and the other tabs usable; a question that must be answered blocks the page, and waits while its tab is hidden | Built |
 | Closing a tab, reloading, signing out, or changing account or language asks first when something is not saved. Every form reports itself through `Frame` | Built |
 | Tabs change places by dragging, or with Ctrl+Shift+Left and Right on the tab. The order survives a reload | Built |
-| The right button on a tab: refresh, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text | Built |
+| The right button on a tab: refresh, duplicate, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text | Built |
 | Refresh loads the data of that tab's screen again and draws it anew. The other tabs are not touched | Built |
 | Two new records of one kind at once: `ADM_ORG_ROL_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 

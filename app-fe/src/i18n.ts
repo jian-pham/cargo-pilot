@@ -7,7 +7,7 @@ import { onSystemPage, requestLanguage } from './common/navigation/request';
 const files = import.meta.glob<Record<string, string>>('../messages/*/*.json', { eager: true, import: 'default' });
 /** Sent only to the pages of system administrators, and nothing of the tenants' screens with them (ADR 0024). */
 const systemFiles = import.meta.glob<Record<string, string>>('../messages/*/system/*.json', { eager: true, import: 'default' });
-const SHARED = ['app', 'common', 'errors', 'fieldErrors', 'link', 'login', 'menuEditor', 'password', 'rights', 'shortcuts', 'theme'];
+const SHARED = ['app', 'common', 'errors', 'fieldErrors', 'link', 'login', 'menuEditor', 'password', 'rights', 'shortcuts', 'tabs', 'theme'];
 
 function messagesOf(files: Record<string, Record<string, string>>, folder: string) {
   return Object.fromEntries(

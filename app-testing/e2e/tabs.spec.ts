@@ -65,3 +65,42 @@ test('refreshing loads one tab again and leaves the others alone', async ({ page
   await page.getByTestId('tab-ADM_ORG_ROL_new').click();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
 });
+
+test('a screen is open twice, each copy with its own search', async ({ page }) => {
+  const shown = page.locator('[role=tabpanel]:not([hidden])');
+  await choose(page, 'ADM_ORG_ROL', 'duplicate');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL?i=2');
+  await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL?i=2', 'ADM_ORG_ROL_new', 'ADM_ORG_ROL_new?i=2']);
+  await expect(page.getByTestId('tab-ADM_ORG_ROL?i=2')).toHaveText('Roles (2)');
+  await shown.getByTestId('search').fill('oper');
+  await shown.getByTestId('search').press('Enter');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL?i=2&q=oper');
+  await expect(shown.getByRole('gridcell', { name: 'ADMIN', exact: true })).toHaveCount(0);
+  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await expect(shown.getByRole('gridcell', { name: 'ADMIN', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(shown.getByTestId('search')).toHaveValue('oper');
+  // The menu leads to the copy that is shown, and to what is left when the first one is closed.
+  await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL?i=2&q=oper');
+  await choose(page, 'ADM_ORG_ROL', 'close');
+  await page.getByTestId('tab-HOME').click();
+  await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL?i=2&q=oper');
+});
+
+test('at most ten tabs are open, and one more leaves the user where they are', async ({ page }) => {
+  for (let count = 5; count <= 10; count++) {
+    await choose(page, 'HOME', 'duplicate');
+    await expect(page.getByRole('tab')).toHaveCount(count);
+  }
+  const address = '/u/0/en?i=7';
+  await expect(page).toHaveURL(address);
+  await choose(page, 'HOME', 'duplicate');
+  await expect(page.getByText('Close a tab first: at most 10 can be open.')).toBeVisible();
+  await openScreen(page, 'ADM_ORG_USR', 'ADM');
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole('tab')).toHaveCount(10);
+  await choose(page, 'HOME', 'close');
+  await expect(page.getByText('Close a tab first')).toHaveCount(0);
+});

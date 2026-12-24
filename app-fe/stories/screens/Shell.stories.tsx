@@ -14,6 +14,13 @@ export const MenuOpen: Story = {
   },
 };
 
+export const TabMenuOpen: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.pointer({ keys: '[MouseRight]', target: await canvas.findByTestId('tab-HOME') });
+    await waitFor(() => expect(screen.getByTestId('action-duplicate')).toBeVisible());
+  },
+};
+
 export const AccountMenuOpen: Story = {
   parameters: {
     accounts: [

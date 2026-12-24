@@ -1,0 +1,8 @@
+{
+  "closeTab": "Đóng {name}", "tabLimit": "Hãy đóng bớt tab: chỉ mở được tối đa {max} tab.", "unsavedTitle": "Đóng mà không lưu?",
+  "unsavedText": "Những gì đã nhập trong “{name}” sẽ mất.", "discard": "Đóng, không lưu", "refreshTitle": "Tải lại mà không lưu?",
+  "refreshAnyway": "Tải lại", "signOutTitle": "Đăng xuất mà không lưu?",
+  "signOutText": "Những gì chưa lưu ở các tab đang mở sẽ mất.", "signOutAnyway": "Đăng xuất", "refresh": "Tải lại",
+  "duplicate": "Mở trùng", "close": "Đóng", "closeOthers": "Đóng các tab khác", "closeLeft": "Đóng các tab bên trái",
+  "closeRight": "Đóng các tab bên phải", "closeAll": "Đóng tất cả"
+}

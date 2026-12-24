@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { showMoment } from '@/common/api/moment';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { SearchForm } from '@/common/form/SearchForm';
-import { PageLink } from '../shell/leave';
+import { AppLink } from '@/common/navigation/links';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { Changes } from './Changes';
@@ -20,10 +20,10 @@ export function LogList() {
     { key: 'action', header: t('action'), width: 190, cell: (line) => (t.has(`actions.${line.action}`) ? t(`actions.${line.action}`) : line.action) },
     {
       key: 'tenant', header: t('tenant'), width: 130,
-      cell: (line) => line.tenantCode && <PageLink href={`tenants?open=${encodeURIComponent(line.tenantCode)}`} className="
+      cell: (line) => line.tenantCode && <AppLink href={`tenants?open=${encodeURIComponent(line.tenantCode)}`} className="
         text-primary
         hover:underline
-      ">{line.tenantCode}</PageLink>,
+      ">{line.tenantCode}</AppLink>,
     },
     { key: 'changes', header: t('changes'), cell: (line) => <Changes line={line} />, wrap: true },
   ];

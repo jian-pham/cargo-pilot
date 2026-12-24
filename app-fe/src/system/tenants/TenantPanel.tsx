@@ -13,7 +13,7 @@ import { showDate } from '@/common/form/date';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
-import { PageLink } from '../shell/leave';
+import { AppLink } from '@/common/navigation/links';
 import { StateLabel } from '../shell/StateLabel';
 import { PageFailure } from '../shell/Failures';
 import { useEditing } from '@/common/form/useEditing';
@@ -78,7 +78,7 @@ function Facts({ tenant, busy, onFirstAdministrator }: { tenant: Tenant; busy: b
         { label: t('timeZone'), value: tenant.timeZone },
         { label: common('language'), value: LANGUAGE_OPTIONS.find(({ value }) => value === tenant.language)?.label },
       ]} />
-      <PageLink href={`log?tenant=${encodeURIComponent(tenant.code)}`} className="justify-self-start text-primary hover:underline">{t('seeLog')}</PageLink>
+      <AppLink href={`log?tenant=${encodeURIComponent(tenant.code)}`} className="justify-self-start text-primary hover:underline">{t('seeLog')}</AppLink>
       <div className="flex flex-wrap gap-2">
         {tenant.state !== 'CLOSED' && <StateButton tenant={tenant} busy={state.isPending} change={state.mutate} />}
         {tenant.state === 'ACTIVE' && <Button variant="outline" data-testid="action-first-administrator" disabled={busy} onClick={onFirstAdministrator}>{t('firstAdministrator')}</Button>}

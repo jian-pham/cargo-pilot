@@ -7,7 +7,8 @@ import { cargoColumns } from '@/common/grid/columns';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
 import { SearchForm } from '@/common/form/SearchForm';
-import { useSystemPanel, useSystemRouter } from '../shell/navigation';
+import { useNavigate } from '@/common/navigation/links';
+import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { StateLabel } from '../shell/StateLabel';
 import { useListSearch } from '../shell/useListSearch';
@@ -18,7 +19,7 @@ import type { Customer } from './types';
 export function CustomerList() {
   const t = useTranslations('customers');
   const system = useTranslations('system');
-  const router = useSystemRouter();
+  const nav = useNavigate();
   const panel = useSystemPanel('customers');
   const [search, change] = useListSearch();
   const make = cargoColumns<Customer>(t);
@@ -30,7 +31,7 @@ export function CustomerList() {
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },
   ];
   const actions = useRecordActions<Customer>(panel, { id: (c) => c.id, name: (c) => c.code, canEdit: () => true,
-    more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => router.push(`tenants?customer=${encodeURIComponent(c.code)}`) }] });
+    more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => nav.push(`tenants?customer=${encodeURIComponent(c.code)}`) }] });
   return (
     <ListWithPanel panel={panel} record={<CustomerPanel panel={panel} />}>
       <Page title={system('customers')}>

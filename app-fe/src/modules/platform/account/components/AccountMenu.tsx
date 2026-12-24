@@ -28,6 +28,7 @@ async function signOut() {
 
 export function AccountMenu({ slot, theme, user }: { slot: number; theme: Theme; user: AppContext }) {
   const t = useTranslations('shell');
+  const tabs = useTranslations('tabs');
   const locale = useLocale();
   const [asking, setAsking] = useState(false);
   const others = useAccounts().filter((a) => a.slot !== slot && a.refreshToken);
@@ -63,7 +64,7 @@ export function AccountMenu({ slot, theme, user }: { slot: number; theme: Theme;
         <DropdownMenuItem data-testid="action-sign-out" onClick={() => (anyUnsaved() ? setAsking(true) : void signOut())}><LogOutIcon aria-hidden />{t('signOutAll')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-    <ConfirmDialog open={asking} title={t('signOutTitle')} text={t('signOutText')} action={t('signOutAnyway')} onCancel={() => setAsking(false)} onConfirm={() => void signOut()} />
+    <ConfirmDialog open={asking} title={tabs('signOutTitle')} text={tabs('signOutText')} action={tabs('signOutAnyway')} onCancel={() => setAsking(false)} onConfirm={() => void signOut()} />
     </>
   );
 }

@@ -15,9 +15,10 @@ test('a visitor signs in, stays signed in over a reload, and signs out', async (
   await page.reload();
   await expect(row(page, 'DEMO')).toBeVisible();
 
-  // No script can read a token, and nothing is left in the storage.
+  // No script can read a token, and the storage holds only which tabs are open.
   expect(await page.evaluate(() => document.cookie)).not.toContain('refresh');
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  expect(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)])).toEqual(['cargo-pilot.tabs.system administration/sysadmin']);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toMatch(/token|eyJ/i);
   expect((await context.cookies()).find((c) => c.name === 'cp_system_refresh')).toMatchObject({ httpOnly: true, sameSite: 'Strict' });
 
   await page.getByTestId('account-menu').click();

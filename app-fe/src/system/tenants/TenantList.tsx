@@ -10,7 +10,8 @@ import { showDate } from '@/common/form/date';
 import { SearchForm } from '@/common/form/SearchForm';
 import { Button } from '@/common/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
-import { useSystemPanel, useSystemRouter } from '../shell/navigation';
+import { useNavigate } from '@/common/navigation/links';
+import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { type State, StateLabel } from '../shell/StateLabel';
 import { useListSearch } from '../shell/useListSearch';
@@ -24,7 +25,7 @@ const STATES: State[] = ['PREPARING', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
 export function TenantList() {
   const t = useTranslations('tenants');
   const system = useTranslations('system');
-  const router = useSystemRouter();
+  const nav = useNavigate();
   const panel = useSystemPanel('tenants', /^[a-z][a-z0-9-]*$/);
   const places = usePlaceNames();
   const [search, change] = useListSearch('state', 'customer');
@@ -45,7 +46,7 @@ export function TenantList() {
   const actions = useRecordActions<TenantRow>(panel, { id: (row) => row.code, name: (row) => row.code, canEdit: () => true, more: (row) => [
     { key: 'connection', label: t('connection'), icon: DatabaseIcon, run: () => panel.open(row.code, { view: 'connection' }) },
     { key: 'subscriptions', label: t('subscriptions'), icon: CalendarRangeIcon, run: () => panel.open(row.code, { view: 'subscriptions' }) },
-    { key: 'log', label: t('seeLog'), icon: HistoryIcon, run: () => router.push(`log?tenant=${encodeURIComponent(row.code)}`) },
+    { key: 'log', label: t('seeLog'), icon: HistoryIcon, run: () => nav.push(`log?tenant=${encodeURIComponent(row.code)}`) },
   ] });
   return (
     <ListWithPanel panel={panel} record={<TenantPanel panel={panel} />}>
@@ -57,7 +58,7 @@ export function TenantList() {
               {states.map(({ value, label }) => <SelectItem key={label} value={value}>{label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <NewButton onClick={() => router.push('tenants/new')} />
+          <NewButton onClick={() => nav.push('tenants/new')} />
         </SearchForm>
         {search.customer && (
           <Button variant="secondary" size="sm" className="justify-self-start" data-testid="action-clear-customer" onClick={() => change({ customer: '' })}>

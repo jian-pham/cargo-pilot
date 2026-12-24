@@ -14,7 +14,8 @@ lost on a reload. The form was also written down in seven files.
 1. An address is `/u/{n}/{lang}/{tab}?{search}`, for example `/u/0/vi/MDM_CMP_PTN?q=blue&page=2`. Home is `/u/0/vi`.
 2. `{tab}` is the program's code, then `_` and the record's id or `new`. The owner agreed to this form on 2026-12-23. Two
    functions build and read it, so it can change without touching a screen.
-3. `{tab}` alone says which tab it is, except for new records, which have no number yet: `MDM_CMP_PTN_new?i=2` is the second one. The search belongs to the tab and never opens another one.
+3. `{tab}` says which tab it is, and `i` in the search which copy of it: `MDM_CMP_PTN_new?i=2` is a second new record, `MDM_CMP_PTN?i=2` the list
+   opened a second time (asked for by the owner on 2026-12-24; before, only new records had it). Nothing else in the search opens another tab.
 4. The language in the address wins. The cookie holds the last choice, for the sign-in page and for addresses without one.
 5. An incomplete address is redirected to the complete one, and keeps its search.
 6. One file, `src/common/navigation/address.ts`, knows the form. The proxy, the server and the browser use it.
@@ -27,7 +28,7 @@ The details are in [Frontend](../frontend.md#addresses).
   asked for it in the address.
 - **`/partners/5`, a path chosen for each screen.** Nicer to read, but it is a second name for each program, kept in the
   database and in the frontend, and the two can differ.
-- **The search as part of the tab's identity.** Each search would open a tab, and the limit of 12 is soon reached.
+- **The search as part of the tab's identity.** Each search would open a tab, and the limit is soon reached.
 - **The search only in memory.** Simpler, but a reload loses it and it cannot be bookmarked or sent.
 - **Pages from 0 in the address, as in the API.** No conversion, but a user who edits the address expects page 1 to be first.
 - **The routing of next-intl.** It expects the language first in the path; here the account comes first, because the access

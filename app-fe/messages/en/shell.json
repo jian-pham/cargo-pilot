@@ -1,14 +1,6 @@
 {
-  "company": "Company: {name}", "office": "Office: {name}", "searchMenu": "Search the menu",
-  "home": "Home", "profile": "Profile settings", "welcome": "Hello, {name}", "pickScreen": "Pick a screen from the menu to start.",
-  "signOutAll": "Sign out of all accounts", "addAccount": "Add another account", "closeTab": "Close {name}",
-  "tabLimit": "Close a tab first: at most {max} can be open.",
-  "notBuilt": "This screen is not built yet", "notBuiltText": "It is in the menu to show where it will be.",
-  "forbidden": "You do not have access to this screen.", "unsavedTitle": "Close without saving?",
-  "unsavedText": "What you typed in “{name}” will be lost.", "discard": "Close without saving",
-  "signOutTitle": "Sign out without saving?", "signOutText": "Text that is not saved in the open tabs will be lost.",
-  "signOutAnyway": "Sign out",
-  "refresh": "Refresh", "close": "Close", "closeOthers": "Close the others", "closeLeft": "Close those to the left",
-  "closeRight": "Close those to the right", "closeAll": "Close all", "refreshTitle": "Refresh without saving?",
-  "refreshAnyway": "Refresh"
+  "company": "Company: {name}", "office": "Office: {name}", "searchMenu": "Search the menu", "home": "Home",
+  "profile": "Profile settings", "welcome": "Hello, {name}", "pickScreen": "Pick a screen from the menu to start.",
+  "signOutAll": "Sign out of all accounts", "addAccount": "Add another account", "notBuilt": "This screen is not built yet",
+  "notBuiltText": "It is in the menu to show where it will be.", "forbidden": "You do not have access to this screen."
 }

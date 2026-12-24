@@ -107,6 +107,7 @@ test('AC-15 a row is dragged to another place of its level, and into another gro
   const drag = async (from: string, to: string, below: number) => {
     // The grid scrolls, and the mouse reaches only what is in sight.
     await row(page, to).scrollIntoViewIfNeeded();
+    await row(page, from).scrollIntoViewIfNeeded();
     const handle = (await row(page, from).locator('.gn-row-drag').boundingBox())!;
     const target = (await row(page, to).boundingBox())!;
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);

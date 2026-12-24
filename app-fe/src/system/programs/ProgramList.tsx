@@ -15,7 +15,8 @@ import { useErrorText } from '@/common/api/errors';
 import { Notice } from '@/common/components/Notice';
 import { Switch } from '@/common/ui/switch';
 import { systemApi } from '../session/client';
-import { useSystemPanel, useSystemRouter } from '../shell/navigation';
+import { useNavigate } from '@/common/navigation/links';
+import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSaveProgram } from './hooks';
@@ -31,7 +32,7 @@ export function ProgramList() {
   const common = useTranslations('common');
   const locale = useLocale();
   const errorText = useErrorText();
-  const router = useSystemRouter();
+  const nav = useNavigate();
   const query = usePrograms();
   const places = usePlaces(systemApi);
   const save = useSaveProgram();
@@ -55,7 +56,7 @@ export function ProgramList() {
   ];
   const inMenu = ({ code }: Program) => `menu${withOpen('', idOf({ kind: 'PROGRAM', code }))}`;
   const actions = useRecordActions<Program>(panel, { id: (p) => p.code, name: (p) => p.code, canEdit: () => true,
-    more: (p) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, href: router.href(inMenu(p)), run: () => router.push(inMenu(p)) }],
+    more: (p) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, href: nav.href(inMenu(p)), run: () => nav.push(inMenu(p)) }],
   });
   return (
     <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} />}>

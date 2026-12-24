@@ -1,0 +1,79 @@
+import { expect, type Page, test } from '@playwright/test';
+import { open } from './session';
+
+const names = (page: Page) => page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
+const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
+const choose = async (page: Page, tab: string, action: string) => {
+  await page.getByTestId(`tab-${tab}`).click({ button: 'right' });
+  await page.getByTestId(`action-${action}`).click();
+};
+
+test('each page opens in a tab that keeps its search and its text, also over a reload', async ({ page }) => {
+  await open(page, '/system/en/customers?q=demo');
+  await page.getByTestId('action-new').click();
+  await page.getByTestId('field-name').fill('Half typed');
+  await page.getByTestId('menu-packages').click();
+  await expect(page).toHaveURL('/system/en/packages');
+  await expect.poll(() => names(page)).toEqual(['customers', 'packages']);
+  await expect(page.getByTestId('field-name')).toBeHidden();
+  await page.getByTestId('menu-customers').click();
+  await expect(page).toHaveURL('/system/en/customers?q=demo&open=new');
+  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+
+  await page.getByRole('button', { name: 'Close Customers' }).click();
+  await page.getByTestId('action-cancel').click();
+  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.reload();
+  await expect.poll(() => names(page)).toEqual(['customers', 'packages']);
+  await choose(page, 'customers', 'close-all');
+  await expect.poll(() => names(page)).toEqual(['tenants']);
+  await expect(page).toHaveURL('/system/en/tenants');
+});
+
+test('a page is open twice, each copy with its own search', async ({ page }) => {
+  await open(page, '/system/en/customers?q=demo');
+  await choose(page, 'customers', 'duplicate');
+  await expect(page).toHaveURL('/system/en/customers?i=2&q=demo');
+  await expect(page.getByTestId('tab-customers?i=2')).toHaveText('Customers (2)');
+  await shown(page).getByTestId('search').fill('nobody-has-this');
+  await shown(page).getByTestId('search').press('Enter');
+  await expect(page).toHaveURL('/system/en/customers?i=2&q=nobody-has-this');
+  await page.getByTestId('tab-customers').click();
+  await expect(shown(page).getByTestId('search')).toHaveValue('demo');
+  await shown(page).getByTestId('action-new').click();
+  await expect(page).toHaveURL('/system/en/customers?q=demo&open=new');
+  await page.getByTestId('tab-customers?i=2').click();
+  await expect(shown(page).getByTestId('record-panel')).toHaveCount(0);
+  await expect.poll(() => names(page)).toEqual(['customers', 'customers?i=2']);
+});
+
+test('at most ten tabs are open', async ({ page }) => {
+  await open(page, '/system/en/log');
+  for (let count = 2; count <= 10; count++) {
+    await choose(page, 'log', 'duplicate');
+    await expect(page.getByRole('tab')).toHaveCount(count);
+  }
+  await expect(page).toHaveURL('/system/en/log?i=10');
+  await page.getByTestId('menu-packages').click();
+  await expect(page.getByText('Close a tab first: at most 10 can be open.')).toBeVisible();
+  await expect(page).toHaveURL('/system/en/log?i=10');
+});
+
+test('the keys go through the tabs, load one again and close it', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await page.getByTestId('menu-packages').click();
+  await expect(page).toHaveURL('/system/en/packages');
+  // All that this page asks for has come, so that later calls are those of the refreshed one.
+  await expect(shown(page).locator('[data-row-id]').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.press('Alt+PageDown');
+  await expect(page).toHaveURL('/system/en/customers');
+  const calls: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/api/system/')) calls.push(new URL(request.url()).pathname); });
+  await page.keyboard.press('Alt+r');
+  await expect.poll(() => calls).toEqual(['/api/system/customers']);
+  await page.keyboard.press('Alt+w');
+  await expect.poll(() => names(page)).toEqual(['packages']);
+  await expect(page).toHaveURL('/system/en/packages');
+});

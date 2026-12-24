@@ -30,7 +30,8 @@ test('the log is filtered by the tenant in the address', async ({ page }) => {
 
 test('a change shows on the log at once', async ({ page }) => {
   await open(page, '/system/en/log');
-  const rows = page.locator('[data-row-id]');
+  // The log stays open in its tab, and is asked for again when it is shown.
+  const rows = page.locator('[role=tabpanel]:not([hidden]) [data-row-id]');
   await expect(rows.first()).toBeVisible();
   const code = uniqueCode('L').toUpperCase();
   await page.getByTestId('menu-customers').click();

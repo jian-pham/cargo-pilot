@@ -1,6 +1,6 @@
 'use client';
 import { cn } from 'cn';
-import { ArrowLeftToLineIcon, ArrowRightToLineIcon, CopyXIcon, RefreshCwIcon, SquareXIcon, XIcon } from 'lucide-react';
+import { ArrowLeftToLineIcon, ArrowRightToLineIcon, CopyPlusIcon, CopyXIcon, RefreshCwIcon, SquareXIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type DragEvent, type KeyboardEvent, useState } from 'react';
 import { AppLink, useNavigate } from '@/common/navigation/links';
@@ -10,11 +10,11 @@ import { Button } from '@/common/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/common/ui/context-menu';
 
 type Shown = { tab: Tab; id: string; title: string; active: boolean };
-type Props = { tabs: Shown[]; onAct: (action: 'close' | 'refresh', tabs: Tab[]) => void; onMove: (key: string, to: number) => void };
+type Props = { tabs: Shown[]; onCopy: (tab: Tab) => void; onAct: (action: 'close' | 'refresh', tabs: Tab[]) => void; onMove: (key: string, to: number) => void };
 
 /** The open tabs. They are moved by dragging, or with Ctrl+Shift+Left and Right; the right button opens what else can be done. */
-export function TabStrip({ tabs, onAct, onMove }: Props) {
-  const t = useTranslations('shell');
+export function TabStrip({ tabs, onCopy, onAct, onMove }: Props) {
+  const t = useTranslations('tabs');
   const nav = useNavigate();
   const here = tabs.findIndex(({ active }) => active);
   const go = (step: number) => { const next = tabs.at((here + step) % tabs.length)?.tab; if (next) nav.push(next.path + next.search); };
@@ -65,6 +65,7 @@ export function TabStrip({ tabs, onAct, onMove }: Props) {
             </ContextMenuTrigger>
             <ContextMenuContent className="w-56">
               <ContextMenuItem data-testid="action-refresh" onClick={() => onAct('refresh', [tab])}><RefreshCwIcon aria-hidden />{t('refresh')}</ContextMenuItem>
+              <ContextMenuItem data-testid="action-duplicate" onClick={() => onCopy(tab)}><CopyPlusIcon aria-hidden />{t('duplicate')}</ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem data-testid="action-close" onClick={() => onAct('close', [tab])}><XIcon aria-hidden />{t('close')}</ContextMenuItem>
               <ContextMenuItem data-testid="action-close-others" disabled={!others.length} onClick={() => onAct('close', others)}><CopyXIcon aria-hidden />{t('closeOthers')}</ContextMenuItem>
