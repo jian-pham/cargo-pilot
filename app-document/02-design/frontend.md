@@ -233,6 +233,7 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 - Import only `CargoDataGrid`, `ColumnDef` and `GridApi` from the wrapper. ESLint refuses gridnova elsewhere.
 - `cargoColumns<T>(t)` in `src/common/grid/columns.tsx` makes the columns that most lists share: `text('name')`, `record('code')`
   and `active((row) => row.active)`. The heading is the text of that name in the messages of the screen. Any other column is written out.
+- A required column has a `*` in its header. Another mark is `icons.required`, given once in `Grid.tsx`, so that every grid has the same.
 - The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
   follow the language of the application.
 - **The row that the user is on is marked** in every grid, by `grid.css`: a screen does nothing for it.
