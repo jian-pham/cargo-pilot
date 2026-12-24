@@ -92,3 +92,15 @@ test('the menu of the account leads to the list of shortcuts', async ({ page }) 
   await page.getByTestId('action-shortcuts').click();
   await expect(page.getByTestId('shortcuts')).toContainText('Alt + N');
 });
+
+test('what is typed before the page has its scripts is kept', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/*.js*', async (route) => { await held; await route.continue(); });
+  await page.goto('/system/login', { waitUntil: 'commit' });
+  await page.getByTestId('field-loginId').fill('typed-early');
+  release();
+  await expect(page.getByTestId('action-submit')).toBeEnabled();
+  await page.getByTestId('field-password').fill('later');
+  await expect(page.getByTestId('field-loginId')).toHaveValue('typed-early');
+});

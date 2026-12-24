@@ -243,3 +243,15 @@ test('the menu works again after an unknown address', async ({ page }) => {
   await expect(missing).toBeHidden();
   await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
 });
+
+test('what is typed before the page has its scripts is kept', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/*.js*', async (route) => { await held; await route.continue(); });
+  await page.goto('/login', { waitUntil: 'commit' });
+  await page.getByTestId('field-tenant').fill('typed-early');
+  release();
+  await expect(page.getByTestId('action-submit')).toBeEnabled();
+  await page.getByTestId('field-password').fill('later');
+  await expect(page.getByTestId('field-tenant')).toHaveValue('typed-early');
+});
