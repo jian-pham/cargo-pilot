@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, row, scriptsReady } from './session';
+import { choose, open, row, scriptsReady } from './session';
 
 test('a visitor signs in, stays signed in over a reload, and signs out', async ({ page, context }) => {
   await page.goto('/system/customers?q=demo');
@@ -47,7 +47,7 @@ test('the language is in the address, wins over the remembered one, and is compl
 
 test('changing the language keeps the page and its search, also while signing in', async ({ page }) => {
   await page.goto('/system/en/customers?q=demo');
-  await page.getByTestId('language').selectOption('vi');
+  await choose(page, page.getByTestId('language'), 'Tiếng Việt');
   await expect(page).toHaveURL('/system/login?redirect=%2Fsystem%2Fvi%2Fcustomers%3Fq%3Ddemo');
   await scriptsReady(page);
   await page.getByTestId('field-loginId').fill('sysadmin');
@@ -119,4 +119,11 @@ test('the menu shows names, shrinks to icons, and stays so after a reload', asyn
   await page.getByTestId('action-menu-resize').click();
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await width()).toBe(48);
+});
+
+test('the menu of the account leads to the list of shortcuts', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await page.getByTestId('account-menu').click();
+  await page.getByTestId('action-shortcuts').click();
+  await expect(page.getByTestId('shortcuts')).toContainText('Alt + N');
 });

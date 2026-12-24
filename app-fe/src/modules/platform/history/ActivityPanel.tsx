@@ -1,36 +1,28 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useErrorText } from '@/common/api/errors';
 import { showMoment } from '@/common/api/moment';
 import { CopyField } from '@/common/components/CopyField';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/common/ui/sheet';
+import { RecordPanel } from '@/common/components/RecordPanel';
+import { RecordFailure } from '@/common/components/StatePage';
+import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Changes } from './Changes';
 import { useActivity } from './hooks';
 import { Result } from './Result';
 import { useProgramName } from './useProgramName';
 
-/** One action, and what it changed. Open while `id` is given. */
-export function ActivityPanel({ id, onClose }: { id: number | null; onClose: () => void }) {
+/** One action, and what it changed, beside the list. */
+export function ActivityPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('history');
-  return (
-    <Sheet open={id !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent data-testid="activity" className="data-[side=right]:sm:max-w-lg">
-        <SheetHeader><SheetTitle>{t('oneAction')}</SheetTitle></SheetHeader>
-        <div className="grid min-h-0 content-start gap-6 overflow-auto px-4 pb-4">{id !== null && <Detail id={id} />}</div>
-      </SheetContent>
-    </Sheet>
-  );
+  return <RecordPanel panel={panel} title={t('oneAction')}><Detail id={panel.id} /></RecordPanel>;
 }
 
-function Detail({ id }: { id: number }) {
+function Detail({ id }: { id: string }) {
   const t = useTranslations('history');
-  const errorText = useErrorText();
   const programName = useProgramName();
-  const { data, error } = useActivity(id);
-  if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
+  const { data, error, refetch } = useActivity(id);
+  if (error) return <RecordFailure error={error} onRetry={() => void refetch()} />;
   if (!data) return <Loading />;
   const { activity: a, changes } = data.data;
   const entityName = (entity: string) => (t.has(`entities.${entity}`) ? t(`entities.${entity}`) : entity);

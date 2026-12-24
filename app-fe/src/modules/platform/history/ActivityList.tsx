@@ -1,12 +1,12 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { showClock } from '@/common/api/moment';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
-import { formatFilters, tabName } from '@/common/navigation/address';
+import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
+import { formatFilters, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/screen';
-import { Button } from '@/common/ui/button';
+import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useAppContext } from '../hooks';
 import { ActivityFilters } from './ActivityFilters';
 import { ActivityPanel } from './ActivityPanel';
@@ -22,13 +22,13 @@ export function ActivityList({ search: address }: ScreenProps) {
   const nav = useNavigate();
   const programName = useProgramName();
   const zone = useAppContext().data?.data.office.timeZone;
-  const [opened, setOpened] = useState<number | null>(null);
+  const panel = useRecordPanel('ADM_LOG_ACT', address);
   const search = parseActivitySearch(address);
-  const setSearch = (next: typeof search) => nav.push(tabName('ADM_LOG_ACT') + formatFilters(next));
+  const setSearch = (next: typeof search) => nav.push(tabName('ADM_LOG_ACT') + withOpen(formatFilters(next), panel.id));
   const columns: ListColumn<Activity>[] = [
     {
       key: 'at', header: zone ? `${t('at')} (${zone})` : t('at'), width: 230,
-      cell: (a) => <Button variant="link" className="h-auto p-0" data-testid={`activity-${a.id}`} onClick={() => setOpened(a.id)}>{showClock(a.at)}</Button>,
+      cell: (a) => <RecordLink panel={panel} id={a.id}>{showClock(a.at)}</RecordLink>,
     },
     { key: 'user', header: t('user'), cell: (a) => a.userName ?? a.loginId },
     { key: 'office', header: t('office'), width: 90, cell: (a) => a.office },
@@ -38,10 +38,9 @@ export function ActivityList({ search: address }: ScreenProps) {
     { key: 'result', header: t('result'), width: 260, cell: (a) => <Result activity={a} /> },
   ];
   return (
-    <div className="grid gap-4">
+    <ListWithPanel panel={panel} record={<ActivityPanel panel={panel} />}>
       <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...filters, page: 0 })} />
-      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
-      <ActivityPanel id={opened} onClose={() => setOpened(null)} />
-    </div>
+      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onOpen={(a) => panel.open(a.id)} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
+    </ListWithPanel>
   );
 }

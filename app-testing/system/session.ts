@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The container of the database server, when the tests run against the real backend. Without it the mock answers, which opens no database. */
 const CONTAINER = process.env.SYSTEM_DB_CONTAINER;
@@ -46,3 +46,9 @@ export const row = (page: Page, key: string) => page.locator(`[data-row-id="${ke
 export const panel = (page: Page) => page.getByTestId('record-panel');
 
 export const uniqueCode = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** Takes an entry of a shared select. Its list opens in the page, not in the browser. */
+export async function choose(page: Page, select: Locator, entry: string) {
+  await select.click();
+  await page.getByRole('option', { name: entry, exact: true }).click();
+}

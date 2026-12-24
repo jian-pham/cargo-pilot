@@ -6,7 +6,7 @@ import { type ActivitySearch, activityListQuery, activityQuery, historyQuery } f
 export const useActivityList = (search: ActivitySearch) =>
   useQuery({ ...activityListQuery(api.get, search), placeholderData: keepPreviousData });
 
-export const useActivity = (id: number) => useQuery(activityQuery(api.get, id));
+export const useActivity = (id: string) => useQuery(activityQuery(api.get, id));
 
 /** Asked again each time the panel opens: a save may have added a line. */
 export const useHistory = (path: string, page: number) =>

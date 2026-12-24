@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { openScreen, panel, signIn } from './session';
 
 const uniqueCode = () => `HIS-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -33,16 +33,15 @@ test('AC-1, AC-5: the history of a partner says who changed what, when, on which
   expect(await save(page)).toBe(200);
 
   await page.getByTestId('view-history').click();
-  const panel = page.getByTestId('record-panel');
-  const lines = panel.locator('ol > li');
+  const lines = panel(page).locator('ol > li');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText('Changed');
   await expect(lines.nth(0)).toContainText('Trade partners');
   await expect(lines.nth(0)).toContainText('PUT /api/partners/{id}');
   await expect(lines.nth(0)).toContainText(/\d\d\/\d\d\/\d{4} \d\d:\d\d:\d\d \(America\/Toronto\)/);
-  await expect(panel.getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
-  await expect(panel.getByTestId('change-email').locator('del')).toHaveText('old@example.com');
-  await expect(panel.getByTestId('change-active')).toHaveText('Active: Yes → No');
+  await expect(panel(page).getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
+  await expect(panel(page).getByTestId('change-email').locator('del')).toHaveText('old@example.com');
+  await expect(panel(page).getByTestId('change-active')).toHaveText('Active: Yes → No');
   await expect(lines.nth(1)).toContainText('Created');
 
   // A later save is there when the history is opened again. The pencil leads back to the details.
@@ -84,12 +83,25 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT?loginId=admin&result=refused');
   const refused = page.getByRole('row').filter({ hasText: 'changed by somebody else' }).first();
   await expect(refused).toContainText('Trade partners');
-  await refused.getByRole('button').click();
-  const panel = page.getByTestId('activity');
-  await expect(panel).toContainText('Refused: changed by somebody else');
-  await expect(panel).toContainText('PUT /api/partners/{id}');
-  await expect(panel).toContainText('This action changed no data.');
-  await expect(panel.getByLabel('Trace ID')).not.toHaveValue('');
+  await refused.getByRole('link').click();
+  await expect(panel(page)).toContainText('Refused: changed by somebody else');
+  await expect(panel(page)).toContainText('PUT /api/partners/{id}');
+  await expect(panel(page)).toContainText('This action changed no data.');
+  await expect(panel(page).getByLabel('Trace ID')).not.toHaveValue('');
+
+  // Nothing covers the list: another row is one click away, and the address names the open action.
+  await expect(page).toHaveURL(/&open=\d+$/);
+  const first = page.url();
+  await page.getByRole('row').getByRole('link').last().click();
+  await expect(page).not.toHaveURL(first);
+  await expect(panel(page)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(first);
+  await page.reload();
+  await expect(panel(page)).toContainText('PUT /api/partners/{id}');
+  await panel(page).getByTestId('action-close-panel').click();
+  await expect(panel(page)).toBeHidden();
+  await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT?loginId=admin&result=refused');
 });
 
 test('the filters of the actions stay in the address, and an action shows its changes', async ({ page }) => {
@@ -103,9 +115,9 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await page.goto('/u/0/en/ADM_LOG_ACT?from=2020-01-31&loginId=admin&screen=MDM_CMP_PTN&action=SAVE&result=done');
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('31/01/2020');
   await expect(page.getByLabel('Action', { exact: true })).toContainText('Saved');
-  await page.getByRole('row').filter({ hasText: code }).first().getByRole('button').click();
-  await expect(page.getByTestId('activity').getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
-  await page.keyboard.press('Escape');
+  await page.getByRole('row').filter({ hasText: code }).first().getByRole('link').click();
+  await expect(panel(page).getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
+  await panel(page).getByTestId('action-close-panel').click();
 
   await page.getByLabel('To', { exact: true }).fill('31/02/2026');
   await page.getByTestId('action-search').click();
