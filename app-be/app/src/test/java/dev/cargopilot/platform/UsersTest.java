@@ -72,7 +72,8 @@ class UsersTest extends CompanyTest {
         assertThat(choose("acme", secret(again, "acme"), "a second password")).isEqualTo(204);
 
         // AC-8
-        String shown = done("GET", "/api/users?q=usr-nora", admin, null).toString() + done("GET", "/api/users/" + made.path("user").path("id").asLong(), admin, null);
+        String shown = done("GET", "/api/users?q=usr-nora", admin, null).toString() + done("GET", "/api/users/" + made.path("user").path("id").asLong(), admin, null)
+                + done("GET", "/api/users/" + made.path("user").path("id").asLong() + "/history", admin, null);
         String kept = TenantContext.call("acme", () -> jdbc.sql("""
                 select string_agg(t, ' ') from (select c::text t from common.change_log c union all select a::text from common.activity_log a) x""").query(String.class).single());
         for (String place : List.of(shown, kept, Files.readString(LOG))) {

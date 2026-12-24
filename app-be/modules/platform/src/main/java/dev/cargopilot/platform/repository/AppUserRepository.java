@@ -26,9 +26,9 @@ public interface AppUserRepository extends AccountRepository<AppUser> {
     @Query("select new dev.cargopilot.platform.dto.OfficeUse(u.officeCode, count(u)) from AppUser u where u.active = true and u.officeCode in :offices group by u.officeCode")
     List<OfficeUse> countActiveByOffice(Collection<String> offices);
 
-    /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
-    @Query("select u from AppUser u where u.loginId ilike :pattern escape '\\' or u.displayName ilike :pattern escape '\\'")
-    Page<AppUser> search(String pattern, Pageable page);
+    /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. Without {@code office} it finds the users of all. */
+    @Query("select u from AppUser u where (u.loginId ilike :pattern escape '\\' or u.displayName ilike :pattern escape '\\') and (:office is null or u.officeCode = :office)")
+    Page<AppUser> search(String pattern, String office, Pageable page);
 
     boolean existsByLoginIdAndActiveTrueAndRolesSystemTrue(String loginId);
 

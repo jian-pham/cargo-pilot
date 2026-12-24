@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.controller;
 
+import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
@@ -36,6 +37,11 @@ class OfficeController {
     @GetMapping("/{id}")
     Envelope<OfficeDetailResponse> get(@PathVariable long id) {
         return Envelope.of(offices.get(id));
+    }
+
+    @GetMapping("/{id}/history")
+    Envelope<List<ChangeResponse>> history(@PathVariable long id, @Valid PageQuery query) {
+        return Envelope.page(offices.history(id, query));
     }
 
     @PostMapping

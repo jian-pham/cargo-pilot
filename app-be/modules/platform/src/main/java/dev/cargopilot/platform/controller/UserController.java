@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.controller;
 
+import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,8 +35,8 @@ class UserController {
     }
 
     @GetMapping("/users")
-    Envelope<List<UserResponse>> list(@Valid PageQuery query) {
-        return Envelope.page(users.list(query));
+    Envelope<List<UserResponse>> list(@Valid PageQuery query, @RequestParam(required = false) String office) {
+        return Envelope.page(users.list(query, office));
     }
 
     @GetMapping("/user-limit")
@@ -45,6 +47,11 @@ class UserController {
     @GetMapping("/users/{id}")
     Envelope<UserResponse> get(@PathVariable long id) {
         return Envelope.of(users.get(id));
+    }
+
+    @GetMapping("/users/{id}/history")
+    Envelope<List<ChangeResponse>> history(@PathVariable long id, @Valid PageQuery query) {
+        return Envelope.page(users.history(id, query));
     }
 
     @PostMapping("/users")

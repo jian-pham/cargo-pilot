@@ -12,11 +12,13 @@ or names another access than the `access-rules` files.
 | POST | `/api/auth/logout-everywhere` | signed-in | | 204, every session of the caller is over | 503 `unavailable` |
 | GET | `/api/offices` | `office:read`, `user:read` | `?q=&page=0&size=50` | 200, one page of `Office` | |
 | GET | `/api/offices/{id}` | `office:read` | | 200 `Office` | 404 `notFound` |
+| GET | `/api/offices/{id}/history` | `office:read` | `?page=0&size=50` | 200, one page of changes, newest first | 404 `notFound` |
 | POST | `/api/offices` | `office:write` | `{code, name, timeZone}` | 201 `Office` | 409 `conflict` |
 | PUT | `/api/offices/{id}` | `office:write` | `{name, timeZone, active, version}` | 200 `Office` | 404 `notFound`, 409 `officeInUse`, `staleVersion` |
 | GET | `/api/user-limit` | `user:read` | | 200 `{active, most}`, the active users and the most the package allows | |
-| GET | `/api/users` | `user:read` | `?q=&page=0&size=50` | 200, one page of `User` | |
+| GET | `/api/users` | `user:read` | `?q=&office=&page=0&size=50`, `office` being the code of one | 200, one page of `User` | |
 | GET | `/api/users/{id}` | `user:read` | | 200 `User` | 404 `notFound` |
+| GET | `/api/users/{id}/history` | `user:read` | `?page=0&size=50` | 200, one page of changes, newest first | 404 `notFound` |
 | POST | `/api/users` | `user:write` | `{loginId, displayName, email, office, roles, language}` | 201 `{user, link, expiresAt}` | 409 `conflict`, `notYoursToGive`, `userLimitReached` |
 | PUT | `/api/users/{id}` | `user:write` | `{displayName, email, office, roles, language, active, version}` | 200 `User`. Making somebody inactive ends every session of them | 404 `notFound`, 409 `lastAdministrator`, `notYoursToGive`, `userLimitReached`, `staleVersion`, 503 `unavailable` |
 | POST | `/api/users/{id}/password-link` | `user:write` | | 201 `{link, expiresAt}`, every session of that user is over | 404 `notFound`, 409 `userInactive`, `notYoursToGive`, 503 `unavailable` |

@@ -45,6 +45,10 @@ class OfficesTest extends CompanyTest {
         refused(409, "staleVersion", "PUT", path(made), admin, CHANGE.formatted("x", "America/Vancouver", true, made.path("version").asInt()));
         refused(404, "notFound", "GET", "/api/offices/99999999", admin, null);
 
+        var lines = done("GET", path(made) + "/history", admin, null);
+        assertThat(lines.findValuesAsString("action")).containsExactly("UPDATE", "CREATE");
+        refused(404, "notFound", "GET", "/api/offices/99999999/history", admin, null);
+
         String row = TenantContext.call("acme", () -> jdbc.sql("select login_id || ' ' || changes::text from common.change_log where entity = 'Office' and record_code = 'OFC-YVR' order by id desc limit 1")
                 .query(String.class).single());
         assertThat(row).as("rule 11").startsWith("admin ").contains("[\"Vancouver\", \"Vancouver Port\"]", "[\"America/Vancouver\", \"America/Whitehorse\"]");
@@ -76,6 +80,18 @@ class OfficesTest extends CompanyTest {
                 "{\"displayName\":\"x\",\"email\":\"x@example.com\",\"office\":\"MAIN\",\"roles\":[\"VIEWER\"],\"language\":\"en\",\"active\":true,\"version\":%d}".formatted(user.path("version").asInt()));
         assertThat(done("PUT", path(office), admin, close).path("active").asBoolean()).isFalse();
         refused(400, "validation", "POST", "/api/users", admin, USER.formatted("ofc-late", "OFC-USED"));
+    }
+
+    /** The tab "Users" of an office. */
+    @Test
+    void usersAreFoundByOffice() throws Exception {
+        String admin = token("acme", "admin");
+        add(admin, "OFC-LIST");
+        done("POST", "/api/users", admin, USER.formatted("ofc-here", "OFC-LIST"));
+        done("POST", "/api/users", admin, USER.formatted("ofc-elsewhere", "MAIN"));
+        assertThat(done("GET", "/api/users?office=OFC-LIST", admin, null).findValuesAsString("loginId")).containsExactly("ofc-here");
+        assertThat(done("GET", "/api/users?office=OFC-LIST&q=elsewhere", admin, null)).isEmpty();
+        assertThat(done("GET", "/api/users?q=ofc-elsewhere", admin, null)).hasSize(1);
     }
 
     /** Somebody is added while the office is being closed: one of the two is refused. */
@@ -121,6 +137,7 @@ class OfficesTest extends CompanyTest {
         assertThat(call("GET", "/api/roles", users, null).status()).isEqualTo(200);
         assertThat(done("GET", "/api/user-limit", users, null).path("most").asInt()).isEqualTo(50);
         refused(403, "forbidden", "GET", office, users, null);
+        refused(403, "forbidden", "GET", office + "/history", users, null);
         String reader = userWith("acme", "ofc-reader", "UTC", "office:read");
         assertThat(call("GET", office, reader, null).status()).isEqualTo(200);
         refused(403, "forbidden", "POST", "/api/offices", reader, NEW.formatted("OFC-NO", "America/Vancouver"));

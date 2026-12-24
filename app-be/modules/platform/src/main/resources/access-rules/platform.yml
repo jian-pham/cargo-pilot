@@ -13,11 +13,13 @@ rules:
   # Whoever adds users chooses from the offices and the roles.
   - { method: GET, path: "/api/offices", access: ["office:read", "user:read"], program: none }
   - { method: GET, path: "/api/offices/{id}", access: ["office:read"], program: none }
+  - { method: GET, path: "/api/offices/{id}/history", access: ["office:read"], program: none }
   - { method: POST, path: "/api/offices", access: ["office:write"], program: none }
   - { method: PUT, path: "/api/offices/{id}", access: ["office:write"], program: none }
   - { method: GET, path: "/api/user-limit", access: ["user:read"], program: none }
   - { method: GET, path: "/api/users", access: ["user:read"], program: none }
   - { method: GET, path: "/api/users/{id}", access: ["user:read"], program: none }
+  - { method: GET, path: "/api/users/{id}/history", access: ["user:read"], program: none }
   - { method: POST, path: "/api/users", access: ["user:write"], program: none }
   - { method: PUT, path: "/api/users/{id}", access: ["user:write"], program: none }
   - { method: POST, path: "/api/users/{id}/password-link", access: ["user:write"], program: none, action: MAKE_LINK }

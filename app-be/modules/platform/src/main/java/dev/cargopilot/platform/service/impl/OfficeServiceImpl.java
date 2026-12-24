@@ -2,6 +2,8 @@ package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.history.ChangeResponse;
+import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
@@ -36,13 +38,15 @@ class OfficeServiceImpl implements OfficeService {
     private final RoleRepository roles;
     private final PackageCheck packages;
     private final OfficeMapper mapper;
+    private final History history;
 
-    OfficeServiceImpl(OfficeRepository offices, AppUserRepository users, RoleRepository roles, PackageCheck packages, OfficeMapper mapper) {
+    OfficeServiceImpl(OfficeRepository offices, AppUserRepository users, RoleRepository roles, PackageCheck packages, OfficeMapper mapper, History history) {
         this.offices = offices;
         this.users = users;
         this.roles = roles;
         this.packages = packages;
         this.mapper = mapper;
+        this.history = history;
     }
 
     @Override
@@ -55,6 +59,11 @@ class OfficeServiceImpl implements OfficeService {
     @Override
     public OfficeDetailResponse get(long id) {
         return answer(offices.findById(id).orElseThrow(() -> unknown(id)));
+    }
+
+    @Override
+    public PageResult<ChangeResponse> history(long id, PageQuery query) {
+        return history.changesOf(Office.class, offices.findById(id).orElseThrow(() -> unknown(id)).getId(), query);
     }
 
     @Override

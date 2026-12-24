@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.service;
 
+import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.web.RequestContext;
@@ -12,6 +13,9 @@ public interface OfficeService {
     PageResult<OfficeDetailResponse> list(PageQuery query);
 
     OfficeDetailResponse get(long id);
+
+    /** What was changed on this office, newest first. */
+    PageResult<ChangeResponse> history(long id, PageQuery query);
 
     OfficeDetailResponse create(NewOffice body, RequestContext caller);
 

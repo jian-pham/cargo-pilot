@@ -3,6 +3,8 @@ package dev.cargopilot.platform.service.impl;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.history.ChangeResponse;
+import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
@@ -54,9 +56,10 @@ class UserServiceImpl implements UserService {
     private final PackageCheck packages;
     private final TenantPackages subscriptions;
     private final UserMapper mapper;
+    private final History history;
 
     UserServiceImpl(AppUserRepository users, RoleRepository roles, OfficeRepository offices, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links,
-            RightsService rights, PackageCheck packages, TenantPackages subscriptions, UserMapper mapper) {
+            RightsService rights, PackageCheck packages, TenantPackages subscriptions, UserMapper mapper, History history) {
         this.users = users;
         this.roles = roles;
         this.offices = offices;
@@ -66,17 +69,23 @@ class UserServiceImpl implements UserService {
         this.packages = packages;
         this.subscriptions = subscriptions;
         this.mapper = mapper;
+        this.history = history;
     }
 
     @Override
-    public PageResult<UserResponse> list(PageQuery query) {
+    public PageResult<UserResponse> list(PageQuery query, String office) {
         var byCode = offices.findAll().stream().collect(Collectors.toMap(Office::getCode, Function.identity()));
-        return PageResult.of(query, users.search(query.like(), query.toPageable(BY_LOGIN)), user -> mapper.toResponse(user, byCode.get(user.getOfficeCode())));
+        return PageResult.of(query, users.search(query.like(), office, query.toPageable(BY_LOGIN)), user -> mapper.toResponse(user, byCode.get(user.getOfficeCode())));
     }
 
     @Override
     public UserLimitResponse limit(RequestContext caller) {
         return new UserLimitResponse(users.countByActiveTrue(), subscriptions.subscriptionOf(caller.tenant()).maxUsers());
+    }
+
+    @Override
+    public PageResult<ChangeResponse> history(long id, PageQuery query) {
+        return history.changesOf(AppUser.class, users.findById(id).orElseThrow(() -> unknown(id)).getId(), query);
     }
 
     @Override
