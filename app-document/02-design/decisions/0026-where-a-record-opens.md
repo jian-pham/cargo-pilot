@@ -1,4 +1,4 @@
-# 0026. A record opens in a side panel over its list, a large one in a tab
+# 0026. A record is changed in its row, in a side panel, or in a tab
 
 - **Status:** Accepted, 2026-12-24. The owner chose the rule and the way it works, after ThingsBoard. The form of the address and the
   behaviour with text that is not saved are ours.
@@ -28,6 +28,50 @@ several records opens and closes a tab for each.
 
 8. **Nothing blocks or blurs the list behind a side panel**, on any screen. Only a question or a small window does, because it must be answered first.
    The list of actions had a sheet that did; it was changed on 2026-12-24, after the owner asked why the two differ.
+
+## Changed on 2026-12-24: the row comes first
+
+The owner decided that a side panel is not the first choice where the table already shows everything.
+
+| The record | Where it is added, changed and deleted |
+| --- | --- |
+| The table shows every field that can be changed | **In its row**, with the editors of gridnova. No side panel |
+| More fields than the table shows, or parts of its own such as a history | In the side panel (points 1, 4 to 8) |
+| Many fields, or a table inside | In a tab of its own (point 2) |
+
+Between the last two, how complex the record is decides. Each screen says in its design which one it uses.
+
+**State: not built.** Today only a new area or group of the menu is typed in its row, and a few switches are in the row. How it shall work:
+
+1. "Edit" in the menu of the row opens the editors of the whole row at once, not of a single cell: several fields then make one save with one version.
+2. Enter saves and Escape gives up. What the backend refuses is said above the table, and the row stays open with what was typed.
+3. "New" adds an empty row and opens it. "Delete" asks first, as everywhere.
+4. One row is open at a time. Leaving it with something not saved asks first (point 7).
+
+A first look at the present screens, a proposal for the owner:
+
+| Screen | Fits in its row | Why |
+| --- | --- | --- |
+| Programs (`/system`) | Yes | Name, other names, index, on or off |
+| Standard menu, master menu | Yes | The same, and the group and the icon as columns |
+| Customers (`/system`) | Yes | Code, name, contact |
+| Administrators (`/system`) | Yes, but the link for the password needs a place | Sign-in name, name, active |
+| Offices, partners, users | No | They have a history, and more fields than the table shows |
+| Tenants, packages | No | Several parts, or a list of programs |
+| Starting roles (`/system`) | No, in the side panel since 2026-12-24 | The table of rights fits there, the owner found. Whether the roles of a tenant leave their tab too is open |
+
+## How the parts of a side panel behave
+
+As built, and confirmed by the owner on 2026-12-24.
+
+| When | What happens |
+| --- | --- |
+| The panel opens | Only the details are there. Where the list came whole (programs, menu) they come from it, otherwise one call asks for the record |
+| Another part is opened | Only then it calls the backend |
+| The user goes to another part | The details stay in the page and are only hidden, so a half-typed form is kept. Any other part is taken away, unless it holds an open form (`keep`) |
+| The user comes back to the history | It is asked for again, because nothing of it is kept: it always shows the newest |
+| Another record is opened, or the panel is closed | The form of the old one is gone. If something was not saved, a question comes first |
+| Another tab of the application is opened | The whole tab is only hidden, with its panel and what was typed |
 
 ## Rejected alternatives
 

@@ -27,7 +27,8 @@ and state of each feature.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.
-- A record opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own (ADR 0026).
+- Where the table shows every field that can be changed, a record is added, changed and deleted in its row (ADR 0026; the common part for it is not built yet).
+  Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   It opens from the button of its row (`actions` of the list, `useRecordActions`), never by a click on the row.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
   An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `PageLink` or `useSystemRouter`.
