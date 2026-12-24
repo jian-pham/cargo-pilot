@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openRow, openScreen, panel, signIn } from './session';
+import { openRow, openScreen, panel, search, signIn } from './session';
 
 const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 /** The panel of the open tab. The others stay in the page, hidden. */
@@ -114,6 +114,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await expect(shown(page).getByTestId('right-user:write')).toBeDisabled();
 
   await page.getByRole('tab', { name: 'Roles' }).click();
+  await search(page, 'OPERATOR');
   await openRow(page, 'OPERATOR');
   await shown(page).getByTestId('action-copy-role').click();
   await expect(page).toHaveURL(/ADM_ORG_ROL_new\?from=\d+$/);
@@ -141,7 +142,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
 
   await shown(page).getByTestId('action-delete').click();
   await page.getByTestId('action-confirm').click();
-  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL');
+  await expect(page).toHaveURL(/\/u\/0\/en\/ADM_ORG_ROL(\?q=OPERATOR)?$/);
   await expect(page.getByRole('tab', { name: code })).toHaveCount(0);
   await page.getByRole('searchbox').fill(code);
   await page.getByRole('searchbox').press('Enter');

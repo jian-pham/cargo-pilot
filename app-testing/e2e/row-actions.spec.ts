@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { editor, expectOverTheList, openMenu, openRow, openScreen, panel, rowOf, signIn } from './session';
+import { editor, expectOverTheList, openMenu, openRow, openScreen, panel, rowOf, search, signIn } from './session';
 
 const entries = (page: Page) => page.getByRole('menuitem');
 
@@ -53,6 +53,7 @@ test('a role opens in its tab by a double click, and is deleted there after a qu
   await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
   const address = page.url();
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await search(page, code);
   const cell = page.getByRole('gridcell', { name: code, exact: true });
   await cell.dblclick();
   await expect(page).toHaveURL(address);
@@ -63,7 +64,8 @@ test('a role opens in its tab by a double click, and is deleted there after a qu
   await page.getByTestId('action-confirm').click();
   await expect(page.getByRole('tab', { name: code })).toHaveCount(0);
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');
-  await expect(page.getByRole('gridcell', { name: 'ADMIN', exact: true })).toBeVisible();
+  await search(page, code);
+  await expect(page.getByText(`No role matches “${code}”.`)).toBeVisible();
   await expect(cell).toHaveCount(0);
 });
 

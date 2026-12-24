@@ -39,6 +39,13 @@ export async function openMenu(page: Page, row: Locator) {
 
 export const rowOf = (page: Page, text: string) => page.getByRole('row').filter({ has: page.getByRole('gridcell', { name: text, exact: true }) }).first();
 
+/** Searches the list that is shown. A long list draws only the rows in sight, so a row further down has to be searched for. */
+export async function search(page: Page, text: string) {
+  const box = page.getByTestId('search').filter({ visible: true });
+  await box.fill(text);
+  await box.press('Enter');
+}
+
 /** Takes an entry of the menu of a row, found by a text in it. */
 export async function openRow(page: Page, text: string, entry = 'view') {
   await openMenu(page, rowOf(page, text));
