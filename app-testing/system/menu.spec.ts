@@ -176,6 +176,29 @@ test('AC-16 the group of a screen is chosen in a tree of areas, with the mouse o
   await expect.poll(keys).toEqual(['GROUP:MDM_CMP', 'GROUP:MDM_LOC', 'GROUP:MDM_FIN', 'PROGRAM:MDM_FIN_BNK']);
 });
 
+test('a press on a row still counts when the rows get another order meanwhile', async ({ page }) => {
+  // The change is saved at once, and the list hears of it only during the press.
+  await page.route('**/api/system/menu', async (route) => {
+    if (route.request().method() === 'GET') await new Promise((done) => { setTimeout(done, 600); });
+    await route.continue();
+  });
+  // The first look at the menu is over, so the next answer is the one after the change.
+  await page.waitForLoadState('networkidle');
+  const before = await codes(page);
+  const answer = page.waitForResponse((one) => one.url().endsWith('/api/system/menu') && one.request().method() === 'GET');
+  await act(page, 'OCE', 'up');
+  await page.getByTestId('fold-MDM').hover();
+  await page.mouse.down();
+  await answer;
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await expect(row(page, 'GROUP:MDM_CMP')).toBeVisible();
+  await expect.poll(async () => (await codes(page))[0]).toBe('AREA:OCE');
+  await page.getByTestId('fold-MDM').click();
+  await act(page, 'OCE', 'standard');
+  await expect.poll(() => codes(page)).toEqual(before);
+});
+
 test('what administration needs cannot be hidden', async ({ page }) => {
   await expect(page.getByTestId('shown-ADM')).toBeDisabled();
   await expect(page.getByTestId('shown-MDM')).toBeEnabled();

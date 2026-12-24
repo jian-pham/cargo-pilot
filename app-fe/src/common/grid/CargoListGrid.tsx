@@ -109,7 +109,19 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   const [drawnGrid, setDrawnGrid] = useState<GridApi<Line<T>> | null>(null);
   const loading = !data || isPlaceholderData || !ready;
   const opened = useOpenRow({ editing, columns, rows, ready: !loading, rowKey, grid: drawnGrid, refetch });
-  const { lines, keyOf, editorOf, held } = opened;
+  const { keyOf, editorOf, held } = opened;
+  /** The rows during a press. New ones would draw the pressed row anew, and a button that is gone when it is let go gets no click. */
+  const [resting, setResting] = useState<Line<T>[] | null>(null);
+  const lines = held ? opened.lines : resting ?? opened.lines;
+  const pressing = resting !== null;
+  useEffect(() => {
+    if (!pressing) return;
+    // The click and the drop come right after the mouse is let go, before the timer.
+    const letGo = () => setTimeout(() => setResting(null));
+    const ends = ['pointerup', 'pointercancel', 'blur'] as const;
+    for (const end of ends) window.addEventListener(end, letGo);
+    return () => { for (const end of ends) window.removeEventListener(end, letGo); };
+  }, [pressing]);
   const drawsGrid = held || (data?.data.length !== 0 && (data !== undefined || error == null));
   // For the same reason it does not follow the arrangement that the user makes in it: it shows that one already. A grid that comes back
   // after nothing was found is a new one, and starts from what is kept by then.
@@ -217,7 +229,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       {opened.notices}
       {data?.data.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
-        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list {...opened.watch} onKeyDownCapture={held ? opened.watch.onKeyDownCapture : openWithKey}>
+        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list {...opened.watch} onPointerDownCapture={() => { if (!held) setResting(lines); }} onKeyDownCapture={held ? opened.watch.onKeyDownCapture : openWithKey}>
           <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading && !held} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               rowValidator={canEdit ? opened.rowValidator : undefined} onRowEditStop={canEdit ? opened.onRowEditStop : undefined}
