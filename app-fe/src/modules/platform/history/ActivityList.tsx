@@ -2,7 +2,8 @@
 import { useTranslations } from 'next-intl';
 import { showClock } from '@/common/api/moment';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
-import { ListWithPanel, RecordLink } from '@/common/components/RecordPanel';
+import { useRecordActions } from '@/common/grid/useRecordActions';
+import { ListWithPanel } from '@/common/components/RecordPanel';
 import { formatFilters, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/screen';
@@ -28,7 +29,7 @@ export function ActivityList({ search: address }: ScreenProps) {
   const columns: ListColumn<Activity>[] = [
     {
       key: 'at', header: zone ? `${t('at')} (${zone})` : t('at'), width: 230,
-      cell: (a) => <RecordLink panel={panel} id={a.id}>{showClock(a.at)}</RecordLink>,
+      cell: (a) => <span className="font-medium">{showClock(a.at)}</span>,
     },
     { key: 'user', header: t('user'), cell: (a) => a.userName ?? a.loginId },
     { key: 'office', header: t('office'), width: 90, cell: (a) => a.office },
@@ -37,10 +38,11 @@ export function ActivityList({ search: address }: ScreenProps) {
     { key: 'record', header: t('record'), cell: (a) => a.recordCode ?? a.recordId },
     { key: 'result', header: t('result'), width: 260, cell: (a) => <Result activity={a} /> },
   ];
+  const actions = useRecordActions<Activity>(panel, { id: (a) => a.id, name: (a) => showClock(a.at) });
   return (
     <ListWithPanel panel={panel} record={<ActivityPanel panel={panel} />}>
       <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...filters, page: 0 })} />
-      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} onOpen={(a) => panel.open(a.id)} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
+      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} actions={actions} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
     </ListWithPanel>
   );
 }

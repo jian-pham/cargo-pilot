@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { NewButton } from '@/common/components/NewButton';
 import { ListWithPanel } from '@/common/components/RecordPanel';
@@ -21,18 +22,19 @@ export function PartnerList({ search: address, can }: Pick<ScreenProps, 'search'
   const setSearch = (next: ListSearch) => nav.push(tabName('MDM_CMP_PTN') + withOpen(formatListSearch(next), panel.id));
   const make = cargoColumns<Partner>(t);
   const columns: ListColumn<Partner>[] = [
-    make.record('code', panel, 'id'),
+    make.record('code'),
     make.text('name'),
     make.text('taxId'),
     make.text('email'),
     make.active((p) => p.active),
   ];
+  const actions = useRecordActions<Partner>(panel, { id: (p) => p.id, name: (p) => p.code, canEdit: () => can('partner:write'), history: true });
   return (
     <ListWithPanel panel={panel} record={<PartnerPanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
         {can('partner:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid arrangeable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} onOpen={(p) => panel.open(p.id)} onPage={(page) => setSearch({ ...search, page })}
+      <CargoListGrid arrangeable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} actions={actions} onPage={(page) => setSearch({ ...search, page })}
         empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
     </ListWithPanel>
   );

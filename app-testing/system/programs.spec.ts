@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, row } from './session';
+import { open, openRow, row } from './session';
 
 test('a program is found, renamed, and turned off only after a question', async ({ page }) => {
   await open(page, '/system/en/programs');
@@ -8,7 +8,7 @@ test('a program is found, renamed, and turned off only after a question', async 
   await expect(page.locator('[data-row-id]')).toHaveCount(1);
   const partners = row(page, 'MDM_CMP_PTN');
   await expect(partners).toContainText('On');
-  await partners.getByRole('link').click();
+  await openRow(page, 'MDM_CMP_PTN');
   await expect(page).toHaveURL(/open=MDM_CMP_PTN$/);
   await expect(page.getByTestId('record-panel')).toContainText('Open, Save');
   await page.getByTestId('action-edit').click();

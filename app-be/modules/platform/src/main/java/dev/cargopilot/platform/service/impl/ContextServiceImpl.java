@@ -13,6 +13,7 @@ import dev.cargopilot.platform.repository.OfficeRepository;
 import dev.cargopilot.platform.repository.ProgramControlRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.service.ContextService;
+import dev.cargopilot.platform.service.ShortcutService;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -29,10 +30,11 @@ class ContextServiceImpl implements ContextService {
     private final TenantRegistry tenants;
     private final CompanyMenu menu;
     private final PackageCheck packages;
+    private final ShortcutService shortcuts;
     private final ContextMapper mapper;
 
     ContextServiceImpl(ProgramRepository programs, ProgramControlRepository controls, OfficeRepository offices, AppUserRepository users, TenantRegistry tenants,
-            CompanyMenu menu, PackageCheck packages, ContextMapper mapper) {
+            CompanyMenu menu, PackageCheck packages, ShortcutService shortcuts, ContextMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.offices = offices;
@@ -40,6 +42,7 @@ class ContextServiceImpl implements ContextService {
         this.tenants = tenants;
         this.menu = menu;
         this.packages = packages;
+        this.shortcuts = shortcuts;
         this.mapper = mapper;
     }
 
@@ -58,6 +61,6 @@ class ContextServiceImpl implements ContextService {
             return mapper.toResponse(node, open.get(node.code()).getPath(), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
                     allowed.getOrDefault(node.code(), List.of()), tree.isOutOfSight(node), caller.locale());
         }).toList();
-        return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens);
+        return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens, shortcuts.of(caller.loginId()));
     }
 }

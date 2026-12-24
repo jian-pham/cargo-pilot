@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { createContext, type MouseEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { statusOf, toneOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
@@ -12,10 +12,10 @@ import type { ColumnChoice } from '@/common/settings/types';
 import { Button } from '@/common/ui/button';
 import { Card } from '@/common/ui/card';
 import { Empty, EmptyDescription } from '@/common/ui/empty';
-import { isPlainClick } from '@/common/navigation/links';
+import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { Notice } from '@/common/components/Notice';
 import { Pager } from '@/common/components/Pager';
-import { PanelAnswer } from '@/common/components/RecordPanel';
+import { type RowAction, type RowActions, RowMenu } from './RowMenu';
 
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
   /** Long text goes on to more lines and makes its row higher, instead of being cut off. */
@@ -29,7 +29,9 @@ type Props<T> = {
   rowKey: (row: T) => string | number;
   /** What to say when there is no row. */
   empty: string;
-  /** A click anywhere on a row, for a list with a panel beside it. The keyboard uses the link in the row. */
+  /** The button at the start of each row, with what can be done with its record. A click on the row itself opens nothing. */
+  actions?: RowActions<T>;
+  /** A click anywhere on a row, only where the row is itself the thing to set, such as a shortcut. A record has `actions`. */
   onOpen?: (row: T) => void;
   /** Leave it out for a list that always fits on one page. */
   onPage?: (page: number) => void;
@@ -46,6 +48,8 @@ const ROW = 36;
 const MOST_ROWS = 15;
 /** In pixels, the most that the backend keeps. */
 const WIDEST = 2000;
+/** The column of the buttons. It belongs to the list, not to the columns that a user arranges. */
+const ACTIONS = 'row-actions';
 
 /** As somebody arranged them. A column that the arrangement does not know stands at the end. */
 function arranged<T extends { key: string; width?: number }>(columns: T[], by: ColumnChoice[]) {
@@ -73,13 +77,14 @@ function Cell({ name, row }: { name: string; row: unknown }) {
  * A list that is read, not edited, in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found,
  * and the way to other pages. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage, arrangeable }: Props<T>) {
+export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpen, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
   const rows = data?.data ?? NONE;
 
   // The grid starts anew with every new array of columns, so it gets another one only when the headings change.
+  const hasActions = actions !== undefined;
   const headings = JSON.stringify(columns.map(({ key, header, width }) => ({ key, header, width })));
   const screen = useTab()?.screen ?? null;
   const { settings, ready, failed, arrange, forget } = useColumnSettings(arrangeable ? screen : null);
@@ -90,14 +95,16 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
   const [start, setStart] = useState(now);
   if (start.headings !== headings || start.ready !== ready || start.drawsGrid !== drawsGrid) setStart(now);
   const gridColumns = useMemo(
-    () => arranged(JSON.parse(start.headings) as Omit<ListColumn<T>, 'cell' | 'wrap'>[], start.columns ?? []).map(({ key, header, width, hidden }): ColumnDef<T> => ({
+    () => [
+      ...(hasActions ? [{ colId: ACTIONS, header: '', width: 40, movable: false, resizable: false, renderer: ({ row }) => <Cell name={ACTIONS} row={row} /> } satisfies ColumnDef<T>] : []),
+      ...arranged(JSON.parse(start.headings) as Omit<ListColumn<T>, 'cell' | 'wrap'>[], start.columns ?? []).map(({ key, header, width, hidden }): ColumnDef<T> => ({
       colId: key,
       header,
       hidden,
       ...(width ? { width } : { flex: 1, minWidth: 100 }),
       renderer: ({ row }) => <Cell name={key} row={row} />,
-    })),
-    [start],
+    }))],
+    [start, hasActions],
   );
 
   // The grid would measure a row before React has drawn into it, so a cell with long text says how high it is.
@@ -118,25 +125,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
     const held = grid.current?.getState(['columns']).columns;
     if (!open || !held) return;
     const widths = new Map(open.columns.map(({ name, width }) => [name, width]));
-    arrange(held.map(({ colId, width, hidden = false }) => ({ name: colId, hidden, width: colId === sized && width ? Math.min(Math.round(width), WIDEST) : widths.get(colId) ?? null })));
+    arrange(held.filter(({ colId }) => colId !== ACTIONS).map(({ colId, width, hidden = false }) => ({ name: colId, hidden, width: colId === sized && width ? Math.min(Math.round(width), WIDEST) : widths.get(colId) ?? null })));
   }
 
-  // A row opens on the click, which ends with the release, and the address follows later still. Until then the pressed row has the
-  // colour of the open one (grid.css), or the row that was open would light up again under the new focus.
-  const answer = useContext(PanelAnswer);
-  const [pressed, setPressed] = useState<string | null>(null);
-  if (pressed !== null && pressed !== answer) setPressed(null);
-  function press(e: MouseEvent) {
-    const cell = (e.target as Element).closest('.gn-row .gn-cell');
-    if (!onOpen || !cell || !isPlainClick(e)) return;
-    // The row that is open already gets no answer, and needs no mark.
-    if (cell.closest('.gn-row')!.querySelector('a[aria-current]')) return setPressed(null);
-    setPressed(answer);
-    // Released on another cell it is no click, so nothing opens.
-    window.addEventListener('mouseup', (up) => { if (!cell.contains(up.target as Node)) setPressed(null); }, { once: true });
-  }
-
-  const shared = useMemo(() => ({ columns, rowKey, drawn }), [columns, rowKey, drawn]);
+  /** What waits for an answer. It is asked here, because the row may be drawn anew meanwhile. */
+  const [asked, setAsked] = useState<RowAction | null>(null);
+  const shared = useMemo(() => ({
+    columns: actions ? [{ key: ACTIONS, header: '', cell: (row: T) => <RowMenu row={row} actions={actions} onAsk={setAsked} /> }, ...columns] : columns, rowKey, drawn,
+  }), [columns, actions, rowKey, drawn]);
 
   return (
     <>
@@ -147,14 +143,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
       {data?.data.length === 0 && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared}>
-          <div data-pressed={pressed !== null || undefined} onMouseDown={press}>
-            <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
+          <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }}
               onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />
-          </div>
         </Columns>
       )}
+      <ConfirmDialog open={asked !== null} title={asked?.confirm?.title ?? ''} text={asked?.confirm?.text ?? ''} action={asked?.label ?? ''}
+        onCancel={() => setAsked(null)} onConfirm={() => { asked?.run(); setAsked(null); }} />
       {onPage && data?.meta && data.meta.total > 0 && (
         <Pager meta={data.meta} onPage={onPage}>
           {open && (

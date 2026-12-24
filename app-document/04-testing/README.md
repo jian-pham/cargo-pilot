@@ -4,6 +4,7 @@ Each acceptance criterion has at least one test with its number in the name. Use
 
 | Level | Proves | Command | Runs |
 | --- | --- | --- | --- |
+| Documents against code | Each built screen has a design and a story; lists the criteria that no test names | `node scripts/spec-check.mjs` | Hook, CI |
 | Backend, real PostgreSQL and RabbitMQ | Rules, permissions, company separation, module boundaries | `cd app-be && ./gradlew test` | Hook, CI |
 | Frontend checks | Types, lint, both languages complete, module boundaries | `cd app-fe && pnpm run check` | Hook, CI |
 | E2E, stack running | What a user does through the browser | `cd app-testing && pnpm install && pnpm exec playwright install chromium && pnpm run e2e` | By hand, CI |
@@ -15,7 +16,10 @@ Compare two versions on one machine, one after the other.
 
 The plan for load on both sides is [round 1](load-round-1.md), approved and not run yet.
 
-`bash scripts/check.sh` runs the first two together. The hook runs only the parts a commit touches.
+`bash scripts/check.sh` runs the first three together. The hook runs the first on every commit, and the backend and the frontend when a commit
+touches them. The first is no proof that a test is right, only that one carries the number. Write the feature before a number where the
+file does not make it clear: `users AC-3`. The calls are compared with `api.md` by `ApiListTest`. The pages of `/system` have no
+Storybook yet, so only their design is asked for.
 
 E2E tests leave `E2E-` partners behind. Delete the data and reseed to remove them. Load tests have a stack of their own; `load:down` removes it.
 

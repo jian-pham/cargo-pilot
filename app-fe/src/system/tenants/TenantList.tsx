@@ -1,7 +1,8 @@
 'use client';
-import { XIcon } from 'lucide-react';
+import { CalendarRangeIcon, DatabaseIcon, HistoryIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { NewButton } from '@/common/components/NewButton';
@@ -33,7 +34,7 @@ export function TenantList() {
   const states = [{ value: null, label: t('anyState') }, ...STATES.map((value) => ({ value, label: system(value) }))];
   const make = cargoColumns<TenantRow>(t);
   const columns: ListColumn<TenantRow>[] = [
-    make.record('code', panel, 'code', { header: system('code') }),
+    make.record('code', { header: system('code') }),
     make.text('name', { header: system('displayName') }),
     { key: 'customer', header: t('customer'), cell: (row) => row.customerName },
     { key: 'country', header: t('country'), cell: (row) => places.country(row.country) },
@@ -41,6 +42,11 @@ export function TenantList() {
     { key: 'endsOn', header: t('endsOn'), cell: (row) => (row.endsOn ? showDate(row.endsOn) : row.packageName && t('noEnd')) },
     { key: 'state', header: system('state'), cell: (row) => <StateLabel state={row.state} /> },
   ];
+  const actions = useRecordActions<TenantRow>(panel, { id: (row) => row.code, name: (row) => row.code, canEdit: () => true, more: (row) => [
+    { key: 'connection', label: t('connection'), icon: DatabaseIcon, run: () => panel.open(row.code, { view: 'connection' }) },
+    { key: 'subscriptions', label: t('subscriptions'), icon: CalendarRangeIcon, run: () => panel.open(row.code, { view: 'subscriptions' }) },
+    { key: 'log', label: t('seeLog'), icon: HistoryIcon, run: () => router.push(`log?tenant=${encodeURIComponent(row.code)}`) },
+  ] });
   return (
     <ListWithPanel panel={panel} record={<TenantPanel panel={panel} />}>
       <Page title={system('tenants')}>
@@ -58,7 +64,7 @@ export function TenantList() {
             {t('ofCustomer', { code: search.customer })}<XIcon aria-label={t('clearCustomer')} />
           </Button>
         )}
-        <CargoListGrid columns={columns} query={query} rowKey={(row) => row.code} onOpen={(row) => panel.open(row.code)} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={(row) => row.code} actions={actions} onPage={(page) => change({ page })}
           empty={t(search.q || state || search.customer ? 'noMatch' : 'empty')} />
       </Page>
     </ListWithPanel>

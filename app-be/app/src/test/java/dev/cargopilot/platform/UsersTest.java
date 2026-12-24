@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,6 +16,17 @@ import tools.jackson.databind.JsonNode;
 
 /** The calls for users. AC and rule numbers: app-document/01-business/users-and-offices.md, unless a name says otherwise. */
 class UsersTest extends CompanyTest {
+    /** The tests of all classes add users to this company, by now more than its package allows. */
+    @BeforeEach
+    void acmeHasRoom() throws Exception {
+        String system = systemToken("sysadmin");
+        var pack = done("GET", "/api/system/packages?q=PROFESSIONAL", system, null).get(0);
+        if (pack.path("maxUsers").asInt() < 500) {
+            done("PUT", "/api/system/packages/" + pack.path("id").asLong(), system, "{\"name\":%s,\"maxUsers\":500,\"programs\":%s,\"version\":%s}"
+                    .formatted(pack.path("name"), pack.path("programs"), pack.path("version")));
+        }
+    }
+
     private static final String NEW = "{\"loginId\":\"%s\",\"displayName\":\"Nora New\",\"email\":\"nora@example.com\",\"office\":\"%s\",\"roles\":[%s],\"language\":\"en\"}";
 
     @Autowired

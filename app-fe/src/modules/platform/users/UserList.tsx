@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { NewButton } from '@/common/components/NewButton';
 import { ListWithPanel } from '@/common/components/RecordPanel';
@@ -22,19 +23,20 @@ export function UserList({ search: address, can }: Pick<ScreenProps, 'search' | 
   const setSearch = (next: ListSearch) => nav.push(tabName('ADM_ORG_USR') + withOpen(formatListSearch(next), panel.id));
   const make = cargoColumns<User>(t);
   const columns: ListColumn<User>[] = [
-    make.record('loginId', panel, 'id'),
+    make.record('loginId'),
     make.text('displayName'),
     { key: 'office', header: t('office'), cell: (u) => u.office.name },
     { key: 'roles', header: t('roles'), cell: (u) => u.roles.map((role) => role.name).join(', ') },
     make.active((u) => u.active),
   ];
+  const actions = useRecordActions<User>(panel, { id: (u) => u.id, name: (u) => u.loginId, canEdit: () => can('user:write'), history: true });
   return (
     <ListWithPanel panel={panel} record={<UserPanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
         {limit && <p className="self-center text-muted-foreground" data-testid="user-limit">{t('limit', limit)}</p>}
         {can('user:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid columns={columns} query={useUserList(search)} rowKey={(u) => u.id} onOpen={(u) => panel.open(u.id)} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
+      <CargoListGrid columns={columns} query={useUserList(search)} rowKey={(u) => u.id} actions={actions} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
     </ListWithPanel>
   );
 }

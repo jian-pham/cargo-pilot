@@ -1,7 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, open, panel, row as rowOf, uniqueCode } from './session';
-
-const openRow = (page: Page, loginId: string) => rowOf(page, loginId).getByRole('link').click();
+import { CODE_IN_USE, open, openRow, panel, row as rowOf, uniqueCode } from './session';
 
 /** Adds an administrator, returns the link that was shown, and leaves the panel open. */
 async function add(page: Page, loginId: string) {

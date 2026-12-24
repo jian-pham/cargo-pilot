@@ -21,8 +21,8 @@ async function toStandard(page: Page) {
 test('AC-1, AC-6 a renamed group is seen in this company only, and goes back to standard with the whole menu', async ({ page, browser, baseURL }) => {
   await openMenu(page);
   await page.getByTestId('fold-MDM').click();
-  await page.getByTestId('actions-MDM_CMP').click();
-  await page.getByTestId('action-edit').click();
+  await row(page, 'GROUP:MDM_CMP').getByTestId('row-actions').click();
+  await page.getByTestId('action-row-edit').click();
   await page.getByTestId('field-nameEn').fill('Business partners');
   await page.getByTestId('action-submit').click();
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Changed here');
@@ -61,7 +61,7 @@ test('the screens the company bought are read, and the rights of a role lead to 
   await page.goto('/u/0/en/ADM_MNU_PGM');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Master data › Companies');
   await page.goto('/u/0/en/ADM_MNU_ROL');
-  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('link', { name: 'ADMIN', exact: true })).toBeVisible();
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('gridcell', { name: 'ADMIN', exact: true })).toBeVisible();
 });
 
 test('a short list shows all its rows, also when a long text makes one higher', async ({ page }) => {

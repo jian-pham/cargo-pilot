@@ -6,7 +6,7 @@
   "language": "Language", "signOut": "Sign out", "leaveTitle": "Leave without saving?",
   "leaveText": "What you typed on this page will be lost.", "leave": "Leave without saving",
   "copy": "Copy", "copied": "Copied",
-  "edit": "Edit", "details": "Details",
+  "view": "View", "history": "History", "actionsOf": "Actions for {name}", "edit": "Edit", "details": "Details",
   "columns": "Columns", "companyColumns": "Back to the company's columns",
   "columnsNotLoaded": "Your columns could not be loaded. You see the usual ones.",
   "columnsNotSaved": "Your columns could not be saved.",

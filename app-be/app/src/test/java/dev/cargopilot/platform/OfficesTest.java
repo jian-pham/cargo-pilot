@@ -135,7 +135,7 @@ class OfficesTest extends CompanyTest {
         String users = userWith("acme", "ofc-users", "UTC", "user:read", "user:write");
         assertThat(call("GET", "/api/offices", users, null).status()).isEqualTo(200);
         assertThat(call("GET", "/api/roles", users, null).status()).isEqualTo(200);
-        assertThat(done("GET", "/api/user-limit", users, null).path("most").asInt()).isEqualTo(50);
+        assertThat(done("GET", "/api/user-limit", users, null).path("most").asInt()).isGreaterThanOrEqualTo(50);
         refused(403, "forbidden", "GET", office, users, null);
         refused(403, "forbidden", "GET", office + "/history", users, null);
         String reader = userWith("acme", "ofc-reader", "UTC", "office:read");

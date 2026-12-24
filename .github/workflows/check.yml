@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { part: [backend, frontend] }
+      matrix: { part: [spec, backend, frontend] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,7 +21,7 @@ jobs:
         if: matrix.part == 'frontend'
         with: { package_json_file: app-fe/package.json }
       - uses: actions/setup-node@v4
-        if: matrix.part == 'frontend'
+        if: matrix.part != 'backend'
         with: { node-version: 24 }
       - if: matrix.part == 'frontend'
         run: pnpm install --frozen-lockfile

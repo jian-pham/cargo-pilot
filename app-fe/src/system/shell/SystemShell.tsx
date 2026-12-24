@@ -18,7 +18,9 @@ import { SideBar, SideBarItem } from '@/common/menu/SideBar';
 import { parseSystem } from '@/common/navigation/address';
 import { TabContext } from '@/common/navigation/tab-context';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
+import type { Action, OwnKeys } from '@/common/shortcuts/actions';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
+import { useKeepShortcuts } from '@/common/shortcuts/useKeepShortcuts';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -31,6 +33,10 @@ const MENU = [
   ['tenants', Building2Icon], ['customers', HandshakeIcon], ['packages', PackageIcon], ['programs', AppWindowIcon], ['menu', ListTreeIcon],
   ['starting-roles', ShieldCheckIcon], ['administrators', UserCogIcon], ['log', ScrollTextIcon],
 ] as const;
+
+const CONTEXT = ['system', 'context'];
+/** There are no tabs here, and the menu needs no search. */
+const ACTIONS: Action[] = ['help.open', 'list.new', 'form.save'];
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 
@@ -47,7 +53,8 @@ function Frame({ theme, wideMenu, children }: Props) {
   const errorText = useErrorText();
   const path = usePathname();
   const { leave } = useLeave();
-  const { data, error, refetch } = useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') });
+  const { data, error, refetch } = useQuery({ queryKey: CONTEXT, queryFn: () => systemApi.get<{ loginId: string; displayName: string; shortcuts: OwnKeys }>('/context') });
+  const keep = useKeepShortcuts(CONTEXT, (body) => systemApi.put('/shortcuts', body));
   // Each page is one place for unsaved text, as a tab is for tenants.
   const place = useMemo(() => ({ key: path, active: true, popups: null, screen: null }), [path]);
   const user = data?.data;
@@ -87,7 +94,7 @@ function Frame({ theme, wideMenu, children }: Props) {
           : error ? <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>
             : <Loading />}
       </main>
-      <ShortcutHelp />
+      <ShortcutHelp own={user?.shortcuts} keep={keep} actions={ACTIONS} />
       <Toaster />
     </div>
   );

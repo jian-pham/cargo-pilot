@@ -83,7 +83,8 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT?loginId=admin&result=refused');
   const refused = page.getByRole('row').filter({ hasText: 'changed by somebody else' }).first();
   await expect(refused).toContainText('Trade partners');
-  await refused.getByRole('link').click();
+  await refused.getByTestId('row-actions').click();
+  await page.getByTestId('action-row-view').click();
   await expect(panel(page)).toContainText('Refused: changed by somebody else');
   await expect(panel(page)).toContainText('PUT /api/partners/{id}');
   await expect(panel(page)).toContainText('This action changed no data.');
@@ -92,7 +93,8 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   // Nothing covers the list: another row is one click away, and the address names the open action.
   await expect(page).toHaveURL(/&open=\d+$/);
   const first = page.url();
-  await page.getByRole('row').getByRole('link').last().click();
+  await page.getByTestId('row-actions').last().click();
+  await page.getByTestId('action-row-view').click();
   await expect(page).not.toHaveURL(first);
   await expect(panel(page)).toBeVisible();
   await page.goBack();
@@ -115,7 +117,8 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await page.goto('/u/0/en/ADM_LOG_ACT?from=2020-01-31&loginId=admin&screen=MDM_CMP_PTN&action=SAVE&result=done');
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('31/01/2020');
   await expect(page.getByLabel('Action', { exact: true })).toContainText('Saved');
-  await page.getByRole('row').filter({ hasText: code }).first().getByRole('link').click();
+  await page.getByRole('row').filter({ hasText: code }).first().getByTestId('row-actions').click();
+  await page.getByTestId('action-row-view').click();
   await expect(panel(page).getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
   await panel(page).getByTestId('action-close-panel').click();
 

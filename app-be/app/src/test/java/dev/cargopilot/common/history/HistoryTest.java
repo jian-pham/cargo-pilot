@@ -219,6 +219,8 @@ class HistoryTest extends RunningApplication {
                 .body().path("data").path("link").asString();
         String secret = made.substring(made.indexOf('.', made.indexOf('#')) + 1);
         assertThat(secret).hasSize(43);
+        // Other classes spend bad links in this company too, and nothing says which class runs first.
+        long before = lastActivity("globex");
         String choice = "{\"tenant\":\"globex\",\"token\":\"%s\",\"password\":\"%s\"}";
         assertThat(call("POST", "/api/auth/password-link", null, choice.formatted("wrong-" + secret, "a brand new password")).status()).isEqualTo(401);
         assertThat(call("POST", "/api/auth/password-link", null, choice.formatted(secret, "a brand new password")).status()).isEqualTo(204);
@@ -231,7 +233,10 @@ class HistoryTest extends RunningApplication {
 
         var chosen = activities(access, "action=CHOOSE_PASSWORD&result=done&loginId=his-user", 1).get(0);
         assertThat(chosen.path("clientIp").isNull()).isTrue();
-        assertThat(activities(access, "action=CHOOSE_PASSWORD&result=badLink", 1).get(0).path("loginId").isNull()).isTrue();
+        for (int i = 0; i < 60 && badLinksAfter(before).isEmpty(); i++) {
+            Thread.sleep(50);
+        }
+        assertThat(badLinksAfter(before)).as("recorded once, without a name").containsExactly("nobody");
         assertThat(activities(access, "action=SIGN_IN&result=badCredentials&loginId=his-user", 1).get(0).path("office").asString()).isNotEmpty();
         for (int i = 0; i < 60 && unknownSignIns() == 0; i++) {
             Thread.sleep(50);
@@ -245,6 +250,11 @@ class HistoryTest extends RunningApplication {
         assertThat(everything).contains("SIGN_IN").doesNotContain("a brand new password", "mistyped", "by mistake", secret, access, refresh, stored,
                 "$2a$", "passwordHash", "linkHash", "tokenHash", "failedLogins", "RefreshToken");
         in("globex", () -> jdbc.sql("update platform.app_user set active = false where login_id = 'his-user'").update());
+    }
+
+    private List<String> badLinksAfter(long id) {
+        return in("globex", () -> jdbc.sql("select coalesce(login_id, 'nobody') from common.activity_log where action = 'CHOOSE_PASSWORD' and error_code = 'badLink' and id > ?")
+                .param(id).query(String.class).list());
     }
 
     private long unknownSignIns() {

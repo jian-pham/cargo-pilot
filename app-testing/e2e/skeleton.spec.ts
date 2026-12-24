@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choose, openScreen, panel, signIn } from './session';
+import { choose, openRow, openScreen, panel, signIn } from './session';
 
 const uniqueCode = () => `E2E-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -10,7 +10,7 @@ test('an unknown visitor signs in and lands on the page they asked for', async (
   await expect(page.getByRole('alert').filter({ hasText: 'wrong' })).toBeVisible();
   await signIn(page, 'acme', 'admin');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
 });
 
 test('the server renders the screen with its data', async ({ page }) => {
@@ -67,7 +67,7 @@ test('a new record stays beside its list, survives a reload, and unsaved text su
 test('a read-only user cannot write', async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'acme', 'viewer');
-  await page.getByRole('link', { name: 'BLUEOCEAN' }).click();
+  await openRow(page, 'BLUEOCEAN');
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
   await expect(page.getByTestId('action-edit')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
@@ -100,7 +100,7 @@ test('an expired access token is renewed without the user noticing', async ({ pa
   await expect(page.getByRole('heading', { name: /Hello/ })).toBeVisible();
   await context.clearCookies({ name: 'cp_access_0' });
   await page.goto('/u/0/en/MDM_CMP_PTN');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
 });
 
 test('the interface and the menu follow the chosen language', async ({ page }) => {
@@ -129,7 +129,7 @@ test('the language in the address wins over the remembered one', async ({ page }
   await page.getByRole('searchbox').press('Enter');
   expect((await asked).headers()['accept-language']).toBe('vi');
 
-  await page.getByRole('link', { name: 'BLUEOCEAN' }).click();
+  await openRow(page, 'BLUEOCEAN');
   await expect(panel(page)).toBeVisible();
   await page.getByTestId('account-menu').click();
   await page.getByRole('menuitem', { name: 'Ngôn ngữ' }).click();
@@ -188,7 +188,7 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
     await box.fill(text);
     await box.press('Enter');
   };
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await search('seed');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=seed');
   await page.getByRole('button', { name: 'Next' }).click();
@@ -202,7 +202,7 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
   await page.goBack();
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=seed&page=2');
   await expect(box).toHaveValue('seed');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeHidden();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeHidden();
   await page.goForward();
   await expect(box).toHaveValue('blue');
   await page.reload();
@@ -225,7 +225,7 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
 test('an invalid search is ignored', async ({ page }) => {
   await page.goto(`/login?redirect=${encodeURIComponent(`/MDM_CMP_PTN?page=abc&q=${'x'.repeat(101)}`)}`);
   await signIn(page, 'acme', 'viewer');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
   await expect(page.getByRole('searchbox')).toHaveValue('');
 });
@@ -238,12 +238,12 @@ test('the menu works again after an unknown address', async ({ page }) => {
   await openScreen(page, 'MDM_CMP_PTN');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
   await expect(missing).toBeHidden();
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await page.goBack();
   await expect(missing).toBeVisible();
   await page.goForward();
   await expect(missing).toBeHidden();
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
 });
 
 test('what is typed before the page has its scripts is kept', async ({ page }) => {

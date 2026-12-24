@@ -1,8 +1,7 @@
 # 0014. Time is an epoch number, shown in the time zone of the user's office
 
 - **Date:** 2026-12-23
-- **Status:** The owner asked for epoch time and for the time zone of the user's office. The rest is a proposal, waiting
-  for the owner. The backend's part is built. The frontend shows such times in the
+- **Status:** Accepted by the owner (2026-12-24). The backend's part is built. The frontend shows such times in the
   history and the log of `/system`; no form enters one yet.
 
 ## Context
@@ -54,9 +53,8 @@ No API returned a time, no office existed, and the frontend has `Asia/Ho_Chi_Min
 - A day is not always 24 hours. The end of a day is the next midnight in the zone, worked out by `ZonedDateTime`, not by adding.
 - When a user moves to another office, old records show on the new office's clock. The moments do not change.
 
-## Open questions
+## Answered by the owner
 
-1. Is departure and arrival shown on the clock of the port? **Recommended: yes**, as schedules and bills of lading do.
-   [shipment.md](../../01-business/shipment.md) calls ETD and ETA dates. If the answer is yes, it must say date and time at the port.
-2. Can a user belong to several offices? The owner said one. The roles proposal lets a role cover several; the clock then
+1. Departure and arrival are shown on the clock of the port, as schedules and bills of lading do (2026-12-24).
+2. A user belongs to one office. The roles proposal lets a role cover several; the clock then
    still follows the user's own office.

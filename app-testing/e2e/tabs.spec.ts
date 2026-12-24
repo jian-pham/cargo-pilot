@@ -58,7 +58,7 @@ test('refreshing loads one tab again and leaves the others alone', async ({ page
   const calls: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/api/')) calls.push(new URL(request.url()).pathname); });
   await choose(page, 'ADM_ORG_ROL', 'refresh');
-  await expect(page.getByRole('link', { name: 'OPERATOR', exact: true })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'OPERATOR', exact: true })).toBeVisible();
   expect(calls).toEqual(['/api/roles']);
   await choose(page, 'ADM_ORG_ROL_new', 'refresh');
   await page.getByTestId('action-confirm').click();

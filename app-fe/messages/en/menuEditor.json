@@ -13,7 +13,6 @@
   "fold": "Close {name}",
   "unfold": "Open {name}",
   "showEntry": "Show {name}",
-  "actionsOf": "Actions for {name}",
   "edit": "Change…",
   "up": "Move up",
   "down": "Move down",

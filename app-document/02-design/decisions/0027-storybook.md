@@ -31,7 +31,8 @@ page of the running application, and the states of a screen (empty, loading, ref
 
 ## Consequences
 
-- A new shared component gets a story, and a new screen gets one for each of its states.
+- A new shared component gets a story, and a new screen gets one for each of its states. `scripts/spec-check.mjs` refuses a screen of the
+  tenants' site without any story.
 - The answers in `data.ts` are written by hand and can drift from the backend. The type check catches only the shapes we typed.
 - `progress`, `breadcrumb`, `CopyField` and `DetailList` were added at the owner's request before a screen uses them, an exception to
   ADR 0011, point 4. They are meant for [administration](../administration-screens.md).

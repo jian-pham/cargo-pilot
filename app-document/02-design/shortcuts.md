@@ -21,6 +21,8 @@
 
 ## Today
 
+The keys as the product has them. Each user can [set their own](shortcuts-of-users.md).
+
 | Keys | Layer | Does |
 | --- | --- | --- |
 | `Ctrl+/` | Application | Lists what works here now, by layer. Also in the menu of the account, at both sites |
@@ -35,15 +37,16 @@ On a Mac, Ctrl is Cmd. The browser keeps `Ctrl+N`, `Ctrl+T`, `Ctrl+W` and `Ctrl+
 ## Adding one
 
 ```tsx
-useShortcuts([{ keys: 'alt+p', name: t('print'), run: print }]);
+useShortcuts({ 'record.print': print });
 ```
 
 - Call it where the button is, so that both appear and disappear together: a user without the right has neither.
-- `name` is a translated text and stands in the list of `Ctrl+/`.
+- The name goes into `actions.ts` with its default keys and where it works, and its text into `shortcuts.json` under `actions`, in both languages.
+  `Ctrl+/` lists it, and users can give it other keys. A name never changes: what users set is kept under it.
+- `/system` names the actions that it has in `SystemShell.tsx`.
 - Every form and every "New" already has its own. Do not listen to `keydown` elsewhere; the grid's own keys inside a cell are the exception.
 
 ## Not built
 
-- Keys that a user chooses: see [Shortcuts of a user](shortcuts-of-users.md), a draft.
 - The keys written on the buttons themselves.
 - A tooltip or menu that is open is not a popup here: it closes with Escape and has no shortcuts.

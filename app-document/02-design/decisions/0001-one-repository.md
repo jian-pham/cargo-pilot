@@ -1,7 +1,7 @@
 # 0001. One repository
 
 - **Date:** 2026-12-23
-- **Status:** Accepted, to be confirmed by the owner
+- **Status:** Accepted by the owner (2026-12-24)
 
 ## Context
 

@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { NewButton } from '@/common/components/NewButton';
 import { ListWithPanel } from '@/common/components/RecordPanel';
@@ -21,18 +22,19 @@ export function OfficeList({ search: address, can }: Pick<ScreenProps, 'search' 
   const setSearch = (next: ListSearch) => nav.push(tabName('ADM_ORG_OFC') + withOpen(formatListSearch(next), panel.id));
   const make = cargoColumns<Office>(t);
   const columns: ListColumn<Office>[] = [
-    make.record('code', panel, 'id'),
+    make.record('code'),
     make.text('name'),
     make.text('timeZone'),
     make.text('activeUsers'),
     make.active((o) => o.active),
   ];
+  const actions = useRecordActions<Office>(panel, { id: (o) => o.id, name: (o) => o.code, canEdit: () => can('office:write'), history: true });
   return (
     <ListWithPanel panel={panel} record={<OfficePanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
         {can('office:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid columns={columns} query={useOfficeList(search)} rowKey={(o) => o.id} onOpen={(o) => panel.open(o.id)} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
+      <CargoListGrid columns={columns} query={useOfficeList(search)} rowKey={(o) => o.id} actions={actions} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
     </ListWithPanel>
   );
 }

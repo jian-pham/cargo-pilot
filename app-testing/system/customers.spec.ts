@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, CODE_IN_USE, open, panel, row, uniqueCode } from './session';
+import { call, CODE_IN_USE, open, openRow, panel, row, uniqueCode } from './session';
 
 test('a customer is added, changed, suspended and activated', async ({ page }) => {
   await open(page, '/system/en/customers');
@@ -39,7 +39,7 @@ test('a record opens over the list, which stays usable, and the address names it
   const [first, second] = [uniqueCode('A').toUpperCase(), uniqueCode('B').toUpperCase()];
   for (const code of [first, second]) await call(page, 'post', '/customers', { code, name: `Customer ${code}`, contact: null });
   await open(page, `/system/en/customers?q=${first}`);
-  await row(page, first).getByRole('link').click();
+  await openRow(page, first);
   await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
   await expect(page).toHaveURL(/\/customers\?q=\w+&open=\d+$/);
   await page.reload();
@@ -51,10 +51,10 @@ test('a record opens over the list, which stays usable, and the address names it
   await expect(row(page, second)).toBeVisible();
   await page.getByTestId('action-edit').click();
   await page.getByTestId('field-name').fill('Half typed');
-  await row(page, second).getByRole('link').click();
+  await openRow(page, second);
   await page.getByTestId('action-cancel').click();
   await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
-  await row(page, second).getByRole('link').click();
+  await openRow(page, second);
   await page.getByTestId('action-confirm').click();
   await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
   await page.getByTestId('action-close-panel').click();

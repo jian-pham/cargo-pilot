@@ -8,7 +8,7 @@ const saved = (page: Page, method: string) => page.waitForResponse((answer) => a
 test('ac3 a user arranges the columns of a list, finds them again, and goes back to those of the company', async ({ page }) => {
   await page.goto('/login?redirect=/u/0/en/MDM_CMP_PTN');
   await signIn(page, 'acme', 'viewer');
-  await expect(page.getByRole('link', { name: 'BLUEOCEAN' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await page.getByTestId('action-columns').click();
   const company = page.getByRole('menuitem', { name: "Back to the company's columns" });
   // An earlier run may have been stopped halfway.

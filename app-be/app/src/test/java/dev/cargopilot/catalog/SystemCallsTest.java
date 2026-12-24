@@ -87,6 +87,25 @@ class SystemCallsTest extends RunningApplication {
     }
 
     @Test
+    void anAdministratorChoosesTheirOwnKeysAndNobodyElses() throws Exception {
+        ok(201, "POST", "/administrators", "{\"loginId\":\"key-zoe\",\"displayName\":\"Zoe\"}");
+        String zoe = systemToken("key-zoe");
+        int version = ok(200, "GET", "/administrators?q=sysadmin", null).get(0).path("version").asInt();
+        ok(204, "PUT", "/shortcuts", "{\"shortcuts\":{\"list.new\":\"alt+a\",\"form.save\":null}}");
+        var keys = ok(200, "GET", "/context", null).path("shortcuts");
+        assertThat(keys.path("list.new").asString()).isEqualTo("alt+a");
+        assertThat(keys.has("form.save") && keys.path("form.save").isNull()).isTrue();
+        assertThat(call("GET", ADDRESS + "/context", zoe, null).body().path("data").path("shortcuts").toString()).isEqualTo("{}");
+        // Whoever has the account open to change it is not told that somebody else did.
+        assertThat(ok(200, "GET", "/administrators?q=sysadmin", null).get(0).path("version").asInt()).isEqualTo(version);
+
+        refused(400, "validation", "PUT", "/shortcuts", "{\"shortcuts\":{\"list.new\":\"alt+a b\"}}");
+        refused(400, "validation", "PUT", "/shortcuts", "{}");
+        ok(204, "PUT", "/shortcuts", "{\"shortcuts\":{}}");
+        assertThat(ok(200, "GET", "/context", null).path("shortcuts").toString()).isEqualTo("{}");
+    }
+
+    @Test
     void customersAreAddedFoundAndChanged() throws Exception {
         var made = ok(201, "POST", "/customers", "{\"code\":\"NORTHWIND\",\"name\":\" Northwind Logistics \",\"contact\":\"pat@northwind.example\"}");
         assertThat(made.propertyNames()).containsExactlyInAnyOrder("id", "code", "name", "contact", "state", "tenants", "version");

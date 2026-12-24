@@ -1,16 +1,16 @@
 'use client';
 import { cn } from 'cn';
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EllipsisIcon, PencilIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, PencilIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import type { RowAction, RowActions } from '@/common/grid/RowMenu';
 import { Notice } from '@/common/components/Notice';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { Button } from '@/common/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/common/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { Switch } from '@/common/ui/switch';
 import { type MenuApi, useMenuChanges, useMenuNodes } from './hooks';
@@ -40,8 +40,8 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer }: Props) {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
-  /** `all` is the whole menu. */
-  const [asking, setAsking] = useState<MenuNode | 'all' | null>(null);
+  /** Whether the whole menu shall go back to standard. */
+  const [asking, setAsking] = useState(false);
   const nodes = query.data?.data;
   const { role, sees } = viewer;
   const nameOf = (node: MenuNode) => (vi ? node.nameVi : node.nameEn);
@@ -89,33 +89,23 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer }: Props) {
       cell: ({ node }) => (node.own ? <StatusLabel tone="info">{t('own')}</StatusLabel> : node.changed.length > 0 && <StatusLabel tone="warning">{t('changed')}</StatusLabel>),
     },
   ];
-  if (canWrite) {
-    columns.push({
-      key: 'actions', header: '', width: 56,
-      cell: ({ node }) => {
-        const siblings = siblingsOf(nodes ?? [], node);
-        const up = moved(siblings, node, -1);
-        const down = moved(siblings, node, 1);
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" disabled={busy} aria-label={t('actionsOf', { name: nameOf(node) })} data-testid={`actions-${node.code}`} />}>
-              <EllipsisIcon aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem data-testid="action-edit" onClick={() => setEditing({ node })}><PencilIcon aria-hidden />{t('edit')}</DropdownMenuItem>
-              {node.kind === 'AREA' && <DropdownMenuItem data-testid="action-add-group" onClick={() => setEditing({ kind: 'GROUP', parentCode: node.code })}><PlusIcon aria-hidden />{t('newGroup')}</DropdownMenuItem>}
-              <DropdownMenuItem data-testid="action-up" disabled={up.length === 0} onClick={() => change(up)}><ArrowUpIcon aria-hidden />{t('up')}</DropdownMenuItem>
-              <DropdownMenuItem data-testid="action-down" disabled={down.length === 0} onClick={() => change(down)}><ArrowDownIcon aria-hidden />{t('down')}</DropdownMenuItem>
-              {(node.own || node.changed.length > 0) && <DropdownMenuSeparator />}
-              {node.own
-                ? <DropdownMenuItem variant="destructive" data-testid="action-delete" onClick={() => setAsking(node)}><Trash2Icon aria-hidden />{t('delete')}</DropdownMenuItem>
-                : node.changed.length > 0 && <DropdownMenuItem data-testid="action-standard" onClick={() => undo(node)}><Undo2Icon aria-hidden />{t('standard')}</DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
-    });
-  }
+  const actions: RowActions<Row> = {
+    name: ({ node }) => nameOf(node),
+    of: ({ node }) => {
+      const siblings = siblingsOf(nodes ?? [], node);
+      const up = moved(siblings, node, -1);
+      const down = moved(siblings, node, 1);
+      const entries: RowAction[] = [
+        { key: 'edit', label: t('edit'), icon: PencilIcon, run: () => setEditing({ node }) },
+        ...(node.kind === 'AREA' ? [{ key: 'add-group', label: t('newGroup'), icon: PlusIcon, run: () => setEditing({ kind: 'GROUP' as const, parentCode: node.code }) }] : []),
+        { key: 'up', label: t('up'), icon: ArrowUpIcon, disabled: up.length === 0, run: () => change(up) },
+        { key: 'down', label: t('down'), icon: ArrowDownIcon, disabled: down.length === 0, run: () => change(down) },
+        ...(!node.own && node.changed.length > 0 ? [{ key: 'standard', label: t('standard'), icon: Undo2Icon, run: () => undo(node) }] : []),
+        ...(node.own ? [{ key: 'delete', label: t('delete'), icon: Trash2Icon, confirm: { title: t('deleteTitle', { name: nameOf(node) }), text: t('deleteText') }, run: () => undo(node) }] : []),
+      ];
+      return entries.map((entry) => ({ ...entry, disabled: busy || entry.disabled }));
+    },
+  };
 
   const everybody = { value: null, label: t('everything') };
   const differs = nodes?.some((node) => node.own || node.changed.length > 0) ?? false;
@@ -130,19 +120,18 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer }: Props) {
             {[everybody, ...viewer.roles].map(({ value, label }) => <SelectItem key={value ?? ''} value={value}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
-        {canWrite && canReset && differs && <Button variant="outline" data-testid="action-standard-all" disabled={busy} onClick={() => setAsking('all')}><Undo2Icon aria-hidden />{t('standardAll')}</Button>}
+        {canWrite && canReset && differs && <Button variant="outline" data-testid="action-standard-all" disabled={busy} onClick={() => setAsking(true)}><Undo2Icon aria-hidden />{t('standardAll')}</Button>}
         {canWrite && <Button data-testid="action-add-area" onClick={() => setEditing({ kind: 'AREA', parentCode: null })}><PlusIcon aria-hidden />{t('newArea')}</Button>}
       </SearchForm>
       {role !== null && <Notice tone="info">{t('viewerText')}</Notice>}
       {failure && <Notice tone="error">{errorText.message(failure)}</Notice>}
-      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />
+      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} actions={canWrite ? actions : undefined} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />
       {editing && nodes && (
         <MenuEntryDialog editing={editing} nodes={nodes} prefix={prefix} api={api} lastIn={lastIn} onClose={() => setEditing(null)}
           onSaved={(parent) => { if (parent) setOpen((now) => new Set(now).add(parent)); }} />
       )}
-      <ConfirmDialog open={asking !== null} title={t(asking === 'all' ? 'standardAllTitle' : 'deleteTitle', { name: asking && asking !== 'all' ? nameOf(asking) : '' })}
-        text={t(asking === 'all' ? 'standardAllText' : 'deleteText')} action={t(asking === 'all' ? 'standardAll' : 'delete')} onCancel={() => setAsking(null)}
-        onConfirm={() => { if (asking) undo(asking === 'all' ? null : asking); setAsking(null); }} />
+      <ConfirmDialog open={asking} title={t('standardAllTitle')} text={t('standardAllText')} action={t('standardAll')}
+        onCancel={() => setAsking(false)} onConfirm={() => { undo(null); setAsking(false); }} />
     </div>
   );
 }
