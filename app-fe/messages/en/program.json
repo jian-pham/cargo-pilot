@@ -1,7 +1,6 @@
 {
   "code": "Code",
   "name": "Name",
-  "place": "Place in the menu",
   "controls": "What can be allowed",
   "inMenu": "Open in the master menu",
   "noMatch": "No screen matches “{q}”."

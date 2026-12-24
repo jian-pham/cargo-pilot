@@ -76,9 +76,9 @@ export function dropped(rows: Row[], nodes: MenuNode[], node: MenuNode, target: 
 /** Without accents and capitals, so "doi tac" finds "Đối tác". */
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
 
-export type Row = { node: MenuNode; depth: number; children: number; open: boolean; /** The row in which a new entry is typed. */ isNew?: true };
+export type Row = { node: MenuNode; depth: number; children: number; open: boolean };
 /** The lines to draw. A search opens every level that leads to a match, and `sees` leaves out programs and what is then empty. */
-export function rowsOf(nodes: MenuNode[], open: Set<string>, search: string, sees: ((node: MenuNode) => boolean) | null): Row[] {
+export function rowsOf(nodes: MenuNode[], open: ReadonlySet<string>, search: string, sees: ((node: MenuNode) => boolean) | null): Row[] {
   const words = plain(search).split(/\s+/).filter(Boolean);
   const matches = (node: MenuNode) => { const names = plain([node.code, node.name, ...Object.values(node.names)].join(' ')); return words.every((word) => names.includes(word)); };
   const byParent = new Map<string | null, MenuNode[]>();
@@ -90,7 +90,7 @@ export function rowsOf(nodes: MenuNode[], open: Set<string>, search: string, see
     const below = draw(keyOf(node), depth + 1, whole);
     if (!whole && below.length === 0) return [];
     if (sees && node.kind !== 'PROGRAM' && below.length === 0) return [];
-    const shown = open.has(keyOf(node)) || (words.length > 0 && !matches(node) && !all);
+    const shown = open.has(keyOf(node)) || (words.length > 0 && below.some((row) => matches(row.node)));
     return [{ node, depth, children: byParent.get(keyOf(node))?.length ?? 0, open: shown }, ...(shown ? below : [])];
   });
   return draw(null, 0, words.length === 0);

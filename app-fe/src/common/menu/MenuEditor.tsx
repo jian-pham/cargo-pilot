@@ -1,12 +1,12 @@
 'use client';
-import { cn } from 'cn';
-import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, ListIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ListIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
-import type { RowAction, RowActions } from '@/common/grid/RowMenu';
+import { useRowEditing } from '@/common/grid/rowEditing';
+import type { RowAction } from '@/common/grid/RowMenu';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { Notice } from '@/common/components/Notice';
 import { ListWithPanel } from '@/common/components/RecordPanel';
@@ -14,16 +14,17 @@ import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
-import { Input } from '@/common/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { Switch } from '@/common/ui/switch';
 import { type MenuApi, useMenuChanges, useMenuNodes } from './hooks';
 import { iconName, MENU_ICONS } from './icons';
 import { MenuEntryPanel } from './MenuEntryPanel';
-import { nameIn } from './names';
-import { changesFor, NEW_ROW, type NewEntry, newEntryAt, withNewRow, wrongCode } from './new-entry';
-import { changeOf, dropped, idOf, keyOf, moved, numberOf, parentOf, type Row, rowsOf, siblingsOf } from './tree';
+import { nameIn, namesEdit, namesLine, namesText, readNames } from './names';
+import { blankRow, changesFor, type NewEntry, newEntryAt, placeBehind, wrongCode } from './new-entry';
+import { TreeName } from './TreeName';
+import { changeOf, childrenOf, dropped, idOf, keyOf, moved, parentOf, type Row, rowsOf, siblingsOf } from './tree';
 import type { MenuNode } from './types';
+import { useLevels } from './useLevels';
 
 /** What was changed or added here is only of use to developers, so only their build has the column (`NEXT_PUBLIC_TRIAL`). */
 const SHOWS_STATE = process.env.NEXT_PUBLIC_TRIAL === 'on';
@@ -49,110 +50,114 @@ type Props = {
 export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, frame = (list) => list, toProgram }: Props) {
   const t = useTranslations('menuEditor');
   const common = useTranslations('common');
-  const fieldErrors = useTranslations('fieldErrors');
   const locale = useLocale();
   const errorText = useErrorText();
   const query = useMenuNodes(api);
   const { save, standard } = useMenuChanges(api);
+  /** Its refusal belongs to the open row, which shows it. */
+  const { save: saveRow } = useMenuChanges(api);
   const [search, setSearch] = useState('');
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [chosen, setChosen] = useState<string | null>(null);
-  /** The new entry with what was typed so far. */
-  const [adding, setAdding] = useState<{ entry: NewEntry; code: string; name: string; wrong: { code?: string; name?: string } } | null>(null);
+  /** Where the new entry goes. */
+  const [entry, setEntry] = useState<NewEntry | null>(null);
   /** Whether the whole menu shall go back to standard. */
   const [asking, setAsking] = useState(false);
   const nodes = query.data?.data;
   const { role, sees } = viewer;
   const target = nodes?.find((node) => idOf(node) === panel.id);
-  /** The entry whose levels were opened. They are opened once, so that they can be closed again. */
-  const [led, setLed] = useState('');
+  const levels = useLevels(nodes, target);
+  const { open } = levels;
   const nameOf = (node: MenuNode) => nameIn(node, locale);
-  const entry = adding?.entry;
   const rows = useMemo(() => {
     if (!nodes || (role !== null && !sees)) return undefined;
-    const lines = rowsOf(nodes, open, search, role === null || !sees ? null : ({ code }) => sees(code));
-    return { data: entry ? withNewRow(lines, nodes, entry) : lines, meta: null };
-  }, [nodes, open, search, role, sees, entry]);
-  if (panel.id !== led && (target || !panel.id)) {
-    setLed(panel.id);
-    if (target && !rows?.data.some(({ node }) => node === target)) {
-      const above: string[] = [];
-      for (let level = parentOf(nodes!, target); level; level = parentOf(nodes!, level)) above.push(keyOf(level));
-      setSearch('');
-      setOpen((now) => new Set([...now, ...above]));
-    }
+    return { data: rowsOf(nodes, open, search, role === null || !sees ? null : ({ code }) => sees(code)), meta: null };
+  }, [nodes, open, search, role, sees]);
+  /** The entry that a search was given up for, once, so that the row of a link is there. */
+  const [found, setFound] = useState('');
+  if (panel.id !== found && (target || !panel.id)) {
+    setFound(panel.id);
+    if (target && search && !rows?.data.some(({ node }) => node === target)) setSearch('');
   }
   const busy = save.isPending || standard.isPending;
   const failure = save.error ?? standard.error;
 
-  const flip = (node: MenuNode) => setOpen((now) => { const next = new Set(now); if (!next.delete(keyOf(node))) next.add(keyOf(node)); return next; });
   const change = (changes: ReturnType<typeof changeOf>[]) => { standard.reset(); save.mutate(changes); };
+  /** Shows every row, so that nobody types in one that a search or a role leaves out. */
+  const showAll = () => { save.reset(); standard.reset(); setSearch(''); viewer.onRole(null); };
+  const editing = useRowEditing<Row>({
+    scope: JSON.stringify([search, role, levels.key]),
+    save: async ({ node }, typed, isNew) => {
+      const all = nodes!;
+      const parentCode = typed.parentCode ?? node.parentCode;
+      const holder = all.find((other) => other.code === parentCode && other.kind === (node.kind === 'PROGRAM' ? 'GROUP' : 'AREA'));
+      if (isNew) {
+        const place = entry!.parentCode === parentCode ? entry! : { ...entry!, parentCode, after: null };
+        await saveRow.mutateAsync(changesFor(all, place, { code: typed.code!, name: typed.name, names: readNames(typed.names!)!, ...(node.kind === 'AREA' && { icon: typed.icon }) }));
+      } else {
+        await saveRow.mutateAsync([changeOf(node, {
+          ...(typed.name !== node.name && { name: typed.name }), ...(typed.names !== namesText(node.names) && { names: readNames(typed.names!)! }),
+          ...(node.kind === 'AREA' && typed.icon !== iconName(node.code, node.icon) && { icon: typed.icon }),
+          // In another level it stands last.
+          ...(holder && parentCode !== node.parentCode && { parentCode, sortOrder: (childrenOf(all, keyOf(holder)).at(-1)?.sortOrder ?? 0) + 10 }),
+        })]);
+      }
+      if (holder && parentCode !== node.parentCode) { levels.lead(holder); levels.add([keyOf(holder)]); }
+      return keyOf({ kind: node.kind, code: isNew ? typed.code! : node.code });
+    },
+  });
   const add = (next: NewEntry) => {
-    save.reset();
-    // It is typed among the rows it will stand with, so all of them are shown.
-    setSearch('');
-    viewer.onRole(null);
-    if (next.kind === 'GROUP') setOpen((now) => new Set(now).add(`AREA:${next.parentCode}`));
-    setAdding({ entry: next, code: prefix, name: '', wrong: {} });
+    showAll();
+    const area = nodes?.find(({ kind, code }) => kind === 'AREA' && code === next.parentCode);
+    if (area) levels.add([keyOf(area)]);
+    setEntry(next);
+    editing.add(blankRow(next), (lines) => placeBehind(lines, nodes ?? [], next.after ?? area));
   };
-  const saveNew = () => {
-    if (!adding || !nodes || busy) return;
-    const typed = { code: adding.code.trim(), name: adding.name.trim() };
-    const wrong = { code: wrongCode(nodes, adding.entry, prefix, typed.code), name: typed.name ? undefined : 'NotBlank' };
-    setAdding({ ...adding, wrong });
-    if (wrong.code || wrong.name) return;
-    standard.reset();
-    save.mutate(changesFor(nodes, adding.entry, typed), { onSuccess: () => setAdding(null) });
+  const edit = (node: MenuNode) => {
+    if (!rows?.data.some((row) => keyOf(row.node) === keyOf(node))) { showAll(); levels.lead(node); }
+    editing.open(keyOf(node));
   };
   const undo = (node: MenuNode | null) => { save.reset(); standard.mutate(node, { onSuccess: () => { if (node?.own && panel.id === idOf(node)) panel.close(); } }); };
 
-  const box = (field: 'code' | 'name', most: number) => adding && (
-    <Input className="h-7" autoFocus={field === 'name'} aria-label={field === 'code' ? t('code') : common('mainName')} aria-invalid={adding.wrong[field] !== undefined} data-testid={`new-${field}`}
-      maxLength={most} autoComplete="off" value={adding[field]}
-      onChange={({ target }) => setAdding({ ...adding, [field]: field === 'code' ? target.value.toUpperCase() : target.value })}
-      onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveNew(); if (e.key === 'Escape') setAdding(null); }} />
-  );
+  const areas = childrenOf(nodes ?? [], null);
+  const choicesOf = (level: MenuNode[]) => level.map((one) => ({ value: one.code, label: nameOf(one) }));
+  const holderOf = (node: MenuNode) => { const holder = parentOf(nodes ?? [], node); return holder && nameOf(holder); };
+  const put = (row: Row, fields: Partial<MenuNode>): Row => ({ ...row, node: { ...row.node, ...fields } });
   const columns: ListColumn<Row>[] = [
-    { key: 'index', header: common('index'), width: 100, cell: ({ node, isNew }) => (isNew ? null : numberOf(nodes ?? [], node)) },
     {
-      key: 'name', header: common('name'), minWidth: 240,
-      cell: ({ node, depth, children, open: shown, isNew }) => {
-        if (isNew) return (
-          <span className={cn('flex h-full items-center', depth === 1 ? 'pl-13' : 'pl-7')}>{box('name', 100)}
-            <Button className="ml-1" size="xs" data-testid="action-save-new" disabled={busy} onClick={saveNew}>{common('save')}</Button>
-            <Button variant="ghost" size="xs" data-testid="action-cancel-new" onClick={() => setAdding(null)}>{common('cancel')}</Button>
-          </span>
-        );
-        const Icon = node.kind === 'AREA' ? MENU_ICONS[iconName(node.code, node.icon)] : null;
-        return (
-          <span className={cn('flex items-center gap-1', depth === 1 && 'pl-6', depth === 2 && 'pl-12')}>
-            {children > 0
-              ? (
-                <Button variant="ghost" size="icon-xs" aria-expanded={shown} aria-label={t(shown ? 'fold' : 'unfold', { name: nameOf(node) })} data-testid={`fold-${node.code}`} onClick={() => flip(node)}>
-                  <ChevronRightIcon aria-hidden className={shown ? 'rotate-90' : undefined} />
-                </Button>
-              ) : <span className="w-6 shrink-0" />}
-            {Icon && <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
-            <span className={cn('truncate', node.kind !== 'PROGRAM' && 'font-medium', node.hidden && 'text-muted-foreground')}>{nameOf(node)}</span>
-          </span>
-        );
+      key: 'name', header: common('name'), minWidth: 210, cell: (row) => <TreeName row={row} muted={row.node.hidden} onFlip={levels.flip} />,
+      edit: { value: ({ node }) => node.name, required: true, most: 100, put: (row, name) => put(row, { name }) },
+    },
+    { key: 'names', header: common('otherNames'), width: 190, cell: ({ node }) => namesLine(node.names), edit: namesEdit(({ node }) => node.names, (row, names) => put(row, { names })) },
+    {
+      key: 'parentCode', header: t('holder'), width: 160, cell: ({ node }) => holderOf(node),
+      edit: {
+        value: ({ node }) => node.parentCode ?? '', required: true, when: ({ node }) => node.kind !== 'AREA',
+        tree: ({ node }) => (node.kind === 'GROUP' ? choicesOf(areas)
+          : areas.map((area) => ({ value: area.code, label: nameOf(area), options: choicesOf(childrenOf(nodes ?? [], keyOf(area))) })).filter(({ options }) => options.length > 0)),
       },
     },
-    { key: 'code', header: t('code'), width: 150, cell: ({ node, isNew }) => (isNew ? box('code', 22) : node.code) },
+    {
+      key: 'icon', header: t('icon'), width: 110, cell: ({ node }) => node.kind === 'AREA' && t(`icons.${iconName(node.code, node.icon)}`),
+      edit: { value: ({ node }) => iconName(node.code, node.icon), required: true, when: ({ node }) => node.kind === 'AREA', options: () => Object.keys(MENU_ICONS).map((name) => ({ value: name, label: t(`icons.${name}`) })) },
+    },
+    {
+      key: 'code', header: t('code'), width: 130, cell: ({ node }) => node.code,
+      edit: { value: ({ node }) => node.code || prefix, required: true, most: 22, upperCase: true, when: (_, isNew) => isNew, check: (code, { node }) => wrongCode(nodes ?? [], node.kind, prefix, code) },
+    },
     ...(SHOWS_STATE ? [{
       key: 'state', header: t('state'), width: 130,
       cell: ({ node }: Row) => (node.own ? <StatusLabel tone="info">{t('own')}</StatusLabel> : node.changed.length > 0 && <StatusLabel tone="warning">{t('changed')}</StatusLabel>),
     }] : []),
     {
-      key: 'shown', header: t('shown'), width: 90,
-      cell: ({ node, isNew }) => (isNew ? null : (
-        <Switch size="sm" checked={!node.hidden} disabled={!canWrite || busy || node.fixed} aria-label={t('showEntry', { name: nameOf(node) })} data-testid={`shown-${node.code}`}
+      key: 'shown', header: t('shown'), width: 80,
+      cell: ({ node }) => (
+        <Switch size="sm" checked={!node.hidden} disabled={!canWrite || busy || editing.active || node.fixed} aria-label={t('showEntry', { name: nameOf(node) })} data-testid={`shown-${node.code}`}
           onCheckedChange={(shown) => change([changeOf(node, { hidden: !shown })])} />
-      )),
+      ),
     },
   ];
-  const record = useRecordActions<Row>(panel, {
-    id: ({ node }) => idOf(node), name: ({ node }) => nameOf(node), canEdit: () => canWrite,
+  const actions = useRecordActions<Row>(panel, {
+    id: ({ node }) => idOf(node), name: ({ node }) => nameOf(node), canEdit: () => canWrite, editRow: ({ node }) => edit(node),
     more: ({ node }) => {
       const jump: RowAction[] = node.kind === 'PROGRAM'
         ? [{ key: 'program', label: t('toProgram'), icon: ListIcon, href: toProgram.href(node.code), run: () => toProgram.go(node.code) }] : [];
@@ -161,8 +166,8 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
       const up = moved(siblings, node, -1);
       const down = moved(siblings, node, 1);
       const entries: RowAction[] = [
-        ...(node.kind === 'PROGRAM' ? [] : [{ key: 'add-group', label: t('newGroup'), icon: PlusIcon, run: () => add(newEntryAt(nodes ?? [], node)) }]),
-        ...(node.kind === 'AREA' ? [{ key: 'add-area', label: t('newArea'), icon: PlusIcon, run: () => add({ kind: 'AREA', parentCode: null, after: node }) }] : []),
+        ...(node.kind === 'PROGRAM' ? [] : [{ key: 'add-group', label: t('newGroup'), icon: PlusIcon, takesFocus: true as const, run: () => add(newEntryAt(nodes ?? [], node)) }]),
+        ...(node.kind === 'AREA' ? [{ key: 'add-area', label: t('newArea'), icon: PlusIcon, takesFocus: true as const, run: () => add({ kind: 'AREA', parentCode: null, after: node }) }] : []),
         { key: 'up', label: t('up'), icon: ArrowUpIcon, disabled: up.length === 0, run: () => change(up) },
         { key: 'down', label: t('down'), icon: ArrowDownIcon, disabled: down.length === 0, run: () => change(down) },
         ...jump,
@@ -172,11 +177,9 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
       return entries.map((entry) => ({ ...entry, disabled: busy || entry.disabled }));
     },
   });
-  const actions: RowActions<Row> = { ...record, of: (row) => (row.isNew ? [] : record.of(row)) };
 
   const next = newEntryAt(nodes ?? [], rows?.data.find(({ node }) => keyOf(node) === chosen)?.node);
   const into = nodes?.find(({ kind, code }) => kind === 'AREA' && code === next.parentCode);
-  const wrong = [...new Set([adding?.wrong.code, adding?.wrong.name])].filter((key) => key !== undefined);
   const everybody = { value: null, label: t('everything') };
   const differs = nodes?.some((node) => node.own || node.changed.length > 0) ?? false;
   const list = (
@@ -190,24 +193,24 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
         </Select>
         {canWrite && canReset && differs && <Button variant="outline" data-testid="action-standard-all" disabled={busy} onClick={() => setAsking(true)}><Undo2Icon aria-hidden />{t('standardAll')}</Button>}
         {canWrite && (
-          <Button data-testid="action-add" disabled={!nodes || adding !== null} onClick={() => add(next)}>
+          <Button data-testid="action-add" disabled={!nodes || editing.active} onClick={() => add(next)}>
             <PlusIcon aria-hidden />{into ? t('newGroupIn', { name: nameOf(into) }) : t('newArea')}
           </Button>
         )}
       </SearchForm>
       {role !== null && <Notice tone="info">{t('viewerText')}</Notice>}
       {failure && <Notice tone="error">{errorText.message(failure)}</Notice>}
-      {adding && <Notice tone={wrong.length ? 'error' : 'info'}>{[...wrong.map((key) => fieldErrors(key)), t('codeText', { prefix })].join(' ')}</Notice>}
-      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node, isNew }) => (isNew ? NEW_ROW : keyOf(node))} onChosen={setChosen} actions={actions}
+      {editing.isNew && <Notice tone="info">{t('codeText', { prefix })}</Notice>}
+      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={({ node }) => keyOf(node)} onChosen={setChosen} actions={actions} editing={canWrite ? editing : undefined}
         // Among the rows that a search or a role leaves out, nobody could see where it lands.
-        onMove={canWrite && !adding && role === null && !search ? ({ node }, { node: to }, position) => { const changes = dropped(rows!.data, nodes!, node, to, position); if (!busy && changes.length) change(changes); } : undefined}
-        toRow={adding ? NEW_ROW : target && keyOf(target)} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />
+        onMove={canWrite && role === null && !search ? ({ node }, { node: to }, position) => { const changes = dropped(rows!.data, nodes!, node, to, position); if (!busy && changes.length) change(changes); } : undefined}
+        toRow={target && keyOf(target)} empty={t(search ? 'noMatch' : 'nothingSeen', { q: search })} />
       <ConfirmDialog open={asking} title={t('standardAllTitle')} text={t('standardAllText')} action={t('standardAll')}
         onCancel={() => setAsking(false)} onConfirm={() => { undo(null); setAsking(false); }} />
     </>
   );
   return (
-    <ListWithPanel panel={panel} record={<MenuEntryPanel panel={panel} api={api} canWrite={canWrite} onSaved={(parent) => { if (parent) setOpen((now) => new Set(now).add(parent)); }} />}>
+    <ListWithPanel panel={panel} record={<MenuEntryPanel panel={panel} api={api} onEdit={canWrite ? (node) => { panel.close(); edit(node); } : undefined} />}>
       {frame(list)}
     </ListWithPanel>
   );

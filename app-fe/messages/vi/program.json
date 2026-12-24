@@ -1,7 +1,6 @@
 {
   "code": "Mã",
   "name": "Tên",
-  "place": "Vị trí trong menu",
   "controls": "Các quyền có thể cấp",
   "inMenu": "Mở trong menu chính",
   "noMatch": "Không có màn hình nào khớp với “{q}”."

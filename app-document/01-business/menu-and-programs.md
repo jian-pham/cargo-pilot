@@ -66,7 +66,8 @@ The owner asked for these points on 2026-12-24, and they are built. How they are
 
 1. **Index.** Each entry has an index in its level that starts at 1. The menu, the programs and both lists follow it. It is counted, not
    typed into a table: two entries never have the same one, and moving one shifts the others.
-   It is shown behind those of the levels above, as 7.1.3, so that the lines of a tree do not all begin with 1 again.
+   The list of programs shows it behind those of the levels above, as 7.1.3. The menu has no column for it, because the tree shows the order.
+   Programs are shown as a tree too, below their area and group.
 2. **Main name and other names.** Every area, group and program has one main name, and may have names in other languages. A user sees
    the name in the language they chose, and the main name when there is none for that language. A new language needs no change of the tables.
    This replaces "names in English and Vietnamese" above.

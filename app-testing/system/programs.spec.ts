@@ -1,42 +1,47 @@
 import { expect, test } from '@playwright/test';
-import { open, openMenu, openRow, row } from './session';
+import { editor, open, openMenu, openRow, row, rowClosed, saveRow } from './session';
 
 // They change the same programs, so they take turns.
 test.describe.configure({ mode: 'default' });
 
-test('a program is found, renamed, and turned off only after a question', async ({ page }) => {
+test('a program is found below its area and group, read, and renamed in its row', async ({ page }) => {
   await open(page, '/system/en/programs');
+  // A tree that is closed at first. An area is only a heading, so it has no menu and no switch.
+  await expect(row(page, 'AREA:MDM').first()).toBeVisible();
+  await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(0);
+  await expect(page.locator('[data-row-id="AREA:MDM"]').getByTestId('row-actions')).toHaveCount(0);
+  await expect(row(page, 'AREA:MDM').getByRole('switch')).toHaveCount(0);
   await page.getByTestId('search').fill('doi tac');
   await page.getByTestId('search').press('Enter');
-  await expect(page.locator('.gn-pane-center [data-row-id]')).toHaveCount(1);
+  await expect(page.locator('.gn-pane-center [data-row-id]')).toHaveCount(3);
   const partners = row(page, 'MDM_CMP_PTN');
   await expect(page.getByTestId('on-MDM_CMP_PTN')).toBeChecked();
   await openRow(page, 'MDM_CMP_PTN');
   await expect(page).toHaveURL(/open=MDM_CMP_PTN$/);
   await expect(page.getByTestId('record-panel')).toContainText('Open, Save');
+  // The panel is only read. Its pencil leads to the row.
   await page.getByTestId('action-edit').click();
-  await page.getByTestId('field-name').fill('');
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByText('Required')).toBeVisible();
-  await page.getByTestId('field-name').fill('Partners');
-  await page.getByTestId('field-active').click();
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByRole('alertdialog')).toContainText('its calls are refused, in every tenant');
-  await page.getByTestId('action-cancel').click();
-  await expect(page.getByTestId('field-active')).not.toBeChecked();
-  await page.getByTestId('action-submit').click();
-  await page.getByTestId('action-confirm').click();
-  await expect(partners).toBeVisible();
-  await expect(page.getByTestId('on-MDM_CMP_PTN')).not.toBeChecked();
+  await expect(page.getByTestId('record-panel')).toHaveCount(0);
+  await expect(page.getByTestId('on-MDM_CMP_PTN')).toBeDisabled();
+  await editor(page, 'Name').fill('');
+  await editor(page, 'Name').press('Enter');
+  await expect(page.getByText('Name is required')).toBeVisible();
+  await editor(page, 'Name').fill('Partners');
+  await page.keyboard.press('Enter');
+  await rowClosed(page);
   await expect(partners).toContainText('Partners');
-
-  // Turning it on again asks nothing.
-  await page.getByTestId('action-edit').click();
-  await page.getByTestId('field-name').fill('Trade partners');
-  await page.getByTestId('field-active').click();
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByTestId('on-MDM_CMP_PTN')).toBeChecked();
+  await openRow(page, 'MDM_CMP_PTN', 'edit');
+  await editor(page, 'Name').fill('Trade partners');
+  await saveRow(page);
+  await rowClosed(page);
   await expect(partners).toContainText('Trade partners');
+});
+
+test('a program that a link names is shown in the tree', async ({ page }) => {
+  await open(page, '/system/en/programs?open=ADM_ORG_USR');
+  await expect(row(page, 'ADM_ORG_USR')).toBeInViewport();
+  await page.getByTestId('fold-ADM').click();
+  await expect(row(page, 'ADM_ORG_USR')).toHaveCount(0);
 });
 
 test('AC-13 a program is turned off and on in its row, and only off asks first', async ({ page }) => {
@@ -56,20 +61,21 @@ test('AC-13 a program is turned off and on in its row, and only off asks first',
 test('AC-10 a name is shown in the language of the reader, or else the main one', async ({ page }) => {
   await open(page, '/system/en/programs?q=MDM_CMP_PTN');
   await openRow(page, 'MDM_CMP_PTN', 'edit');
-  const names = page.getByTestId('field-names');
-  await expect(names).toHaveValue(/"vi": "Đối tác"/);
+  const names = editor(page, 'Names in other languages');
+  await expect(names).toHaveValue('{"vi":"Đối tác"}');
   await names.fill('{"Vietnamese": "x"}');
-  await page.getByTestId('action-submit').click();
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Write a language of two letters and a name')).toBeVisible();
   await names.fill('{"vi": "Khách hàng", "ja": "取引先"}');
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByTestId('record-panel')).toContainText('ja: 取引先, vi: Khách hàng');
+  await page.keyboard.press('Enter');
+  await rowClosed(page);
+  await expect(row(page, 'MDM_CMP_PTN')).toContainText('ja: 取引先, vi: Khách hàng');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Trade partners');
   await page.goto('/system/vi/programs?q=MDM_CMP_PTN');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Khách hàng');
   await openRow(page, 'MDM_CMP_PTN', 'edit');
-  await page.getByTestId('field-names').fill('');
-  await page.getByTestId('action-submit').click();
+  await editor(page, 'Tên theo ngôn ngữ khác').fill('');
+  await page.keyboard.press('Enter');
   // The own names are gone, so that of the product counts again.
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Đối tác');
 });
@@ -79,13 +85,13 @@ test('AC-11, AC-12 the index of a program is its place in the menu, and each lis
   await open(page, '/system/en/programs?q=ADM_ORG');
   await expect.poll(indexes).toEqual(['ADM_ORG_OFC', 'ADM_ORG_USR', 'ADM_ORG_ROL']);
   await openRow(page, 'ADM_ORG_USR', 'edit');
-  await page.getByTestId('field-index').fill('99');
-  await page.getByTestId('action-submit').click();
+  await editor(page, 'Index').fill('99');
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Not valid.')).toBeVisible();
-  await page.getByTestId('field-index').fill('1');
-  await page.getByTestId('action-submit').click();
+  await editor(page, 'Index').fill('1');
+  await page.keyboard.press('Enter');
+  await rowClosed(page);
   await expect.poll(indexes).toEqual(['ADM_ORG_USR', 'ADM_ORG_OFC', 'ADM_ORG_ROL']);
-  await page.getByTestId('action-close-panel').click();
 
   await openRow(page, 'ADM_ORG_USR', 'menu');
   await expect(page).toHaveURL(/\/system\/en\/menu\?open=PROGRAM\.ADM_ORG_USR$/);
@@ -95,18 +101,17 @@ test('AC-11, AC-12 the index of a program is its place in the menu, and each lis
   await expect(page.getByTestId('record-panel')).toContainText('Place in the menu');
   await openMenu(page, entry);
   await page.getByTestId('action-row-standard').click();
-  await expect(entry.getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.2$/);
+  await expect.poll(() => page.locator('[data-row-id^="PROGRAM:ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))])).toEqual(['PROGRAM:ADM_ORG_OFC', 'PROGRAM:ADM_ORG_USR', 'PROGRAM:ADM_ORG_VUS', 'PROGRAM:ADM_ORG_ROL']);
   await openMenu(page, entry);
   await page.getByTestId('action-row-program').click();
   await expect(page).toHaveURL(/\/system\/en\/programs\?open=ADM_ORG_USR$/);
   await expect(page.getByTestId('record-panel').filter({ visible: true })).toContainText('Users');
+  await expect(row(page, 'ADM_ORG_USR').getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.2$/);
 });
 
 test('a screen of administration cannot be turned off', async ({ page }) => {
-  await open(page, '/system/en/programs?open=ADM_ORG_USR');
-  await page.getByTestId('action-edit').click();
-  await expect(page.getByTestId('field-active')).toBeDisabled();
-  await expect(page.getByText('A screen of administration cannot be turned off.')).toBeVisible();
+  await open(page, '/system/en/programs?q=ADM_ORG_USR');
+  await expect(page.getByTestId('on-ADM_ORG_USR')).toBeDisabled();
 });
 
 test('a program that does not exist says so in the panel', async ({ page }) => {
