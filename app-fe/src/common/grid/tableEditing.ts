@@ -17,6 +17,8 @@ type Cells = {
   close: () => void;
   /** What the rules of the columns say about each row that waits. */
   check: () => Refused;
+  /** Goes to the first cell that was refused and says why there. */
+  show: (refused: Refused) => void;
 };
 
 type Options<T> = {
@@ -105,7 +107,10 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
     cells.current?.close();
     if (!kept.current.length) return;
     const wrong = cells.current?.check() ?? {};
-    if (Object.keys(wrong).length) return void setState({ ...IDLE, refused: wrong });
+    if (Object.keys(wrong).length) {
+      setState({ ...IDLE, refused: wrong });
+      return cells.current?.show(wrong);
+    }
     const added = kept.current.filter(({ line }) => line.isNew);
     const changed = kept.current.filter(({ line }) => !line.isNew);
     setState({ ...IDLE, sending: true });
@@ -116,7 +121,9 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
       setVersion((now) => now + 1);
       setState({ ...IDLE, saved: added.length + changed.length });
     } catch (failure) {
-      setState({ ...IDLE, error: failure, refused: refusalsOf(failure, added, changed) });
+      const refused = refusalsOf(failure, added, changed);
+      setState({ ...IDLE, error: failure, refused });
+      cells.current?.show(refused);
     }
   }
   /** The lines of the page. Changed rows that are not on it stand first, so nothing unsaved is ever out of sight. */

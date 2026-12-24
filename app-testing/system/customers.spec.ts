@@ -5,6 +5,8 @@ const saveTable = (page: Page) => page.getByTestId('action-table-save');
 const drafts = (page: Page) => page.locator('.gn-pane-center [role=row]:has([data-draft])');
 const refusals = (page: Page) => page.getByTestId('table-refusals').getByRole('listitem');
 const search = async (page: Page, text: string) => { await page.getByTestId('search').fill(text); await page.getByTestId('search').press('Enter'); };
+/** What the grid says at the wrong cell that it went to. */
+const tip = (page: Page) => page.locator('.gn-tooltip-error');
 /** So many customers, with codes that begin alike, and what the backend has of them. */
 async function customers(page: Page, letter: string, count: number) {
   const prefix = uniqueCode(letter).toUpperCase();
@@ -166,12 +168,14 @@ test('one refused row stops all, and is named with its field', async ({ page }) 
   await saveTable(page).click();
   await expect(refusals(page)).toHaveText([`${prefix}1 · Name: Name is required`]);
   expect(calls).toBe(0);
-  await cell(page, 'new-1', 'name').click();
+  // The keyboard is in that cell already.
+  await expect(tip(page)).toHaveText('Name is required');
   await page.keyboard.type('Same code');
   await page.keyboard.press('Enter');
   await expect(refusals(page)).toHaveCount(0);
   await saveTable(page).click();
   await expect(refusals(page)).toHaveText([`${prefix}1 · Code: Already in use.`]);
+  await expect(tip(page)).toHaveText('Already in use.');
   await expect(page.locator('[data-refused]')).toHaveCount(1);
   await expect(drafts(page)).toHaveCount(3);
   expect(await kept()).toEqual([['Customer 1', null], ['Customer 2', null]]);
@@ -186,6 +190,7 @@ test('one refused row stops all, and is named with its field', async ({ page }) 
   await call(page, 'put', `/customers/${made[0].id}`, { name: 'Theirs', contact: null, version: made[0].version });
   await saveTable(page).click();
   await expect(refusals(page)).toHaveText([`${prefix}1: Someone else changed this record.`]);
+  await expect(tip(page)).toHaveText('Someone else changed this record.');
   await page.getByTestId('action-reload').click();
   await page.getByTestId('action-cancel').click();
   await expect(row(page, `${prefix}1`)).toContainText('Mine 1');
@@ -195,6 +200,28 @@ test('one refused row stops all, and is named with its field', async ({ page }) 
   await expect(row(page, `${prefix}2`)).toContainText('Mine 2');
   await saveTable(page).click();
   await expect(page.getByText('1 row saved.')).toBeVisible();
+});
+
+test('after a refused save the keyboard goes from one wrong cell to the next', async ({ page }) => {
+  const { prefix, kept } = await customers(page, 'W', 3);
+  await open(page, `/system/en/customers?q=${prefix}`);
+  for (const n of [1, 2, 3]) {
+    await cell(page, `${prefix}${n}`, 'name').click();
+    await page.keyboard.press('Delete');
+  }
+  await saveTable(page).click();
+  await expect(refusals(page)).toHaveCount(3);
+  for (const n of [1, 2, 3]) {
+    await expect(tip(page)).toHaveText('Name is required');
+    await page.keyboard.type(`Right ${n}`);
+    await page.keyboard.press(n === 2 ? 'Tab' : 'Enter');
+    await expect(cell(page, `${prefix}${n}`, 'name')).toHaveText(`Right ${n}`);
+    await expect(refusals(page)).toHaveCount(3 - n);
+  }
+  await expect(tip(page)).toHaveCount(0);
+  await page.keyboard.press('Control+s');
+  await expect(page.getByText('3 rows saved.')).toBeVisible();
+  expect(await kept()).toEqual([['Right 1', null], ['Right 2', null], ['Right 3', null]]);
 });
 
 test('no answer: the changes stay', async ({ page }) => {

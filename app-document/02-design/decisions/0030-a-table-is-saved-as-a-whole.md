@@ -28,6 +28,7 @@ In the table:
 3. **Everything is saved, or nothing**, in one transaction. Half a table would leave the user guessing which rows went in.
 4. **A wrong value stays in its cell and is marked**, so nobody is held in a cell. Save checks the rules of the columns first and sends nothing while one is broken. A refusal of the backend names **every** row
    that is wrong, with its field. Both are listed above the table, and nothing that was typed is lost.
+   The keyboard goes to the first wrong cell, with the reason in a tooltip. Once that is corrected with Enter or Tab it goes to the next one, until none is left. What concerns a whole row is said at its first cell.
 5. Each changed row carries its `version`. When somebody else was faster, the user can load their version of those rows; the other changes stay.
 6. Another search or page keeps the changes. Rows that the page does not show stand on top, so nothing unsaved is out of sight. Closing the tab asks first. A reload loses them.
 

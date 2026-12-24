@@ -40,6 +40,9 @@ export function useTableCells<T>({ table, columns, rows, grid }: Options<T>) {
         }
         return wrong;
       },
+      // A field without a column, such as the version, is about the whole row.
+      show: (refused) => grid.showErrors(Object.entries(refused).flatMap(([rowId, fields]) => fields.map(({ field, message }) => (
+        { rowId, colId: latest.current.columns.find(({ key, edit }) => (edit?.field ?? key) === field)?.key, message })))),
     });
   }, [grid, bind, rowKey, canEdit, editOf, latest]);
 
