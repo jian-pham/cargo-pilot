@@ -85,3 +85,10 @@ test('an unknown page says so inside the frame', async ({ page }) => {
   await expect(page.getByText('This page does not exist.')).toBeVisible();
   await expect(page.getByTestId('menu-customers')).toBeVisible();
 });
+
+test('the menu of the account leads to the list of shortcuts', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await page.getByTestId('account-menu').click();
+  await page.getByTestId('action-shortcuts').click();
+  await expect(page.getByTestId('shortcuts')).toContainText('Alt + N');
+});
