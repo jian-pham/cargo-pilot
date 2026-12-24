@@ -57,7 +57,7 @@ class SkeletonTest extends RunningApplication {
         assertThat(data.path("programs").get(0).path("name").asString()).isEqualTo("Đối tác");
         assertThat(data.path("programs").get(0).path("area").toString()).isEqualTo("{\"code\":\"MDM\",\"name\":\"Dữ liệu gốc\",\"icon\":null}");
         assertThat(data.path("programs").get(0).path("group").toString()).isEqualTo("{\"code\":\"MDM_CMP\",\"name\":\"Doanh nghiệp\"}");
-        assertThat(data.path("permissions").toString()).isEqualTo("[\"partner:read\"]");
+        assertThat(data.path("permissions").toString()).isEqualTo("[\"location:read\",\"partner:read\"]");
         assertThat(data.path("programs").get(0).path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Mở\"}]");
     }
 
@@ -355,7 +355,8 @@ class SkeletonTest extends RunningApplication {
         var modules = call("GET", "/v3/api-docs/swagger-config", null, null).body().path("urls").findValuesAsString("name");
         assertThat(modules).containsExactlyInAnyOrder("catalog", "master", "platform");
         assertThat(call("GET", "/v3/api-docs/master", null, null).body().path("paths").propertyNames())
-                .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}", "/api/partners/{id}/history");
+                .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}", "/api/partners/{id}/history",
+                        "/api/locations", "/api/locations/{id}", "/api/locations/{id}/history");
         var context = call("GET", "/v3/api-docs/platform", null, null).body().path("paths").path("/api/context").path("get");
         assertThat(context.isObject()).isTrue();
         assertThat(context.path("parameters").isEmpty()).isTrue();

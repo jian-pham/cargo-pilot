@@ -28,6 +28,7 @@ import dev.cargopilot.catalog.service.StartingRoleService;
 import dev.cargopilot.catalog.service.TenantService;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.i18n.Countries;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
@@ -37,7 +38,6 @@ import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Currency;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -67,7 +67,6 @@ class TenantServiceImpl implements TenantService {
     private static final String TEST_WORKED = "OK";
     /** The address of the page that adds a company ends with it, so no company can have it as its code. */
     private static final String RESERVED_CODE = "new";
-    private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
     private static final Set<String> CURRENCIES =
             Currency.getAvailableCurrencies().stream().map(Currency::getCurrencyCode).collect(Collectors.toUnmodifiableSet());
 
@@ -309,7 +308,7 @@ class TenantServiceImpl implements TenantService {
 
     private static void requireKnown(NewTenant request) {
         require(!RESERVED_CODE.equals(request.code()), "code");
-        require(COUNTRIES.contains(request.country()), "country");
+        require(Countries.exists(request.country()), "country");
         require(CURRENCIES.contains(request.currency()), "currency");
         require(TimeZones.find(request.timeZone()).isPresent(), "timeZone");
     }

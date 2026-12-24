@@ -49,7 +49,7 @@ class RightsOnEachRequestTest extends RunningApplication {
         assertThat(save(token, "RGT-BOTH")).isEqualTo(201);
         assertThat(call("GET", "/api/activities", token, null).status()).isEqualTo(200);
         // What both roles have is there once.
-        assertThat(context(token).path("permissions").toString()).isEqualTo("[\"activity:read\",\"partner:read\",\"partner:write\"]");
+        assertThat(context(token).path("permissions").toString()).isEqualTo("[\"activity:read\",\"location:read\",\"location:write\",\"partner:read\",\"partner:write\"]");
     }
 
     @Test

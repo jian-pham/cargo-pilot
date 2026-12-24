@@ -120,7 +120,7 @@ class StandardMenuTest extends CompanyTest {
             refused(409, "staleVersion", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\"x\",\"version\":%d}".formatted(version));
             // The menu screen has the same name, and changing it there counts here.
             assertThat(entry("MDM_CMP_PTN").path("name").asString()).isEqualTo("Clients");
-            assertThat(menuNames(tokenFor("globex", "viewer"))).containsExactly("Clients");
+            assertThat(menuNames(tokenFor("globex", "viewer"))).containsExactly("Clients", "Locations");
         } finally {
             done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
         }
@@ -175,7 +175,7 @@ class StandardMenuTest extends CompanyTest {
         String path = ROLES + "/VIEWER/controls";
         var viewer = done("GET", path, system, null);
         assertThat(viewer.path("role").toString()).isEqualTo("{\"code\":\"VIEWER\",\"name\":\"Read only\"}");
-        assertThat(given(viewer)).containsExactly("partner:read");
+        assertThat(given(viewer)).containsExactly("partner:read", "location:read");
         assertThat(viewer.path("controls").get(0).toString())
                 .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true}");
         int version = viewer.path("version").asInt();
@@ -201,7 +201,7 @@ class StandardMenuTest extends CompanyTest {
             assertThat(rights("menubare")).isEqualTo("office:read,office:write");
         } finally {
             int now = done("GET", path, system, null).path("version").asInt();
-            done("PUT", path, system, "{\"controls\":[\"partner:read\"],\"version\":%d}".formatted(now));
+            done("PUT", path, system, "{\"controls\":[\"partner:read\",\"location:read\"],\"version\":%d}".formatted(now));
         }
     }
 

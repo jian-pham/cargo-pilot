@@ -58,7 +58,9 @@ class RolesUpgradeTest extends RunningApplication {
             if (user.equals("admin")) {
                 assertThat(now).containsAll(rights).contains("user:read", "role:read", "role:write", "menu:read", "menu:write");
             } else {
-                assertThat(now).as(user).containsExactlyInAnyOrderElementsOf(rights);
+                // Whoever had trade partners has locations alike.
+                var gained = rights.stream().filter(right -> right.startsWith("partner:")).map(right -> right.replace("partner:", "location:"));
+                assertThat(now).as(user).containsExactlyInAnyOrderElementsOf(Stream.concat(rights.stream(), gained).toList());
             }
         });
         assertThat(sql.sql("select count(*) from platform.user_role").query(Integer.class).single()).isEqualTo(5);

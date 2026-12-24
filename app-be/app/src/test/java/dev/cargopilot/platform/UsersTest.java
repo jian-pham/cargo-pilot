@@ -75,7 +75,7 @@ class UsersTest extends CompanyTest {
 
         var session = tryLogin("acme", "usr-nora", "a good password").body().path("data");
         String nora = session.path("accessToken").asString();
-        assertThat(done("GET", "/api/context", nora, null).path("programs").findValuesAsString("path")).containsExactly("/partners");
+        assertThat(done("GET", "/api/context", nora, null).path("programs").findValuesAsString("path")).containsExactly("/partners", "/locations");
         refused(403, "forbidden", "GET", "/api/users", nora, null);
 
         // Rule 4: a new link ends the sessions, and works in place of the old one.
@@ -151,7 +151,7 @@ class UsersTest extends CompanyTest {
         String admin = token("acme", "admin");
         var viewer = add(admin, "usr-small", "\"VIEWER\"").path("user");
         String path = "/api/users/" + viewer.path("id").asLong();
-        String helper = userWith("acme", "usr-helper", "UTC", "user:read", "user:write", "partner:read");
+        String helper = userWith("acme", "usr-helper", "UTC", "user:read", "user:write", "partner:read", "location:read");
 
         refused(409, "notYoursToGive", "POST", "/api/users", helper, NEW.formatted("usr-big", "MAIN", "\"ADMIN\""));
         refused(409, "notYoursToGive", "PUT", path, helper, change(viewer, "MAIN", "\"VIEWER\",\"OPERATOR\"", true));

@@ -6,3 +6,8 @@ rules:
   - { method: GET, path: "/api/partners/{id}/history", access: ["partner:read"], program: MDM_CMP_PTN }
   - { method: POST, path: "/api/partners", access: ["partner:write"], program: MDM_CMP_PTN }
   - { method: PUT, path: "/api/partners/{id}", access: ["partner:write"], program: MDM_CMP_PTN }
+  - { method: GET, path: "/api/locations", access: ["location:read"], program: MDM_LOC_LCN }
+  - { method: GET, path: "/api/locations/{id}", access: ["location:read"], program: MDM_LOC_LCN }
+  - { method: GET, path: "/api/locations/{id}/history", access: ["location:read"], program: MDM_LOC_LCN }
+  - { method: POST, path: "/api/locations", access: ["location:write"], program: MDM_LOC_LCN }
+  - { method: PUT, path: "/api/locations/{id}", access: ["location:write"], program: MDM_LOC_LCN }

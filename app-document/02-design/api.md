@@ -56,6 +56,11 @@ or names another access than the `access-rules` files.
 | GET | `/api/partners/{id}/history` | `partner:read` | `?page=0&size=50` | 200, one page of changes, newest first | 404 `notFound` |
 | POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
 | PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
+| GET | `/api/locations` | `location:read` | `?q=&kind=&active=&page=0&size=50`, `kind` being `SEAPORT`, `AIRPORT` or `INLAND` | 200, one page of `Location` | |
+| GET | `/api/locations/{id}` | `location:read` | | 200 `Location` | 404 `notFound` |
+| GET | `/api/locations/{id}/history` | `location:read` | `?page=0&size=50` | 200, one page of changes, newest first | 404 `notFound` |
+| POST | `/api/locations` | `location:write` | `{code, name, country, kinds, timeZone}` | 201 `Location` | 409 `conflict` |
+| PUT | `/api/locations/{id}` | `location:write` | `{name, country, kinds, timeZone, active, version}` | 200 `Location` | 404 `notFound`, 409 `staleVersion` |
 | POST | `/api/system/auth/login` | public | `{loginId, password}` | 200, tokens | 401 `badCredentials` |
 | POST | `/api/system/auth/refresh` | public | `{refreshToken}` | 200, new tokens | 401 `badRefreshToken` |
 | POST | `/api/system/auth/logout` | public | `{refreshToken}` | 204, the session is over at once | 503 `unavailable` |
@@ -130,6 +135,10 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 - A control that the package lost is not shown. The role keeps it without effect, whatever is saved.
 - After the end of the subscription offices, users and roles are read only: 403 `subscriptionReadOnly`, later `subscriptionEnded`. Making a user
   inactive and making a link still work.
+
+## Body of locations
+
+`Location` is `{id, code, name, country, kinds, timeZone, active, version}` ([Locations](locations.md#calls)). `country` may be absent when the code is a UN/LOCODE.
 
 ## Bodies of the menu
 

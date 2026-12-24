@@ -10,7 +10,7 @@ import java.util.List;
 import tools.jackson.databind.JsonNode;
 
 /** For tests that need a company of their own. Its code must be among the sample tenants of RunningApplication. */
-abstract class CompanyTest extends RunningApplication {
+public abstract class CompanyTest extends RunningApplication {
     protected JsonNode done(String method, String path, String token, String body) throws Exception {
         var reply = call(method, path, token, body);
         assertThat(reply.status()).as(method + " " + path + " " + reply.body()).isBetween(200, 204);

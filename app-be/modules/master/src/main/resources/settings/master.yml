@@ -4,3 +4,6 @@ places:
   MDM_CMP_PTN:
     uses: [list]
     columns: { code: { fixed: true }, name: {}, taxId: {}, email: {}, status: {} }
+  MDM_LOC_LCN:
+    uses: [list]
+    columns: { code: { fixed: true }, name: {}, country: {}, kinds: {}, timeZone: {}, status: {} }

@@ -7,7 +7,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | --- | --- |
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
 | `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `menu_setting`, `setting_value`, `option_version`, `option_backup` |
-| `master` | `trade_partner` |
+| `master` | `trade_partner`, `location` |
 
 ```mermaid
 erDiagram

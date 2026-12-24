@@ -30,8 +30,8 @@ class RolesTest extends CompanyTest {
         assertThat(role(globex, "OPERATOR")).isEqualTo(operator);
         allow(acme, "OPERATOR", "\"partner:read\"");
         assertThat(given(done("GET", "/api/roles/" + operator + "/controls", acme, null))).containsExactly("partner:read");
-        assertThat(given(done("GET", "/api/roles/" + operator + "/controls", globex, null))).containsExactly("partner:read", "partner:write");
-        allow(acme, "OPERATOR", "\"partner:read\",\"partner:write\"");
+        assertThat(given(done("GET", "/api/roles/" + operator + "/controls", globex, null))).containsExactly("partner:read", "partner:write", "location:read", "location:write");
+        allow(acme, "OPERATOR", "\"partner:read\",\"partner:write\",\"location:read\",\"location:write\"");
     }
 
     @Test
@@ -42,11 +42,11 @@ class RolesTest extends CompanyTest {
         assertThat(viewer.path("controls").get(0).toString())
                 .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true}");
         assertThat(viewer.path("controls").findValuesAsString("code"))
-                .containsExactly("partner:read", "partner:write", "office:read", "office:write", "user:read", "user:write", "role:read", "role:write", "menu:read", "menu:write", "option:read", "option:write",
+                .containsExactly("partner:read", "partner:write", "location:read", "location:write", "office:read", "office:write", "user:read", "user:write", "role:read", "role:write", "menu:read", "menu:write", "option:read", "option:write",
                         "activity:read");
-        assertThat(viewer.path("controls").get(4).path("programCode").asString()).isEqualTo("ADM_ORG_USR");
+        assertThat(viewer.path("controls").get(6).path("programCode").asString()).isEqualTo("ADM_ORG_USR");
         // Rule 2: every one, without a list.
-        assertThat(given(done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null))).hasSize(13);
+        assertThat(given(done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null))).hasSize(15);
     }
 
     @Test
