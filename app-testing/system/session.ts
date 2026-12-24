@@ -16,11 +16,17 @@ export function createDatabase(name: string) {
   run(`CREATE DATABASE "${name}" OWNER "${name}"`);
 }
 
-/** Prepares and checks records past the screen, with a session of its own. */
+const tokens = new WeakMap<Page, Promise<string>>();
+async function tokenOf(page: Page): Promise<string> {
+  const answer = await page.request.post('/api/system/auth/login', { data: { loginId: 'sysadmin', password: 'cargopilot' } });
+  return (await answer.json()).data.accessToken;
+}
+
+/** Prepares and checks records past the screen, with a session of its own: one for a test, because a sign-in is slow on purpose. */
 export async function call(page: Page, method: 'get' | 'post', path: string, data?: object) {
-  const system = '/api/system';
-  const { data: { accessToken } } = await (await page.request.post(`${system}/auth/login`, { data: { loginId: 'sysadmin', password: 'cargopilot' } })).json();
-  const answer = await page.request[method](system + path, { data, headers: { Authorization: `Bearer ${accessToken}` } });
+  const token = tokens.get(page) ?? tokenOf(page);
+  tokens.set(page, token);
+  const answer = await page.request[method](`/api/system${path}`, { data, headers: { Authorization: `Bearer ${await token}` } });
   expect(answer.ok(), await answer.text()).toBe(true);
   return (await answer.json()).data;
 }
