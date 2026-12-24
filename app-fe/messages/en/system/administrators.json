@@ -1,5 +1,5 @@
 {
-  "one": "Administrator", "new": "New administrator", "newText": "You get a link that lets this person choose a password.",
+  "one": "Administrator", "new": "New administrator", "newText": "Whoever is added gets a link to choose a password. It is shown here once, after saving.",
   "editText": "Whoever is not active cannot sign in, and is signed out at once.", "loginId": "Login ID",
   "inactive": "Inactive", "noMatch": "No administrator matches “{q}”.", "newLink": "New password link",
   "linkTitle": "New password link for {name}?", "makeLink": "Make the link",

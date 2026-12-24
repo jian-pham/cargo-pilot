@@ -23,7 +23,7 @@ const TEXTS = {
   programInPackage: ['A package has this program. Take it out of every package first.', 'Có gói đang chứa màn hình này. Hãy bỏ nó khỏi mọi gói trước.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
-const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], staleVersion: ['Someone else changed this record.', 'Bản ghi đã được người khác thay đổi.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
+const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], staleVersion: ['Someone else changed this record.', 'Bản ghi đã được người khác thay đổi.'], ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
 /** As the backend is configured. Its call needs no sign-in. */
 const LANGUAGES = [{ code: 'en', name: 'English', default: true }, { code: 'vi', name: 'Tiếng Việt', default: false }];
 class Refusal extends Error {
@@ -384,6 +384,27 @@ const ROUTES = [
     db.accounts.push(a);
     add('CREATE_ADMINISTRATOR', null, null, { loginId: a.loginId });
     return [201, { administrator: showAccount(a), ...link(a.id) }];
+  }],
+  ['POST', '/administrators/changes', ({ body: { added, changed }, me }) => {
+    const empty = (list, name, ...keys) => list.flatMap((row, i) => keys.filter((key) => !String(row[key] ?? '').trim()).map((key) => ({ name: `${name}[${i}].${key}`, code: 'NotBlank' })));
+    const missing = [...empty(added, 'added', 'loginId', 'displayName'), ...empty(changed, 'changed', 'displayName')];
+    if (missing.length) throw new Refusal(400, 'validation', missing);
+    const known = changed.map((row) => find(db.accounts, (a) => a.id === row.id));
+    const wrong = [
+      ...added.flatMap((row, i) => (db.accounts.some((a) => a.loginId === row.loginId) || added.findIndex((one) => one.loginId === row.loginId) < i ? [{ name: `added[${i}].loginId`, code: 'inUse' }] : [])),
+      ...changed.flatMap((row, i) => (known[i].version === row.version && !row.active && row.id === me.id ? [{ name: `changed[${i}].active`, code: 'ownAccount' }] : [])),
+    ];
+    if (wrong.length) throw new Refusal(400, 'validation', wrong);
+    const stale = changed.flatMap((row, i) => (known[i].version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
+    if (stale.length) throw new Refusal(409, 'staleVersion', stale);
+    const made = added.map(({ loginId, displayName }) => ({ id: db.next++, loginId, displayName, active: true, version: 0, password: null }));
+    db.accounts.push(...made);
+    for (const { loginId } of made) add('CREATE_ADMINISTRATOR', null, null, { loginId });
+    changed.forEach(({ displayName, active }, i) => {
+      Object.assign(known[i], { displayName, active, version: known[i].version + 1 });
+      if (!active) endSessions(known[i].id);
+    });
+    return [200, { added: made.map((a) => ({ administrator: showAccount(a), ...link(a.id) })), changed: known.map(showAccount) }];
   }],
   ['PUT', '/administrators/:id', ({ id, body, me }) => {
     const a = find(db.accounts, (x) => x.id === Number(id));

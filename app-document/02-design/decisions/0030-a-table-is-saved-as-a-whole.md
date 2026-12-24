@@ -37,9 +37,9 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 ## State
 
-**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`) and the customers of `/system`, the first screen.
+**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`) and the customers and administrators of `/system`. Whoever is added there gets a link that is shown once: the answer has one for each, and they stand above the table until each is closed.
 
-**Not built:** programs, the two menus and administrators still open a whole row and save it alone. They need a call that saves a table first. Deleting in the table: customers have no call that deletes.
+**Not built:** programs and the two menus still open a whole row and save it alone. They need a call that saves a table first. Deleting in the table: customers have no call that deletes.
 Pasting changes the rows that are there; it adds none.
 
 ## Rejected alternatives

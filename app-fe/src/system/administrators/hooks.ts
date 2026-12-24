@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
 import type { MadeLink } from '@/common/components/OneTimeLink';
-import type { Administrator, NewAdministrator } from './types';
+import type { Administrator, AdministratorsSaved } from './types';
 
 const KEY = ['system', 'administrators'];
 
@@ -18,23 +18,32 @@ export const useOwnLoginId = () =>
 export const useAdministrator = (id: string) =>
   useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Administrator>(`/administrators/${id}`), gcTime: 0 });
 
-type Input = { administrator: Administrator | null; loginId: string; displayName: string; active: boolean };
-type Saved = { administrator: Administrator; made?: MadeLink };
+type Input = { administrator: Administrator; displayName: string; active: boolean };
 
-/** Creates without an `administrator`, which also brings a link, otherwise changes that one. `gcTime` 0: the link does not stay in memory. */
+/** From the panel. In the list the whole table is saved: `useSaveAdministrators`. */
 export function useSaveAdministrator() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ administrator, loginId, displayName, active }: Input): Promise<Saved> => {
-      if (administrator) {
-        return { administrator: (await systemApi.put<Administrator>(`/administrators/${administrator.id}`, { displayName, active, version: administrator.version })).data };
-      }
-      const { administrator: created, ...made } = (await systemApi.post<NewAdministrator>('/administrators', { loginId, displayName })).data;
-      return { administrator: created, made };
-    },
+    mutationFn: ({ administrator: { id, version }, displayName, active }: Input) => systemApi.put<Administrator>(`/administrators/${id}`, { displayName, active, version }),
     // Resolves when the list has it too.
-    onSuccess: (saved) => {
-      client.setQueryData([...KEY, 'one', String(saved.administrator.id)], { data: saved.administrator, meta: null });
+    onSuccess: (answer) => {
+      client.setQueryData([...KEY, 'one', String(answer.data.id)], answer);
+      return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
+    },
+  });
+}
+
+/** Everything or nothing. Whoever is added comes with a link. `gcTime` 0: the links do not stay in memory. */
+export function useSaveAdministrators() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ added, changed }: { added: Administrator[]; changed: Administrator[] }) => systemApi.post<AdministratorsSaved>('/administrators/changes', {
+      added: added.map(({ loginId, displayName }) => ({ loginId, displayName })),
+      changed: changed.map(({ id, displayName, active, version }) => ({ id, displayName, active, version })),
+    }),
+    // Resolves when the list has it too.
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: [...KEY, 'one'] });
       return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
     },
     gcTime: 0,

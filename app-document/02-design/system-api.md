@@ -87,6 +87,7 @@ The path has the code, which is unique and never changes.
 | GET | `/administrators` | page | 200, a page of `Administrator` | |
 | GET | `/administrators/{id}` | | 200 `Administrator` | 404 `notFound` |
 | POST | `/administrators` | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
+| POST | `/administrators/changes` | `{added: [{loginId, displayName}], changed: [{id, displayName, active, version}]}`, at most 200 of each | 200 `{added: [{administrator, link, expiresAt}], changed: [Administrator]}`, in the order given. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation` with the rows in `fields`, also for `changed[0].active` with `ownAccount` or `lastAdministrator`; 409 `staleVersion`; 503 `unavailable` |
 | PUT | `/administrators/{id}` | `{displayName, active, version}` | 200 `Administrator` | 409 `lastAdministrator`, `ownAccount`, `staleVersion` |
 | POST | `/administrators/{id}/password-link` | | 201 `{link, expiresAt}` | |
 | GET | `/log` | page, and `tenant` (its code) | 200, a page of `LogLine`, the newest first | |

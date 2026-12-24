@@ -44,7 +44,7 @@ The owner decided that a side panel is not the first choice where the table alre
 Between the last two, how complex the record is decides. Each screen says in its design which one it uses.
 
 **Changed again on 2026-12-24:** [ADR 0030](0030-a-table-is-saved-as-a-whole.md) takes the place of points 1 to 5 below. Cells are edited one by one and the table is saved as a whole.
-The points still describe the screens that were not changed yet: programs, the menus and administrators.
+The points still describe the screens that were not changed yet: programs and the menus.
 
 **State: built** for the first four screens of the table below, on both sites. The editors are those of gridnova; nothing is drawn by us in a cell.
 
@@ -67,7 +67,7 @@ The points still describe the screens that were not changed yet: programs, the m
 | Programs (`/system`) | Built | Name and other names. On or off is a switch in the row |
 | Standard menu, master menu | Built | Name, other names, and the group and the icon as columns |
 | Customers (`/system`) | Built, cell by cell and saved as a whole (ADR 0030) | Code, name, contact |
-| Administrators (`/system`) | Built. The panel opens after a new one, with the link for the password | Sign-in name, name, active |
+| Administrators (`/system`) | Built. Since [ADR 0030](0030-a-table-is-saved-as-a-whole.md) saved as a table, with the links for the passwords above it | Sign-in name, name, active |
 | Offices, partners, users | No | They have a history, and more fields than the table shows |
 | Tenants, packages | No | Several parts, or a list of programs |
 | Starting roles (`/system`) | No, in the side panel since 2026-12-24 | The table of rights fits there, the owner found. The roles of a tenant stay in their tab |

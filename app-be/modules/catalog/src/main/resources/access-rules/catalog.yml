@@ -42,5 +42,6 @@ rules:
   - { method: GET, path: "/api/system/administrators", access: system }
   - { method: GET, path: "/api/system/administrators/{id}", access: system }
   - { method: POST, path: "/api/system/administrators", access: system }
+  - { method: POST, path: "/api/system/administrators/changes", access: system }
   - { method: PUT, path: "/api/system/administrators/{id}", access: system }
   - { method: POST, path: "/api/system/administrators/{id}/password-link", access: system }

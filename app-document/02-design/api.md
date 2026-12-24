@@ -70,6 +70,7 @@ or names another access than the `access-rules` files.
 | GET | `/api/system/administrators` | system | `?q=&page=0&size=50` | 200, one page of `{id, loginId, displayName, active, version}` | |
 | GET | `/api/system/administrators/{id}` | system | | 200, the administrator | 404 `notFound` |
 | POST | `/api/system/administrators` | system | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
+| POST | `/api/system/administrators/changes` | system | `{added: [{loginId, displayName}], changed: [{id, displayName, active, version}]}`, at most 200 of each | 200 `{added: [{administrator, link, expiresAt}], changed: [Administrator]}`. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields`, such as `added[0].loginId` or `changed[1].active`; 503 `unavailable` |
 | PUT | `/api/system/administrators/{id}` | system | `{displayName, active, version}` | 200, the administrator | 404 `notFound`, 409 `ownAccount`, `lastAdministrator`, `staleVersion`, 503 `unavailable` |
 | POST | `/api/system/administrators/{id}/password-link` | system | | 201 `{link, expiresAt}`, every session of that person is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/api/system/context` | system | | 200 `{loginId, displayName, shortcuts}` | |

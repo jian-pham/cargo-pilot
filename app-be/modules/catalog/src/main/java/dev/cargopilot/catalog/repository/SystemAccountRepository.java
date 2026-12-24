@@ -3,6 +3,7 @@ package dev.cargopilot.catalog.repository;
 import dev.cargopilot.catalog.entity.SystemAccount;
 import dev.cargopilot.common.signin.AccountRepository;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +32,9 @@ public interface SystemAccountRepository extends AccountRepository<SystemAccount
     /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
     @Query("select a from SystemAccount a where a.loginId ilike :pattern escape '\\' or a.displayName ilike :pattern escape '\\'")
     Page<SystemAccount> search(String pattern, Pageable page);
+
+    @Query("select a.loginId from SystemAccount a where a.loginId in :loginIds")
+    List<String> findLoginIds(Collection<String> loginIds);
 
     /** Locks them, so two administrators cannot make each other inactive at the same moment. In one order, so they cannot block each other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

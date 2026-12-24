@@ -1,8 +1,10 @@
 package dev.cargopilot.catalog.controller;
 
 import dev.cargopilot.catalog.dto.AdministratorChange;
+import dev.cargopilot.catalog.dto.AdministratorChanges;
 import dev.cargopilot.catalog.dto.AdministratorCreated;
 import dev.cargopilot.catalog.dto.AdministratorResponse;
+import dev.cargopilot.catalog.dto.AdministratorsSaved;
 import dev.cargopilot.catalog.dto.NewAdministrator;
 import dev.cargopilot.catalog.dto.PasswordLinkResponse;
 import dev.cargopilot.catalog.service.AdministratorService;
@@ -44,6 +46,11 @@ class AdministratorController {
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<AdministratorCreated> create(@Valid @RequestBody NewAdministrator body) {
         return Envelope.of(administrators.create(body));
+    }
+
+    @PostMapping("/changes")
+    Envelope<AdministratorsSaved> save(@Valid @RequestBody AdministratorChanges body, RequestContext caller) {
+        return Envelope.of(administrators.save(body, caller.loginId()));
     }
 
     @PutMapping("/{id}")

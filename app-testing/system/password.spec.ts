@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { editor, open, saveRow, uniqueCode } from './session';
+import { cellEditor, open, uniqueCode } from './session';
 
 const PASSWORD = 'correct horse battery';
 
@@ -7,9 +7,11 @@ test('a new administrator chooses a password with the link and signs in', async 
   await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   await page.getByTestId('action-new').click();
-  await editor(page, 'Login ID').fill(loginId);
-  await editor(page, 'Name').fill('Ada Lovelace');
-  await saveRow(page);
+  await expect(cellEditor(page, 'Login ID')).toBeFocused();
+  await page.keyboard.type(loginId);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Ada Lovelace');
+  await page.getByTestId('action-table-save').click();
   const path = `/system/password#${(await page.getByTestId('link').inputValue()).split('#')[1]}`;
 
   const theirs = await (await browser.newContext({ baseURL })).newPage();

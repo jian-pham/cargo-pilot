@@ -1,12 +1,25 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, editor, editRow, open, openRow, panel, row as rowOf, rowClosed, uniqueCode } from './session';
+import { cell, cellEditor, open, openRow, panel, row as rowOf, typeInto, uniqueCode } from './session';
 
-/** Adds an administrator, returns the link that was shown, and leaves the panel open. */
-async function add(page: Page, loginId: string) {
+const saveTable = (page: Page) => page.getByTestId('action-table-save');
+const refusals = (page: Page) => page.getByTestId('table-refusals').getByRole('listitem');
+const tip = (page: Page) => page.locator('.gn-tooltip-error');
+const links = (page: Page) => page.getByTestId('one-time-link');
+
+/** Puts a new row in the table, not saved yet. */
+async function draft(page: Page, loginId: string, name = 'Ada Lovelace') {
   await page.getByTestId('action-new').click();
-  await editor(page, 'Login ID').fill(loginId);
-  await editor(page, 'Name').fill('Ada Lovelace');
+  await expect(cellEditor(page, 'Login ID')).toBeFocused();
+  await page.keyboard.type(loginId);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(name);
   await page.keyboard.press('Enter');
+}
+
+/** Adds an administrator and returns the link that was shown. */
+async function add(page: Page, loginId: string) {
+  await draft(page, loginId);
+  await saveTable(page).click();
   await expect(page.getByTestId('link')).toHaveValue(/\/password#.+/);
   return page.getByTestId('link').inputValue();
 }
@@ -21,19 +34,15 @@ async function find(page: Page, loginId: string) {
 test('an administrator is added, and the link is shown once and copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, '/system/en/administrators');
-  await page.getByTestId('action-new').click();
-  await expect(page.getByText('You get a link')).toBeVisible();
-  await expect(editor(page, 'Login ID')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Login ID is required')).toBeVisible();
-  await editor(page, 'Login ID').fill('sysadmin');
-  await editor(page, 'Name').fill('Somebody');
-  await page.keyboard.press('Enter');
-  await expect(page.getByText(CODE_IN_USE)).toBeVisible();
-  await expect(editor(page, 'Name')).toHaveValue('Somebody');
-  await page.getByTestId('action-list-cancel').click();
-  await rowClosed(page);
-  await expect(page.getByText(CODE_IN_USE)).toHaveCount(0);
+  await expect(page.getByText('gets a link to choose a password')).toBeVisible();
+  await draft(page, 'sysadmin', 'Somebody');
+  await saveTable(page).click();
+  await expect(refusals(page)).toHaveText(['sysadmin · Login ID: Already in use.']);
+  await expect(tip(page)).toHaveText('Already in use.');
+  await expect(links(page)).toHaveCount(0);
+  await page.getByTestId('action-table-discard').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(refusals(page)).toHaveCount(0);
 
   const loginId = uniqueCode('a');
   const link = await add(page, loginId);
@@ -45,33 +54,56 @@ test('an administrator is added, and the link is shown once and copied', async (
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
   await page.getByTestId('action-close').click();
   await expect(box).toHaveCount(0);
-  await expect(page).toHaveURL(/\/administrators\?open=\d+$/);
   await page.reload();
-  await expect(panel(page).getByRole('heading', { name: loginId })).toBeVisible();
+  await expect(page.locator('[data-row-id]').first()).toBeVisible();
   await expect(box).toHaveCount(0);
   await find(page, loginId);
   await expect(rowOf(page, loginId)).toContainText('Ada Lovelace');
 });
 
-test('a name is changed, and an administrator is made inactive', async ({ page }) => {
+test('several are added and changed at once, each new one with a link of their own', async ({ page }) => {
   await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
-  await add(page, loginId);
-  await find(page, loginId);
-  const row = rowOf(page, loginId);
-  await editRow(page, loginId);
-  await expect(panel(page)).toHaveCount(0);
-  await expect(editor(page, 'Login ID')).toHaveCount(0);
-  await editor(page, 'Name').fill('Grace Hopper');
-  await editor(page, 'State').click();
+  await add(page, `${loginId}-1`);
+  await page.getByTestId('action-close').click();
+  await find(page, `${loginId}-1`);
+  await typeInto(page, `${loginId}-1`, 'displayName', 'Grace Hopper');
+  await cell(page, `${loginId}-1`, 'state').dblclick();
   await page.getByRole('option', { name: 'Inactive', exact: true }).click();
-  await page.getByTestId('action-list-save').click();
-  await rowClosed(page);
-  await expect(row).toContainText('Grace Hopper');
-  await expect(row).toContainText('Inactive');
-
+  await expect(cell(page, `${loginId}-1`, 'state')).toHaveText('Inactive');
+  // A login ID is for ever, and somebody new is active.
+  await cell(page, `${loginId}-1`, 'loginId').click();
+  await page.keyboard.type('x');
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+  await draft(page, `${loginId}-2`, 'Two');
+  await draft(page, `${loginId}-3`, 'Three');
+  await expect(saveTable(page)).toHaveText('Save (3)');
+  await saveTable(page).click();
+  await expect(page.getByText('3 rows saved.')).toBeVisible();
+  await expect(rowOf(page, `${loginId}-1`)).toContainText('Grace HopperInactive');
+  await expect(links(page)).toHaveCount(2);
+  for (const [n, name] of [[2, 'Two'], [3, 'Three']]) await expect(links(page).filter({ hasText: `${name} (${loginId}-${n})` })).toHaveCount(1);
+  const [one, other] = [await page.getByTestId('link').first().inputValue(), await page.getByTestId('link').last().inputValue()];
+  expect(one).not.toBe(other);
+  // One is closed, the other stays, also with another search.
+  await links(page).first().getByTestId('action-close').click();
   await find(page, 'sysadmin');
-  // Nobody can shut oneself out.
+  await expect(page.getByTestId('link')).toHaveValue(other);
+});
+
+test('nobody makes their own account inactive, in the table or in the panel', async ({ page }) => {
+  await open(page, '/system/en/administrators');
+  await find(page, 'sysadmin');
+  await cell(page, 'sysadmin', 'state').dblclick();
+  await page.getByRole('option', { name: 'Inactive', exact: true }).click();
+  await saveTable(page).click();
+  await expect(refusals(page)).toHaveText(['sysadmin · State: You cannot make your own account inactive.']);
+  await expect(tip(page)).toHaveText('You cannot make your own account inactive.');
+  await expect(cell(page, 'sysadmin', 'state').locator('[data-refused]')).toHaveCount(1);
+  await page.getByTestId('action-table-discard').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(cell(page, 'sysadmin', 'state')).toHaveText('Active');
+
   await openRow(page, 'sysadmin');
   await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
   await page.getByTestId('action-edit').click();
@@ -93,10 +125,13 @@ test('a new link asks first and signs that person out', async ({ page, browser, 
   await theirs.getByTestId('action-submit').click();
   await expect(theirs.getByTestId('account-menu')).toBeVisible();
 
+  await page.getByTestId('action-close').click();
+  await find(page, loginId);
+  await openRow(page, loginId);
   await page.getByTestId('action-password-link').click();
   await expect(page.getByRole('alertdialog')).toContainText('signs the person out');
   await page.getByTestId('action-cancel').click();
-  await expect(page.getByTestId('link')).toHaveValue(new RegExp(`#${token}$`));
+  await expect(page.getByTestId('link')).toHaveCount(0);
   await page.getByTestId('action-password-link').click();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('link')).not.toHaveValue(new RegExp(`#${token}$`));

@@ -20,7 +20,7 @@ import { useAdministrator, useOwnLoginId, usePasswordLink } from './hooks';
 
 export type LinkFor = { id: number; name: string; made: MadeLink; /** Their panel has shown it. */ seen?: true };
 
-/** `link` was made for somebody. It is kept by the list, because a new administrator gets one before their panel is open. */
+/** `link` was made here for somebody. It is kept by the list, which forgets it when another record is opened. */
 export function AdministratorPanel({ panel, link, onLink }: { panel: PanelState; link: LinkFor | null; onLink: (link: LinkFor | null) => void }) {
   const t = useTranslations('administrators');
   const system = useTranslations('system');

@@ -208,6 +208,73 @@ class SystemSignInTest extends RunningApplication {
         assertThat(call("GET", "/api/system/administrators/999999", systemToken("sysadmin"), null).status()).isEqualTo(404);
     }
 
+    @Test
+    void aTableOfAdministratorsIsSavedAsAWhole() throws Exception {
+        long one = administrator("table-one");
+        long two = administrator("table-two");
+        var session = session("table-one", "a good password");
+        String added = "{\"loginId\":\"%s\",\"displayName\":\" New \"}";
+        String row = "{\"id\":%d,\"displayName\":\"%s\",\"active\":%s,\"version\":%d}";
+        int first = version(one);
+        int second = version(two);
+
+        // Nothing of a refused table is kept, and nobody is signed out by it.
+        rowsRefused("sysadmin", 400, added.formatted("table-new") + "," + added.formatted("table-two") + "," + added.formatted("table-new"), row.formatted(one, "Lost", false, first),
+                "added[1].loginId inUse", "added[2].loginId inUse");
+        rowsRefused("table-two", 400, "", row.formatted(one, "Lost", false, first) + "," + row.formatted(two, "Lost", false, second), "changed[1].active ownAccount");
+        rowsRefused("sysadmin", 409, "", row.formatted(one, "Lost", false, first) + "," + row.formatted(two, "Lost", true, second + 5), "changed[1].version staleVersion");
+        rowsRefused("sysadmin", 400, "", row.formatted(one, "a", true, first) + "," + row.formatted(one, "b", true, first) + "," + row.formatted(999999, "c", true, 0),
+                "changed[1].id invalid", "changed[2].id invalid");
+        assertThat(version(one)).isEqualTo(first);
+        session = refresh(session).body().path("data");
+
+        var saved = table("sysadmin", added.formatted("table-new") + "," + added.formatted("table-other"), row.formatted(two, " Two ", true, second) + "," + row.formatted(one, "One", false, first));
+        assertThat(saved.status()).as(saved.body().toString()).isEqualTo(200);
+        var data = saved.body().path("data");
+        assertThat(data.path("added")).extracting(made -> made.path("administrator").path("loginId").asString()).containsExactly("table-new", "table-other");
+        assertThat(data.path("changed")).extracting(changed -> changed.path("displayName").asString()).containsExactly("Two", "One");
+        assertThat(data.path("changed").get(1).path("active").asBoolean()).isFalse();
+        assertEnded(session);
+        // Each new one has a link of their own.
+        for (var made : data.path("added")) {
+            assertThat(choose(tokenOf(made), "a good password").status()).isEqualTo(204);
+            session(made.path("administrator").path("loginId").asString(), "a good password");
+        }
+        // The version in the answer is good for the next change.
+        var again = data.path("changed").get(0);
+        assertThat(table("sysadmin", "", row.formatted(two, "Again", true, again.path("version").asInt())).status()).isEqualTo(200);
+    }
+
+    @Test
+    void aTableLeavesOneAdministratorActive() throws Exception {
+        long gone = administrator("table-gone");
+        long last = administrator("table-last");
+        String row = "{\"id\":%d,\"displayName\":\"x\",\"active\":false,\"version\":%d}";
+        try {
+            // The token of somebody who is not active any more still counts for a moment.
+            jdbc.sql("update catalog.system_account set active = (login_id = 'table-last')").update();
+            rowsRefused("table-gone", 400, "", row.formatted(last, version(last)), "changed[0].active lastAdministrator");
+            assertThat(gone).isNotEqualTo(last);
+        } finally {
+            jdbc.sql("update catalog.system_account set active = true").update();
+        }
+    }
+
+    private int version(long id) {
+        return jdbc.sql("select version from catalog.system_account where id = ?").param(id).query(Integer.class).single();
+    }
+
+    private Reply table(String caller, String added, String changed) throws Exception {
+        return call("POST", "/api/system/administrators/changes", systemToken(caller), "{\"added\":[%s],\"changed\":[%s]}".formatted(added, changed));
+    }
+
+    private void rowsRefused(String caller, int status, String added, String changed, String... fields) throws Exception {
+        var reply = table(caller, added, changed);
+        assertThat(reply.status()).as(reply.body().toString()).isEqualTo(status);
+        assertThat(reply.body().path("fields")).extracting(field -> field.path("name").asString() + " " + field.path("code").asString()).containsExactlyInAnyOrder(fields);
+        assertThat(reply.body().path("fields")).allSatisfy(field -> assertThat(field.path("message").asString()).isNotBlank());
+    }
+
     /** Also when two of them do it to each other at the same moment. */
     @Test
     void oneAdministratorAlwaysStaysActive() throws Exception {
