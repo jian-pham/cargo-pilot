@@ -14,5 +14,4 @@ export type Tenant = Facts & {
 export type TenantInput = Facts & SubscriptionInput & { connection: Connection };
 
 export type AdministratorInput = { loginId: string; displayName: string; email: string };
-export type PasswordLink = { link: string };
 export type PackageChoice = { code: string; name: string };

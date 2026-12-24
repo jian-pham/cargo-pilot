@@ -12,6 +12,8 @@ import dev.cargopilot.common.paging.PageResult;
 public interface AdministratorService {
     PageResult<AdministratorResponse> list(PageQuery query);
 
+    AdministratorResponse get(long id);
+
     /** Without a password. The answer has the link to choose one. */
     AdministratorCreated create(NewAdministrator request);
 

@@ -1,9 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, open, scriptsReady, uniqueCode } from './session';
+import { CODE_IN_USE, open, panel, row as rowOf, scriptsReady, uniqueCode } from './session';
 
-const rowOf = (page: Page, loginId: string) => page.locator(`[data-row-id="${loginId}"]`);
+const openRow = (page: Page, loginId: string) => rowOf(page, loginId).getByRole('link').click();
 
-/** Adds an administrator and returns the link that was shown. */
+/** Adds an administrator, returns the link that was shown, and leaves the panel open. */
 async function add(page: Page, loginId: string) {
   await page.getByTestId('action-new').click();
   await page.getByTestId('field-loginId').fill(loginId);
@@ -23,7 +23,9 @@ test('an administrator is added, and the link is shown once and copied', async (
   await page.getByTestId('field-displayName').fill('Somebody');
   await page.getByTestId('action-submit').click();
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.getByTestId('action-close-panel').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(panel(page)).toHaveCount(0);
 
   const loginId = uniqueCode('a');
   const link = await add(page, loginId);
@@ -36,8 +38,9 @@ test('an administrator is added, and the link is shown once and copied', async (
   await expect(rowOf(page, loginId)).toContainText('Ada Lovelace');
   await page.getByTestId('action-close').click();
   await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL(/\/administrators\?open=\d+$/);
   await page.reload();
-  await expect(rowOf(page, loginId)).toBeVisible();
+  await expect(panel(page).getByRole('heading', { name: loginId })).toBeVisible();
   await expect(box).toHaveCount(0);
 });
 
@@ -46,15 +49,20 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   const loginId = uniqueCode('a');
   await add(page, loginId);
   const row = rowOf(page, loginId);
-  await row.getByTestId('action-edit').click();
+  await page.getByTestId('action-edit').click();
+  await expect(page.getByTestId('field-loginId')).toBeDisabled();
   await page.getByTestId('field-displayName').fill('Grace Hopper');
   await page.getByTestId('field-active').click();
   await page.getByTestId('action-submit').click();
+  await expect(page.getByTestId('action-edit')).toBeVisible();
+  await expect(panel(page)).toContainText('Inactive');
   await expect(row).toContainText('Grace Hopper');
   await expect(row).toContainText('Inactive');
 
-  // Nobody can shut oneself out.
-  await rowOf(page, 'sysadmin').getByTestId('action-edit').click();
+  // The list beside the panel stays usable. Nobody can shut oneself out.
+  await openRow(page, 'sysadmin');
+  await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
+  await page.getByTestId('action-edit').click();
   await page.getByTestId('field-active').click();
   await page.getByTestId('action-submit').click();
   await expect(page.getByText('You cannot make your own account inactive.')).toBeVisible();
@@ -74,19 +82,21 @@ test('a new link asks first and signs that person out', async ({ page, browser, 
   await theirs.getByTestId('action-submit').click();
   await expect(theirs.getByTestId('account-menu')).toBeVisible();
 
-  const row = rowOf(page, loginId);
-  await row.getByTestId('action-password-link').click();
+  await page.getByTestId('action-password-link').click();
   await expect(page.getByRole('alertdialog')).toContainText('signs the person out');
   await page.getByTestId('action-cancel').click();
   await expect(page.getByTestId('link')).toHaveValue(new RegExp(`#${token}$`));
-  await row.getByTestId('action-password-link').click();
+  await page.getByTestId('action-password-link').click();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('link')).not.toHaveValue(new RegExp(`#${token}$`));
   await theirs.reload();
   await expect(theirs).toHaveURL(/\/login/);
 
   // For oneself the question is another one.
-  await rowOf(page, 'sysadmin').getByTestId('action-password-link').click();
+  await openRow(page, 'sysadmin');
+  await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
+  await expect(page.getByTestId('link')).toHaveCount(0);
+  await page.getByTestId('action-password-link').click();
   await expect(page.getByRole('alertdialog')).toContainText('This is your own account');
   await page.getByTestId('action-cancel').click();
   await theirs.context().close();

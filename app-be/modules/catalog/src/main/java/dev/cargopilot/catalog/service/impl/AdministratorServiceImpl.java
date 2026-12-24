@@ -53,6 +53,11 @@ class AdministratorServiceImpl implements AdministratorService {
     }
 
     @Override
+    public AdministratorResponse get(long id) {
+        return accounts.findById(id).map(mapper::toResponse).orElseThrow(() -> Problem.notFound("administrator", id));
+    }
+
+    @Override
     @Transactional(CATALOG)
     public AdministratorCreated create(NewAdministrator request) {
         var account = accounts.saveAndFlush(new SystemAccount(request.loginId(), TextCleaner.clean(request.displayName())));
