@@ -1,9 +1,10 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
+import { SaveFailure } from '@/common/components/SaveFailure';
+import { RecordFailure } from '@/common/components/StatePage';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
@@ -37,14 +38,15 @@ const valuesOf = (partner: Partner | null) => ({
 
 export function PartnerForm({ id, search, tabKey, can }: ScreenProps) {
   const isNew = id === 'new';
-  const errorText = useErrorText();
-  const { data, error } = usePartner(id);
-  if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
+  const { data, error, refetch } = usePartner(id);
+  if (error) return <RecordFailure error={error} onRetry={() => void refetch()} />;
   if (!isNew && !data) return <Loading />;
-  return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={can('partner:write')} />;
+  return <Editor partner={data?.data ?? null} nth={parseNth(search)} tabKey={tabKey} canWrite={can('partner:write')} load={async () => (await refetch()).data?.data} />;
 }
 
-function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; nth: number; tabKey: string; canWrite: boolean }) {
+type EditorProps = { partner: Partner | null; nth: number; tabKey: string; canWrite: boolean; load: () => Promise<Partner | undefined> };
+
+function Editor({ partner, nth, tabKey, canWrite, load }: EditorProps) {
   const t = useTranslations();
   const nav = useNavigate();
   const [saved, setSaved] = useState(partner);
@@ -58,7 +60,6 @@ function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; n
     if (useTabs.getState().tabs.some((tab) => tab.key === tabKey && tab.title !== title)) rename({ title });
   });
 
-  const errorText = useErrorText();
   const save = useSavePartner(saved?.id ?? null);
   const onSaved = (record: Partner) => {
     if (!saved) {
@@ -82,6 +83,15 @@ function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; n
           },
         }).catch(() => {}),
   });
+
+  /** Starts over from what the backend holds now. */
+  async function reload() {
+    const now = await load();
+    if (!now) return;
+    save.reset();
+    form.reset(valuesOf(now));
+    setSaved(now);
+  }
 
   return (
     <form.AppForm>
@@ -117,7 +127,7 @@ function Editor({ partner, nth, tabKey, canWrite }: { partner: Partner | null; n
             </Card>
           ))}
         </FieldSet>
-        {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
+        {save.isError && <SaveFailure error={save.error} onReload={() => void reload()} />}
         {save.isSuccess && <Notice tone="success">{t('common.saved')}</Notice>}
         {canWrite && <form.SubmitButton className="justify-self-start">{t('common.save')}</form.SubmitButton>}
       </form.Frame>

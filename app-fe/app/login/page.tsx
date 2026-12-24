@@ -3,10 +3,10 @@ import { safeRedirect } from '@/common/auth/redirect';
 import { parseTheme } from '@/common/components/theme';
 import { SignInScreen } from '@/modules/platform/SignInScreen';
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirect?: string | string[]; add?: string }> }) {
-  const { redirect, add } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirect?: string | string[]; add?: string; ended?: string }> }) {
+  const { redirect, add, ended } = await searchParams;
   return (
-    <SignInScreen redirect={safeRedirect(typeof redirect === 'string' ? redirect : undefined)} add={add === '1'}
+    <SignInScreen redirect={safeRedirect(typeof redirect === 'string' ? redirect : undefined)} add={add === '1'} ended={ended === '1'}
       theme={parseTheme((await cookies()).get('theme')?.value)} />
   );
 }

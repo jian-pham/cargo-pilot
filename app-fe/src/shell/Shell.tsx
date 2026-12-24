@@ -38,9 +38,10 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
         </header>
         <SideMenu programs={context?.programs ?? []} path={path} initialWide={wideMenu} />
         <main className="flex min-h-0 min-w-0 flex-col">
-          {/* Only the "does not exist" text of an unknown address. It must go when the user moves on without a page load. */}
-          {matchRoute(path) === null && children}
-          {context ? <TabHost context={context} path={path} search={query && `?${query}`} />
+          {context ? (
+            // `children` is only the "does not exist" page of an unknown address. It must go when the user moves on without a page load.
+            <TabHost context={context} path={path} search={query && `?${query}`} missing={matchRoute(path) === null && children} />
+          )
             : isError ? (
               <div className="p-6">
                 <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{t('errors.unknown')}</Notice>

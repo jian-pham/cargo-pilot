@@ -5,5 +5,13 @@
   "nothingFound": "Nothing found.", "datePattern": "dd/mm/yyyy", "openCalendar": "Open the calendar of {name}",
   "language": "Language", "signOut": "Sign out", "leaveTitle": "Leave without saving?",
   "leaveText": "What you typed on this page will be lost.", "leave": "Leave without saving",
-  "copy": "Copy", "copied": "Copied"
+  "copy": "Copy", "copied": "Copied",
+  "goHome": "Go to home",
+  "recordMissing": "This record does not exist",
+  "recordMissingText": "It may have been removed, or the link is wrong.",
+  "recordForbidden": "You do not have access to this record",
+  "askAdministrator": "If you need it for your work, ask the administrator of your company.",
+  "loadNewVersion": "Load the new version",
+  "loadNewVersionTitle": "Load the new version?",
+  "loadNewVersionText": "What you typed and did not save will be replaced."
 }

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
-import { BACKEND, CONTEXT, ok } from './data';
+import { BACKEND } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
 
 const meta = { title: 'Frame', component: ScreenInShell, parameters: { ...at(''), backend: BACKEND } } satisfies Meta<typeof ScreenInShell>;
@@ -28,7 +28,3 @@ export const AccountMenuOpen: Story = {
 };
 
 export const Loading: Story = { parameters: { backend: { ...BACKEND, 'GET /context': 'never' } } };
-
-export const UnknownAddress: Story = { parameters: at('NOTHING') };
-
-export const NotAllowed: Story = { parameters: { ...at('MDM_CMP_PTN'), backend: { ...BACKEND, 'GET /context': ok({ ...CONTEXT, programs: [] }) } } };

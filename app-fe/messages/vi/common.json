@@ -5,5 +5,13 @@
   "nothingFound": "Không tìm thấy.", "datePattern": "nn/tt/nnnn", "openCalendar": "Mở lịch của {name}",
   "language": "Ngôn ngữ", "signOut": "Đăng xuất", "leaveTitle": "Rời trang mà không lưu?",
   "leaveText": "Những gì đã nhập ở trang này sẽ mất.", "leave": "Rời trang, không lưu",
-  "copy": "Sao chép", "copied": "Đã sao chép"
+  "copy": "Sao chép", "copied": "Đã sao chép",
+  "goHome": "Về trang chủ",
+  "recordMissing": "Bản ghi này không tồn tại",
+  "recordMissingText": "Bản ghi có thể đã bị xóa, hoặc đường dẫn bị sai.",
+  "recordForbidden": "Bạn không có quyền xem bản ghi này",
+  "askAdministrator": "Nếu cần cho công việc, hãy liên hệ quản trị viên của công ty bạn.",
+  "loadNewVersion": "Tải bản mới",
+  "loadNewVersionTitle": "Tải bản mới?",
+  "loadNewVersionText": "Những gì bạn đã nhập mà chưa lưu sẽ bị thay thế."
 }

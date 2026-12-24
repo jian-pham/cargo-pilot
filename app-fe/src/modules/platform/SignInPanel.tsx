@@ -16,7 +16,9 @@ import { useAccounts } from './account/hooks';
 /** `account` is the signed-out account being resumed. */
 type View = { name: 'form'; account?: Account } | { name: 'chooser' };
 
-export function SignInPanel({ redirect, add }: { redirect: string; add: boolean }) {
+/** `ended`: the user did not ask for this page; the session ran out in the middle of work. */
+export function SignInPanel({ redirect, add, ended }: { redirect: string; add: boolean; ended: boolean }) {
+  const t = useTranslations('login');
   const accounts = useAccounts();
   // null until the user chooses: then the browser's accounts decide, which the server cannot know.
   const [chosen, setChosen] = useState<View | null>(null);
@@ -28,25 +30,33 @@ export function SignInPanel({ redirect, add }: { redirect: string; add: boolean 
   // A full page load, because the account changes (ADR 0003).
   const open = (slot: number) => location.assign(formatAddress({ ...parseAddress(redirect), account: slot }));
 
+  // A browser without accounts had no session that could end: somebody opened a link.
+  const why = ended && accounts.length > 0 && <Notice tone="info" className="mb-4">{t('sessionEnded')}</Notice>;
   if (view.name === 'chooser') {
     return (
-      <AccountChooser
-        accounts={accounts}
-        focusHeading={chosen !== null}
-        onPick={(a) => (a.refreshToken ? open(a.slot) : setChosen({ name: 'form', account: a }))}
-        onAnother={() => setChosen({ name: 'form' })}
-      />
+      <>
+        {why}
+        <AccountChooser
+          accounts={accounts}
+          focusHeading={chosen !== null}
+          onPick={(a) => (a.refreshToken ? open(a.slot) : setChosen({ name: 'form', account: a }))}
+          onAnother={() => setChosen({ name: 'form' })}
+        />
+      </>
     );
   }
   return (
-    <SignInForm
-      account={view.account}
-      focus={chosen !== null}
-      // Signing in adds an account, which must not turn this form into the chooser on the way out.
-      onSubmit={() => setChosen(view)}
-      onSignedIn={open}
-      onBack={accounts.length ? () => setChosen({ name: 'chooser' }) : undefined}
-    />
+    <>
+      {why}
+      <SignInForm
+        account={view.account}
+        focus={chosen !== null}
+        // Signing in adds an account, which must not turn this form into the chooser on the way out.
+        onSubmit={() => setChosen(view)}
+        onSignedIn={open}
+        onBack={accounts.length ? () => setChosen({ name: 'chooser' }) : undefined}
+      />
+    </>
   );
 }
 
@@ -92,12 +102,12 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
           </div>
         ) : (
           <>
-            <form.AppField name="tenant" validators={{ onSubmit: required }}>
-              {(field) => <field.TextInput label={t('tenant')} autoComplete="organization" autoFocus={focus} />}
-            </form.AppField>
-            <form.AppField name="loginId" validators={{ onSubmit: required }}>
-              {(field) => <field.TextInput label={t('loginId')} autoComplete="username" />}
-            </form.AppField>
+              <form.AppField name="tenant" validators={{ onSubmit: required }}>
+                {(field) => <field.TextInput label={t('tenant')} autoComplete="organization" autoFocus={focus} />}
+              </form.AppField>
+              <form.AppField name="loginId" validators={{ onSubmit: required }}>
+                {(field) => <field.TextInput label={t('loginId')} autoComplete="username" />}
+              </form.AppField>
           </>
         )}
         <form.AppField name="password" validators={{ onSubmit: required }}>

@@ -51,8 +51,10 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 
 | Answer | What the user gets |
 | --- | --- |
-| 401 | The token is renewed once and the call repeated. If that fails, the sign-in page |
+| 401 | The token is renewed once and the call repeated. If that fails, the sign-in page, which says that the session has ended |
 | A refusal | The backend's `message`. After a 403 the shell also asks for `/api/context` again: a right was taken away |
+| 403 or 404 of a screen or a record | `StatePage` in the tab: what happened, what to do, and a way home |
+| 409 `staleVersion` | `SaveFailure`: the message, and a button that loads the new version after a question |
 | A refusal of a field | The backend's `message` of that field, beside it |
 | No answer | A read is tried twice more, then our own `errors.noAnswer`. A write is not repeated |
 | An answer that is not the backend's, such as a proxy's | `errors.unknown` |
@@ -111,7 +113,7 @@ downloaded when the application is built and served by us, so no user's browser 
 ```text
 /u/{n}/{lang}/{tab}?{search}
 
-/u/0/vi/PARTNER_5
+/u/0/vi/MDM_CMP_PTN_5
 /u/0/vi/MDM_CMP_PTN?q=blue&page=2
 ```
 

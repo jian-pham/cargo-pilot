@@ -1,7 +1,8 @@
 # Frontend: failures, logs and reports
 
-- **Status:** Draft, waiting for the owner. **Planned**: nothing here is built. Today a failure is a text on the screen, a crash
-  shows Next's own page, and the frontend logs nothing after it has started.
+- **Status:** Draft, waiting for the owner. Built for review: the pages for 403 and 404, the reason on the sign-in page
+  after a 401, and "load the new version" after a `staleVersion`; see "Failures" in Storybook, port 6008. The rest is **planned**:
+  other failures are a text on the screen, a crash shows Next's own page, and the frontend logs nothing after it has started.
 
 How an answer of the backend becomes a text is in [Frontend](frontend.md#failures). This file is where the text is shown, what
 happens when our own code fails, and how we hear of it.

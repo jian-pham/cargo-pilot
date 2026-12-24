@@ -13,7 +13,7 @@ export const SlotProvider = SlotContext.Provider;
 const nextFollows = () => Object.hasOwn(window.history, 'pushState');
 
 /**
- * Inside the app a target is `{tab}?{search}`, such as PARTNER_5, never /u/0/vi/PARTNER_5. The rest is added here only.
+ * Inside the app a target is `{tab}?{search}`, such as MDM_CMP_PTN_5, never /u/0/vi/MDM_CMP_PTN_5. The rest is added here only.
  * The History API changes the address without asking the server; Next keeps usePathname and useSearchParams in step.
  */
 export function useNavigate() {

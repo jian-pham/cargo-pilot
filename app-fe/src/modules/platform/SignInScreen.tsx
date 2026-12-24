@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/common/ui/card';
 import { SignInPanel } from './SignInPanel';
 
 /** The whole page at /login. The page itself only reads the address and the cookies. */
-export function SignInScreen({ redirect, add, theme }: { redirect: string; add: boolean; theme: Theme }) {
+export function SignInScreen({ redirect, add, ended = false, theme }: { redirect: string; add: boolean; ended?: boolean; theme: Theme }) {
   const name = useTranslations('app')('name');
   return (
     <div className="grid min-h-dvh bg-sunken lg:grid-cols-[5fr_7fr]">
@@ -19,7 +19,7 @@ export function SignInScreen({ redirect, add, theme }: { redirect: string; add: 
         </div>
         <Card>
           <CardContent className="px-6 py-2">
-            <SignInPanel redirect={redirect} add={add} />
+            <SignInPanel redirect={redirect} add={add} ended={ended} />
           </CardContent>
         </Card>
         <div className="flex flex-wrap items-center justify-center gap-2">
