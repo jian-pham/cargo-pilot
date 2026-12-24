@@ -1,7 +1,7 @@
 # Menu, programs and who sees them
 
-- **Status:** Draft. The owner asked on 2026-12-23 for the three screens Master Menu, Program Management and Menu Role
-  Management, set by both the system administrator and the tenant administrator. Everything else here is a proposal.
+- **Status:** Approved (2026-12-24). The owner asked on 2026-12-23 for the three screens Master Menu, Program Management and Menu
+  Role Management, set by both the system administrator and the tenant administrator, and agreed to the rest.
 
 ## Goal
 
@@ -59,9 +59,8 @@ other sites.
 - **AC-7** Given a user without `menu:write`, when they call it directly, then it is refused.
 - **AC-8** Given changed starting roles, then a new tenant has them and an existing one is unchanged.
 
-## Open questions
+## Answered by the owner on 2026-12-24
 
-1. May a tenant add areas and groups of its own? **Recommended: yes for both.** Renaming alone is often not enough, and they
-   touch nobody else.
-2. May the system administrator open the roles of an existing tenant? **Recommended: no.** It keeps to "never sees a tenant's
-   data", and a wrong click would change somebody else's rights.
+1. A tenant may add areas and groups of its own. Renaming alone is often not enough, and they touch nobody else.
+2. The system administrator may not open the roles of an existing tenant. It keeps to "never sees a tenant's data", and a wrong
+   click would change somebody else's rights.

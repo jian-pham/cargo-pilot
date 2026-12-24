@@ -34,7 +34,7 @@ the gateway fetches the public keys from `BACKEND_URL`. Only the gateway's port 
 - [ ] A signing key pair kept outside the container: now a new container makes a new pair and signs everyone out
 - [ ] A way to add the first company: the catalog has no API yet (ADR 0009)
 - [ ] The database key pair kept outside the container as well, and backed up apart from the databases
-- [ ] First system administrator: only the development seed has one ([proposal](../02-design/three-levels.md#open-questions))
+- [ ] First system administrator: only the development seed has one ([agreed, not built](../02-design/three-levels.md#answered-by-the-owner-on-2026-12-24))
 - [ ] Daily database backup, with a restore that was tried
 - [ ] Images tagged by commit, so going back is starting the previous tag. Migrations only add, so old code still runs
 - [ ] Logs and an alert when health fails

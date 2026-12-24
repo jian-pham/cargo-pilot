@@ -1,9 +1,8 @@
 # 0025. The code of a screen says where it is in the menu
 
 - **Date:** 2026-12-23
-- **Status:** The owner set the form on 2026-12-23, with the examples `ACC_OPR_INV` and `OCE_MST_OEM`. The details marked
-  "ours" are a proposal. Built only for
-  `ADM_LOG_ACT`; the other screen of today is still `PARTNER`.
+- **Status:** Accepted. The owner set the form on 2026-12-23, with the examples `ACC_OPR_INV` and `OCE_MST_OEM`, and agreed on
+  2026-12-24 to the details marked "ours" and to the first list of codes.
 
 ## Context
 
@@ -50,7 +49,7 @@ where the screen is, and with a hundred screens such short names collide.
 
 ## First list of codes
 
-Ours, proposed because the owner left it to us. A name here is reserved, not planned: only what the [scope](../../01-business/scope.md) names
+Ours, agreed by the owner. A name here is reserved, not planned: only what the [scope](../../01-business/scope.md) names
 is built.
 
 | Area | Group | Screens |

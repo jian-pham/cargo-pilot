@@ -1,7 +1,6 @@
 # Screens for administration: design
 
-- **Status:** Level 1 was approved by the owner on 2026-12-23 and is being built. The screens of level 2 are a draft; their business
-  files are approved.
+- **Status:** Approved: level 1 on 2026-12-23, level 2 on 2026-12-24
 - **Business:** [Tenants and subscriptions](../01-business/tenants-and-subscriptions.md),
   [users and offices](../01-business/users-and-offices.md), [roles](../01-business/roles-and-permissions.md)
 - **Module:** frontend `src/system` for level 1, `platform` for level 2
@@ -32,9 +31,9 @@ A saved connection shows host, database and user. The password field is always e
 
 | Program | What is on it |
 | --- | --- |
-| `OFFICE` | List and entry: code, name, time zone chosen from a list, with the time there now |
-| `USER` | List with office, roles and state, and "12 of 50 users". Entry; buttons for a new link and for making inactive |
-| `ROLE` | List. Entry: a table of programs and controls to tick. Those outside the package are not shown |
+| `ADM_ORG_OFC` | List and entry: code, name, time zone chosen from a list, with the time there now |
+| `ADM_ORG_USR` | List with office, roles and state, and "12 of 50 users". Entry; buttons for a new link and for making inactive |
+| `ADM_ORG_ROL` | List. Entry: a table of programs and controls to tick. Those outside the package are not shown |
 
 A link is shown once with a copy button, and the text says that it works for 24 hours. It opens a page without tabs where
 the person chooses a password.
@@ -61,4 +60,4 @@ New refusals, each 409: `officeInUse`, `userLimitReached`, `connectionFailed`. A
 - [ ] 1. The frame and sign-in
 - [ ] 2. Tenants, customers and packages, then the log and administrators
 - [ ] 3. The page that opens a link and chooses a password (users AC-1)
-- [ ] 4. `OFFICE` and `USER` (users AC-2 to AC-7), then `ROLE`
+- [ ] 4. `ADM_ORG_OFC` and `ADM_ORG_USR` (users AC-2 to AC-7), then `ADM_ORG_ROL`

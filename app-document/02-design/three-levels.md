@@ -138,16 +138,15 @@ keeps its own tables and makes a `SignIn` for them.
 - [ ] 6. Users, offices, roles and controls: the tasks of [Roles and controls](roles-and-controls.md)
 - [ ] 7. Screens of level 1, then of level 2
 
-## Open questions
+## Answered by the owner on 2026-12-24
 
-Nothing of this is built. The owner decides.
+Nothing of this is built.
 
-1. **How is the first system administrator of a real environment made?** Development has `sysadmin`. Proposal: the application is
+1. **How is the first system administrator of a real environment made?** Development has `sysadmin`. The application is
    started once with a command, `--create-administrator=<login>`. It adds the account and prints a link on the operator's own
    screen, not in the log, and ends without serving anybody. It refuses while an active administrator exists.
    - Whoever can run it can already read the catalog's password, so it opens nothing new, and no default password exists.
    - Rejected: a password in an environment variable stays there and is known to many. A first visitor who names themselves
      administrator is a race that a stranger can win. Writing the row by hand needs a hash made elsewhere and leaves no log.
-2. **What if the last administrator loses the password?** The same command could make a new link for an account that exists,
-   and log it.
-3. **A second factor** for system administrators.
+2. **What if the last administrator loses the password?** The same command makes a new link for an account that exists, and logs it.
+3. **A second factor** for system administrators: yes, before the first real customer. Which kind is not designed yet.

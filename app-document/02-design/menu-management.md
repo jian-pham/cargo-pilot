@@ -1,6 +1,6 @@
 # Menu, programs and who sees them: design
 
-- **Status:** Draft. Its business file is not approved, so nothing here may be built yet.
+- **Status:** Draft, waiting for the owner. Its business file was approved on 2026-12-24. Nothing here is built.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
 - **Module:** `catalog` for the standard, `platform` for the tenant

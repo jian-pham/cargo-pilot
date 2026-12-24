@@ -1,6 +1,6 @@
 # Offices: design
 
-- **Status:** Draft, waiting for the owner. The table and the clock are built; no call reads or writes an office yet.
+- **Status:** Approved (2026-12-24)
 - **Business:** [Users and offices](../01-business/users-and-offices.md), approved
 - **Module:** `platform`, `src/modules/platform`
 
@@ -35,7 +35,7 @@ is opened again. The screen asks before it saves this.
 
 ## Screens
 
-`ADM_USR_OFC`, area Administration: a list, and one form with code, name, time zone from a list with the time there now, and active.
+`ADM_ORG_OFC`, area Administration: a list, and one form with code, name, time zone from a list with the time there now, and active.
 The migration that adds the screen gives the two rights their program.
 
 ## Risks

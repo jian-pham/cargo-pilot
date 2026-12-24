@@ -17,10 +17,10 @@ The directories follow the life of a feature. Each stage starts from the output 
 | --- | --- | --- | --- | --- |
 | Trade partners | Built before this process, no file | [Schema](02-design/schema.md), [API](02-design/api.md) | Done | Done |
 | [Customers, tenants, subscriptions](01-business/tenants-and-subscriptions.md) | Approved | [Level 1 approved](02-design/three-levels.md), [screens](02-design/administration-screens.md), [decision](02-design/decisions/0009-tenant-catalog.md) | Built: the calls and the screens at `/system` | Backend tests, E2E of the screens |
-| [Users and offices](01-business/users-and-offices.md) | Approved | [Draft](02-design/three-levels.md), [screens](02-design/administration-screens.md) | Backend of users built. Not built: the calls for offices, the screens | Backend tests of AC-1 to 3 and 6 to 8 |
+| [Users and offices](01-business/users-and-offices.md) | Approved | [Offices](02-design/offices.md), [screens](02-design/administration-screens.md) approved | Backend of users built. Not built: the calls for offices, the screens | Backend tests of AC-1 to 3 and 6 to 8 |
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | Backend built, and screens draw the controls of the user. Not built: the screens of roles and users, the limit by office, a control on a part of a screen | Backend tests of AC-1 to 5 and 7 to 9; E2E of AC-3, 5 |
 | [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | Built, for partners. Not built: fields that need another right (AC-7) | Backend tests of AC-1 to 6 and 8 to 11; E2E of AC-1, 2, 5, 9 |
-| [Menu, programs and who sees them](01-business/menu-and-programs.md) | **Draft, waiting for the owner** | [Draft](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | | |
+| [Menu, programs and who sees them](01-business/menu-and-programs.md) | Approved | [Draft](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | | |
 | [Options of a tenant](01-business/tenant-options.md) | **Draft, waiting for the owner** | [Draft](02-design/settings.md) | | |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
