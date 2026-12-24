@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, CODE_IN_USE, open, uniqueCode } from './session';
+import { call, CODE_IN_USE, open, panel, uniqueCode } from './session';
 
 /** The catalog sells a program only once it is built, so the real one may not have these yet. */
 async function needPrograms(page: Page, ...codes: string[]) {
@@ -27,7 +27,9 @@ test('a package is checked, added, found and changed', async ({ page }) => {
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(/\/system\/en\/packages\/\d+$/);
+  await expect(page).toHaveURL(/\/system\/en\/packages\?open=\d+$/);
+  await expect(panel(page)).toContainText('Shipments');
+  await page.getByTestId('action-edit').click();
   await expect(page.getByTestId('field-code')).toBeDisabled();
   await expect(page.getByTestId('field-programs-SHIPMENT')).toBeChecked();
 
@@ -55,7 +57,8 @@ test('taking a program away from a package in use asks first', async ({ page }) 
     connection: { host: 'postgres', port: 5432, databaseName: 'd', username: 'u', password: 'p', poolSize: 5 },
   });
   const programs = async () => (await call(page, 'get', `/packages/${id}`)).programs.sort();
-  await page.goto(`/system/en/packages/${id}`);
+  await page.goto(`/system/en/packages?open=${id}`);
+  await page.getByTestId('action-edit').click();
   await expect(page.getByText('1 tenant has this package today.')).toBeVisible();
 
   await page.getByTestId('field-programs-SHIPMENT').click();
@@ -70,6 +73,7 @@ test('taking a program away from a package in use asks first', async ({ page }) 
   expect(await programs()).toEqual(['MDM_CMP_PTN']);
 
   // Adding takes nothing away.
+  await page.getByTestId('action-edit').click();
   await page.getByTestId('field-programs-INVOICE').click();
   await page.getByTestId('action-submit').click();
   await expect.poll(programs).toEqual(['INVOICE', 'MDM_CMP_PTN']);

@@ -38,7 +38,7 @@ export function NewTenant() {
       try {
         // The checks of the fields leave no number empty.
         const { data } = await create.mutateAsync({ ...value, ...toSubscription(value), connection: value.connection as Connection });
-        router.replace(`tenants/${data.code}`);
+        router.replace(`tenants?open=${data.code}`);
       } catch { /* shown below the fields */ }
     },
   });

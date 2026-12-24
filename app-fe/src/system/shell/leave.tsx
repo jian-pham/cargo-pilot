@@ -29,7 +29,7 @@ export function LeaveProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Every link between the system pages. `href` is a target such as packages/5. It asks first when text on the page would be lost. */
+/** Every link between the system pages. `href` is a target such as packages?open=5. It asks first when text on the page would be lost. */
 export function PageLink({ href, ...props }: Omit<ComponentProps<typeof Link>, 'href'> & { href: string }) {
   const { leave } = useLeave();
   const router = useSystemRouter();

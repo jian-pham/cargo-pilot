@@ -29,6 +29,9 @@ Needs Docker, JDK 21, and Node 24 or later.
 | Gateway in front of it, on 8080 | Start the backend with `PORT=8082`, then `cd app-be && ./gradlew :gateway:bootRun --args=--spring.profiles.active=dev` |
 | EDI service | `cd app-be && ./gradlew :edi:bootRun` |
 | Frontend | `cd app-fe && pnpm install && pnpm run dev` |
+| The components, on 6007, and the screens with every state, on 6008 | `cd app-fe && pnpm storybook`, `pnpm storybook:screens` ([ADR 0027](../02-design/decisions/0027-storybook.md)) |
+
+In VS Code the same commands, the tests and the Compose stack are in "Run and Debug" (`.vscode/launch.json`).
 
 Ports: web 3000, backend 8080, EDI 8081 (local runs only), PostgreSQL 5432, RabbitMQ 5672 and 15672,
 Redis 6379. In the Compose stack 8080 is the gateway and 8082 the backend, whose Swagger page is there.

@@ -15,12 +15,12 @@ The file of a decision has its exact status. This table is the overview.
 | [0006](0006-documents-before-code.md) | Documents before code | Yes | Yes |
 | [0007](0007-technology-stack.md) | Technology stack | Yes, data row replaced by 0015 | Partly |
 | [0008](0008-gateway-and-token-revocation.md) | Gateway, key pairs, revocation | Partly | Yes |
-| [0009](0009-tenant-catalog.md) | Tenant catalog | Yes | Database layer. No calls, and the package is not checked |
-| [0010](0010-access-rules.md) | Roles in the database, API rules in a file | Yes | The file |
+| [0009](0009-tenant-catalog.md) | Tenant catalog | Yes | Yes |
+| [0010](0010-access-rules.md) | Roles in the database, API rules in a file | Yes | Yes |
 | [0011](0011-frontend-calls-and-components.md) | Frontend calls and components | Yes | Partly |
 | [0012](0012-gridnova-data-grid.md) | The gridnova data grid | Yes | Yes |
 | [0013](0013-addresses.md) | Addresses | No | Yes |
-| [0014](0014-time-and-office-time-zone.md) | Time as an epoch, shown on the office's clock | Partly | Backend |
+| [0014](0014-time-and-office-time-zone.md) | Time as an epoch, shown on the office's clock | Partly | Yes, except entering a time |
 | [0015](0015-backend-module-layout.md) | The same packages in every backend module | Yes | Yes |
 | [0016](0016-refusals-and-languages.md) | Refusals and languages | Partly | Backend and gateway |
 | [0017](0017-logging.md) | Logging | Yes | Yes |
@@ -30,7 +30,7 @@ The file of a decision has its exact status. This table is the overview.
 | [0021](0021-document-numbers.md) | Document numbers | No | No |
 | [0022](0022-weights-and-measures.md) | Weights and measures | No | No |
 | [0023](0023-saving-twice.md) | Saving twice makes one record | Yes | No |
-| [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Frontend |
+| [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Yes |
 | [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | Yes | Yes |
 | [0026](0026-where-a-record-opens.md) | A record opens in a side panel over its list, a large one in a tab | Yes | Yes |
 | [0027](0027-storybook.md) | Designs are kept in Storybook | Yes | Yes |

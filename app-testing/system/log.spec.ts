@@ -38,7 +38,7 @@ test('a change shows on the log at once', async ({ page }) => {
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('field-name').fill('Logged');
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(/\/customers\/\d+$/);
+  await expect(page).toHaveURL(/\/customers\?open=\d+$/);
   await page.getByTestId('menu-log').click();
   await expect(rows.filter({ hasText: code })).toContainText('Customer added');
 });

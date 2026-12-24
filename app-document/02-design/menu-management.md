@@ -97,10 +97,12 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - Both use the same component for the two administrators, in `src/common`; only the calls differ.
 - Every table is gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)).
 
-**As built in the frontend**, which differs from the above in three points:
+**As built in the frontend**, which differs from the above:
 
 - Names, icon and place are edited in a dialog that the row opens, not in the cells: one save checks both names together, and a move
   needs a list of groups. Shown or hidden is a switch in the row, and the order goes up or down from the menu of the row.
+- A program opens in the side panel of ADR 0026: `programs?open=MDM_CMP_PTN`. An entry of the menu keeps a small window, because its record
+  is already read in the row.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - The preview offers the roles of the first page of the list of roles.
 

@@ -38,4 +38,5 @@ several records opens and closes a tab for each.
 - One new record of a small kind at a time. Two at once (answered 2026-12-23) remains possible for records in tabs.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.
-- The pages at `/system` still open their records on a page of their own. Not decided.
+- The same holds at `/system`, asked for by the owner on 2026-12-24. A tenant is named by its code: `tenants?open=acme`. A new tenant keeps
+  a page of its own, for the many fields. Administrators stay in a small window: two fields, and no call for a single one.

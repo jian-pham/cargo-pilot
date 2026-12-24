@@ -20,7 +20,7 @@ export function LogList() {
     { key: 'action', header: t('action'), width: 190, cell: (line) => (t.has(`actions.${line.action}`) ? t(`actions.${line.action}`) : line.action) },
     {
       key: 'tenant', header: t('tenant'), width: 130,
-      cell: (line) => line.tenantCode && <PageLink href={`tenants/${encodeURIComponent(line.tenantCode)}`} className="
+      cell: (line) => line.tenantCode && <PageLink href={`tenants?open=${encodeURIComponent(line.tenantCode)}`} className="
         text-primary
         hover:underline
       ">{line.tenantCode}</PageLink>,

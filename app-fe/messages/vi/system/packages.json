@@ -1,5 +1,5 @@
 {
-  "new": "Gói mới", "maxUsers": "Số người dùng tối đa", "programs": "Chương trình", "tenants": "Số công ty", "empty": "Chưa có gói.",
+  "new": "Gói mới", "one": "Gói", "maxUsers": "Số người dùng tối đa", "programs": "Chương trình", "tenants": "Số công ty", "empty": "Chưa có gói.",
   "noMatch": "Không có gói khớp “{q}”.",
   "reach": "{count} công ty đang dùng gói này. Thay đổi có hiệu lực từ thao tác tiếp theo của họ.",
   "takeTitle": "Bỏ chương trình khỏi gói?", "take": "Bỏ và lưu",

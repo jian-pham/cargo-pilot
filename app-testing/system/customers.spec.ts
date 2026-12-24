@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, CODE_IN_USE, open, row, uniqueCode } from './session';
+import { call, CODE_IN_USE, open, panel, row, uniqueCode } from './session';
 
 test('a customer is added, changed, suspended and activated', async ({ page }) => {
   await open(page, '/system/en/customers');
@@ -13,8 +13,10 @@ test('a customer is added, changed, suspended and activated', async ({ page }) =
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(/\/customers\/\d+$/);
-  await expect(page.getByRole('heading', { name: 'Northwind' })).toBeVisible();
+  await expect(page).toHaveURL(/\/customers\?open=\d+$/);
+  await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
+  await expect(panel(page)).toContainText('Northwind');
+  await page.getByTestId('action-edit').click();
   await expect(page.getByTestId('field-code')).toBeDisabled();
 
   await page.getByTestId('field-name').fill('Northwind Logistics');
@@ -22,7 +24,7 @@ test('a customer is added, changed, suspended and activated', async ({ page }) =
   await expect(page.getByRole('status')).toHaveText('Saved.');
   await page.getByTestId('action-suspend').click();
   await page.getByTestId('action-confirm').click();
-  await expect(page.getByText('Suspended')).toBeVisible();
+  await expect(panel(page).getByText('Suspended')).toBeVisible();
   await page.getByTestId('action-activate').click();
   await expect(page.getByTestId('action-suspend')).toBeVisible();
 
@@ -33,8 +35,36 @@ test('a customer is added, changed, suspended and activated', async ({ page }) =
   await expect(row(page, code)).toContainText('Northwind Logistics');
 });
 
+test('a record opens over the list, which stays usable, and the address names it', async ({ page }) => {
+  const [first, second] = [uniqueCode('A').toUpperCase(), uniqueCode('B').toUpperCase()];
+  for (const code of [first, second]) await call(page, 'post', '/customers', { code, name: `Customer ${code}`, contact: null });
+  await open(page, `/system/en/customers?q=${first}`);
+  await row(page, first).getByRole('link').click();
+  await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
+  await expect(page).toHaveURL(/\/customers\?q=\w+&open=\d+$/);
+  await page.reload();
+  await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
+
+  // A search keeps the panel, and another row waits for an answer about text that is not saved.
+  await page.getByTestId('search').fill(second);
+  await page.getByTestId('search').press('Enter');
+  await expect(row(page, second)).toBeVisible();
+  await page.getByTestId('action-edit').click();
+  await page.getByTestId('field-name').fill('Half typed');
+  await row(page, second).getByRole('link').click();
+  await page.getByTestId('action-cancel').click();
+  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+  await row(page, second).getByRole('link').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
+  await page.getByTestId('action-close-panel').click();
+  await expect(panel(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
+});
+
 test('leaving a page asks first when something is not saved', async ({ page }) => {
-  await open(page, '/system/en/customers/new');
+  await open(page, '/system/en/customers?open=new');
   await page.getByTestId('field-name').fill('Half typed');
   await page.getByTestId('menu-customers').click();
   await page.getByTestId('action-cancel').click();

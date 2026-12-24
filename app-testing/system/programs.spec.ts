@@ -8,7 +8,10 @@ test('a program is found, renamed, and turned off only after a question', async 
   await expect(page.locator('[data-row-id]')).toHaveCount(1);
   const partners = row(page, 'MDM_CMP_PTN');
   await expect(partners).toContainText('On');
-  await partners.getByTestId('action-edit').click();
+  await partners.getByRole('link').click();
+  await expect(page).toHaveURL(/open=MDM_CMP_PTN$/);
+  await expect(page.getByTestId('record-panel')).toContainText('Open, Change');
+  await page.getByTestId('action-edit').click();
   await page.getByTestId('field-nameEn').fill('');
   await page.getByTestId('action-submit').click();
   await expect(page.getByText('Required')).toBeVisible();
@@ -24,7 +27,7 @@ test('a program is found, renamed, and turned off only after a question', async 
   await expect(partners).toContainText('Partners');
 
   // Turning it on again asks nothing.
-  await partners.getByTestId('action-edit').click();
+  await page.getByTestId('action-edit').click();
   await page.getByTestId('field-nameEn').fill('Trade partners');
   await page.getByTestId('field-active').click();
   await page.getByTestId('action-submit').click();
@@ -33,8 +36,13 @@ test('a program is found, renamed, and turned off only after a question', async 
 });
 
 test('a screen of administration cannot be turned off', async ({ page }) => {
-  await open(page, '/system/en/programs?q=ADM_ORG_USR');
-  await row(page, 'ADM_ORG_USR').getByTestId('action-edit').click();
+  await open(page, '/system/en/programs?open=ADM_ORG_USR');
+  await page.getByTestId('action-edit').click();
   await expect(page.getByTestId('field-active')).toBeDisabled();
   await expect(page.getByText('A screen of administration cannot be turned off.')).toBeVisible();
+});
+
+test('a program that does not exist says so in the panel', async ({ page }) => {
+  await open(page, '/system/en/programs?open=NOBODY');
+  await expect(page.getByTestId('record-panel')).toContainText('This record does not exist');
 });
