@@ -6,7 +6,7 @@
   "language": "Ngôn ngữ", "signOut": "Đăng xuất", "leaveTitle": "Rời trang mà không lưu?",
   "leaveText": "Những gì đã nhập ở trang này sẽ mất.", "leave": "Rời trang, không lưu",
   "copy": "Sao chép", "copied": "Đã sao chép",
-  "view": "Xem", "history": "Lịch sử", "actionOf": "{action}: {name}", "actionsOf": "Thao tác với {name}", "edit": "Sửa", "details": "Thông tin",
+  "view": "Xem", "history": "Lịch sử", "actionsOf": "Thao tác với {name}", "edit": "Sửa", "details": "Thông tin",
   "columns": "Cột", "companyColumns": "Về cột của công ty",
   "columnsNotLoaded": "Không tải được cột của bạn. Bạn đang thấy cột mặc định.",
   "columnsNotSaved": "Không lưu được cột của bạn.",

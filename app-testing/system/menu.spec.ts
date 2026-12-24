@@ -6,8 +6,8 @@ test.describe.configure({ mode: 'default' });
 test.beforeEach(({ page }) => open(page, '/system/en/menu'));
 
 async function act(page: Page, code: string, action: string) {
-  await page.getByTestId(`actions-${code}`).click();
-  await page.getByTestId(`action-${action}`).click();
+  await page.locator(`[data-row-id$=":${code}"]`).getByTestId('row-actions').click();
+  await page.getByTestId(`action-row-${action}`).click();
 }
 const codes = (page: Page) => page.locator('[data-row-id]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
 

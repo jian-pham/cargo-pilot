@@ -9,6 +9,11 @@ test('a click on a row opens nothing, and its button views, edits and shows the 
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
   await expect(panel(page)).toHaveCount(0);
 
+  // Anywhere in the cell, not only on the three dots.
+  await page.getByRole('row').filter({ hasText: 'BLUEOCEAN' }).getByRole('gridcell').first().click({ position: { x: 2, y: 2 } });
+  await expect(page.getByRole('menuitem')).toHaveText(['View', 'Edit', 'History']);
+  await page.keyboard.press('Escape');
+
   await openRow(page, 'BLUEOCEAN');
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
   await expect(panel(page).getByLabel('Name')).toHaveCount(0);

@@ -21,8 +21,8 @@ async function toStandard(page: Page) {
 test('AC-1, AC-6 a renamed group is seen in this company only, and goes back to standard with the whole menu', async ({ page, browser, baseURL }) => {
   await openMenu(page);
   await page.getByTestId('fold-MDM').click();
-  await page.getByTestId('actions-MDM_CMP').click();
-  await page.getByTestId('action-edit').click();
+  await row(page, 'GROUP:MDM_CMP').getByTestId('row-actions').click();
+  await page.getByTestId('action-row-edit').click();
   await page.getByTestId('field-nameEn').fill('Business partners');
   await page.getByTestId('action-submit').click();
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Changed here');

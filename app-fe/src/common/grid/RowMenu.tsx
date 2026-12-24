@@ -15,6 +15,8 @@ export type RowAction = {
   href?: string;
   /** Asked before it runs, for what cannot be undone. The entry is then red, and stands last. */
   confirm?: { title: string; text: string };
+  /** Shown in grey: it makes sense here, but not now. */
+  disabled?: boolean;
 };
 /** What can be done with the record of a row. An entry that this user may not use, or that makes no sense for this record, is left out. */
 export type RowActions<T> = {
@@ -25,32 +27,21 @@ export type RowActions<T> = {
   isOpen?: (row: T) => boolean;
 };
 
-/** The button at the start of a row: a menu, or the thing itself where there is only one to do. */
+/** The menu at the start of a row. Its button fills the cell, so a click anywhere in the cell opens it, also where there is only one entry. */
 export function RowMenu<T>({ row, actions, onAsk }: { row: T; actions: RowActions<T>; onAsk: (action: RowAction) => void }) {
   const t = useTranslations('common');
   const all = actions.of(row).toSorted((a, b) => Number(!!a.confirm) - Number(!!b.confirm));
   if (all.length === 0) return null;
-  const only = all.length === 1 && !all[0]!.confirm ? all[0]! : null;
-  if (only) {
-    const Icon = only.icon;
-    const look = { variant: 'ghost', size: 'icon-xs', 'aria-label': t('actionOf', { action: only.label, name: actions.name(row) }), 'aria-current': actions.isOpen?.(row) || undefined } as const;
-    if (only.href === undefined) return <Button {...look} data-testid="row-actions" onClick={only.run}><Icon aria-hidden /></Button>;
-    return (
-      <Button {...look} data-testid="row-actions" nativeButton={false} render={<a href={only.href} />} onClick={(e) => { if (isPlainClick(e)) { e.preventDefault(); only.run(); } }}>
-        <Icon aria-hidden />
-      </Button>
-    );
-  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={(
-        <Button variant="ghost" size="icon-xs" aria-label={t('actionsOf', { name: actions.name(row) })} aria-current={actions.isOpen?.(row) || undefined} data-testid="row-actions" />
+        <Button variant="ghost" className="absolute inset-0 size-full rounded-none focus-visible:ring-inset" aria-label={t('actionsOf', { name: actions.name(row) })} aria-current={actions.isOpen?.(row) || undefined} data-testid="row-actions" />
       )}><EllipsisIcon aria-hidden /></DropdownMenuTrigger>
       <DropdownMenuContent className="w-auto">
         {all.map((action) => {
-          const { key, label, icon: Icon, href, confirm, run } = action;
+          const { key, label, icon: Icon, href, confirm, disabled, run } = action;
           return (
-            <DropdownMenuItem key={key} data-testid={`action-row-${key}`} variant={confirm ? 'destructive' : 'default'} render={href === undefined ? undefined : <a href={href} />}
+            <DropdownMenuItem key={key} data-testid={`action-row-${key}`} disabled={disabled} variant={confirm ? 'destructive' : 'default'} render={href === undefined ? undefined : <a href={href} />}
               onClick={(e) => {
                 if (href !== undefined && !isPlainClick(e)) return;
                 e.preventDefault();

@@ -150,7 +150,7 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | --- | --- |
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
 | `ListWithPanel`, `RecordPanel` | The list with the panel; its title, pencil and tabs |
-| `CargoListGrid` with `actions` | The button at the start of the row. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
+| `CargoListGrid` with `actions` | The menu at the start of the row, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
 | `opened` in `screens.ts` | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |

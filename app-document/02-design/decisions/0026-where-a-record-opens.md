@@ -13,8 +13,8 @@ several records opens and closes a tab for each.
 1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its
    width. The rows beside it stay usable.
    **A click on a row opens nothing.** Each row starts with a button for its actions: view, edit, history, then what the screen adds, and
-   delete last, after a question. What the user may not do, or what the record does not allow, is left out. Where only one action exists
-   the button does it at once. The owner asked for this on 2026-12-24, because a panel at every click disturbed them.
+   delete last, after a question. What the user may not do, or what the record does not allow, is left out. The
+   button fills its cell, so a click anywhere in the cell opens the menu, also where it has one entry. The owner asked for this on 2026-12-24, because a panel at every click disturbed them.
 2. **A record that is too large for it opens in a tab of its own**: many fields, or a table inside. Among the present ones only roles, for
    their table of rights; later shipments and invoices.
 3. **A small window in the middle is only for a question**, or for one or two fields.
