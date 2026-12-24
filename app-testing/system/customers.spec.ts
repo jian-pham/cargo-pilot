@@ -18,6 +18,8 @@ test('cells are edited one by one, and all changes are saved together', async ({
   const { prefix, kept } = await customers(page, 'C', 2);
   await open(page, `/system/en/customers?q=${prefix}`);
   await expect(saveTable(page)).toBeDisabled();
+  // Which columns must be filled in is seen before anything is typed.
+  await expect(page.getByRole('columnheader').filter({ has: page.locator('.gn-required:visible') })).toHaveText([/^Code/, /^Name/]);
 
   // Typing on a cell starts its editor, and only that one. The code of a customer never changes.
   await cell(page, `${prefix}1`, 'name').click();
