@@ -51,6 +51,10 @@ Confirming writes one event to the outbox in the same transaction, so a failing 
 
 ## Open questions
 
+The owner said on 2026-12-24 that the direction is not chosen: whether the work starts from the bill of lading or from a shipment.
+This file assumes a shipment, so nothing of it is approved or built before question 0 is answered.
+
+0. What is the record that everything else hangs on: the bill of lading (master and house) or the shipment?
 1. Can a confirmed shipment be reopened? Vessels and dates do change. **Recommended: yes, while it has no live invoice.**
    This would add a state change, a second EDI event and criteria for both.
 2. Can a shipment be cancelled? **Recommended: yes, with a reason, and never deleted.**

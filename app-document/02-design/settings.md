@@ -1,8 +1,8 @@
 # Settings of the application, a screen and a popup: design
 
-- **Status:** Draft, waiting for the owner. Nothing here is built. The owner asked on 2026-12-24 for a general level that every screen
-  follows, a level for each screen that goes before it, the same for popups, acting on forms, grids and buttons, and for an answer to
-  screens that are configured apart but share points.
+- **Status:** Approved (2026-12-24). The owner asked for a general level that every screen follows, a level for each screen that goes
+  before it, the same for popups, acting on forms, grids and buttons, and for an answer to screens that are configured apart but share
+  points. What is built is ticked under [Tasks](#tasks-in-this-order).
 - **Business:** [Options of a tenant](../01-business/tenant-options.md)
 - **Module:** `platform` stores and answers; each module declares its own; `src/common/settings` applies them
 
@@ -233,10 +233,9 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 - [ ] 6. Set up this screen
 - [ ] 7. Rules with a date, when the first calculation exists
 
-## Open questions
+## Answered by the owner on 2026-12-24
 
-1. May a user have values of their own? **Recommended: yes, only taste**, such as columns. It answers most wishes without the administrator.
-2. An office between tenant and user? **Recommended: no, for now**, as question 2 of the business file. The table can take it later: one more
-   column and one more step in one class.
-3. May a tenant change labels? **Recommended: yes, for fields and columns**, both languages, with our name on hover.
-4. Which screen first? **Recommended: the list of trade partners**, the only real one, with task 2.
+1. A user has values of their own only for taste, such as columns.
+2. There is no level of an office between tenant and user for now.
+3. A tenant may change the labels of fields and columns, in both languages, with our name on hover.
+4. The first screen is the list of trade partners, with task 2.

@@ -1,6 +1,6 @@
 # Options of a tenant
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-24)
 
 ## Goal
 
@@ -15,7 +15,7 @@ The owner said on 2026-12-24:
 - There is a general level that every screen follows, and a level for each screen that goes before it. Popups have the same.
 - They act mostly on forms, data grids and what is shown. Many screens are set apart and still have points in common.
 
-Everything else here is a proposal.
+The owner approved the rest as it is written here.
 
 ## Not included
 
@@ -76,16 +76,12 @@ Everything else here is a proposal.
 - **AC-13** Given a popup without a value of its own, then it has that of the screen that opened it.
 - **AC-14** Given a user who is typing, when the administrator changes the screen, then the open form stays as it is.
 
-## Open questions
+## Answered by the owner on 2026-12-24
 
-1. Which options come first? Recommendation: none before a screen needs one. Name two or three real examples, so that the kinds
-   above can be checked against them.
-2. Can an office differ from its tenant? Recommendation: no, one value for the whole tenant until a real case appears.
-3. May the system administrator see or change the values? Recommendation: no, as with the rest of a tenant's data.
-4. Is the highest administrator of a tenant the role `ADMIN`, which a tenant can give to several people? Recommendation: yes, no
-   further level.
-5. Is the file the original, or made from the database at every save? Recommendation: made from the database. Then two people cannot
-   overwrite each other, the log is complete, and the usual database backup covers it too. Screens load the file either way.
-6. How long are backups kept? Recommendation: 8 weekly and 12 monthly ones, as in rule 10.
-7. Is a backup only of the options, or of all data of the tenant? Recommendation: only the options here. The backup of a whole
-   database belongs to [operations](../06-operations/README.md).
+1. No option comes before a screen needs one. The first real examples are still to be named.
+2. An office cannot differ from its tenant, until a real case appears.
+3. The system administrator neither sees nor changes the values.
+4. The highest administrator of a tenant is the role `ADMIN`. There is no further level.
+5. The database is the original. The file is made from it at every save, and screens load their section.
+6. 8 weekly and 12 monthly backups are kept.
+7. A backup holds only the options. The backup of a whole database belongs to [operations](../06-operations/README.md).

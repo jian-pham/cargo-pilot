@@ -21,7 +21,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | Built, with the screen of roles. Not built: the limit by office, a control on a part of a screen | Backend tests of AC-1 to 5 and 7 to 9; E2E of AC-3, 5, 9 |
 | [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | Built, for partners, offices and users. Not built: fields that need another right (AC-7) | Backend tests of AC-1 to 6 and 8 to 11; E2E of AC-1, 2, 5, 9 |
 | [Menu, programs and who sees them](01-business/menu-and-programs.md) | Approved | [Draft](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | | |
-| [Options of a tenant](01-business/tenant-options.md) | **Draft, waiting for the owner** | [Draft](02-design/settings.md) | | |
+| [Options of a tenant](01-business/tenant-options.md) | Approved | [Approved](02-design/settings.md) | | |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 
