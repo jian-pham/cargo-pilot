@@ -219,6 +219,7 @@ const ROUTES = [
     return [201, { ...made, link: made.link.replace('3001/system', '3000').replace('#', `#${id}.`) }];
   }],
   ['GET', '/administrators', ({ query }) => page(sorted(db.accounts, 'loginId').map(showAccount), query, 'loginId', 'displayName')],
+  ['GET', '/administrators/:id', ({ id }) => [200, showAccount(find(db.accounts, (x) => x.id === Number(id)))]],
   ['POST', '/administrators', ({ body }) => {
     need(body, 'loginId', 'displayName');
     unique(db.accounts, 'loginId', body.loginId);

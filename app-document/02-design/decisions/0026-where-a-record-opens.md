@@ -39,4 +39,4 @@ several records opens and closes a tab for each.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.
 - The same holds at `/system`, asked for by the owner on 2026-12-24. A tenant is named by its code: `tenants?open=acme`. A new tenant keeps
-  a page of its own, for the many fields. Administrators stay in a small window: two fields, and no call for a single one.
+  a page of its own, for the many fields. The connection, a new subscription and the first administrator are forms inside the panel of the tenant, one at a time.

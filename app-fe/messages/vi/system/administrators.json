@@ -1,6 +1,6 @@
 {
-  "new": "Quản trị viên mới", "newText": "Bạn sẽ nhận một liên kết để người này tự chọn mật khẩu.",
-  "editText": "Người không còn hoạt động không đăng nhập được và bị đăng xuất ngay.", "loginId": "Tên đăng nhập", "password": "Mật khẩu",
+  "one": "Quản trị viên", "new": "Quản trị viên mới", "newText": "Bạn sẽ nhận một liên kết để người này tự chọn mật khẩu.",
+  "editText": "Người không còn hoạt động không đăng nhập được và bị đăng xuất ngay.", "loginId": "Tên đăng nhập",
   "inactive": "Ngưng hoạt động", "noMatch": "Không có quản trị viên khớp “{q}”.", "newLink": "Liên kết mật khẩu mới",
   "linkTitle": "Tạo liên kết mật khẩu mới cho {name}?", "makeLink": "Tạo liên kết",
   "linkText": "Người này sẽ bị đăng xuất ngay ở mọi nơi. Họ đăng nhập lại sau khi chọn mật khẩu bằng liên kết.",

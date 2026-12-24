@@ -202,6 +202,10 @@ class SystemSignInTest extends RunningApplication {
         var found = call("GET", "/api/system/administrators?q=LEAV", systemToken("sysadmin"), null).body();
         assertThat(found.path("meta").path("total").asInt()).isEqualTo(1);
         assertThat(found.path("data").get(0).propertyNames()).containsExactlyInAnyOrder("id", "loginId", "displayName", "active", "version");
+        var one = call("GET", "/api/system/administrators/" + id, systemToken("sysadmin"), null);
+        assertThat(one.status()).isEqualTo(200);
+        assertThat(one.body().path("data")).isEqualTo(found.path("data").get(0));
+        assertThat(call("GET", "/api/system/administrators/999999", systemToken("sysadmin"), null).status()).isEqualTo(404);
     }
 
     /** Also when two of them do it to each other at the same moment. */

@@ -79,6 +79,7 @@ The path has the code, which is unique and never changes.
 | Method | Path | Request | Success | Refusals |
 | --- | --- | --- | --- | --- |
 | GET | `/administrators` | page | 200, a page of `Administrator` | |
+| GET | `/administrators/{id}` | | 200 `Administrator` | 404 `notFound` |
 | POST | `/administrators` | `{loginId, displayName}` | 201 `{administrator, link, expiresAt}` | 409 `conflict` |
 | PUT | `/administrators/{id}` | `{displayName, active, version}` | 200 `Administrator` | 409 `lastAdministrator`, `ownAccount`, `staleVersion` |
 | POST | `/administrators/{id}/password-link` | | 201 `{link, expiresAt}` | |

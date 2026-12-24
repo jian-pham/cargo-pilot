@@ -35,6 +35,11 @@ class AdministratorController {
         return Envelope.page(administrators.list(query));
     }
 
+    @GetMapping("/{id}")
+    Envelope<AdministratorResponse> get(@PathVariable long id) {
+        return Envelope.of(administrators.get(id));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<AdministratorCreated> create(@Valid @RequestBody NewAdministrator body) {
