@@ -309,6 +309,32 @@ class TenantCatalogTest extends RunningApplication {
         return link.substring(start.length());
     }
 
+    /** One that differs from the catalog is not served. The others are, also when it is found at the start of the application. */
+    @Test
+    void aDatabaseWithOtherButtonsThanTheCatalogStopsOnlyItsOwnCompany() throws Exception {
+        register("massive", TestDatabases.empty("massive"));
+        activate("massive");
+        administration.suspend("massive");
+        inside("massive", "insert into platform.program_control (program_code, code, name_en, name_vi, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 'x', 30)");
+        assertThat(administration.activate("massive").state()).isEqualTo(TenantState.SUSPENDED);
+        assertThat(Files.readString(LOG)).contains("ProgramButton[program=ADM_ORG_OFC, code=office:close] not in the catalog");
+
+        inside("massive", "delete from platform.program_control where code = 'office:close'");
+        activate("massive");
+        inside("massive", "insert into platform.program_control (program_code, code, name_en, name_vi, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 'x', 30)");
+        pools.openAll(databases.findByTenantState(TenantState.ACTIVE).stream().map(TenantConnection::of).toList());
+        // The retries run beside it, so either of them may be the one that opens a database.
+        awaitStatus(200, tokenFor("acme", "admin"));
+        String refused = "Database of massive is unavailable, will retry: the programs and buttons of the catalog and of the company's database differ";
+        long end = System.nanoTime() + PATIENCE.toNanos();
+        while (!Files.readString(LOG).contains(refused) && System.nanoTime() < end) {
+            Thread.sleep(200);
+        }
+        assertThat(Files.readString(LOG)).contains(refused);
+        assertThat(pools.available()).contains("acme").doesNotContain("massive");
+        administration.suspend("massive");
+    }
+
     /** AC-10. The company has no sample data, as in production. */
     @Test
     void theFirstAdministratorChoosesAPasswordAndTheCompanyHasOneOffice() throws Exception {
@@ -424,7 +450,7 @@ class TenantCatalogTest extends RunningApplication {
     void entitiesOfTheCatalogAndOfTheCompaniesNeverMeet() {
         var ours = catalogEntities.getMetamodel().getEntities();
         var theirs = companyEntities.getMetamodel().getEntities();
-        assertThat(ours).hasSize(9).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
+        assertThat(ours).hasSize(12).allSatisfy(e -> assertThat(e.getJavaType().getName()).startsWith("dev.cargopilot.catalog."));
         assertThat(theirs).isNotEmpty().allSatisfy(e -> assertThat(e.getJavaType().getName()).doesNotStartWith("dev.cargopilot.catalog."));
     }
 
@@ -433,7 +459,7 @@ class TenantCatalogTest extends RunningApplication {
         var missing = JdbcClient.create(catalog).sql("""
                 select t.table_name || '.' || c.name
                 from information_schema.tables t cross join (values ('id'), ('version'), ('created_by'), ('created_at'), ('updated_by'), ('updated_at')) c(name)
-                where t.table_schema = 'catalog' and t.table_name not in ('package_program', 'flyway_schema_history')
+                where t.table_schema = 'catalog' and t.table_name not in ('package_program', 'starting_role_control', 'flyway_schema_history')
                   and not exists (select 1 from information_schema.columns k where k.table_schema = t.table_schema
                     and k.table_name = t.table_name and k.column_name = c.name and k.is_nullable = 'NO')""").query(String.class).list();
         assertThat(missing).isEmpty();

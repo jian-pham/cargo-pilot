@@ -33,7 +33,7 @@ export function ProgramPanel({ panel }: { panel: PanelState }) {
           <DetailList items={[
             { label: t('nameEn'), value: program.nameEn },
             { label: t('nameVi'), value: program.nameVi },
-            { label: t('packages'), value: program.packages },
+            { label: t('packages'), value: program.sold ? program.packages : t('everyCompany') },
             { label: t('controls'), value: program.controls.map(({ name }) => name).join(', ') || null },
           ]} />
         </>

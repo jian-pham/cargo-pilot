@@ -42,7 +42,7 @@ export function ProgramForm({ program, onSaved, onReload, onCancel }: Props) {
         {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
         <form.Buttons canWrite onCancel={onCancel} />
       </form.Frame>
-      <ConfirmDialog open={question !== null} title={t('offTitle', { name: start.name })} text={t('offText', { count: start.packages })} action={t('turnOff')}
+      <ConfirmDialog open={question !== null} title={t('offTitle', { name: start.name })} text={start.sold ? t('offText', { count: start.packages }) : t('offEveryText')} action={t('turnOff')}
         onCancel={() => answer(false)} onConfirm={() => answer(true)} />
     </form.AppForm>
   );

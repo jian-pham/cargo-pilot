@@ -43,7 +43,7 @@ export function PackageForm({ record, programs, onSaved, onReload, onCancel }: P
           <form.AppField name="maxUsers" validators={{ onSubmit: positive }}>{(field) => <field.NumberInput label={t('maxUsers')} className="
             w-40
           " />}</form.AppField>
-          <form.AppField name="programs">{(field) => <field.CheckListInput label={t('programs')} options={programs.map(({ code, name }) => ({ value: code, label: name }))} />}</form.AppField>
+          <form.AppField name="programs">{(field) => <field.CheckListInput label={t('programs')} options={programs.filter(({ sold }) => sold).map(({ code, name }) => ({ value: code, label: name }))} />}</form.AppField>
         </form.Fields>
         {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
         <form.Buttons canWrite onCancel={onCancel} />

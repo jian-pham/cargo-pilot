@@ -14,7 +14,8 @@
 
 - Every screen is at level 3. Two tables instead of one that points to itself: the keys alone then refuse a fourth level, a
   screen without a group and a circle.
-- The backend owns the names of all levels, in English and Vietnamese, and their order.
+- The backend owns the names of all levels, in English and Vietnamese, and their order. The tables are the product; the system
+  administrator and then the company change it on top ([Menu and programs](menu-management.md)).
 - The backend may name an icon for an area, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
   which also has one for each area of the product. An area without either gets a folder.
 - A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
@@ -25,8 +26,11 @@
 `GET /api/context` lists the screens in the order of the menu. Each names the levels above it, and the frontend makes the tree.
 
 ```json
-{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data" }, "group": { "code": "CMP", "name": "Companies" } }
+{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data", "icon": null }, "group": { "code": "MDM_CMP", "name": "Companies" }, "hidden": false }
 ```
+
+The code of a group has its area in front: a group can move to another area, where its own code may be taken. A `hidden` screen is
+in the list and not in the menu, because its address still opens.
 
 One flat list, because the tabs need it too and an empty branch cannot occur.
 
@@ -65,7 +69,8 @@ A record belongs to its list, so the list stays marked while a record is open. O
 - **Always 48 px, icons only.** Built first. An icon alone says little to a new user.
 - **A tree that folds.** Built first. Columns show all screens of an area without another click.
 - **Opening when the mouse passes.** It opens by accident on the way to the tabs, and does not exist on a touch screen.
-- **Any icon by its name in the database.** The frontend would have to ship every icon. It has a short list, and a name outside it is a folder.
+- **The icons of the product in the database.** The frontend would have to ship every icon, or fail on a name it does not know. A name
+  that an administrator chose is stored, from the few that the screen offers.
 
 ## Risks
 
@@ -80,5 +85,6 @@ panel and a search: there are eight pages and no areas.
 ## Adding to it
 
 A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as
-`ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). A new area or group is a row in its table, and a new area
+`ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). One that is built also
+gets a row in `program` of the catalog. A new area or group is a row in its table, and a new area
 also gets an icon in `src/common/menu/icons.ts`.

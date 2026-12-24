@@ -31,13 +31,9 @@ export async function call(page: Page, method: 'get' | 'post', path: string, dat
   return (await answer.json()).data;
 }
 
-/** The sign-in page forgets text that was typed before its scripts ran, and its button is off until then. */
-export const scriptsReady = (page: Page) => expect(page.getByTestId('action-submit')).toBeEnabled();
-
 /** Signs in and lands on `path`. */
 export async function open(page: Page, path = '/system/en/tenants') {
   await page.goto(`/system/login?redirect=${encodeURIComponent(path)}`);
-  await scriptsReady(page);
   await page.getByTestId('field-loginId').fill('sysadmin');
   await page.getByTestId('field-password').fill('cargopilot');
   await page.getByTestId('action-submit').click();

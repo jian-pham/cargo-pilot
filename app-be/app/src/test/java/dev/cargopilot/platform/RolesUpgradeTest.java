@@ -56,7 +56,7 @@ class RolesUpgradeTest extends RunningApplication {
         had.forEach((user, rights) -> {
             var now = sql.sql(RIGHTS).param("user", user).query(String.class).list();
             if (user.equals("admin")) {
-                assertThat(now).containsAll(rights).contains("user:read", "role:read", "role:write");
+                assertThat(now).containsAll(rights).contains("user:read", "role:read", "role:write", "menu:read", "menu:write");
             } else {
                 assertThat(now).as(user).containsExactlyInAnyOrderElementsOf(rights);
             }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, scriptsReady, uniqueCode } from './session';
+import { open, uniqueCode } from './session';
 
 const PASSWORD = 'correct horse battery';
 
@@ -37,7 +37,6 @@ test('a new administrator chooses a password with the link and signs in', async 
   await expect(theirs.getByText('This link was already used or is too old. Ask for a new one.')).toBeVisible();
 
   await theirs.goto('/system/login?redirect=/system/en/log');
-  await scriptsReady(theirs);
   await theirs.getByTestId('field-loginId').fill(loginId);
   await theirs.getByTestId('field-password').fill(PASSWORD);
   await theirs.getByTestId('action-submit').click();

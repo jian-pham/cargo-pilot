@@ -32,7 +32,7 @@ export function ProgramList() {
     make.text('nameEn'),
     make.text('nameVi'),
     { key: 'controls', header: t('controls'), wrap: true, cell: (p) => p.controls.map(({ name }) => name).join(', ') },
-    make.text('packages', { width: 110 }),
+    { key: 'packages', header: t('packages'), width: 130, cell: (p) => (p.sold ? p.packages : t('everyCompany')) },
     { key: 'state', header: system('state'), width: 110, cell: (p) => <OnLabel on={p.active} /> },
   ];
   return (

@@ -6,8 +6,8 @@ test('the rights of a starting role are changed and kept', async ({ page }) => {
   await expect(page.getByText('Tenants that exist keep theirs.')).toBeVisible();
   await page.getByRole('link', { name: 'OPERATOR' }).click();
   await expect(page).toHaveURL('/system/en/starting-roles/OPERATOR');
-  const read = page.getByTestId('right-ADM_ORG_USR:read');
-  const write = page.getByTestId('right-ADM_ORG_USR:write');
+  const read = page.getByTestId('right-user:read');
+  const write = page.getByTestId('right-user:write');
   await write.click();
   // Changing something includes opening its screen.
   await expect(read).toBeChecked();

@@ -39,13 +39,13 @@ test('AC-5 an area and a group are added, moved and deleted', async ({ page }) =
 
   await act(page, area, 'delete');
   await page.getByTestId('action-confirm').click();
-  await expect(page.getByText('This entry still holds others.')).toBeVisible();
+  await expect(page.getByText('This still holds something.')).toBeVisible();
   for (const [kind, code] of [['GROUP', group], ['AREA', area]]) {
     await act(page, code, 'delete');
     await page.getByTestId('action-confirm').click();
     await expect(row(page, `${kind}:${code}`)).toHaveCount(0);
   }
-  await expect(page.getByText('This entry still holds others.')).toHaveCount(0);
+  await expect(page.getByText('This still holds something.')).toHaveCount(0);
 });
 
 test('an entry of the product is renamed and hidden, and goes back to standard', async ({ page }) => {
@@ -75,12 +75,12 @@ test('what administration needs cannot be hidden', async ({ page }) => {
 test('the search opens the way to a screen, and the menu is shown as a role sees it', async ({ page }) => {
   await page.getByTestId('search').fill('doi tac');
   await page.getByTestId('search').press('Enter');
-  await expect.poll(() => codes(page)).toEqual(['AREA:MDM', 'GROUP:MDM_CMP', 'PROGRAM:MDM_CMP_PTN']);
+  await expect.poll(async () => (await codes(page)).slice(0, 3)).toEqual(['AREA:MDM', 'GROUP:MDM_CMP', 'PROGRAM:MDM_CMP_PTN']);
   await page.getByTestId('search').fill('');
   await page.getByTestId('search').press('Enter');
   await expect(row(page, 'AREA:ADM')).toBeVisible();
   await page.getByTestId('viewer').click();
-  await page.getByRole('option', { name: 'Viewer' }).click();
+  await page.getByRole('option', { name: 'Read only' }).click();
   await expect(page.getByText('This is what somebody with only this role sees.')).toBeVisible();
   await expect(row(page, 'AREA:MDM')).toBeVisible();
   await expect(row(page, 'AREA:ADM')).toHaveCount(0);

@@ -11,5 +11,7 @@
   "offTitle": "Tắt {name}?",
   "offText": "Màn hình biến mất khỏi mọi menu và mọi lệnh gọi bị từ chối, ở tất cả công ty. {count, plural, =0 {Chưa gói nào có} other {# gói đang có}} màn hình này. Dữ liệu và quyền vẫn giữ nguyên.",
   "turnOff": "Tắt",
-  "noMatch": "Không có màn hình nào khớp với “{q}”."
+  "noMatch": "Không có màn hình nào khớp với “{q}”.",
+  "everyCompany": "Mọi công ty",
+  "offEveryText": "Màn hình biến mất khỏi mọi menu và mọi lệnh gọi bị từ chối, ở tất cả công ty. Dữ liệu và quyền vẫn giữ nguyên."
 }

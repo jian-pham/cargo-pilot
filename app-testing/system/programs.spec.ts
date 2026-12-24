@@ -10,7 +10,7 @@ test('a program is found, renamed, and turned off only after a question', async 
   await expect(partners).toContainText('On');
   await partners.getByRole('link').click();
   await expect(page).toHaveURL(/open=MDM_CMP_PTN$/);
-  await expect(page.getByTestId('record-panel')).toContainText('Open, Change');
+  await expect(page.getByTestId('record-panel')).toContainText('Open, Save');
   await page.getByTestId('action-edit').click();
   await page.getByTestId('field-nameEn').fill('');
   await page.getByTestId('action-submit').click();

@@ -1,7 +1,7 @@
 # Menu, programs and who sees them: design
 
-- **Status:** Approved (2026-12-24). Nothing here is built. The section "Bodies" was written after the approval and settles
-  only how the calls look.
+- **Status:** Approved (2026-12-24). Built, except what "As built" names. The section "Bodies" was written after
+  the approval and settles only how the calls look.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
 - **Module:** `catalog` for the standard, `platform` for the tenant
@@ -47,7 +47,7 @@ not start when they differ.
 | DELETE | `/api/menu` | `menu:write` | The whole menu back to standard |
 | GET, PUT | `/api/roles/{id}/controls` | `role:read`, `role:write` | Already in [roles and controls](roles-and-controls.md) |
 
-Refusals: 409 `menuNotEmpty`, `menuStandard` for deleting what the tenant did not make, `menuNeeded` for rule 8, `staleVersion`; 403
+Refusals: 409 `menuNotEmpty`, `menuNeeded` for rule 8, `staleVersion`; 403
 `programOff`.
 
 ## Bodies
@@ -104,10 +104,11 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - A program opens in the side panel of ADR 0026: `programs?open=MDM_CMP_PTN`. An entry of the menu keeps a small window, because its record
   is already read in the row.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
+- `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.
 
-The editor is `src/common/menu`, the grid of rights `src/common/rights`. The pages of the system administrator run against
-`app-testing/mock/system.mjs` until the backend has these calls.
+The editor is `src/common/menu`, the grid of rights `src/common/rights`. `app-testing/mock/system.mjs`
+answers the calls of the system administrator too.
 
 ## Rejected alternatives
 
@@ -123,10 +124,10 @@ The editor is `src/common/menu`, the grid of rights `src/common/rights`. The pag
 
 ## Tasks
 
-- [ ] 1. The merge of the layers, and `menu_setting` in both databases (AC-1, AC-2)
-- [ ] 2. Programs on and off (AC-4)
-- [ ] 3. Calls and screens of the system administrator (AC-5, AC-8)
-- [ ] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7)
-- [ ] 5. The rights grid, used by `ADM_MNU_ROL` and the starting roles
+- [x] 1. The merge of the layers, and `menu_setting` in both databases (AC-1, AC-2)
+- [x] 2. Programs on and off (AC-4)
+- [x] 3. Calls and screens of the system administrator (AC-5, AC-8)
+- [x] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7)
+- [x] 5. The rights grid, used by `ADM_MNU_ROL` and the starting roles
 
 Task 5 for the roles of a tenant belongs to roles and controls, which is approved, and does not wait for this file.

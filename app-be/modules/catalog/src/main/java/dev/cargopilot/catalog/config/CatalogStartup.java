@@ -26,5 +26,6 @@ class CatalogStartup implements SmartInitializingSingleton {
         seed.ifAvailable(DevelopmentSeed::run);
         copy.load();
         pools.openAll(databases.findByTenantState(TenantState.ACTIVE).stream().map(TenantConnection::of).toList());
+        copy.mustHaveAgreed();
     }
 }

@@ -40,7 +40,7 @@ const FREE = { sortable: false, filter: false } as const;
 /** While nothing could be kept, or the company decides for all. */
 const FIXED = { ...FREE, movable: false, resizable: false } as const;
 const ROW = 36;
-/** A longer list scrolls inside the grid, below its heading. */
+/** A list higher than this many plain rows scrolls inside the grid, below its heading. */
 const MOST_ROWS = 15;
 /** In pixels, the most that the backend keeps. */
 const WIDEST = 2000;
@@ -101,11 +101,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
   // The grid would measure a row before React has drawn into it, so a cell with long text says how high it is.
   const grid = useRef<GridApi<T>>(null);
   const heights = useRef(new Map<string | number, number>());
+  const [tall, setTall] = useState<ReadonlyMap<string | number, number>>(new Map());
   const drawn = useCallback((id: string | number, height: number) => {
     if (height <= (heights.current.get(id) ?? ROW)) return;
     heights.current.set(id, height);
     grid.current?.setRowHeight(id, height);
+    setTall(new Map(heights.current));
   }, []);
+  const rowsHeight = rows.length ? rows.reduce((sum, row) => sum + (tall.get(rowKey(row)) ?? ROW), 0) : ROW * 5;
 
   const open = settings && !settings.columnsLocked ? settings : null;
   /** Keeps what the grid shows now. Only a column that was made wider or narrower has a width: the others share the room. */
@@ -127,7 +130,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, onOpen, onPage
       {data?.data.length === 0 && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared}>
-          <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={ROW * (Math.min(rows.length || 5, MOST_ROWS) + 1) + 2}
+          <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
             rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
             onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }}
             onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />

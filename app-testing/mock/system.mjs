@@ -17,9 +17,8 @@ const TEXTS = {
   customerState: ["This is not possible in the customer's current state.", 'Không thể thực hiện khi khách hàng đang ở trạng thái hiện tại.'],
   subscriptionOverlap: ['The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.', 'Công ty đã có gói đăng ký trong một số ngày này. Gói không có ngày kết thúc chỉ được đóng bởi gói bắt đầu sau nó.'],
   lastAdministrator: ['This is the last active administrator. Add or activate another one first.', 'Đây là quản trị viên cuối cùng còn hoạt động. Hãy thêm hoặc kích hoạt một người khác trước.'],
-  menuNotEmpty: ['This entry still holds others. Move them first.', 'Mục này còn chứa mục khác. Hãy chuyển chúng đi trước.'],
-  menuStandard: ['This entry belongs to the product and cannot be deleted.', 'Mục này thuộc về sản phẩm nên không thể xóa.'],
-  menuNeeded: ['The screens of administration are always needed.', 'Các màn hình quản trị luôn cần thiết.'],
+  menuNotEmpty: ['This still holds something. Move or delete that first.', 'Mục này vẫn còn chứa mục khác. Hãy chuyển hoặc xóa chúng trước.'],
+  menuNeeded: ['The programs for administration can be neither hidden nor turned off, because nobody could undo it.', 'Không thể ẩn hoặc tắt các màn hình quản trị, vì sẽ không ai hoàn tác được.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
 const REQUIRED = ['Required.', 'Bắt buộc.'];
@@ -35,7 +34,7 @@ function reset() {
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
     settings: new Map(), off: new Map(),
-    roles: [['OPERATOR', 'Operator', ['MDM_CMP_PTN:read']], ['VIEWER', 'Viewer', ['MDM_CMP_PTN:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
+    roles: [['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
     packages: [{ id: 1, code: 'BASIC', name: 'Basic', maxUsers: 5, programs: ['MDM_CMP_PTN'], version: 0 }, { id: 2, code: 'PROFESSIONAL', name: 'Professional', maxUsers: 50, programs: ['MDM_CMP_PTN', 'SHIPMENT', 'FREIGHT', 'INVOICE'], version: 0 }],
@@ -66,8 +65,8 @@ function node(kind, code) {
 const menu = () => [...PRODUCT.map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
 const programs = (language) => PRODUCT.filter((n) => n.kind === 'PROGRAM').map(({ code, fixed }) => {
   const { nameEn, nameVi } = node('PROGRAM', code);
-  const controls = [['read', 'Open', 'Mở'], ['write', 'Change', 'Sửa']].map(([what, ...names]) => ({ code: `${code}:${what}`, name: names[language] }));
-  return { code, name: [nameEn, nameVi][language], nameEn, nameVi, active: true, fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  const controls = [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, ...names]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name: names[language] }));
+  return { code, name: [nameEn, nameVi][language], nameEn, nameVi, active: true, fixed, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 /** Keeps what differs from the product. */
 function setMenu(kind, code, body) {
