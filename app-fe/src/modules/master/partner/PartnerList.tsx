@@ -31,7 +31,7 @@ export function PartnerList({ search: address, can }: Pick<ScreenProps, 'search'
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
         {can('partner:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <ListTable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} onOpen={(p) => panel.open(p.id)} onPage={(page) => setSearch({ ...search, page })}
+      <ListTable arrangeable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} onOpen={(p) => panel.open(p.id)} onPage={(page) => setSearch({ ...search, page })}
         empty={search.q ? t('partner.noMatch', { q: search.q }) : t('partner.empty')} />
     </ListWithPanel>
   );

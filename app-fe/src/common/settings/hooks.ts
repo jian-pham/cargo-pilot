@@ -1,0 +1,66 @@
+'use client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { api } from '@/common/api/client';
+import type { Envelope } from '@/common/api/types';
+import { settingsQuery } from './queries';
+import type { ColumnChoice, Settings } from './types';
+
+/** Dragging one column after another is one save. */
+const PAUSE = 500;
+
+/** The columns of the grid of a screen, and the way to arrange them for oneself. null: a list that nobody arranges. */
+export function useColumnSettings(place: string | null) {
+  const client = useQueryClient();
+  const settings = settingsQuery(api.get, place ?? '');
+  const path = `/settings/${place}/own-columns`;
+  const { data, isError } = useQuery({ ...settings, enabled: place !== null });
+  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void }>(null);
+
+  // One after the other, so that the last arrangement is also the one that stays.
+  const scope = { id: path };
+  const save = useMutation({ scope, mutationFn: (columns: ColumnChoice[]) => api.put(path, { columns }) });
+  const forget = useMutation({
+    scope,
+    mutationFn: async () => {
+      await api.delete(path);
+      return client.fetchQuery({ ...settings, staleTime: 0 });
+    },
+  });
+
+  // A tab can be closed during the pause.
+  useEffect(() => () => {
+    if (!waiting.current) return;
+    clearTimeout(waiting.current.timer);
+    waiting.current.save();
+  }, []);
+
+  function stopWaiting() {
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    waiting.current = null;
+  }
+
+  return {
+    settings: data?.data,
+    /** Whether it is known how the grid shall look. When asking failed it is drawn as the product has it. */
+    ready: place === null || data !== undefined || isError,
+    /** What went wrong, if anything did. */
+    failed: isError ? 'load' as const : save.isError || forget.isError ? 'save' as const : null,
+    /** Keeps how the grid looks now. */
+    arrange(columns: ColumnChoice[]) {
+      client.setQueryData<Envelope<Settings>>(settings.queryKey, (old) => old && {
+        ...old,
+        data: { ...old.data, ownColumns: true, columns: columns.map((column) => ({ ...column, fixed: old.data.columns.some(({ name, fixed }) => fixed && name === column.name) })) },
+      });
+      stopWaiting();
+      const now = () => { waiting.current = null; save.mutate(columns); };
+      waiting.current = { timer: setTimeout(now, PAUSE), save: now };
+    },
+    /** Back to the columns of the company, which are then handed to `then`. */
+    forget(then: (columns: Settings['columns']) => void) {
+      stopWaiting();
+      save.reset();
+      forget.mutate(undefined, { onSuccess: ({ data: { columns } }) => then(columns) });
+    },
+  };
+}

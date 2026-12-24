@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/common/api/client';
 import { Notice } from '@/common/components/Notice';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { tabId } from '@/common/navigation/address';
+import { parseTab, tabId } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import { TabContext } from '@/common/navigation/tab-context';
 import { MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
@@ -120,7 +120,7 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
       {limitHit && <div className="border-b border-border p-2"><Notice tone="error">{t('tabLimit', { max: MAX_TABS })}</Notice></div>}
       {route && !allowed && <div className="p-6"><Notice tone="error">{t('forbidden')}</Notice></div>}
       {shown.map((tab) => (
-        <TabPanel key={tab.key} tabKey={tab.key} active={isHere(tab)}>
+        <TabPanel key={tab.key} tabKey={tab.key} active={isHere(tab)} screen={parseTab(tab.path)?.code ?? null}>
           <TabScreen tab={tab} search={isHere(tab) ? search : tab.search} programs={context.programs} />
         </TabPanel>
       ))}
@@ -140,9 +140,9 @@ export function TabHost({ context, path, search }: { context: AppContext; path: 
 }
 
 /** The screen scrolls; its dialogs and lists stand beside it, so they are not cut off, and are hidden with it. */
-function TabPanel({ tabKey, active, children }: { tabKey: string; active: boolean; children: ReactNode }) {
+function TabPanel({ tabKey, active, screen, children }: { tabKey: string; active: boolean; screen: string | null; children: ReactNode }) {
   const [popups, setPopups] = useState<HTMLElement | null>(null);
-  const place = useMemo(() => ({ key: tabKey, active, popups }), [tabKey, active, popups]);
+  const place = useMemo(() => ({ key: tabKey, active, popups, screen }), [tabKey, active, popups, screen]);
   return (
     <section role="tabpanel" hidden={!active} className="relative min-h-0 flex-1">
       <TabContext value={place}><div className="h-full overflow-auto p-6">{children}</div></TabContext>

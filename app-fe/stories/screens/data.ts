@@ -1,4 +1,5 @@
 import type { Backend, Call } from '../../.storybook/screens/backend';
+import type { Settings } from '@/common/settings/types';
 import type { Partner } from '@/modules/master/partner/types';
 import type { AppContext } from '@/modules/platform/types';
 
@@ -38,10 +39,24 @@ const list = ({ query }: Call) => {
   return ok(found, { page: Number(query.page ?? 0), size: 50, total: found.length });
 };
 
+/** The columns as the product has them. */
+export const COLUMNS: Settings = {
+  place: 'MDM_CMP_PTN', values: {}, popups: {}, ownColumns: false, columnsLocked: false,
+  columns: ['code', 'name', 'taxId', 'email', 'status'].map((name) => ({ name, width: null, hidden: false, fixed: name === 'code' })),
+};
+export const OWN_COLUMNS: Settings = {
+  ...COLUMNS, ownColumns: true,
+  columns: [{ name: 'status', width: 120 }, { name: 'code', width: null }, { name: 'name', width: 420 }, { name: 'email', width: null }, { name: 'taxId', width: null, hidden: true }]
+    .map((column) => ({ hidden: false, fixed: column.name === 'code', ...column })),
+};
+
 /** A backend where everything works. A story replaces the answers it is about. */
 export const BACKEND: Backend = {
   'GET /context': ok(CONTEXT),
   'GET /partners': list,
+  'GET /settings/MDM_CMP_PTN': ok(COLUMNS),
+  'PUT /settings/MDM_CMP_PTN/own-columns': ok(null),
+  'DELETE /settings/MDM_CMP_PTN/own-columns': ok(null),
   [`GET /partners/${FIRST.id}`]: ok(FIRST),
   [`PUT /partners/${FIRST.id}`]: ({ body }) => ok({ ...FIRST, ...body, version: FIRST.version + 1 }),
   'GET /partners/2/history': historyOf('TradePartner', 'partners'),

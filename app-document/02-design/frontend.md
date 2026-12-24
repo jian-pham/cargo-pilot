@@ -194,6 +194,8 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
   follow the language of the application.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
+- `arrangeable` on a `ListTable` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
+  of the screen in `settings/<module>.yml` of the backend, with the same names, and the `queries` of the screen include `settingsQuery`.
 - **Editing writes into the row objects.** Give an editable grid copies, or it changes the query cache.
 - A refused value keeps its editor open with a red ring. The reason shows only when the mouse rests on it, so a screen
   should also show the text it gets in `onValidationError`.

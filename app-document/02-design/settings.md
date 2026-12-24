@@ -225,13 +225,24 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 
 ## Tasks, in this order
 
-- [ ] 1. Declaration, table, resolving with tests of each level, `GET /api/settings/{place}`
-- [ ] 2. Columns of a user: order, width, hidden. Useful at once, and proves the way from table to grid
+- [x] 1. Declaration, table, resolving with tests of each level, `GET /api/settings/{place}`
+- [x] 2. Columns of a user: order, width, hidden. Useful at once, and proves the way from table to grid. On the list of trade partners
 - [ ] 3. `ADM_CFG_GEN` with general values and blocks
 - [ ] 4. Fields: required, hidden, offered first; the backend checks required
 - [ ] 5. Popups and buttons
 - [ ] 6. Set up this screen
 - [ ] 7. Rules with a date, when the first calculation exists
+
+## What tasks 1 and 2 left for later
+
+| Not built | Comes with |
+| --- | --- |
+| A value of the tenant: only the resolving knows it, no call sets one | Task 3 |
+| Names and explanations of a setting in `messages`, and the checks that each is used and named. No setting but columns is declared yet | Task 3 |
+| The version in `GET /api/context`. Until then settings are kept for five minutes like every answer, and refreshing the tab asks again | Task 3 |
+| `fields` and `actions` in the declaration, frozen columns and own labels | Tasks 4 to 6 |
+| `valid_from` in the table | Task 7 |
+| The configuration file and its backups | Needs a design of its own: where files are kept and who may fetch them |
 
 ## Answered by the owner on 2026-12-24
 

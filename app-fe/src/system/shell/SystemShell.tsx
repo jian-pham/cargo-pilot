@@ -42,7 +42,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
   const { leave } = useLeave();
   const { data, error, refetch } = useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') });
   // Each page is one place for unsaved text, as a tab is for tenants.
-  const place = useMemo(() => ({ key: path, active: true, popups: null }), [path]);
+  const place = useMemo(() => ({ key: path, active: true, popups: null, screen: null }), [path]);
   const user = data?.data;
   const { page } = parseSystem(path);
   return (
