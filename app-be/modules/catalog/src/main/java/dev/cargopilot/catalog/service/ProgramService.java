@@ -7,6 +7,7 @@ import java.util.List;
 
 /** The programs that are built, and those that the system administrator added before a release brings them. */
 public interface ProgramService {
+    /** Then those that the product reserves, as soon as the menu of the product is known. */
     List<SystemProgramResponse> list();
 
     /** At the end of its group in the standard menu, on, and in no package yet. */

@@ -101,7 +101,7 @@ class AddedProgramTest extends CompanyTest {
     void ac17And19And20AnAddedProgramIsArrangedLikeAnyOtherAndGoesAgain() throws Exception {
         var added = add(CODE, ",\"names\":{\"vi\":\"Tham\"}");
         assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"name\":\"Visits\",\"names\":{\"vi\":\"Tham\"},\"active\":true,\"fixed\":false,\"own\":true,"
-                + "\"sold\":true,\"packages\":0,\"controls\":[],\"version\":0}");
+                + "\"reserved\":false,\"sold\":true,\"packages\":0,\"controls\":[],\"version\":0}");
         assertThat(lastLog()).startsWith("ADD_PROGRAM sysadmin - ").contains(CODE);
         assertThat(find(PROGRAMS, CODE)).isEqualTo(added);
         var group = new ArrayList<String>();
@@ -162,6 +162,38 @@ class AddedProgramTest extends CompanyTest {
         assertThat(seen(admin, "OCE_MST_OEM").isNull()).as("acme did not buy it").isTrue();
         done("DELETE", PROGRAMS + "/OCE_MST_OEM", system, null);
         assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
+    }
+
+    @Test
+    void ac26TheListHasWhatTheProductReservesAndNobodyCanSellIt() throws Exception {
+        String code = "OCE_MST_OEM";
+        var all = done("GET", PROGRAMS, system, null);
+        var inMenu = new ArrayList<String>();
+        done("GET", MENU, system, null).forEach(entry -> {
+            if (entry.path("kind").asString().equals("PROGRAM")) {
+                inMenu.add(entry.path("code").asString());
+            }
+        });
+        var codes = new ArrayList<String>();
+        all.forEach(program -> codes.add(program.path("code").asString()));
+        assertThat(codes).hasSizeGreaterThan(200).containsExactlyInAnyOrderElementsOf(inMenu);
+        var reserved = find(PROGRAMS, code);
+        assertThat(reserved.toString()).isEqualTo(("{\"code\":\"OCE_MST_OEM\",\"name\":%s,\"names\":%s,\"active\":false,\"fixed\":false,\"own\":false,\"reserved\":true,"
+                + "\"sold\":false,\"packages\":0,\"controls\":[],\"version\":null}").formatted(find(MENU, code).path("name"), find(MENU, code).path("names")));
+
+        refused(404, "notFound", "PUT", PROGRAMS + "/" + code, system, "{\"active\":true,\"version\":0}");
+        refused(404, "notFound", "DELETE", PROGRAMS + "/" + code, system, null);
+        refusedField("programs", "POST", "/api/system/packages", "{\"code\":\"RESERVED\",\"name\":\"x\",\"maxUsers\":1,\"programs\":[\"%s\"]}".formatted(code));
+
+        // The name follows the standard menu, like that of any other.
+        done("PUT", MENU + "/PROGRAM/" + code, system, "{\"name\":\"Later\"}");
+        assertThat(find(PROGRAMS, code).path("name").asString()).isEqualTo("Later");
+        done("DELETE", MENU + "/PROGRAM/" + code, system, null);
+
+        assertThat(add(code, "").path("reserved").asBoolean()).isFalse();
+        assertThat(done("GET", PROGRAMS, system, null)).as("once, not twice").hasSize(all.size());
+        done("DELETE", PROGRAMS + "/" + code, system, null);
+        assertThat(find(PROGRAMS, code)).isEqualTo(reserved);
     }
 
     @Test

@@ -100,8 +100,8 @@ A program that a release brought is one of the **product**. One that was added o
 | What is entered | The code, the main name, names in other languages if there are any, and the buttons |
 | Form of the code | `{area}_{group}_{screen}`, three capital letters each, such as `ACC_OPR_INV`, and `_002` to `_099` for a further version ([ADR 0025](../02-design/decisions/0025-screen-codes.md)). No part is `NEW`. The area and the group must be ones of the product |
 | Change of the code | Never. The names, the buttons, the place in the menu, and on or off can be changed |
-| Duplicates | A code that the list of programs already has is refused |
-| Reserved codes | The product reserves codes for screens that are not built. Adding one of them brings it into the list; that is no duplicate |
+| Duplicates | A code that the product has built, or that was added before, is refused |
+| Reserved codes | The product reserves codes for screens that are not built. The list shows them too, marked as reserved and off. They cannot be changed, turned on, deleted or put in a package there; in the standard menu they can be named and moved. Adding one makes it an added program; that is no duplicate. When that one is deleted, the code is reserved again |
 | Place | At the end of its group, visible and on. From there it is arranged like any other |
 | Who sees it | It is sold: only a company whose package has it. There its `ADMIN` sees it, and whoever has a role with its `read`. Until a package has it, nobody in a company sees it |
 | Its page | The version that runs decides which code opens which page. A code without a page opens "This screen is not built yet". Nothing about the page is entered ([rules](../02-design/frontend.md#which-page-a-program-opens)) |
@@ -124,9 +124,9 @@ Its buttons:
 
 - **AC-17** Given a code of the right form in a group of the product, when the system administrator adds it, then it is in the list of programs and
   at the end of its group in the standard menu; given a package that has it, then the administrator of that company sees it, and no other company does.
-- **AC-18** Given a code of a wrong form, or whose area or group does not exist, then it is refused at the code; given one that the list has, then it is refused as in use.
+- **AC-18** Given a code of a wrong form, or whose area or group does not exist, then it is refused at the code; given one that is built or was added, then it is refused as in use.
 - **AC-19** Given an added program, when it is renamed, moved or turned off, then every company that has it sees that, as for a program of the product.
-- **AC-20** Given an added program, when it is deleted, then it is gone from the list and every menu; given one that a package has, or one of the product, then
+- **AC-20** Given an added program, when it is deleted, then it is gone from the list and every menu, or reserved as before; given one that a package has, or one of the product, then
   deleting is refused.
 - **AC-21** Given an added program, when a later release brings the same code, then the application starts, the program of the release is the only one, and packages and roles keep it.
 - **AC-22** Given an added program with buttons, when a starting role is given one, then a company activated later has it in that role.
@@ -135,6 +135,8 @@ Its buttons:
 - **AC-24** Given the code of a button that the product or another program has, when it is entered for an added program, then it is refused; given a program of the product,
   then its buttons cannot be changed.
 - **AC-25** Given a button that roles have, when it is removed from its program, then nobody has it from the next request.
+- **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it as reserved, with the name of the standard menu, and it
+  can be neither changed, deleted nor put in a package until it is added. The owner asked for this after the approval of the others, on 2026-12-24.
 
 Not decided: whether other records, such as partners and offices, can be deleted, and what happens to one that is in use. Today they are made inactive.
 

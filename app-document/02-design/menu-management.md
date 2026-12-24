@@ -43,7 +43,9 @@ flowchart LR
   the one of the release and drops the added buttons. The row keeps its id, so packages keep the program, and roles keep the codes that the release brings
   again. A trigger on `program_control` does the same for a button that an added program of another code had; there the starting roles lose it.
 - The comparison at the start is between what releases brought only.
-- A reserved code (a row in `platform.program` without a permission) is not in the list of the catalog, so it can be added. The menu then shows it at the end of its
+- A reserved code (a row in `platform.program` without a permission) is not in the catalog's table, so it can be added. `GET /api/system/programs` takes these
+  from the standard menu in memory and marks them `reserved`; packages and starting roles read the table and never see one. Until the database of a company was opened
+  since the start, the menu is not known and only the catalog's own rows come. The menu then shows it at the end of its
   group with the name that was typed. What the standard menu had set for that code before is removed.
 - **Entering a button cannot hand out a right of the product.** Refused are the codes in `program_control` and every code in the access rules of the running version. All
   buttons of one program share the part before the colon and one is `read`, so `user:something` is refused too: its `read` would be that of the users. The package
@@ -106,7 +108,7 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 
 | Call | Body or answer |
 | --- | --- |
-| `GET /api/system/programs` | As today, and for each `name`, `names`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
+| `GET /api/system/programs` | As today, and for each `name`, `names`, `active`, `fixed`, `packages` (how many have it), `own`, `reserved`, `sold`, `controls` `[{code, name, names}]`, `version`. A `reserved` one has `active`, `own` and `sold` false, `packages` 0, no `controls`, and `version` null. PUT and DELETE answer 404 for it |
 | `PUT /api/system/programs/{code}` | `version` and those of `{name, names, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
 | `POST /api/system/programs` | `{code, name, names, controls}`, the last two may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
 | `PUT /api/system/programs/{code}` | Also `controls` for an added one: all of them, in their order. Absent: they stay. For one of the product 409 `programOfProduct` as soon as they are sent |

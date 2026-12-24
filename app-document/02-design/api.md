@@ -79,8 +79,8 @@ or names another access than the `access-rules` files.
 | PUT | `/api/system/customers/{id}` | system | `{name, contact, version}` | 200 `Customer` | 404 `notFound`, 409 `staleVersion` |
 | POST | `/api/system/customers/{id}/suspend` | system | | 200 `Customer`. Its active tenants are suspended with it | 404 `notFound`, 409 `customerState` |
 | POST | `/api/system/customers/{id}/activate` | system | | 200 `Customer`. Its tenants stay suspended | 404 `notFound`, 409 `customerState` |
-| GET | `/api/system/programs` | system | | 200, every `Program` that is built or was added | |
-| POST | `/api/system/programs` | system | `{code, name, names, controls}`, the last two may be absent. `controls` are `{code, name, names}` | 201 `Program`, at the end of its group and on | 409 `conflict` for a code in the list, 503 `unavailable` while no company's database could be opened since the start |
+| GET | `/api/system/programs` | system | | 200, every `Program`: built, added, or `reserved`. Without the reserved ones while no company's database could be opened since the start | |
+| POST | `/api/system/programs` | system | `{code, name, names, controls}`, the last two may be absent. `controls` are `{code, name, names}` | 201 `Program`, at the end of its group and on | 409 `conflict` for a code that is built or was added, 503 `unavailable` while no company's database could be opened since the start |
 | PUT | `/api/system/programs/{code}` | system | `{name, names, active, controls, version}`, each but `version` may be absent. `controls` only for an `own` one, all of them | 200 `Program`. In force from the next request, in every company | 404 `notFound`, 409 `menuNeeded`, `programOfProduct`, `staleVersion` |
 | DELETE | `/api/system/programs/{code}` | system | | 204. Only for an `own` one | 404 `notFound`, 409 `programOfProduct`, `programInPackage` |
 | GET | `/api/system/menu` | system | | 200, every `MenuEntry` of the standard | 503 `unavailable` while no company's database could be opened since the start |
@@ -176,7 +176,7 @@ The history of one record always has 50.
 | --- | --- |
 | `Customer` | `{id, code, name, contact, state, tenants, version}`. `tenants` counts them, in any state |
 | `Package` | `{id, code, name, maxUsers, programs, tenants, version}`. `programs` are codes; `tenants` counts those that have it today |
-| `Program` | `{code, name, names, active, fixed, own, sold, packages, controls, version}`. An `own` one was added by the system administrator. `name` is the main one, `names` those by language, `packages` counts those that have it, `controls` are `{code, name, names}`, named the same way. A `fixed` one cannot be turned off. One that is not `sold` belongs to every company, so a package cannot have it |
+| `Program` | `{code, name, names, active, fixed, own, reserved, sold, packages, controls, version}`. An `own` one was added by the system administrator. A `reserved` one is a code that the product keeps for a screen that is not built: not `active`, not `sold`, without `controls`, and `version` is null. PUT and DELETE of its code answer 404; POST adds it.  `name` is the main one, `names` those by language, `packages` counts those that have it, `controls` are `{code, name, names}`, named the same way. A `fixed` one cannot be turned off. One that is neither `sold` nor `reserved` belongs to every company, so a package cannot have it |
 | `StartingRights` | `{role, controls, version}`. `role` is `{code, name}`, `controls` as in `RoleControls`, of every program |
 | `TenantRow` | `{code, name, customerName, country, packageName, endsOn, state}`. `packageName` and `endsOn` are null without a subscription in force today |
 | `Tenant` | `{code, name, customerCode, customerName, country, currency, timeZone, language, state, stateReason, connection, subscriptions, version}`. `subscriptions` are `{id, packageCode, packageName, startsOn, endsOn}`, the newest first |

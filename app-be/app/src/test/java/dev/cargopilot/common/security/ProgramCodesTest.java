@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.common.tenancy.TenantContext;
+import java.util.ArrayList;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,12 @@ class ProgramCodesTest extends RunningApplication {
 
     @Test
     void theCatalogSellsEveryProgramOfTheAccessRules() throws Exception {
-        var sold = call("GET", "/api/system/programs", systemToken("sysadmin"), null).body().path("data").findValuesAsString("code");
+        var sold = new ArrayList<String>();
+        call("GET", "/api/system/programs", systemToken("sysadmin"), null).body().path("data").forEach(program -> {
+            if (!program.path("reserved").asBoolean()) {
+                sold.add(program.path("code").asString());
+            }
+        });
         var named = AccessRules.load().rules().stream().filter(AccessRule::belongsToProgram).map(AccessRule::program).distinct().toList();
         assertThat(named).isNotEmpty();
         assertThat(sold).containsAll(named);

@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,7 +65,11 @@ class ProgramServiceImpl implements ProgramService {
 
     @Override
     public List<SystemProgramResponse> list() {
-        return answers(programs.findAllByOrderByName());
+        var listed = programs.findAllByOrderByName();
+        var codes = listed.stream().map(Program::getCode).collect(Collectors.toSet());
+        // Empty until the database of a company was opened: only those have the menu of the product.
+        var reserved = copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && !codes.contains(node.code())).map(mapper::toReserved);
+        return Stream.concat(answers(listed).stream(), reserved).toList();
     }
 
     @Override

@@ -50,27 +50,30 @@ function tenant(code, name, country, currency, timeZone, packageCode) {
     connection: { host: 'postgres', port: 5432, databaseName: `cargopilot_${code}`, username: `cargopilot_${code}`, poolSize: 5 },
     subscriptions: [{ id: code === 'acme' ? 1 : 2, packageCode, startsOn: '2026-01-01', endsOn: null }] };
 }
-/** The menu of the product: kind, code, parent, names, order, fixed. */
+/** The menu of the product: kind, code, parent, names, order, fixed, reserved. */
 const PRODUCT = [
   ['AREA', 'OCE', null, 'Ocean freight', 'Đường biển', 10], ['GROUP', 'OCE_SHP', 'OCE', 'Shipments', 'Lô hàng', 10],
   ['PROGRAM', 'SHIPMENT', 'OCE_SHP', 'Shipments', 'Lô hàng', 10], ['PROGRAM', 'FREIGHT', 'OCE_SHP', 'Freight', 'Cước', 20], ['PROGRAM', 'INVOICE', 'OCE_SHP', 'Invoices', 'Hóa đơn', 30],
   ['AREA', 'MDM', null, 'Master data', 'Dữ liệu gốc', 20], ['GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Công ty', 10], ['PROGRAM', 'MDM_CMP_PTN', 'MDM_CMP', 'Trade partners', 'Đối tác', 10],
+  ['PROGRAM', 'MDM_CMP_CTC', 'MDM_CMP', 'Contacts', 'Người liên hệ', 20, false, true],
   ['AREA', 'ADM', null, 'Administration', 'Quản trị', 30, true], ['GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, true], ['PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, true],
-].map(([kind, code, parentCode, name, vi, sortOrder, fixed = false]) => ({ kind, code, parentCode, name, names: { vi }, icon: null, sortOrder, hidden: false, fixed }));
+].map(([kind, code, parentCode, name, vi, sortOrder, fixed = false, reserved = false]) => ({ kind, code, parentCode, name, names: { vi }, icon: null, sortOrder, hidden: reserved, fixed, reserved }));
 const FIELDS = ['parentCode', 'name', 'names', 'icon', 'sortOrder', 'hidden'];
-/** The product with the programs that were added, each at the end of its group. */
-const base = () => [...PRODUCT, ...db.added];
+/** The product with the programs that were added, each at the end of its group. One with a reserved code takes the place of that entry. */
+const base = () => [...PRODUCT.filter((n) => !db.added.some((a) => a.code === n.code)), ...db.added];
 const productOf = (kind, code) => base().find((n) => n.kind === kind && n.code === code);
 function node(kind, code) {
-  const product = productOf(kind, code), setting = db.settings.get(`${kind}:${code}`);
+  const found = productOf(kind, code), setting = db.settings.get(`${kind}:${code}`);
+  const { reserved, controls, ...product } = found ?? { kind, code, parentCode: null, icon: null, hidden: false, fixed: false };
   const { version = null, ...own } = setting ?? {};
-  return { ...(product ?? { kind, code, parentCode: null, icon: null, hidden: false, fixed: false }), ...own, own: !product, changed: product ? Object.keys(own) : [], version };
+  return { ...product, ...own, own: !found, changed: found ? Object.keys(own) : [], version };
 }
 const menu = () => [...base().map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
-const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, fixed, controls: own }) => {
+const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, fixed, reserved = false, controls: own }) => {
   const { name, names } = node('PROGRAM', code);
+  if (reserved) return { code, name, names, active: false, fixed: false, own: false, reserved, sold: false, packages: 0, controls: [], version: null };
   const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
-  return { code, name, names, active: true, fixed, own: !!own, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  return { code, name, names, active: true, fixed, own: !!own, reserved, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
 /** The rules of the buttons of an added program. */
@@ -129,6 +132,8 @@ const connect = (c) => {
   // Any host whose name starts with "bad" cannot be reached.
   return c.host.startsWith('bad') ? refuse(409, 'connectionFailed') : undefined;
 };
+/** Only what is sold. */
+const sellable = (codes = []) => codes.every((code) => programs().some((p) => p.code === code && p.sold)) || invalid('programs');
 const strip = ({ password, ...c }) => c;
 /** In the order of the backend. The log has its own, the newest first. */
 const sorted = (list, key) => [...list].sort((a, b) => (a[key] < b[key] ? -1 : 1));
@@ -210,7 +215,7 @@ const ROUTES = [
     const parentCode = body.code.slice(0, 7);
     if (!/^(?!([A-Z]{3}_){0,2}NEW(_|$))[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0(0[2-9]|[1-9][0-9]))?$/.test(body.code)) invalid('code', 'Pattern');
     if (!PRODUCT.some((n) => n.kind === 'GROUP' && n.code === parentCode)) invalid('code');
-    unique(programs(), 'code', body.code);
+    unique(programs().filter((p) => !p.reserved), 'code', body.code);
     const controls = buttonsOf(body.code, body.controls ?? []);
     const last = Math.max(0, ...menu().filter((n) => n.kind === 'PROGRAM' && n.parentCode === parentCode).map((n) => n.sortOrder));
     db.settings.delete(`PROGRAM:${body.code}`);
@@ -221,7 +226,7 @@ const ROUTES = [
     return [201, made];
   }],
   ['DELETE', '/programs/:id', ({ id }) => {
-    const old = find(programs(), (p) => p.code === id);
+    const old = find(programs(), (p) => p.code === id && !p.reserved);
     if (!old.own) refuse(409, 'programOfProduct');
     if (old.packages) refuse(409, 'programInPackage');
     add('DELETE_PROGRAM', null, programFacts(old), null);
@@ -231,7 +236,7 @@ const ROUTES = [
     return [204];
   }],
   ['PUT', '/programs/:id', ({ id, body }) => {
-    const one = () => find(programs(), (p) => p.code === id);
+    const one = () => find(programs(), (p) => p.code === id && !p.reserved);
     fresh(one(), body);
     if (one().fixed && body.active === false) refuse(409, 'menuNeeded');
     if (body.controls) {
@@ -273,6 +278,7 @@ const ROUTES = [
   ['POST', '/packages', ({ body }) => {
     need(body, 'code', 'name', 'maxUsers');
     unique(db.packages, 'code', body.code);
+    sellable(body.programs);
     const p = { id: db.next++, code: body.code, name: body.name, maxUsers: body.maxUsers, programs: body.programs ?? [], version: 0 };
     db.packages.unshift(p);
     return [201, showPackage(p)];
@@ -281,6 +287,7 @@ const ROUTES = [
     const p = find(db.packages, (x) => x.id === Number(id));
     need(body, 'name', 'maxUsers');
     fresh(p, body);
+    sellable(body.programs);
     add('CHANGE_PACKAGE', null, { code: p.code, programs: p.programs.join(', ') }, { code: p.code, programs: body.programs.join(', ') });
     Object.assign(p, { name: body.name, maxUsers: body.maxUsers, programs: body.programs, version: p.version + 1 });
     return [200, showPackage(p)];
