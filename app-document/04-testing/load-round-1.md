@@ -1,7 +1,7 @@
 # Load test, round 1: backend and frontend
 
 - **Status:** Draft
-- **State:** nothing of this round has run. `load/partners.js` exists with the flows marked "exists" below; the rest is not built.
+- **State:** the tests are built and each was tried for some seconds. The round itself has not run, so there are no results yet.
 
 ## What this round answers
 
@@ -17,19 +17,36 @@ Shipment, freight and invoice are not built, so they are not in it. `/system` ha
 
 "Normal" is the load of the profile `load` as it stands. The owner sets the real number of users (question 1).
 
-| Flow | Path | Normal load | 95% faster than | State |
-| --- | --- | --- | --- | --- |
-| Sign in | `POST /api/auth/login` | 2/s | 1000 ms, hashing is slow on purpose | New |
-| Menu and rights | `GET /api/context`, as administrator (286 screens) and as viewer | 15/s | 200 ms | New |
-| List, then one record | `GET /api/partners`, `GET /api/partners/{id}` | 150/s, two calls each | 200 ms | Exists |
-| Create | `POST /api/partners` | 15/s | 300 ms | Exists |
-| Change | `PUT /api/partners/{id}`, writes the history too | 5/s | 300 ms | New |
-| List page from the server | `GET /u/0/en/MDM_CMP_PTN` | 15/s | 800 ms | Exists |
-| Open the list in a browser | Playwright, one user while k6 runs | One at a time | 2.5 s to the largest content (LCP) | New |
-| Open the menu, change tabs | Playwright, the same user | One at a time | 200 ms until it shows | New |
+| Flow | Path | Normal load | 95% faster than |
+| --- | --- | --- | --- |
+| Sign in | `POST /api/auth/login` | 2/s | 1000 ms, hashing is slow on purpose |
+| Menu and rights | `GET /api/context`, as administrator (286 screens) and as viewer | 15/s | 200 ms |
+| List, then one record | `GET /api/partners`, `GET /api/partners/{id}` | 150/s, two calls each | 200 ms |
+| Create | `POST /api/partners` | 15/s | 300 ms |
+| Change | `PUT /api/partners/{id}`, writes the history too | 5/s | 300 ms |
+| List page from the server | `GET /u/0/en/MDM_CMP_PTN` | 15/s | 800 ms |
+| Open the list in a browser | Playwright, one user while k6 runs | One at a time | 2.5 s to the largest content (LCP) |
+| Open the menu, change tabs | Playwright, the same user | One at a time | 200 ms until it shows |
 
 For all: more than 99% of the checks pass, no answer is a 5xx, and fewer than 10 iterations are dropped. A dropped iteration means
 k6 could not keep the rate, so the times of that run do not count.
+
+## Words, and where the numbers come from
+
+| Word | Means |
+| --- | --- |
+| Smoke test | A few calls, to see that the script and the application work at all |
+| Load test | As many calls as on a normal day. Is it fast enough? |
+| Stress test | More and more calls. Where does it give way, and does it come back? |
+| Soak test | A moderate load for a long time. Finds what only time shows: memory that grows, connections that are not given back |
+| p95 | 95% of the calls were faster than this. An average hides the slow ones |
+| Throughput | Calls answered in a second |
+
+ISO/IEC 25010 names what to look at: response time, use of resources, and capacity. It gives **no numbers**; each project sets its own.
+The limits for LCP (2.5 s) and for the answer to a click (200 ms) are Google's Core Web Vitals. The others are our judgement of what
+is good for an application used at work, and are to be corrected after the first measurement.
+
+For scale: 200 people who each do something every 10 seconds are 20 actions a second. The 150 a second of the list are far above that.
 
 ## Automatic tests
 
@@ -51,12 +68,27 @@ Each run passes or fails by itself, through the exit code. Nobody has to read a 
 | Stress | From normal to four times normal, in steps | 5 min | Once in this round, and after a change to pools or the gateway |
 | Soak | Half of normal | 30 min, longer than the 15 minutes of an access token, so tokens are renewed | Once in this round |
 
+## How to run it
+
+In `app-testing`, after `pnpm install`. Docker and Node are enough; k6 comes as an image.
+
+| Command | Does |
+| --- | --- |
+| `pnpm run load:round` | Everything: starts the stack, warms it, load, stress, recovery, soak, and removes the stack. About 45 minutes |
+| `pnpm run load:up`, `pnpm run load:down` | Starts the stack of its own on http://localhost:3090 with 10,000 partners in each company; removes it with its data |
+| `pnpm run load:smoke`, `load`, `load:stress`, `load:soak` | One run on that stack |
+| `node load/run.mjs soak --quick` | Tries a script for 15 seconds a step. Writes no history |
+| `pnpm run load:test` | Proves how results are judged, without any stack |
+
+The rates and targets are in `load/plan.mjs`, which k6 and the judging both read. A run that is only for trying takes `--no-history`.
+Stress ends well when nothing went wrong and no data was mixed up: missing a target there is the answer, not a failure.
+
 ## Conditions
 
 - A stack of its own, with its own volumes, is thrown away after the run. The tests leave thousands of `K6-` partners and rows of
-  history behind, and today's script writes them to the developer's databases.
+  history behind.
 - 10,000 partners in each company. The seed has about 300, too few to show a slow query.
-- Nothing else heavy runs on the machine. The version of the k6 image is fixed; today it is `latest`, so two rounds could differ.
+- Nothing else heavy runs on the machine. The version of the k6 image is fixed.
 - During a run, the CPU and memory of each container and the connections of PostgreSQL are written down. Without them a slow answer
   has no cause.
 
@@ -76,11 +108,11 @@ rows of history written by each save, the search in a list, and the check of the
 
 ## Tasks
 
-- [ ] 1. A stack of its own for load, 10,000 partners in each company, a fixed version of k6
-- [ ] 2. The new flows and the three automatic tests of correctness in k6
-- [ ] 3. The browser flows in Playwright, run beside k6
-- [ ] 4. `load/history.csv`, the comparison, and one command for a whole run
-- [ ] 5. Smoke in CI
+- [x] 1. A stack of its own for load, 10,000 partners in each company, a fixed version of k6
+- [x] 2. The new flows and the three automatic tests of correctness in k6
+- [x] 3. The browser flows in Playwright, run beside k6
+- [x] 4. `load/history.csv`, the comparison, and one command for a whole run
+- [x] 5. Smoke in CI. Not seen there yet
 - [ ] 6. Run the round, write the results and the first bottleneck here
 
 ## Open questions for the owner

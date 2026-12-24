@@ -23,7 +23,7 @@
 
 | Keys | Layer | Does |
 | --- | --- | --- |
-| `Ctrl+/` | Application | Lists what works here now, by layer |
+| `Ctrl+/` | Application | Lists what works here now, by layer. Also in the menu of the account, at both sites |
 | `Ctrl+K` | Application | Searches the menu |
 | `Alt+PageDown`, `Alt+PageUp` | Application | Next, previous tab |
 | `Alt+R`, `Alt+W` | Application | Refreshes, closes the tab |
@@ -44,6 +44,6 @@ useShortcuts([{ keys: 'alt+p', name: t('print'), run: print }]);
 
 ## Not built
 
-- Keys that a user or a tenant chooses. They would be [settings](settings.md) like any other.
+- Keys that a user chooses: see [Shortcuts of a user](shortcuts-of-users.md), a draft.
 - The keys written on the buttons themselves.
 - A tooltip or menu that is open is not a popup here: it closes with Escape and has no shortcuts.

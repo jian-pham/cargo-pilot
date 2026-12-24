@@ -30,6 +30,9 @@ and state of each feature.
 - A record opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own (ADR 0026).
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
   An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `PageLink` or `useSystemRouter`.
+- **Both sites, in the same task.** A change to how the tenants' site looks or behaves (menu, header, tables, forms, record panel, sign-in, error
+  pages, shortcuts) is also made in `/system`, and the reverse, without being asked. What both need goes in `src/common`, not in two copies.
+  Test both. Skip a site only when the change has no meaning there, or the owner named one site, and say so with the reason in the report.
 - User-visible strings go in `messages/en/<namespace>.json`, one file per module or screen, with the same file and keys in
   `messages/vi/`. Words shared by screens go in `common.json`. Screen names come from the backend.
 - Never edit an applied migration; add one.

@@ -57,3 +57,16 @@ test('a popup covers the shortcuts of its screen, and a question covers all', as
   await page.keyboard.press('Alt+PageUp');
   await expect(page).toHaveURL('/u/0/en');
 });
+
+test('the menu of the account leads to the list of shortcuts', async ({ page }) => {
+  await openScreen(page, 'MDM_CMP_PTN');
+  await partners(page);
+  await page.getByTestId('account-menu').click();
+  await expect(page.getByTestId('action-shortcuts')).toContainText('Ctrl + /');
+  await page.getByTestId('action-shortcuts').click();
+  const list = page.getByTestId('shortcuts');
+  await expect(list).toContainText('Alt + N');
+  await expect(list).toContainText('Ctrl + K');
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+});

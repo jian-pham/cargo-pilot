@@ -1,15 +1,20 @@
 'use client';
-import { LanguagesIcon, PaletteIcon } from 'lucide-react';
+import { KeyboardIcon, LanguagesIcon, PaletteIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/common/ui/dropdown-menu';
+import { showKeys } from '@/common/shortcuts/registry';
+import { HELP_KEYS, showShortcuts } from '@/common/shortcuts/ShortcutHelp';
+import {
+  DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,
+} from '@/common/ui/dropdown-menu';
 import { type Language, LANGUAGE_NAMES } from '../navigation/address';
 import { changeLanguage, useTheme } from './preferences';
 import { type Theme, THEMES } from './theme';
 
-/** Language and theme, inside the menu of the account. */
+/** Language, theme and the list of shortcuts, inside the menu of the account. */
 export function PreferenceMenus({ theme: initialTheme }: { theme: Theme }) {
   const t = useTranslations('common');
   const themes = useTranslations('theme');
+  const shortcuts = useTranslations('shortcuts');
   const locale = useLocale();
   const [theme, chooseTheme] = useTheme(initialTheme);
   return (
@@ -30,6 +35,9 @@ export function PreferenceMenus({ theme: initialTheme }: { theme: Theme }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <DropdownMenuItem data-testid="action-shortcuts" onClick={showShortcuts}>
+          <KeyboardIcon aria-hidden />{shortcuts('title')}<DropdownMenuShortcut>{showKeys(HELP_KEYS)}</DropdownMenuShortcut>
+        </DropdownMenuItem>
     </>
   );
 }
