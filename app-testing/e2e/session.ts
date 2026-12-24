@@ -18,7 +18,7 @@ export async function signIn(page: Page, tenant: string, loginId: string, passwo
 /** The record beside its list (ADR 0026). */
 export const panel = (page: Page) => page.locator('[role=tabpanel]:not([hidden])').getByTestId('record-panel');
 
-/** Closes the record beside the list. It lies over the menus at the end of the rows. */
+/** Closes the record beside the list. */
 export async function closePanel(page: Page) {
   const close = page.getByTestId('action-close-panel').filter({ visible: true });
   await expect(async () => {
@@ -28,17 +28,21 @@ export async function closePanel(page: Page) {
   }).toPass();
 }
 
-/** Opens the menu at the end of a row, after closing a record that lies over it. The grid draws that column, which is pinned, in a second element with the same key. */
+/** An entry of the menu of a row. The menu belongs to gridnova, which knows no `data-testid`. */
+export const rowEntry = (page: Page, entry: string) => page.locator(`[data-id="action-row-${entry}"]`);
+
+/** Opens the menu of a row with a right click on its first cell, which an open record does not cover. */
 export async function openMenu(page: Page, row: Locator) {
-  await closePanel(page);
-  const key = await row.first().getAttribute('data-row-id');
-  await page.locator(`[data-row-id="${key}"]`).getByTestId('row-actions').filter({ visible: true }).click();
+  await row.first().getByRole('gridcell').first().click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeVisible();
 }
+
+export const rowOf = (page: Page, text: string) => page.getByRole('row').filter({ has: page.getByRole('gridcell', { name: text, exact: true }) }).first();
 
 /** Takes an entry of the menu of a row, found by a text in it. */
 export async function openRow(page: Page, text: string, entry = 'view') {
-  await openMenu(page, page.getByRole('row').filter({ has: page.getByRole('gridcell', { name: text, exact: true }) }));
-  await page.getByTestId(`action-row-${entry}`).click();
+  await openMenu(page, rowOf(page, text));
+  await rowEntry(page, entry).click();
 }
 
 /** Takes an entry of a shared select. Its list opens in the page, not in the browser. */

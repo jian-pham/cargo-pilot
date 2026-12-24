@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, editor, open, openRow, panel, row as rowOf, rowClosed, uniqueCode } from './session';
+import { CODE_IN_USE, editor, editRow, open, openRow, panel, row as rowOf, rowClosed, uniqueCode } from './session';
 
 /** Adds an administrator, returns the link that was shown, and leaves the panel open. */
 async function add(page: Page, loginId: string) {
@@ -58,7 +58,7 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   const loginId = uniqueCode('a');
   await add(page, loginId);
   const row = rowOf(page, loginId);
-  await openRow(page, loginId, 'edit');
+  await editRow(page, loginId);
   await expect(panel(page)).toHaveCount(0);
   await expect(editor(page, 'Login ID')).toHaveCount(0);
   await editor(page, 'Name').fill('Grace Hopper');

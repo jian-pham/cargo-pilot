@@ -12,10 +12,10 @@ several records opens and closes a tab for each.
 
 1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its full
    width in every window. Only the cross closes it: a click beside it does not. Asked for by the owner on 2026-12-24.
-   **A click on a row opens nothing.** Each row ends with a button for its actions, which is pinned at the right edge of the table: view, edit, history, then what the screen adds, and
-   delete last, after a question. What the user may not do, or what the record does not allow, is left out. The
-   button fills its cell, so a click anywhere in the cell opens the menu, also where it has one entry. The owner asked for this on 2026-12-24, because a panel at every click disturbed them.
-   The click still marks the row, in every table of both sites, and the mark follows the arrow keys. The owner asked for that on the same day.
+   **A double click on a row opens it, and a right click opens its menu.** One click only chooses the row, because a panel at every click disturbed the owner. The menu is that of gridnova,
+   with our entries first: view, history, then what the screen adds. Edit and Delete are not among them: they stand in the panel or above the table. What the user may not do, or what the
+   record does not allow, is left out. There is no column for actions. The owner decided all this on 2026-12-24, and took back the button at the end of each row, which was built first.
+   With the keys, Enter opens the chosen row, and Shift+F10 or the Menu key its menu. A click marks the row, in every table of both sites, and the mark follows the arrow keys. The owner asked for that on the same day.
 2. **A record that is too large for it opens in a tab of its own**: many fields, or a table inside. Among the present ones only roles, for
    their table of rights; later shipments and invoices.
 3. **A small window in the middle is only for a question**, or for one or two fields.
@@ -49,7 +49,8 @@ Between the last two, how complex the record is decides. Each screen says in its
    The owner decided this on 2026-12-24. Edit and Delete act on the row that the user is on, and rest without one or where the record does not allow it. While a row
    is open, Cancel and Save take their place, in the same room, so the line does not move. A switch such as on or off stays in its cell, because it is the value itself.
 2. "Edit" opens the editors of the whole row at once, not of a single cell: several fields then make one save with one version. A double click, Enter and F2 do the
-   same, with the keyboard in the cell that was meant.
+   same, with the keyboard in the cell that was meant. While a row is open, a right click opens no menu of ours, because that of gridnova would first save the row or give it up;
+   in an editor the browser shows its own, to paste.
 3. Enter, Ctrl+S or Save saves, Escape or Cancel gives up. What the backend refuses is said above the table, and the row stays open with what was typed; a field that it
    names is marked. When somebody else was faster, their version can be loaded, after a question.
 4. "New" adds an empty row and opens it. "Delete" asks first, as everywhere, and is offered only where the backend has a call for it.
@@ -89,7 +90,9 @@ As built, and confirmed by the owner on 2026-12-24.
 - **A card beside the list, which becomes narrower.** Built first; the owner refused it on 2026-12-24, because it looked like one more
   block of the page and squeezed the table. For some hours the list became narrower on
   a wide screen under the panel as well, to keep the button at the end of the rows in reach; the owner refused that too, on the same day.
-- **A click anywhere on the row**, and a link on its code. Built first; refused by the owner on 2026-12-24. Whoever selects cells or only looks
+- **A button with a menu at the end of each row**, pinned there, and at the start before that. Built first; taken back by the owner on 2026-12-24: actions belong above the
+  head of the table or in the panel, not in its cells.
+- **One click anywhere on the row**, and a link on its code. Built first; refused by the owner on 2026-12-24. Whoever selects cells or only looks
   at the list opened panels without wanting to.
 - **A panel at the left.** The menu is there.
 - **A click beside the panel closes it.** Considered with the owner on 2026-12-24 and left out.
@@ -99,10 +102,11 @@ As built, and confirmed by the owner on 2026-12-24.
 
 ## Consequences
 
-- The button stood at the start of the row first. The owner asked for the end, pinned, on 2026-12-24.
+- Nothing on the row shows that a double click or a right click does something. Whoever does not know finds Edit above the table where rows are edited, but no button where a record opens in the panel.
+- An entry of the menu has no address, so a record cannot be opened in another tab of the browser from there.
 - Only roles, and the own areas and groups of a menu, have a call that deletes. Partners, offices, users, tenants, customers and packages are made inactive or suspended instead, so
-  their rows offer no "Delete".
-- An open panel hides the right part of the list, with the buttons of the rows. It has to be closed to use another row, except with the keys. The owner accepted that.
+  their screens offer no "Delete".
+- An open panel hides the right part of the list, and the buttons above it. The left part can still be used, also to open another record.
 - One new record of a small kind at a time. Two at once (answered 2026-12-23) remains possible for records in tabs.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.

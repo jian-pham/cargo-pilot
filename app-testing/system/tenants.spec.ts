@@ -174,7 +174,8 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await expect(row(page, code)).toContainText('31/12/2029');
   await openRow(page, code, 'subscriptions');
   await expect(panel(page).getByText('31/12/2029')).toBeVisible();
-  await openRow(page, code, 'edit');
+  await panel(page).getByTestId('view-details').click();
+  await panel(page).getByTestId('action-edit').click();
   await expect(panel(page).getByTestId('field-name')).toHaveValue('Northwind Toronto');
 });
 

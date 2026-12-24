@@ -39,7 +39,8 @@ test('AC-1, AC-7, AC-11: an operator adds a seaport, moves its clock, and closes
 
   await find(page, code);
   await expect(page).toHaveURL(new RegExp(`q=${code}`));
-  await openRow(page, code, 'edit');
+  await openRow(page, code);
+  await panel(page).getByTestId('action-edit').click();
   // Another time zone asks first (rule 7).
   await page.getByTestId('field-timeZone').fill('Bangkok');
   await page.getByRole('option', { name: 'Asia/Bangkok' }).click();

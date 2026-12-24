@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { closePanel, editor, expectButtonsOutside, openMenu as openRowMenu, rowClosed, signIn } from './session';
+import { closePanel, editor, expectButtonsOutside, openMenu as openRowMenu, rowClosed, rowEntry, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -22,13 +22,11 @@ async function toStandard(page: Page) {
 test('AC-1, AC-6 a renamed group is seen in this company only, and goes back to standard with the whole menu', async ({ page, browser, baseURL }) => {
   await openMenu(page);
   await page.getByTestId('fold-MDM').click();
-  await openRowMenu(page, row(page, 'GROUP:MDM_CMP'));
-  await page.getByTestId('action-row-edit').click();
+  await row(page, 'GROUP:MDM_CMP').getByRole('gridcell').first().dblclick();
   await editor(page, 'Name').fill('Given up');
   await page.keyboard.press('Escape');
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Companies');
-  await openRowMenu(page, row(page, 'GROUP:MDM_CMP'));
-  await page.getByTestId('action-row-edit').click();
+  await row(page, 'GROUP:MDM_CMP').getByRole('gridcell').first().dblclick();
   await editor(page, 'Name').fill('Business partners');
   await page.keyboard.press('Enter');
   await rowClosed(page);
@@ -69,16 +67,17 @@ test('the screens the company bought are read, and the rights of a role lead to 
   // A tree, closed at first. Its areas and groups are only headings.
   await expect(row(page, 'AREA:MDM').first()).toBeVisible();
   await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(0);
-  await expect(page.locator('[data-row-id="AREA:MDM"]').getByTestId('row-actions').filter({ visible: true })).toHaveCount(0);
+  await row(page, 'AREA:MDM').getByRole('gridcell').first().click({ button: 'right' });
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await page.locator('[role=tabpanel]:not([hidden])').getByTestId('fold-MDM').click();
   await page.locator('[role=tabpanel]:not([hidden])').getByTestId('fold-MDM_CMP').click();
   // AC-12: to its place in the menu, and back.
   await openRowMenu(page, row(page, 'MDM_CMP_PTN'));
-  await page.getByTestId('action-row-menu').click();
+  await rowEntry(page, 'menu').click();
   await expect(page).toHaveURL('/u/0/en/ADM_MNU_MST?open=PROGRAM.MDM_CMP_PTN');
   await expect(row(page, 'PROGRAM:MDM_CMP_PTN').filter({ has: page.locator('[data-open]') })).toHaveCount(1);
   await openRowMenu(page, row(page, 'PROGRAM:MDM_CMP_PTN'));
-  await page.getByTestId('action-row-program').click();
+  await rowEntry(page, 'program').click();
   await expect(page).toHaveURL('/u/0/en/ADM_MNU_PGM?q=MDM_CMP_PTN');
   // The search opens the way to it.
   await expect(row(page, 'MDM_CMP_PTN')).toBeVisible();
@@ -97,7 +96,7 @@ test('a short list shows all its rows, also when a long text makes one higher', 
 test('AC-14 a company types a new group in a row of its own menu, and a refusal keeps the text', async ({ page }) => {
   await openMenu(page);
   await openRowMenu(page, row(page, 'AREA:MDM'));
-  await page.getByTestId('action-row-add-group').click();
+  await rowEntry(page, 'add-group').click();
   await expect(editor(page, 'Name')).toBeFocused();
   await expectButtonsOutside(page);
   await editor(page, 'Name').fill('Own lists');

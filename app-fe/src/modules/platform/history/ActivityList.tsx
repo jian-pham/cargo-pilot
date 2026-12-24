@@ -38,7 +38,7 @@ export function ActivityList({ search: address }: ScreenProps) {
     { key: 'record', header: t('record'), cell: (a) => a.recordCode ?? a.recordId },
     { key: 'result', header: t('result'), width: 260, cell: (a) => <Result activity={a} /> },
   ];
-  const actions = useRecordActions<Activity>(panel, { id: (a) => a.id, name: (a) => showClock(a.at) });
+  const actions = useRecordActions<Activity>(panel, { id: (a) => a.id });
   return (
     <ListWithPanel panel={panel} record={<ActivityPanel panel={panel} />}>
       <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...filters, page: 0 })} />

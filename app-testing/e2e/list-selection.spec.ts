@@ -40,7 +40,7 @@ test('the pressed row is marked, and the mark goes with the arrow keys', async (
   await page.keyboard.press('ArrowDown');
   await expect.poll(() => marked(page)).toEqual([fourth]);
 
-  // The button of another row takes the mark along, and there is never a second one.
+  // The menu of another row takes the mark along, and there is never a second one.
   await openRow(page, sixth!);
   await expect(page.getByTestId('record-panel')).toBeVisible();
   await expect.poll(() => marked(page)).toEqual([sixth]);

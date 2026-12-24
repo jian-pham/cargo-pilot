@@ -172,9 +172,9 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
 | `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit" |
 | `PanelButtons` | Whatever else a part of the panel can do, drawn in the row at its bottom right, the main button last. Write it where the action belongs, also in a form: `form.Buttons` uses it |
-| `CargoListGrid` with `actions` | The menu at the end of the row, pinned there, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
-| `useRowEditing`, `CargoListGrid` with `editing` | A record is added or changed in its row. A column says with `edit` how: text, `options` or `tree`, with `required`, `most` and `check`. `save(row, typed, isNew)` calls the backend and resolves when the list has the new values |
-| `EditButtons` | New, Edit, Delete, and Cancel and Save while a row is open, given to `SearchForm` as its children. They act on `editing.chosen`, the row that the user is on. No such button is ever drawn in the grid |
+| `CargoListGrid` with `actions` | `open` is what a double click or Enter does, `of` the entries of the menu of a right click, drawn by gridnova with `data-id="action-row-{key}"`. `useRecordActions` gives both for a panel: view and history; `more` adds those of the screen |
+| `useRowEditing`, `CargoListGrid` with `editing` | A record is added or changed in its row. A column says with `edit` how: text, `options` or `tree`, with `required`, `most` and `check`. `save(row, typed, isNew)` calls the backend and resolves when the list has the new values. A double click then opens the editors, unless `canEdit(row)` says no |
+| `EditButtons` | New, Edit, Delete, and Cancel and Save while a row is open, given to `SearchForm` as its children. They act on `editing.chosen`, the row that the user is on. `remove(row)` gives the question before a record is deleted. No such button is ever drawn in the grid |
 | `opened` in the `index.ts` of a page | The server loads the open record too |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Cancel and Save |
 | `useRecordTab` | The title and address of a record in a tab |

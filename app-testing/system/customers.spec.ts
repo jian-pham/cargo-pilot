@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, CODE_IN_USE, editor, expectButtonsOutside, expectOverTheList, open, openMenu, openRow, panel, row, rowClosed, saveRow, uniqueCode } from './session';
+import { call, CODE_IN_USE, editor, editRow, expectButtonsOutside, expectOverTheList, open, openRow, panel, row, rowClosed, saveRow, uniqueCode } from './session';
 
 test('a customer is added and changed in its row, suspended and activated', async ({ page }) => {
   await open(page, '/system/en/customers');
@@ -25,13 +25,13 @@ test('a customer is added and changed in its row, suspended and activated', asyn
   await page.getByTestId('search').press('Enter');
   await expect(page).toHaveURL(`/system/en/customers?q=${code}`);
   await expect(page.locator('.gn-pane-center [data-row-id]')).toHaveCount(1);
-  await openRow(page, code, 'edit');
+  await editRow(page, code);
   await expect(editor(page, 'Name')).toBeFocused();
   await expect(editor(page, 'Code')).toHaveCount(0);
   await editor(page, 'Name').fill('Given up');
   await page.keyboard.press('Escape');
   await expect(row(page, code)).toContainText('Northwind');
-  await openRow(page, code, 'edit');
+  await editRow(page, code);
   await expect(editor(page, 'Name')).toHaveValue('Northwind');
   await editor(page, 'Name').fill('Northwind Logistics');
   await editor(page, 'Contact').fill('owner@northwind.example');
@@ -68,7 +68,7 @@ test('a row with something typed is left only after a question, and pressing ano
   for (const n of [1, 2]) await call(page, 'post', '/customers', { code: `${prefix}${n}`, name: `Customer ${n}`, contact: null });
   await open(page, `/system/en/customers?q=${prefix}`);
   const search = async (text: string) => { await page.getByTestId('search').fill(text); await page.getByTestId('search').press('Enter'); };
-  await openRow(page, `${prefix}1`, 'edit');
+  await editRow(page, `${prefix}1`);
   await editor(page, 'Name').fill('Half typed');
   await search(`${prefix}2`);
   await page.getByTestId('action-cancel').click();
@@ -80,7 +80,7 @@ test('a row with something typed is left only after a question, and pressing ano
   await expect(row(page, `${prefix}1`)).toHaveCount(0);
 
   await search(prefix);
-  await openRow(page, `${prefix}1`, 'edit');
+  await editRow(page, `${prefix}1`);
   await editor(page, 'Name').fill('Half typed');
   await search(`${prefix}2`);
   await page.getByTestId('action-confirm').click();
@@ -88,12 +88,17 @@ test('a row with something typed is left only after a question, and pressing ano
   await search(prefix);
   await expect(row(page, `${prefix}1`)).toContainText('Customer 1');
 
-  // The menu of the other row stays open while the first one is saved.
-  await openRow(page, `${prefix}1`, 'edit');
+  // A right click elsewhere neither saves nor gives up what was typed. In an editor the browser has its own menu.
+  await editRow(page, `${prefix}1`);
   await editor(page, 'Name').fill('Saved by a press');
-  await openMenu(page, row(page, `${prefix}2`));
+  await row(page, `${prefix}2`).getByRole('gridcell').first().click({ button: 'right' });
+  await editor(page, 'Contact').click({ button: 'right' });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(editor(page, 'Name')).toHaveValue('Saved by a press');
+  await row(page, `${prefix}2`).getByRole('gridcell').first().click();
+  await rowClosed(page);
   await expect(row(page, `${prefix}1`)).toContainText('Saved by a press');
-  await page.getByTestId('action-row-edit').click();
+  await editRow(page, `${prefix}2`);
   await expect(editor(page, 'Name')).toHaveValue('Customer 2');
   // Nothing typed, so nothing is asked.
   await search(`${prefix}1`);
@@ -101,11 +106,26 @@ test('a row with something typed is left only after a question, and pressing ano
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
+test('the keys open the menu of a row, and its editors', async ({ page }) => {
+  await open(page, '/system/en/customers?q=DEMO');
+  await row(page, 'DEMO').getByRole('gridcell').first().click();
+  await expect(page.locator('.gn-cell-row-editing')).toHaveCount(0);
+  await page.keyboard.press('Shift+F10');
+  await expect(page.locator('[data-id="action-row-view"]')).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /^(Edit|Delete)$/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(editor(page, 'Name')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await rowClosed(page);
+});
+
 test('somebody else was faster: the text stays until their version is loaded', async ({ page }) => {
   const code = uniqueCode('V').toUpperCase();
   const { id, version } = await call(page, 'post', '/customers', { code, name: 'First', contact: null });
   await open(page, `/system/en/customers?q=${code}`);
-  await openRow(page, code, 'edit');
+  await editRow(page, code);
   await editor(page, 'Name').fill('Mine');
   await call(page, 'put', `/customers/${id}`, { name: 'Theirs', contact: null, version });
   await page.keyboard.press('Enter');

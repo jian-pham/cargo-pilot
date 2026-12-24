@@ -28,7 +28,7 @@ export function OfficeList({ search: address, can }: Pick<ScreenProps, 'search' 
     make.text('activeUsers'),
     make.active((o) => o.active),
   ];
-  const actions = useRecordActions<Office>(panel, { id: (o) => o.id, name: (o) => o.code, canEdit: () => can('office:write'), history: true });
+  const actions = useRecordActions<Office>(panel, { id: (o) => o.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<OfficePanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>

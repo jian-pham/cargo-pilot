@@ -23,7 +23,7 @@ export function SystemMenu() {
   const sees = useCallback((program: string) => given.has(program), [given]);
   return (
     <MenuEditor api={systemApi} panel={panel} frame={(list) => <Page title={system('menu')}>{list}</Page>}
-      toProgram={{ href: (code) => nav.href(toProgram(code)), go: (code) => nav.push(toProgram(code)) }} prefix="S_" canWrite canReset={false}
+      toProgram={(code) => nav.push(toProgram(code))} prefix="S_" canWrite canReset={false}
       viewer={{ roles: roles.map(({ code, name }) => ({ value: code, label: name })), role, onRole: setRole, sees: table ? sees : null }} />
   );
 }

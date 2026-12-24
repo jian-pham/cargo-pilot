@@ -31,7 +31,8 @@ and state of each feature.
   `useRowEditing`, given to `CargoListGrid` as `editing`, and `edit` on its columns. The editors are gridnova's, never inputs of our own in a cell.
   New, Edit, Save, Cancel and Delete stand in the line of the search box (`EditButtons`) or in the side panel, never in the grid.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
-  It opens from the button of its row (`actions` of the list, `useRecordActions`), never by a click on the row.
+  A double click on a row edits or opens it, a right click opens its menu (`actions` of the list, `useRecordActions`), one click only chooses it.
+  New, Edit, Save, Cancel and Delete stand above the table or in the panel, never in a cell or a menu.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
   An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `AppLink` or `useNavigate`, and it opens in
   a tab as on the tenants' site. A new page is an entry in `src/system/shell/pages.ts`.

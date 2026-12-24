@@ -29,7 +29,7 @@ export function UserList({ search: address, can }: Pick<ScreenProps, 'search' | 
     { key: 'roles', header: t('roles'), cell: (u) => u.roles.map((role) => role.name).join(', ') },
     make.active((u) => u.active),
   ];
-  const actions = useRecordActions<User>(panel, { id: (u) => u.id, name: (u) => u.loginId, canEdit: () => can('user:write'), history: true });
+  const actions = useRecordActions<User>(panel, { id: (u) => u.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<UserPanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>

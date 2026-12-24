@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { editor, open, openMenu, row, rowClosed, saveRow, uniqueCode } from './session';
+import { editor, open, openMenu, row, rowClosed, rowEntry, saveRow, uniqueCode } from './session';
 
 // One menu for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -7,7 +7,13 @@ test.beforeEach(({ page }) => open(page, '/system/en/menu'));
 
 async function act(page: Page, code: string, action: string) {
   await openMenu(page, page.locator(`[data-row-id$=":${code}"]`));
-  await page.getByTestId(`action-row-${action}`).click();
+  await rowEntry(page, action).click();
+}
+/** With the button above the tree, which acts on the chosen row. */
+async function remove(page: Page, code: string) {
+  await page.locator(`[data-row-id$=":${code}"]`).getByRole('gridcell').first().click();
+  await page.getByTestId('action-list-delete').click();
+  await page.getByTestId('action-confirm').click();
 }
 const codes = (page: Page) => page.locator('[data-row-id]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
 
@@ -56,12 +62,10 @@ test('AC-5 an area and a group are added, moved and deleted', async ({ page }) =
   // The level that holds it opens by itself.
   await expect(row(page, `GROUP:${group}`)).toContainText('Lists');
 
-  await act(page, area, 'delete');
-  await page.getByTestId('action-confirm').click();
+  await remove(page, area);
   await expect(page.getByText('This still holds something.')).toBeVisible();
   for (const [kind, code] of [['GROUP', group], ['AREA', area]]) {
-    await act(page, code, 'delete');
-    await page.getByTestId('action-confirm').click();
+    await remove(page, code);
     await expect(row(page, `${kind}:${code}`)).toHaveCount(0);
   }
   await expect(page.getByText('This still holds something.')).toHaveCount(0);
@@ -70,7 +74,7 @@ test('AC-5 an area and a group are added, moved and deleted', async ({ page }) =
 test('an entry of the product is renamed and hidden, and goes back to standard', async ({ page }) => {
   await page.getByTestId('fold-MDM').click();
   const companies = row(page, 'GROUP:MDM_CMP');
-  await act(page, 'MDM_CMP', 'edit');
+  await companies.getByRole('gridcell').first().dblclick();
   await editor(page, 'Name').fill('Business partners');
   await page.keyboard.press('Enter');
   await rowClosed(page);
@@ -85,7 +89,7 @@ test('an entry of the product is renamed and hidden, and goes back to standard',
   await expect(page.getByTestId('shown-MDM_CMP')).toBeChecked();
 });
 
-test('AC-16 an entry opens beside the tree to read, and goes when it is deleted', async ({ page }) => {
+test('AC-16 an entry opens beside the tree to read', async ({ page }) => {
   const area = uniqueCode('S_').toUpperCase();
   await page.getByTestId('action-new').click();
   await editor(page, 'Code').fill(area);
@@ -105,8 +109,9 @@ test('AC-16 an entry opens beside the tree to read, and goes when it is deleted'
   await expect(page.getByTestId('record-panel')).toContainText('vi: Khung');
   // The state of an entry is for developers only.
   await expect(page.getByRole('columnheader', { name: 'State' })).toHaveCount(0);
-  await act(page, area, 'delete');
-  await page.getByTestId('action-confirm').click();
+  // It lies over the buttons of the list.
+  await page.getByTestId('action-close-panel').click();
+  await remove(page, area);
   await expect(page.getByTestId('record-panel')).toHaveCount(0);
   await expect(row(page, `AREA:${area}`)).toHaveCount(0);
 

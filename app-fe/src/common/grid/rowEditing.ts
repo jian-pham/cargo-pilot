@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
+import type { PanelState } from '@/common/navigation/useRecordPanel';
 
 /** What stands in the editors of a row, by the key of its column. */
 export type Typed = Record<string, string>;
@@ -33,6 +34,10 @@ type Options<T> = {
   scope: string;
   /** Resolves when the list has the new values. For a new row it gives the key that the row has then. */
   save: (row: T, typed: Typed, isNew: boolean) => Promise<string | number | void>;
+  /** Leave it out where every row can be changed. */
+  canEdit?: (row: T) => boolean;
+  /** It lies over the list, so it closes when a row is opened. */
+  panel?: PanelState;
 };
 export type RowEditing<T> = Options<T> & {
   job: Job<T> | null;
@@ -64,7 +69,10 @@ export function useRowEditing<T>(options: Options<T>): RowEditing<T> {
   const grid = useRef<((cancel: boolean) => void) | null>(null);
   const bind = useCallback((finish: (cancel: boolean) => void) => { grid.current = finish; return () => { grid.current = null; }; }, []);
   const finish = useCallback((cancel = false) => grid.current?.(cancel), []);
-  const ask = (wanted: Job<T>) => set((now) => (now.job ? { ...now, next: wanted } : { job: wanted, next: null }));
+  const ask = (wanted: Job<T>) => {
+    if (options.panel?.id) options.panel.close();
+    set((now) => (now.job ? { ...now, next: wanted } : { job: wanted, next: null }));
+  };
   return {
     ...options, job, next, active: job !== null, saving, chosen, isNew: job?.blank !== undefined, choose, bind, finish,
     save: async (...row) => { setSaving(true); try { return await options.save(...row); } finally { setSaving(false); } },

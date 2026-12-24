@@ -43,7 +43,7 @@ export function TenantList() {
     { key: 'endsOn', header: t('endsOn'), cell: (row) => (row.endsOn ? showDate(row.endsOn) : row.packageName && t('noEnd')) },
     { key: 'state', header: system('state'), cell: (row) => <StateLabel state={row.state} /> },
   ];
-  const actions = useRecordActions<TenantRow>(panel, { id: (row) => row.code, name: (row) => row.code, canEdit: () => true, more: (row) => [
+  const actions = useRecordActions<TenantRow>(panel, { id: (row) => row.code, more: (row) => [
     { key: 'connection', label: t('connection'), icon: DatabaseIcon, run: () => panel.open(row.code, { view: 'connection' }) },
     { key: 'subscriptions', label: t('subscriptions'), icon: CalendarRangeIcon, run: () => panel.open(row.code, { view: 'subscriptions' }) },
     { key: 'log', label: t('seeLog'), icon: HistoryIcon, run: () => nav.push(`log?tenant=${encodeURIComponent(row.code)}`) },

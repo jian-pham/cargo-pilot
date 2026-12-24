@@ -41,31 +41,26 @@ export async function open(page: Page, path = '/system/en/tenants') {
   await expect(page.getByTestId('account-menu')).toBeVisible();
 }
 
-/** Closes the record beside the list. It lies over the menus at the end of the rows. */
-export async function closePanel(page: Page) {
-  const close = page.getByTestId('action-close-panel').filter({ visible: true });
-  await expect(async () => {
-    // It may be on its way out already.
-    if (await close.count()) await close.click({ timeout: 1000 });
-    await expect(close).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
-}
+/** An entry of the menu of a row. The menu belongs to gridnova, which knows no `data-testid`. */
+export const rowEntry = (page: Page, entry: string) => page.locator(`[data-id="action-row-${entry}"]`);
 
-/** Opens the menu at the end of a row, after closing a record that lies over it. The grid draws that column, which is pinned, in a second element with the same key. */
+/** Opens the menu of a row with a right click on its first cell, which an open record does not cover. */
 export async function openMenu(page: Page, row: Locator) {
-  await closePanel(page);
-  const key = await row.first().getAttribute('data-row-id');
-  await page.locator(`[data-row-id="${key}"]`).getByTestId('row-actions').filter({ visible: true }).click();
+  await row.first().getByRole('gridcell').first().click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeVisible();
 }
 
-/** The row of a list, by what the screen names as its key, without the part that holds its menu. */
+/** The row of a list, by what the screen names as its key. */
 export const row = (page: Page, key: string) => page.locator(`.gn-pane-center [data-row-id="${key}"]`);
 
 /** Takes an entry of the menu of that row. */
 export async function openRow(page: Page, key: string, entry = 'view') {
   await openMenu(page, row(page, key));
-  await page.getByTestId(`action-row-${entry}`).click();
+  await rowEntry(page, entry).click();
 }
+
+/** Opens the editors of that row. */
+export const editRow = (page: Page, key: string) => row(page, key).getByRole('gridcell').first().dblclick();
 
 /** The record that is open over its list. */
 export const panel = (page: Page) => page.getByTestId('record-panel');

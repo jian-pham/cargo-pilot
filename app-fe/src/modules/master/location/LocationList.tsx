@@ -33,7 +33,7 @@ export function LocationList({ search: address, can }: Pick<ScreenProps, 'search
     make.text('timeZone'),
     make.active((l) => l.active),
   ];
-  const actions = useRecordActions<Location>(panel, { id: (l) => l.id, name: (l) => l.code, canEdit: () => can('location:write'), history: true });
+  const actions = useRecordActions<Location>(panel, { id: (l) => l.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<LocationPanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => change({ q: q.trim() })}>

@@ -1,12 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-import { panel, signIn } from './session';
-
-/** The menu of a row lies under the open record, where only the keys reach it. */
-async function openWithKeys(page: Page, code: string) {
-  const key = await page.getByRole('row').filter({ hasText: code }).first().getAttribute('data-row-id');
-  await page.locator(`[data-row-id="${key}"]`).getByTestId('row-actions').press('Enter');
-  await page.getByTestId('action-row-view').press('Enter');
-}
+import { expect, test } from '@playwright/test';
+import { openRow, panel, signIn } from './session';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
@@ -45,7 +38,7 @@ test('another record beside the list is asked about first when something is not 
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
   const name = panel(page).getByLabel('Name');
   await name.fill('Do not lose me');
-  await openWithKeys(page, 'BLUEOCEAN');
+  await openRow(page, 'BLUEOCEAN');
   await page.getByTestId('action-cancel').click();
   await expect(name).toHaveValue('Do not lose me');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
@@ -54,7 +47,7 @@ test('another record beside the list is asked about first when something is not 
   await page.goBack();
   await page.getByTestId('action-cancel').click();
   await expect(name).toHaveValue('Do not lose me');
-  await openWithKeys(page, 'BLUEOCEAN');
+  await openRow(page, 'BLUEOCEAN');
   await page.getByTestId('action-confirm').click();
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
   await expect(name).toHaveCount(0);

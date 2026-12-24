@@ -27,7 +27,7 @@ export function CustomerList() {
   const [search, change] = useListSearch();
   const { mutateAsync: save } = useSaveCustomer();
   const editing = useRowEditing<Customer>({
-    scope: JSON.stringify(search),
+    scope: JSON.stringify(search), panel,
     save: async (customer, typed, isNew) => {
       const { code = customer.code, name, contact } = typed;
       return (await save({ customer: isNew ? null : customer, input: { code, name: name!, contact: contact || null } })).data.code;
@@ -42,13 +42,13 @@ export function CustomerList() {
     make.text('tenants'),
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },
   ];
-  const actions = useRecordActions<Customer>(panel, { id: (c) => c.id, name: (c) => c.code, canEdit: () => true, editRow: (c, column) => editing.open(c.code, column),
+  const actions = useRecordActions<Customer>(panel, { id: (c) => c.id,
     more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => nav.push(`tenants?customer=${encodeURIComponent(c.code)}`) }] });
   return (
     <ListWithPanel panel={panel} record={<CustomerPanel panel={panel} />}>
       <Page title={system('customers')}>
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-          <EditButtons editing={editing} rows={query.data?.data} rowKey={(c) => c.code} actions={actions} add={{ run: () => { if (panel.id) panel.close(); editing.add(BLANK); } }} />
+          <EditButtons editing={editing} rows={query.data?.data} rowKey={(c) => c.code} add={{ run: () => editing.add(BLANK) }} />
         </SearchForm>
         <CargoListGrid columns={columns} query={query} rowKey={(c) => c.code} actions={actions} editing={editing} onPage={(page) => change({ page })}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />

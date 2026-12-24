@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openMenu, openScreen, panel, signIn } from './session';
+import { openMenu, openScreen, panel, rowEntry, signIn } from './session';
 
 const uniqueCode = () => `HIS-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -86,7 +86,7 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   const refused = page.getByRole('row').filter({ hasText: 'changed by somebody else' }).first();
   await expect(refused).toContainText('Trade partners');
   await openMenu(page, refused);
-  await page.getByTestId('action-row-view').click();
+  await rowEntry(page, 'view').click();
   await expect(panel(page)).toContainText('Refused: changed by somebody else');
   await expect(panel(page)).toContainText('PUT /api/partners/{id}');
   await expect(panel(page)).toContainText('This action changed no data.');
@@ -96,12 +96,10 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(page).toHaveURL(/&open=\d+$/);
   const first = page.url();
   await openMenu(page, page.locator('[data-row-id]').last());
-  await page.getByTestId('action-row-view').click();
+  await rowEntry(page, 'view').click();
   await expect(page).toHaveURL(/&open=\d+$/);
   await expect(page).not.toHaveURL(first);
   await expect(panel(page)).toBeVisible();
-  // The other one was closed in between, which is a step of its own.
-  await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(first);
   await page.reload();
@@ -123,7 +121,7 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('31/01/2020');
   await expect(page.getByLabel('Action', { exact: true })).toContainText('Saved');
   await openMenu(page, page.getByRole('row').filter({ hasText: code }));
-  await page.getByTestId('action-row-view').click();
+  await rowEntry(page, 'view').click();
   await expect(panel(page).getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
   await panel(page).getByTestId('action-close-panel').click();
 

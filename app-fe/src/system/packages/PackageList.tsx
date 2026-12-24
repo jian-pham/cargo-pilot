@@ -31,7 +31,7 @@ export function PackageList() {
     },
     make.text('tenants'),
   ];
-  const actions = useRecordActions<Package>(panel, { id: (p) => p.id, name: (p) => p.code, canEdit: () => true });
+  const actions = useRecordActions<Package>(panel, { id: (p) => p.id });
   return (
     <ListWithPanel panel={panel} record={<PackagePanel panel={panel} />}>
       <Page title={system('packages')}>

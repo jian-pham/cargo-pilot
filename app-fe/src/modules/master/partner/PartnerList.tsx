@@ -28,7 +28,7 @@ export function PartnerList({ search: address, can }: Pick<ScreenProps, 'search'
     make.text('email'),
     make.active((p) => p.active),
   ];
-  const actions = useRecordActions<Partner>(panel, { id: (p) => p.id, name: (p) => p.code, canEdit: () => can('partner:write'), history: true });
+  const actions = useRecordActions<Partner>(panel, { id: (p) => p.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<PartnerPanel panel={panel} can={can} />}>
       <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>

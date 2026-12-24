@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { EditButtons } from '@/common/grid/EditButtons';
 import { useRowEditing } from '@/common/grid/rowEditing';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
-import type { RowActions } from '@/common/grid/RowMenu';
+import type { RowActions } from '@/common/grid/rowActions';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
@@ -58,7 +58,7 @@ export function ProgramList() {
   const { open } = levels;
   const rows = useMemo(() => all && nodes && { data: programRows(all, holding(nodes, all), open, q), meta: null }, [all, nodes, open, q]);
   const editing = useRowEditing<Row>({
-    scope: JSON.stringify([q, levels.key]),
+    scope: JSON.stringify([q, levels.key]), panel, canEdit: ({ program }) => program !== undefined,
     save: async ({ program }, typed) => {
       const { code, version } = program!;
       await saveRow.mutateAsync({ code, version, name: typed.name, names: readNames(typed.names!)! });
@@ -80,17 +80,17 @@ export function ProgramList() {
     ) },
   ];
   const inMenu = (code: string) => `menu${withOpen('', idOf({ kind: 'PROGRAM', code }))}`;
-  const record = useRecordActions<Row>(panel, { id: ({ node }) => node.code, name: ({ node }) => node.code, canEdit: () => true, editRow: (row, column) => editing.open(programKey(row), column),
-    more: ({ node: { code } }) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, href: nav.href(inMenu(code)), run: () => nav.push(inMenu(code)) }],
+  const record = useRecordActions<Row>(panel, { id: ({ node }) => node.code,
+    more: ({ node: { code } }) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(code)) }],
   });
-  const actions: RowActions<Row> = { ...record, of: (row) => (row.program ? record.of(row) : []) };
+  const actions: RowActions<Row> = { ...record, open: undefined, of: (row) => (row.program ? record.of(row) : []) };
   /** The row of the open record, unless the search leaves it out. */
   const opened = rows?.data.find(({ program }) => program?.code === panel.id);
   return (
-    <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} onEdit={opened && (() => { panel.close(); editing.open(programKey(opened)); })} />}>
+    <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} onEdit={opened && (() => editing.open(programKey(opened)))} />}>
       <Page title={system('programs')}>
         <SearchForm q={q} onSearch={(next) => change({ q: next })}>
-          <EditButtons editing={editing} rows={rows?.data} rowKey={programKey} actions={actions} />
+          <EditButtons editing={editing} rows={rows?.data} rowKey={programKey} />
         </SearchForm>
         {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
         <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} editing={editing}

@@ -114,7 +114,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await expect(shown(page).getByTestId('right-user:write')).toBeDisabled();
 
   await page.getByRole('tab', { name: 'Roles' }).click();
-  await openRow(page, 'OPERATOR', 'edit');
+  await openRow(page, 'OPERATOR');
   await shown(page).getByTestId('action-copy-role').click();
   await expect(page).toHaveURL(/ADM_ORG_ROL_new\?from=\d+$/);
   await expect(shown(page).getByTestId('right-partner:write')).toBeChecked();

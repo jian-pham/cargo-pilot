@@ -24,8 +24,6 @@ type Options<T> = {
   /** Whether `rows` are what was asked for. */
   ready: boolean;
   rowKey: (row: T) => string | number; grid: GridApi<Line<T>> | null; refetch: () => unknown;
-  /** Whether the menu of a row is open, which has the keyboard then. */
-  menuOpen: boolean;
 };
 const IDLE = { saving: false, dirty: false, error: null as unknown };
 /** React has drawn by then what the query cache got. */
@@ -35,7 +33,7 @@ const drawnAgain = () => new Promise((done) => { setTimeout(done); });
  * The row of a list that is open in the editors of gridnova. The grid saves or gives up an open row whenever it gets other rows, so
  * the list keeps showing `lines` as they were until the row is closed.
  */
-export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, refetch, menuOpen }: Options<T>) {
+export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, refetch }: Options<T>) {
   const t = useTranslations('common');
   const fieldErrors = useTranslations('fieldErrors');
   const errorText = useErrorText();
@@ -91,7 +89,7 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
     if (held || !grid || goTo.current === null) return;
     const at = plain.findIndex((line) => keyOf(line) === goTo.current);
     goTo.current = null;
-    if (at >= 0 && !menuOpen) grid.setFocusedCell(at, 0);
+    if (at >= 0) grid.setFocusedCell(at, 0);
   }, [held, plain, grid]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
@@ -188,6 +186,12 @@ export function useOpenRow<T>({ editing, columns, rows, ready, rowKey, grid, ref
   const watch = {
     onInputCapture: touched,
     onMouseDownCapture: (e: MouseEvent) => { if ((e.target as Element).closest('[role=option], [role=treeitem]')) touched(); },
+    // The menu of gridnova would save the open row first, or give it up. In an editor the browser has its own, to paste.
+    onContextMenuCapture: (e: MouseEvent) => {
+      if (!held) return;
+      e.stopPropagation();
+      if (!(e.target as Element).closest('input, textarea')) e.preventDefault();
+    },
     onKeyDownCapture: (e: KeyboardEvent) => {
       if (!held) return;
       if (e.key === 'Enter' && (e.target as Element).closest('[role=combobox]')) touched();

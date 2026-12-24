@@ -20,7 +20,7 @@ export function FileAndBackups({ panel, mayChange }: { panel: PanelState; mayCha
     { key: 'createdAt', header: t('made'), cell: (b) => showClock(b.createdAt) },
     { key: 'version', header: t('version'), cell: (b) => b.version, width: 100 },
   ];
-  const actions = useRecordActions<Backup>(panel, { id: (b) => b.id, name: period });
+  const actions = useRecordActions<Backup>(panel, { id: (b) => b.id });
   return (
     <Section title={t('fileAndBackups')} action={(
       <div className="flex gap-2">

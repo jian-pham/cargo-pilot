@@ -17,7 +17,7 @@ export function StartingRoleList() {
   const panel = useSystemPanel('starting-roles', /^[A-Z0-9_]{1,30}$/);
   const make = cargoColumns<StartingRole>(system);
   const columns: ListColumn<StartingRole>[] = [make.record('code'), make.text('name', { header: system('displayName') })];
-  const actions = useRecordActions<StartingRole>(panel, { id: (role) => role.code, name: (role) => role.code, canEdit: () => true });
+  const actions = useRecordActions<StartingRole>(panel, { id: (role) => role.code });
   return (
     <ListWithPanel panel={panel} record={<StartingRolePanel panel={panel} />}>
       <Page title={system('starting-roles')}>

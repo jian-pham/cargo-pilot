@@ -103,7 +103,7 @@ which fields need another right, and turns the id of a partner into a name. A ti
   Partners, offices and users have it.
   The fields of a record are named by the texts of its form,
   which `Changes.tsx` finds by the entity, so a field has one name. A record without a form yet has its names in `history.json`.
-- **Screen `ADM_LOG_ACT`:** the data grid with filters in the address: user, dates, screen, action, result. The button of a row opens a side panel over
+- **Screen `ADM_LOG_ACT`:** the data grid with filters in the address: user, dates, screen, action, result. A double click on a row opens a side panel over
   the list ([ADR 0026](decisions/0026-where-a-record-opens.md)), named in the address, with the changes, the API, the duration and the trace id with a copy button.
 - Old values are struck out as well as coloured, so the difference does not depend on seeing colours.
 

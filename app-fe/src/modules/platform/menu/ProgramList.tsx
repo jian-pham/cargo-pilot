@@ -5,7 +5,7 @@ import { ListTreeIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { api } from '@/common/api/client';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
-import type { RowActions } from '@/common/grid/RowMenu';
+import type { RowActions } from '@/common/grid/rowActions';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { holding, programKey, type ProgramRow, programRows } from '@/common/menu/program-tree';
@@ -41,8 +41,7 @@ export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   const seesMenu = useAppContext({ refetchOnMount: false }).data?.data.programs.some(({ code }) => code === 'ADM_MNU_MST');
   const inMenu = (code: string) => tabName('ADM_MNU_MST') + withOpen('', idOf({ kind: 'PROGRAM', code }));
   const actions: RowActions<Row> = {
-    name: ({ node }) => node.name,
-    of: ({ program }) => (program ? [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, href: nav.href(inMenu(program.code)), run: () => nav.push(inMenu(program.code)) }] : []),
+    of: ({ program }) => (program ? [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(program.code)) }] : []),
   };
   return (
     <div className="grid gap-4">

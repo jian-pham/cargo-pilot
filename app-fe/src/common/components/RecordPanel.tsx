@@ -1,7 +1,7 @@
 'use client';
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PanelFooter } from '@/common/components/PanelButtons';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
@@ -51,14 +51,6 @@ type Props = {
  */
 export function RecordPanel({ panel, title, note, status, onEdit, views = [], children }: Props) {
   const t = useTranslations('common');
-  // The list may ask for the form before the record is there. Once it was there, no button means that the form is open already.
-  const canEdit = useRef(false);
-  useEffect(() => {
-    if (onEdit) canEdit.current = true;
-    if (!panel.editWanted || !canEdit.current) return;
-    panel.editTaken();
-    onEdit?.();
-  });
   const view = views.some(({ key }) => key === panel.view) ? panel.view : 'details';
   const edit = onEdit && <Button data-testid="action-edit" onClick={onEdit}><PencilIcon aria-hidden />{t('edit')}</Button>;
   return (

@@ -1,15 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { editor, open, openMenu, openRow, row, rowClosed, saveRow } from './session';
+import { editor, editRow, open, openMenu, openRow, row, rowClosed, rowEntry, saveRow } from './session';
 
 // They change the same programs, so they take turns.
 test.describe.configure({ mode: 'default' });
 
 test('a program is found below its area and group, read, and renamed in its row', async ({ page }) => {
   await open(page, '/system/en/programs');
-  // A tree that is closed at first. An area is only a heading, so it has no menu and no switch.
+  // A tree that is closed at first. An area is only a heading, so it has no menu, no editors and no switch.
   await expect(row(page, 'AREA:MDM').first()).toBeVisible();
   await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(0);
-  await expect(page.locator('[data-row-id="AREA:MDM"]').getByTestId('row-actions')).toHaveCount(0);
+  await row(page, 'AREA:MDM').getByRole('gridcell').first().click({ button: 'right' });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await editRow(page, 'AREA:MDM');
+  await expect(page.locator('.gn-cell-row-editing')).toHaveCount(0);
+  await expect(page.getByTestId('action-list-edit')).toBeDisabled();
   await expect(row(page, 'AREA:MDM').getByRole('switch')).toHaveCount(0);
   await page.getByTestId('search').fill('doi tac');
   await page.getByTestId('search').press('Enter');
@@ -30,7 +34,7 @@ test('a program is found below its area and group, read, and renamed in its row'
   await page.keyboard.press('Enter');
   await rowClosed(page);
   await expect(partners).toContainText('Partners');
-  await openRow(page, 'MDM_CMP_PTN', 'edit');
+  await editRow(page, 'MDM_CMP_PTN');
   await editor(page, 'Name').fill('Trade partners');
   await saveRow(page);
   await rowClosed(page);
@@ -60,7 +64,7 @@ test('AC-13 a program is turned off and on in its row, and only off asks first',
 
 test('AC-10 a name is shown in the language of the reader, or else the main one', async ({ page }) => {
   await open(page, '/system/en/programs?q=MDM_CMP_PTN');
-  await openRow(page, 'MDM_CMP_PTN', 'edit');
+  await editRow(page, 'MDM_CMP_PTN');
   const names = editor(page, 'Names in other languages');
   await expect(names).toHaveValue('{"vi":"Đối tác"}');
   await names.fill('{"Vietnamese": "x"}');
@@ -73,7 +77,7 @@ test('AC-10 a name is shown in the language of the reader, or else the main one'
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Trade partners');
   await page.goto('/system/vi/programs?q=MDM_CMP_PTN');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Khách hàng');
-  await openRow(page, 'MDM_CMP_PTN', 'edit');
+  await editRow(page, 'MDM_CMP_PTN');
   await editor(page, 'Tên theo ngôn ngữ khác').fill('');
   await page.keyboard.press('Enter');
   // The own names are gone, so that of the product counts again.
@@ -94,17 +98,17 @@ test('AC-11, AC-12 an entry moved to the first place is first in the menu and in
   await expect(entry.filter({ has: page.locator('[data-open]') })).toHaveCount(1);
   await expect(page.getByTestId('record-panel')).toContainText('Place in the menu');
   await openMenu(page, entry);
-  await page.getByTestId('action-row-up').click();
+  await rowEntry(page, 'up').click();
   await expect.poll(async () => (await entries())[0]).toBe('PROGRAM:ADM_ORG_USR');
   await openMenu(page, entry);
-  await page.getByTestId('action-row-program').click();
+  await rowEntry(page, 'program').click();
   await expect(page).toHaveURL(/\/system\/en\/programs\?open=ADM_ORG_USR$/);
   await expect(page.getByTestId('record-panel').filter({ visible: true })).toContainText('Users');
   await expect.poll(programs).toEqual(['ADM_ORG_USR', 'ADM_ORG_OFC', 'ADM_ORG_ROL']);
 
   await openRow(page, 'ADM_ORG_USR', 'menu');
   await openMenu(page, entry);
-  await page.getByTestId('action-row-standard').click();
+  await rowEntry(page, 'standard').click();
   await expect.poll(entries).toEqual(['PROGRAM:ADM_ORG_OFC', 'PROGRAM:ADM_ORG_USR', 'PROGRAM:ADM_ORG_VUS', 'PROGRAM:ADM_ORG_ROL']);
 });
 

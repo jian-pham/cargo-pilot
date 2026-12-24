@@ -1,5 +1,5 @@
 'use client';
-import { ArrowDownIcon, ArrowUpIcon, ListIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ListIcon, PlusIcon, Undo2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { EditButtons } from '@/common/grid/EditButtons';
 import { useRowEditing } from '@/common/grid/rowEditing';
-import type { RowAction } from '@/common/grid/RowMenu';
+import type { RowAction } from '@/common/grid/rowActions';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { Notice } from '@/common/components/Notice';
 import { ListWithPanel } from '@/common/components/RecordPanel';
@@ -44,7 +44,7 @@ type Props = {
   /** What the site puts around the list, such as the head of a page. */
   frame?: (list: ReactNode) => ReactNode;
   /** The way to a program in the list of programs. */
-  toProgram: { href: (code: string) => string; go: (code: string) => void };
+  toProgram: (code: string) => void;
 };
 
 /** The menu as a tree in one grid. Both administrators arrange theirs with it; only the calls differ. */
@@ -85,7 +85,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
   /** Shows every row, so that nobody types in one that a search or a role leaves out. */
   const showAll = () => { save.reset(); standard.reset(); setSearch(''); viewer.onRole(null); };
   const editing = useRowEditing<Row>({
-    scope: JSON.stringify([search, role, levels.key]),
+    scope: JSON.stringify([search, role, levels.key]), panel,
     save: async ({ node }, typed, isNew) => {
       const all = nodes!;
       const parentCode = typed.parentCode ?? node.parentCode;
@@ -112,9 +112,9 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     setEntry(next);
     editing.add(blankRow(next), (lines) => placeBehind(lines, nodes ?? [], next.after ?? area));
   };
-  const edit = (node: MenuNode, column?: string) => {
+  const edit = (node: MenuNode) => {
     if (!rows?.data.some((row) => keyOf(row.node) === keyOf(node))) { showAll(); levels.lead(node); }
-    editing.open(keyOf(node), column);
+    editing.open(keyOf(node));
   };
   const undo = (node: MenuNode | null) => { save.reset(); standard.mutate(node, { onSuccess: () => { if (node?.own && panel.id === idOf(node)) panel.close(); } }); };
 
@@ -157,22 +157,21 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     },
   ];
   const actions = useRecordActions<Row>(panel, {
-    id: ({ node }) => idOf(node), name: ({ node }) => nameOf(node), canEdit: () => canWrite, editRow: ({ node }, column) => edit(node, column),
+    id: ({ node }) => idOf(node),
     more: ({ node }) => {
       const jump: RowAction[] = node.kind === 'PROGRAM'
-        ? [{ key: 'program', label: t('toProgram'), icon: ListIcon, href: toProgram.href(node.code), run: () => toProgram.go(node.code) }] : [];
+        ? [{ key: 'program', label: t('toProgram'), icon: ListIcon, run: () => toProgram(node.code) }] : [];
       if (!canWrite) return jump;
       const siblings = siblingsOf(nodes ?? [], node);
       const up = moved(siblings, node, -1);
       const down = moved(siblings, node, 1);
       const entries: RowAction[] = [
-        ...(node.kind === 'PROGRAM' ? [] : [{ key: 'add-group', label: t('newGroup'), icon: PlusIcon, takesFocus: true as const, run: () => add(newEntryAt(nodes ?? [], node)) }]),
-        ...(node.kind === 'AREA' ? [{ key: 'add-area', label: t('newArea'), icon: PlusIcon, takesFocus: true as const, run: () => add({ kind: 'AREA', parentCode: null, after: node }) }] : []),
+        ...(node.kind === 'PROGRAM' ? [] : [{ key: 'add-group', label: t('newGroup'), icon: PlusIcon, run: () => add(newEntryAt(nodes ?? [], node)) }]),
+        ...(node.kind === 'AREA' ? [{ key: 'add-area', label: t('newArea'), icon: PlusIcon, run: () => add({ kind: 'AREA', parentCode: null, after: node }) }] : []),
         { key: 'up', label: t('up'), icon: ArrowUpIcon, disabled: up.length === 0, run: () => change(up) },
         { key: 'down', label: t('down'), icon: ArrowDownIcon, disabled: down.length === 0, run: () => change(down) },
         ...jump,
         ...(!node.own && node.changed.length > 0 ? [{ key: 'standard', label: t('standard'), icon: Undo2Icon, run: () => undo(node) }] : []),
-        ...(node.own ? [{ key: 'delete', label: common('delete'), icon: Trash2Icon, confirm: { title: t('deleteTitle', { name: nameOf(node) }), text: t('deleteText') }, run: () => undo(node) }] : []),
       ];
       return entries.map((entry) => ({ ...entry, disabled: busy || entry.disabled }));
     },
@@ -193,7 +192,8 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
         </Select>
         {canWrite && canReset && differs && <Button variant="outline" size="icon" data-testid="action-standard-all" disabled={busy || editing.active} aria-label={t('standardAll')} title={t('standardAll')} onClick={() => setAsking(true)}><Undo2Icon aria-hidden /></Button>}
         {canWrite && (
-          <EditButtons editing={editing} rows={rows?.data} rowKey={({ node }) => keyOf(node)} actions={actions} deletes
+          <EditButtons editing={editing} rows={rows?.data} rowKey={({ node }) => keyOf(node)}
+            remove={({ node }) => (node.own && !busy ? { title: t('deleteTitle', { name: nameOf(node) }), text: t('deleteText'), run: () => undo(node) } : undefined)}
             add={{ run: () => add(next), disabled: !nodes, name: t(into ? 'newGroup' : 'newArea'), hint: into && t('newGroupIn', { name: nameOf(into) }) }} />
         )}
       </SearchForm>
@@ -209,7 +209,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     </>
   );
   return (
-    <ListWithPanel panel={panel} record={<MenuEntryPanel panel={panel} api={api} onEdit={canWrite ? (node) => { panel.close(); edit(node); } : undefined} />}>
+    <ListWithPanel panel={panel} record={<MenuEntryPanel panel={panel} api={api} onEdit={canWrite ? edit : undefined} />}>
       {frame(list)}
     </ListWithPanel>
   );

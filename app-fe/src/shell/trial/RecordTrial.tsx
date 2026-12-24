@@ -106,11 +106,11 @@ export function RecordTrialList({ search }: Pick<ScreenProps, 'search'>) {
     { key: 'to', header: 'To', cell: (s) => s.to },
     { key: 'status', header: 'Status', cell: (s) => <Status open={s.open} /> },
   ];
-  const actions = useRecordActions<Shipment>(panel, { id: (s) => s.id, name: (s) => s.number, canEdit: () => true });
+  const actions = useRecordActions<Shipment>(panel, { id: (s) => s.id });
   return (
     <ListWithPanel panel={panel} record={<Beside key={panel.id} id={panel.id} panel={panel} />}>
       <h1 className="text-xl font-semibold">Record trial</h1>
-      <Notice tone="info">Sample shipments. The button of a row opens it beside the list. “Open in a tab” in the panel gives it a tab of its own.</Notice>
+      <Notice tone="info">Sample shipments. A double click on a row opens it beside the list. “Open in a tab” in the panel gives it a tab of its own.</Notice>
       <CargoListGrid columns={columns} rowKey={(s) => s.id} actions={actions} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
     </ListWithPanel>
   );

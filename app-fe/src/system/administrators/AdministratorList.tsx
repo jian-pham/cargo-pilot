@@ -30,7 +30,7 @@ export function AdministratorList() {
   if (link?.seen && !shows) setLink(null);
   const { mutateAsync: save } = useSaveAdministrator();
   const editing = useRowEditing<Administrator>({
-    scope: JSON.stringify(search),
+    scope: JSON.stringify(search), panel,
     save: async (administrator, typed, isNew) => {
       const { loginId = administrator.loginId, displayName, state } = typed;
       const { administrator: { id }, made } = await save({ administrator: isNew ? null : administrator, loginId, displayName: displayName!, active: state !== 'false' });
@@ -50,12 +50,12 @@ export function AdministratorList() {
         options: () => [{ value: 'true', label: system('ACTIVE') }, { value: 'false', label: t('inactive') }],
       } },
   ];
-  const actions = useRecordActions<Administrator>(panel, { id: (a) => a.id, name: (a) => a.loginId, canEdit: () => true, editRow: (a, column) => editing.open(a.loginId, column) });
+  const actions = useRecordActions<Administrator>(panel, { id: (a) => a.id });
   return (
     <ListWithPanel panel={panel} record={<AdministratorPanel panel={panel} link={link} onLink={setLink} />}>
       <Page title={system('administrators')}>
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
-          <EditButtons editing={editing} rows={query.data?.data} rowKey={(a) => a.loginId} actions={actions} add={{ run: () => { if (panel.id) panel.close(); editing.add(BLANK); } }} />
+          <EditButtons editing={editing} rows={query.data?.data} rowKey={(a) => a.loginId} add={{ run: () => editing.add(BLANK) }} />
         </SearchForm>
         {editing.active && <Notice tone="info">{t(editing.isNew ? 'newText' : 'editText')}</Notice>}
         <CargoListGrid columns={columns} query={query} rowKey={(a) => a.loginId} actions={actions} editing={editing} onPage={(page) => change({ page })}
