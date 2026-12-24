@@ -44,7 +44,9 @@ test('AC-1, AC-5: the history of a partner says who changed what, when, on which
   await expect(panel(page).getByTestId('change-active')).toHaveText('Active: Yes → No');
   await expect(lines.nth(1)).toContainText('Created');
 
-  // A later save is there when the history is opened again. The pencil leads back to the details.
+  // A later save is there when the history is opened again. It is changed in the details, whose button is not among those of the history.
+  await expect(page.getByTestId('action-edit')).toBeHidden();
+  await page.getByTestId('view-details').click();
   await edit(page);
   await page.getByLabel('Name').fill('Second name');
   await save(page);
@@ -90,13 +92,16 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(panel(page)).toContainText('This action changed no data.');
   await expect(panel(page).getByLabel('Trace ID')).not.toHaveValue('');
 
-  // Nothing covers the list: another row is one click away, and the address names the open action.
+  // The address names the open action, and Back leads to it from another one.
   await expect(page).toHaveURL(/&open=\d+$/);
   const first = page.url();
-  await page.getByTestId('row-actions').last().click();
+  await openMenu(page, page.locator('[data-row-id]').last());
   await page.getByTestId('action-row-view').click();
+  await expect(page).toHaveURL(/&open=\d+$/);
   await expect(page).not.toHaveURL(first);
   await expect(panel(page)).toBeVisible();
+  // The other one was closed in between, which is a step of its own.
+  await page.goBack();
   await page.goBack();
   await expect(page).toHaveURL(first);
   await page.reload();

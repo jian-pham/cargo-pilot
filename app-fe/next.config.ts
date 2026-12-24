@@ -4,8 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
-  // At the bottom left it would cover the button of the side menu.
-  devIndicators: { position: 'bottom-right' },
+  // In every corner it covers something: the button of the side menu, a tab, or the buttons of a side panel.
+  devIndicators: false,
   // The smaller grid without Excel, PDF, pivot and charts (ADR 0012).
   turbopack: { resolveAlias: { gridnova: './src/common/grid/gridnova-lite.ts' } },
 };

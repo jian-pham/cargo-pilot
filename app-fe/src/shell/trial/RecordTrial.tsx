@@ -6,6 +6,7 @@ import { DetailList } from '@/common/components/DetailList';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { Notice } from '@/common/components/Notice';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { ListWithPanel, RecordPanel, type View } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { useAppForm } from '@/common/form';
@@ -56,7 +57,7 @@ const VIEWS: View[] = [
   { key: 'documents', name: 'Documents', content: <Documents /> }, { key: 'history', name: 'History', content: <History /> },
 ];
 
-/** To read, and with the pencil to change. `wide` has the room of a whole tab. */
+/** To read, and with a button to change. `wide` has the room of a whole tab. */
 function Details({ one, editing, onDone, wide = false }: { one: Shipment; editing: boolean; onDone: () => void; wide?: boolean }) {
   const save = useShipments((state) => state.save);
   const [saved, setSaved] = useState(false);
@@ -109,7 +110,7 @@ export function RecordTrialList({ search }: Pick<ScreenProps, 'search'>) {
   return (
     <ListWithPanel panel={panel} record={<Beside key={panel.id} id={panel.id} panel={panel} />}>
       <h1 className="text-xl font-semibold">Record trial</h1>
-      <Notice tone="info">Sample shipments. The button of a row opens it beside the list. The arrow in the panel opens it in a tab of its own.</Notice>
+      <Notice tone="info">Sample shipments. The button of a row opens it beside the list. “Open in a tab” in the panel gives it a tab of its own.</Notice>
       <CargoListGrid columns={columns} rowKey={(s) => s.id} actions={actions} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
     </ListWithPanel>
   );
@@ -121,10 +122,8 @@ function Beside({ id, panel }: { id: string; panel: ReturnType<typeof useRecordP
   const one = useShipments((state) => state.all).find((other) => String(other.id) === id);
   if (!one) return <RecordPanel panel={panel} title="Shipment"><Notice tone="error">There is no such shipment.</Notice></RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={one.number} note={one.customer} status={<Status open={one.open} />} views={VIEWS} onEdit={editing ? undefined : () => setEditing(true)}
-      actions={(
-        <Button variant="ghost" size="icon-sm" aria-label="Open in a tab" data-testid="action-open-tab" onClick={() => nav.push(`${CODE}_${id}`)}><ExternalLinkIcon aria-hidden /></Button>
-      )}>
+    <RecordPanel panel={panel} title={one.number} note={one.customer} status={<Status open={one.open} />} views={VIEWS} onEdit={editing ? undefined : () => setEditing(true)}>
+      {!editing && <PanelButtons><Button variant="outline" data-testid="action-open-tab" onClick={() => nav.push(`${CODE}_${id}`)}><ExternalLinkIcon aria-hidden />Open in a tab</Button></PanelButtons>}
       <Details one={one} editing={editing} onDone={() => setEditing(false)} />
     </RecordPanel>
   );

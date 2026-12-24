@@ -8,6 +8,7 @@ import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { showDate } from '@/common/form/date';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
@@ -79,10 +80,10 @@ function Facts({ tenant, busy, onFirstAdministrator }: { tenant: Tenant; busy: b
         { label: common('language'), value: LANGUAGE_OPTIONS.find(({ value }) => value === tenant.language)?.label },
       ]} />
       <AppLink href={`log?tenant=${encodeURIComponent(tenant.code)}`} className="justify-self-start text-primary hover:underline">{t('seeLog')}</AppLink>
-      <div className="flex flex-wrap gap-2">
+      <PanelButtons>
         {tenant.state !== 'CLOSED' && <StateButton tenant={tenant} busy={state.isPending} change={state.mutate} />}
         {tenant.state === 'ACTIVE' && <Button variant="outline" data-testid="action-first-administrator" disabled={busy} onClick={onFirstAdministrator}>{t('firstAdministrator')}</Button>}
-      </div>
+      </PanelButtons>
     </>
   );
 }
@@ -90,7 +91,7 @@ function Facts({ tenant, busy, onFirstAdministrator }: { tenant: Tenant; busy: b
 function StateButton({ tenant, busy, change }: { tenant: Tenant; busy: boolean; change: (action: 'activate' | 'suspend') => void }) {
   const t = useTranslations('tenants');
   const [asking, setAsking] = useState(false);
-  if (tenant.state !== 'ACTIVE') return <Button data-testid="action-activate" disabled={busy} onClick={() => change('activate')}>{t(busy ? 'activating' : 'activate')}</Button>;
+  if (tenant.state !== 'ACTIVE') return <Button variant="outline" data-testid="action-activate" disabled={busy} onClick={() => change('activate')}>{t(busy ? 'activating' : 'activate')}</Button>;
   return (
     <>
       <Button variant="outline" data-testid="action-suspend" disabled={busy} onClick={() => setAsking(true)}>{t('suspend')}</Button>
@@ -116,7 +117,7 @@ function ConnectionPart({ tenant, form, busy }: PartProps) {
         { label: t('username'), value: connection.username },
         { label: t('poolSize'), value: connection.poolSize },
       ]} />
-      <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-change-connection" disabled={busy} onClick={form.edit}>{t('changeConnection')}</Button>
+      <PanelButtons><Button data-testid="action-change-connection" disabled={busy} onClick={form.edit}>{t('changeConnection')}</Button></PanelButtons>
     </>
   );
 }
@@ -136,7 +137,7 @@ function Subscriptions({ tenant, form, busy }: PartProps) {
         query={{ data: { data: tenant.subscriptions, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
       {form.editing
         ? <SubscriptionForm key={form.round} code={tenant.code} onReload={form.reload} onCancel={form.cancel} onSaved={form.done} />
-        : <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-add-subscription" disabled={busy} onClick={form.edit}>{t('addSubscription')}</Button>}
+        : <PanelButtons><Button data-testid="action-add-subscription" disabled={busy} onClick={form.edit}>{t('addSubscription')}</Button></PanelButtons>}
     </>
   );
 }

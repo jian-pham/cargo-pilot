@@ -27,7 +27,7 @@ The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). T
 
 Tenants, customers, packages and administrators open in a side panel over their list ([ADR 0026](decisions/0026-where-a-record-opens.md)). A new tenant
 has too many fields for it, so it has a tab, which closes when the tenant is saved. The forms of a tenant, for its connection, a subscription and the first administrator, stand in
-its panel too, one at a time.
+its panel too, one at a time. The buttons of each part are in the bottom right corner of the panel.
 
 A saved connection shows host, database and user. The password field is always empty: typing replaces the old one.
 

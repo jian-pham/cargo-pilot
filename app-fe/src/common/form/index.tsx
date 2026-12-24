@@ -3,7 +3,8 @@ import { createFormHook } from '@tanstack/react-form';
 import dynamic from 'next/dynamic';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode } from 'react';
+import { type ComponentProps, createContext, type ReactNode, useContext, useId } from 'react';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { FieldSet } from '@/common/ui/field';
@@ -17,6 +18,9 @@ function ReportUnsaved({ changed }: { changed: boolean }) {
   return null;
 }
 
+/** The form that a button sends. In a side panel the button is drawn outside of it. */
+const FormId = createContext<string | undefined>(undefined);
+
 /** The shortcut that saves, where a form has a button to send it. */
 function SubmitShortcut({ send }: { send: () => void }) {
   useShortcuts({ 'form.save': send });
@@ -29,23 +33,25 @@ function SubmitShortcut({ send }: { send: () => void }) {
  */
 function Frame({ refusal, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit'> & { refusal?: unknown; children: ReactNode }) {
   const form = useFormContext();
+  const id = useId();
   return (
-    <RefusalContext value={refusal}>
-      <form noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit(); }} {...props}>
+    <FormId value={id}><RefusalContext value={refusal}>
+      <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit(); }} {...props}>
         {children}
         <form.Subscribe selector={(state) => !state.isDefaultValue}>{(changed) => <ReportUnsaved changed={changed} />}</form.Subscribe>
       </form>
-    </RefusalContext>
+    </RefusalContext></FormId>
   );
 }
 
 function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
   const form = useFormContext();
+  const id = useContext(FormId);
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
       {(busy) => (
         <>
-          <Button type="submit" data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>
+          <Button type="submit" form={id} data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>
           {!busy && !props.disabled && <SubmitShortcut send={() => void form.handleSubmit()} />}
         </>
       )}
@@ -67,10 +73,10 @@ function Fields({ canWrite, className, children }: { canWrite: boolean; classNam
 function Buttons({ canWrite, onCancel }: { canWrite: boolean; onCancel?: () => void }) {
   const t = useTranslations('common');
   return (
-    <div className="flex gap-2">
-      {canWrite && <SubmitButton>{t('save')}</SubmitButton>}
+    <PanelButtons>
       {onCancel && <Button variant="outline" data-testid="action-cancel-edit" onClick={onCancel}>{t('cancel')}</Button>}
-    </div>
+      {canWrite && <SubmitButton>{t('save')}</SubmitButton>}
+    </PanelButtons>
   );
 }
 

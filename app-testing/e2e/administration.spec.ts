@@ -81,6 +81,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await page.getByRole('tab', { name: 'Offices' }).click();
   await panel(page).getByTestId('view-users').click();
   await expect(panel(page).getByRole('link', { name: login })).toBeVisible();
+  await panel(page).getByTestId('view-details').click();
   await panel(page).getByTestId('action-edit').click();
   await shown(page).getByTestId('field-active').click();
   await save(page);
@@ -90,7 +91,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await panel(page).getByTestId('action-cancel-edit').click();
   await panel(page).getByTestId('view-users').click();
   await panel(page).getByRole('link', { name: login }).click();
-  await expect(page.getByRole('tab', { name: 'Users', selected: true }).first()).toBeVisible();
+  await expect(page.getByTestId('tab-ADM_ORG_USR')).toHaveAttribute('aria-selected', 'true');
   await panel(page).getByTestId('action-edit').click();
   await shown(page).getByTestId('field-active').click();
   await save(page);

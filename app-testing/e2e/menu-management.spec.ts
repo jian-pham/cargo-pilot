@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openMenu as openRowMenu, signIn } from './session';
+import { closePanel, openMenu as openRowMenu, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -13,6 +13,7 @@ async function openMenu(page: Page) {
 }
 const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]:not(:has([data-testid=row-actions]))`);
 async function toStandard(page: Page) {
+  await closePanel(page);
   await page.getByTestId('action-standard-all').click();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('action-standard-all')).toHaveCount(0);

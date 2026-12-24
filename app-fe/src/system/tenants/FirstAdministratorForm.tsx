@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import type { MadeLink } from '@/common/components/OneTimeLink';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
@@ -34,10 +35,10 @@ export function FirstAdministratorForm({ code, onMade, onReload, onCancel }: Pro
           <form.AppField name="email" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={t('email')} type="email" maxLength={200} autoComplete="off" />}</form.AppField>
         </form.Fields>
         {make.isError && <SaveFailure error={make.error} onReload={onReload} />}
-        <div className="flex gap-2">
-          <form.SubmitButton>{t('makeLink')}</form.SubmitButton>
+        <PanelButtons>
           <Button variant="outline" data-testid="action-cancel-edit" onClick={onCancel}>{common('cancel')}</Button>
-        </div>
+          <form.SubmitButton>{t('makeLink')}</form.SubmitButton>
+        </PanelButtons>
       </form.Frame>
     </form.AppForm>
   );

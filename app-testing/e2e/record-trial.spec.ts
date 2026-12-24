@@ -4,7 +4,7 @@ import { openRow, panel, signIn } from './session';
 // Both ways to open a record (ADR 0026). Only in a build with NEXT_PUBLIC_TRIAL=on; see components.spec.ts.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
 
-test('a record is read beside its list, changed with the pencil, and opened in a tab of its own', async ({ page }) => {
+test('a record is read beside its list, changed with its button, and opened in a tab of its own', async ({ page }) => {
   await page.goto('/login?redirect=/RECORD_TRIAL');
   await signIn(page, 'acme', 'viewer');
   await openRow(page, 'Delta Freight');

@@ -11,6 +11,13 @@ async function add(page: Page, loginId: string) {
   return page.getByTestId('link').inputValue();
 }
 
+/** The list draws only the rows in sight, and every run adds administrators to it. */
+async function find(page: Page, loginId: string) {
+  await page.getByTestId('search').fill(loginId);
+  await page.getByTestId('search').press('Enter');
+  await expect(rowOf(page, loginId)).toBeVisible();
+}
+
 test('an administrator is added, and the link is shown once and copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, '/system/en/administrators');
@@ -33,13 +40,14 @@ test('an administrator is added, and the link is shown once and copied', async (
   await page.getByTestId('action-copy').click();
   await expect(page.getByTestId('action-copy')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
-  await expect(rowOf(page, loginId)).toContainText('Ada Lovelace');
   await page.getByTestId('action-close').click();
   await expect(box).toHaveCount(0);
   await expect(page).toHaveURL(/\/administrators\?open=\d+$/);
   await page.reload();
   await expect(panel(page).getByRole('heading', { name: loginId })).toBeVisible();
   await expect(box).toHaveCount(0);
+  await find(page, loginId);
+  await expect(rowOf(page, loginId)).toContainText('Ada Lovelace');
 });
 
 test('a name is changed, and an administrator is made inactive', async ({ page }) => {
@@ -54,10 +62,12 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   await page.getByTestId('action-submit').click();
   await expect(page.getByTestId('action-edit')).toBeVisible();
   await expect(panel(page)).toContainText('Inactive');
+  await find(page, loginId);
   await expect(row).toContainText('Grace Hopper');
   await expect(row).toContainText('Inactive');
 
-  // The list beside the panel stays usable. Nobody can shut oneself out.
+  // Nobody can shut oneself out.
+  await find(page, 'sysadmin');
   await openRow(page, 'sysadmin');
   await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
   await page.getByTestId('action-edit').click();
@@ -90,6 +100,7 @@ test('a new link asks first and signs that person out', async ({ page, browser, 
   await expect(theirs).toHaveURL(/\/login/);
 
   // For oneself the question is another one.
+  await find(page, 'sysadmin');
   await openRow(page, 'sysadmin');
   await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
   await expect(page.getByTestId('link')).toHaveCount(0);

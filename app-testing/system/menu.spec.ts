@@ -157,7 +157,11 @@ test('AC-16 the group of a screen is chosen in a tree of areas, with the mouse, 
   await expect(page.getByTestId('record-panel')).toContainText('Master data › Places');
   // The tree is drawn anew with the row in its new group, and only then has its menu.
   await expect(row(page, 'PROGRAM:MDM_FIN_BNK').getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.5$/);
+  const back = page.waitForResponse((answer) => answer.request().method() === 'DELETE');
   await act(page, 'MDM_FIN_BNK', 'standard');
+  await back;
+  await page.goto('/system/en/menu?open=PROGRAM.MDM_FIN_BNK');
+  await expect(page.getByTestId('record-panel')).toContainText('Place in the menu');
   await expect(page.getByTestId('record-panel')).not.toContainText('Master data › Places');
 });
 

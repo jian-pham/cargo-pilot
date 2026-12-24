@@ -8,6 +8,7 @@ import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
@@ -53,9 +54,9 @@ export function AdministratorPanel({ panel }: { panel: PanelState }) {
           {saved && !link && <Notice tone="success">{common('saved')}</Notice>}
           {newLink.isError && <Notice tone="error">{errorText.message(newLink.error)}</Notice>}
           <DetailList items={[{ label: system('displayName'), value: administrator.displayName }]} />
-          <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}>
-            <KeyRoundIcon aria-hidden />{t('newLink')}
-          </Button>
+          <PanelButtons>
+            <Button variant="outline" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}><KeyRoundIcon aria-hidden />{t('newLink')}</Button>
+          </PanelButtons>
         </>
       )}
       <ConfirmDialog open={asking} title={t('linkTitle', { name: administrator.displayName })} text={t(administrator.loginId === own ? 'ownLinkText' : 'linkText')}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, CODE_IN_USE, open, openRow, panel, row, uniqueCode } from './session';
+import { call, CODE_IN_USE, expectOverTheList, open, openRow, panel, row, uniqueCode } from './session';
 
 test('a customer is added, changed, suspended and activated', async ({ page }) => {
   await open(page, '/system/en/customers');
@@ -35,27 +35,29 @@ test('a customer is added, changed, suspended and activated', async ({ page }) =
   await expect(row(page, code)).toContainText('Northwind Logistics');
 });
 
-test('a record opens over the list, which stays usable, and the address names it', async ({ page }) => {
+test('a record opens over the list, which can still be searched, and the address names it', async ({ page }) => {
   const [first, second] = [uniqueCode('A').toUpperCase(), uniqueCode('B').toUpperCase()];
   for (const code of [first, second]) await call(page, 'post', '/customers', { code, name: `Customer ${code}`, contact: null });
   await open(page, `/system/en/customers?q=${first}`);
-  await openRow(page, first);
+  await expect(row(page, first)).toBeVisible();
+  await expectOverTheList(page, () => openRow(page, first), 'action-edit');
   await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
   await expect(page).toHaveURL(/\/customers\?q=\w+&open=\d+$/);
   await page.reload();
   await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
 
-  // A search keeps the panel, and another row waits for an answer about text that is not saved.
+  // A search keeps the panel, and closing it waits for an answer about text that is not saved.
   await page.getByTestId('search').fill(second);
   await page.getByTestId('search').press('Enter');
   await expect(row(page, second)).toBeVisible();
   await page.getByTestId('action-edit').click();
   await page.getByTestId('field-name').fill('Half typed');
-  await openRow(page, second);
+  await page.getByTestId('action-close-panel').click();
   await page.getByTestId('action-cancel').click();
   await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
-  await openRow(page, second);
+  await page.getByTestId('action-close-panel').click();
   await page.getByTestId('action-confirm').click();
+  await openRow(page, second);
   await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
   await page.getByTestId('action-close-panel').click();
   await expect(panel(page)).toHaveCount(0);

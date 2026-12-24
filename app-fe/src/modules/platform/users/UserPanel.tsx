@@ -8,6 +8,7 @@ import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
@@ -70,9 +71,9 @@ export function UserPanel({ panel, can }: { panel: PanelState } & Pick<ScreenPro
               { label: common('language'), value: LANGUAGE_OPTIONS.find(({ value }) => value === user.language)?.label },
             ]} />
             {user.active && canWrite && (
-              <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}>
-                <KeyRoundIcon aria-hidden />{t('newLink')}
-              </Button>
+              <PanelButtons>
+                <Button variant="outline" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}><KeyRoundIcon aria-hidden />{t('newLink')}</Button>
+              </PanelButtons>
             )}
           </>
         )}

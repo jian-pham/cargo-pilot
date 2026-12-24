@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** An area of the side menu opens the panel, and choosing the screen closes it. */
 export async function openScreen(page: Page, code: string, area = 'MDM') {
@@ -18,8 +18,19 @@ export async function signIn(page: Page, tenant: string, loginId: string, passwo
 /** The record beside its list (ADR 0026). */
 export const panel = (page: Page) => page.locator('[role=tabpanel]:not([hidden])').getByTestId('record-panel');
 
-/** Opens the menu at the end of a row. The grid draws that column, which is pinned, in a second element with the same key. */
+/** Closes the record beside the list. It lies over the menus at the end of the rows. */
+export async function closePanel(page: Page) {
+  const close = page.getByTestId('action-close-panel').filter({ visible: true });
+  await expect(async () => {
+    // It may be on its way out already.
+    if (await close.count()) await close.click({ timeout: 1000 });
+    await expect(close).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+}
+
+/** Opens the menu at the end of a row, after closing a record that lies over it. The grid draws that column, which is pinned, in a second element with the same key. */
 export async function openMenu(page: Page, row: Locator) {
+  await closePanel(page);
   const key = await row.first().getAttribute('data-row-id');
   await page.locator(`[data-row-id="${key}"]`).getByTestId('row-actions').filter({ visible: true }).click();
 }
@@ -34,4 +45,22 @@ export async function openRow(page: Page, text: string, entry = 'view') {
 export async function choose(page: Page, select: Locator, entry: string) {
   await select.click();
   await page.getByRole('option', { name: entry, exact: true }).click();
+}
+
+/** The open record lies over the list, which keeps its width, and its buttons are in the bottom right corner. */
+export async function expectOverTheList(page: Page, open: () => Promise<unknown>, last: string) {
+  const list = page.locator('[role=grid]').filter({ visible: true }).first();
+  const width = async () => Math.round((await list.boundingBox())!.width);
+  const before = await width();
+  await open();
+  const button = panel(page).getByTestId(last);
+  await expect(button).toBeVisible();
+  expect(await width()).toBe(before);
+  await expect(async () => {
+    const [frame, main] = [(await panel(page).boundingBox())!, (await button.boundingBox())!];
+    // It has slid in, and lies over the end of the list.
+    expect(frame.x + frame.width).toBeCloseTo(page.viewportSize()!.width, 0);
+    expect(frame.x + frame.width - main.x - main.width).toBeLessThan(30);
+    expect(frame.y + frame.height - main.y - main.height).toBeLessThan(30);
+  }).toPass();
 }

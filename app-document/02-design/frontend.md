@@ -170,10 +170,11 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | Part | Does |
 | --- | --- |
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
-| `ListWithPanel`, `RecordPanel` | The list with the panel; its title, pencil and tabs |
+| `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit" |
+| `PanelButtons` | Whatever else a part of the panel can do, drawn in the row at its bottom right, the main button last. Write it where the action belongs, also in a form: `form.Buttons` uses it |
 | `CargoListGrid` with `actions` | The menu at the end of the row, pinned there, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
-| `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
 | `opened` in the `index.ts` of a page | The server loads the open record too |
+| `form.Fields`, `form.Buttons` | The fields rest while they are saved; Cancel and Save |
 | `useRecordTab` | The title and address of a record in a tab |
 
 Offices, users and partners are in panels, roles in tabs. At `/system`, tenants, customers and packages are in panels, with

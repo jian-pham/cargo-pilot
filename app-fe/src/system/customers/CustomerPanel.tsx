@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
+import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
@@ -58,8 +59,10 @@ function StateButton({ customer }: { customer: Customer }) {
   return (
     <>
       {change.isError && <Notice tone="error">{errorText.message(change.error)}</Notice>}
-      <Button variant="outline" size="sm" className="justify-self-start" disabled={change.isPending} data-testid={active ? 'action-suspend' : 'action-activate'}
-        onClick={() => (active ? setAsking(true) : change.mutate('activate'))}>{t(active ? 'suspend' : 'activate')}</Button>
+      <PanelButtons>
+        <Button variant="outline" disabled={change.isPending} data-testid={active ? 'action-suspend' : 'action-activate'}
+          onClick={() => (active ? setAsking(true) : change.mutate('activate'))}>{t(active ? 'suspend' : 'activate')}</Button>
+      </PanelButtons>
       <ConfirmDialog open={asking} title={t('suspendTitle')} text={t('suspendText', { name: customer.name })} action={t('suspend')} onCancel={() => setAsking(false)}
         onConfirm={() => { setAsking(false); change.mutate('suspend'); }} />
     </>

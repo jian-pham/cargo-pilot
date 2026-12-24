@@ -1,22 +1,22 @@
 'use client';
-import { cn } from 'cn';
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { PanelFooter } from '@/common/components/PanelButtons';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 
 /**
  * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
- * the list. On a wide screen the list makes room, so that the menu at the end of each row stays in reach.
+ * the list, which keeps its width. Only its close button closes it.
  */
 export function ListWithPanel({ panel, record, children }: { panel: PanelState; record: ReactNode; children: ReactNode }) {
   const t = useTranslations('common');
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <div className={cn('size-full overflow-auto p-6', panel.id && 'xl:pr-134')}><div className="grid grid-cols-1 gap-4">{children}</div></div>
+      <div data-testid="list-of-panel" className="size-full overflow-auto p-6"><div className="grid grid-cols-1 gap-4">{children}</div></div>
       {/* The frame stays when another record is opened, so it slides in only once. */}
       {panel.id && (
         <aside data-testid="record-panel" className="
@@ -38,7 +38,6 @@ type Props = {
   /** Under the title, such as the name that belongs to the code. */
   note?: string;
   status?: ReactNode;
-  actions?: ReactNode;
   /** Leave it out for whoever may only read, and while the form is open. */
   onEdit?: () => void;
   /** Beside the details, which are the children. */
@@ -46,10 +45,13 @@ type Props = {
   children: ReactNode;
 };
 
-/** The record in the side panel: first to read, with a pencil to change it, and one tab for each part. Title and tabs stay while the rest scrolls. */
-export function RecordPanel({ panel, title, note, status, actions, onEdit, views = [], children }: Props) {
+/**
+ * The record in the side panel: first to read, with a button to change it, and one tab for each part. Title, tabs and buttons stay while
+ * the rest scrolls. Whatever a part can do stands in `PanelButtons`.
+ */
+export function RecordPanel({ panel, title, note, status, onEdit, views = [], children }: Props) {
   const t = useTranslations('common');
-  // The list may ask for the form before the record is there. Once it was there, no pencil means that the form is open already.
+  // The list may ask for the form before the record is there. Once it was there, no button means that the form is open already.
   const canEdit = useRef(false);
   useEffect(() => {
     if (onEdit) canEdit.current = true;
@@ -58,6 +60,7 @@ export function RecordPanel({ panel, title, note, status, actions, onEdit, views
     onEdit?.();
   });
   const view = views.some(({ key }) => key === panel.view) ? panel.view : 'details';
+  const edit = onEdit && <Button data-testid="action-edit" onClick={onEdit}><PencilIcon aria-hidden />{t('edit')}</Button>;
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-start gap-3 border-b border-border bg-sunken px-5 py-3">
@@ -65,17 +68,9 @@ export function RecordPanel({ panel, title, note, status, actions, onEdit, views
           <div className="flex items-center gap-2"><h2 className="truncate text-base font-semibold">{title}</h2>{status}</div>
           {note && <p className="truncate text-muted-foreground">{note}</p>}
         </div>
-        <div className="flex gap-1">
-          {actions}
-          {onEdit && (
-            <Button variant="ghost" size="icon-sm" data-testid="action-edit" aria-label={t('edit')} onClick={() => { panel.show('details'); onEdit(); }}>
-              <PencilIcon aria-hidden />
-            </Button>
-          )}
-          <Button variant="ghost" size="icon-sm" data-testid="action-close-panel" aria-label={t('close')} onClick={panel.close}><XIcon aria-hidden /></Button>
-        </div>
+        <Button variant="ghost" size="icon-sm" data-testid="action-close-panel" aria-label={t('close')} onClick={panel.close}><XIcon aria-hidden /></Button>
       </header>
-      {views.length === 0 ? <div className="grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5">{children}</div> : (
+      {views.length === 0 ? <div className="flex min-h-0 flex-1 flex-col"><Part last={edit}>{children}</Part></div> : (
         <Tabs value={view} onValueChange={(next) => panel.show(String(next))} className="min-h-0 flex-1 gap-0">
           <TabsList variant="line" className="h-10 w-full shrink-0 justify-start overflow-x-auto border-b border-border px-4">
             {[{ key: 'details', name: t('details') }, ...views].map(({ key, name }) => <TabsTrigger key={key} value={key} data-testid={`view-${key}`} className="
@@ -83,13 +78,30 @@ export function RecordPanel({ panel, title, note, status, actions, onEdit, views
             ">{name}</TabsTrigger>)}
           </TabsList>
           {/* Kept, so that a half-typed form survives a look at the history. */}
-          <TabsContent value="details" keepMounted className="grid min-h-0 content-start gap-4 overflow-auto p-5 data-hidden:hidden">{children}</TabsContent>
+          <TabsContent value="details" keepMounted className="flex min-h-0 flex-col data-hidden:hidden"><Part last={edit}>{children}</Part></TabsContent>
           {views.map(({ key, content, keep }) => <TabsContent key={key} value={key} keepMounted={keep} className="
-            grid min-h-0 content-start gap-4 overflow-auto p-5
+            flex min-h-0 flex-col
             data-hidden:hidden
-          ">{content}</TabsContent>)}
+          "><Part>{content}</Part></TabsContent>)}
         </Tabs>
       )}
     </div>
+  );
+}
+
+/** One part of the record, with its own buttons below it, so they are hidden with it. `last` stands at the far right. */
+function Part({ last, children }: { last?: ReactNode; children: ReactNode }) {
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5"><PanelFooter value={footer}>{children}</PanelFooter></div>
+      <footer data-testid="panel-buttons" className="
+        flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-5 py-3
+        not-has-[button]:hidden
+      ">
+        <div ref={setFooter} className="contents" />
+        {last}
+      </footer>
+    </>
   );
 }

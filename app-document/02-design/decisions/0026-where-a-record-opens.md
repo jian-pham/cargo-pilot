@@ -10,8 +10,8 @@ several records opens and closes a tab for each.
 
 ## Decision
 
-1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list. From 1280 px of width
-   the list makes room for it, so that the button at the end of each row stays in reach.
+1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its full
+   width in every window. Only the cross closes it: a click beside it does not. Asked for by the owner on 2026-12-24.
    **A click on a row opens nothing.** Each row ends with a button for its actions, which is pinned at the right edge of the table: view, edit, history, then what the screen adds, and
    delete last, after a question. What the user may not do, or what the record does not allow, is left out. The
    button fills its cell, so a click anywhere in the cell opens the menu, also where it has one entry. The owner asked for this on 2026-12-24, because a panel at every click disturbed them.
@@ -19,7 +19,9 @@ several records opens and closes a tab for each.
 2. **A record that is too large for it opens in a tab of its own**: many fields, or a table inside. Among the present ones only roles, for
    their table of rights; later shipments and invoices.
 3. **A small window in the middle is only for a question**, or for one or two fields.
-4. **The panel is for reading first.** A pencil opens the form, and saving or Cancel leads back. A new record starts with the form.
+4. **The panel is for reading first.** "Edit" opens the form, and saving or Cancel leads back. A new record starts with the form.
+   **Its buttons stand in the bottom right corner**, in a row that stays in sight while the rest scrolls, the main one last: Edit, Suspend or a new link while
+   reading, Cancel and Save in the form. Each part has its own, so another part never shows them. Asked for by the owner on 2026-12-24.
 5. **One record has several parts, each a tab in the panel**: the details, then what belongs to it, such as the users of an office, and
    the history. "View" starts with the details, "History" with the history. A part exists only when there is data for it.
 6. **The address of the list names the open record**: `MDM_CMP_PTN?q=blue&open=5`, or `open=new`. A link, a reload and Back work. `_5` and
@@ -79,18 +81,21 @@ As built, and confirmed by the owner on 2026-12-24.
 - **Everything in the panel.** A table of rights or of containers has no room in 32 rem.
 - **A sheet that blocks the list behind it.** The next row could not be used.
 - **A card beside the list, which becomes narrower.** Built first; the owner refused it on 2026-12-24, because it looked like one more
-  block of the page and squeezed the table. The panel still lies over the page; since the button moved to the end of the row, the list does become narrower on a wide screen.
+  block of the page and squeezed the table. For some hours the list became narrower on
+  a wide screen under the panel as well, to keep the button at the end of the rows in reach; the owner refused that too, on the same day.
 - **A click anywhere on the row**, and a link on its code. Built first; refused by the owner on 2026-12-24. Whoever selects cells or only looks
   at the list opened panels without wanting to.
 - **A panel at the left.** The menu is there.
-- **Editing at once, without a pencil.** One click less, but a record that is only looked at could be changed by mistake.
+- **A click beside the panel closes it.** Considered with the owner on 2026-12-24 and left out.
+- **Buttons in the head of the panel, or after the last field.** Built first. They stood in another place in every panel, and those below a long form were out of sight.
+- **Editing at once, without a button for it.** One click less, but a record that is only looked at could be changed by mistake.
 
 ## Consequences
 
 - The button stood at the start of the row first. The owner asked for the end, pinned, on 2026-12-24.
 - Only roles, and the own areas and groups of a menu, have a call that deletes. Partners, offices, users, tenants, customers and packages are made inactive or suspended instead, so
   their rows offer no "Delete".
-- On a window narrower than 1280 px an open panel hides the right part of the list, with the buttons. It has to be closed to use another row.
+- An open panel hides the right part of the list, with the buttons of the rows. It has to be closed to use another row, except with the keys. The owner accepted that.
 - One new record of a small kind at a time. Two at once (answered 2026-12-23) remains possible for records in tabs.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.

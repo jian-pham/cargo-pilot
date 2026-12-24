@@ -108,10 +108,10 @@ test('AC-7: a failed activation shows its reason, and works after the connection
   await expect(page.getByTestId('action-edit')).toHaveCount(0);
   await page.getByTestId('view-connection').click();
   await expect(form.getByTestId('field-connection.host')).toHaveValue(DB_HOST);
-  await form.getByTestId('action-submit').click();
+  await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
   await expect(form.getByText('Required', { exact: true })).toBeVisible();
   await form.getByTestId('field-connection.password').fill(DB_PASSWORD);
-  await form.getByTestId('action-submit').click();
+  await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
   await expect(form).toBeHidden();
   await expect(page.getByText(`${DB_HOST}:5432`)).toBeVisible();
 
@@ -130,7 +130,7 @@ test('an active tenant gets its first administrator, and is suspended', async ({
   await field(page, 'loginId').fill('anna');
   await field(page, 'displayName').fill('Anna Smith');
   await field(page, 'email').fill('anna@northwind.example');
-  await page.getByTestId('form-first-administrator').getByTestId('action-submit').click();
+  await panel(page).getByTestId('action-submit').click();
   await expect(page.getByTestId('link')).toHaveValue(new RegExp(`/password#${code}\\.`));
   await expect(page.getByText('It works once, for 24 hours')).toBeVisible();
   await page.getByTestId('action-copy').click();
@@ -159,10 +159,10 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await page.getByTestId('action-add-subscription').click();
   await choose(page, 'packageCode', 'Professional');
   await field(page, 'startsOn').fill('01/01/2026');
-  await form.getByTestId('action-submit').click();
+  await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
   await expect(form.getByText('The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.')).toBeVisible();
   await field(page, 'startsOn').fill('01/01/2030');
-  await form.getByTestId('action-submit').click();
+  await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
   await expect(form).toBeHidden();
   await expect(panel(page).getByText('31/12/2029')).toBeVisible();
   await expect(panel(page).getByText('01/01/2030')).toBeVisible();
