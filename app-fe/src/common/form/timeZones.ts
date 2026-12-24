@@ -11,3 +11,12 @@ const RENAMED: Record<string, string> = {
 /** Every time zone, by the name of a place. */
 export const timeZoneOptions = (): Option[] =>
   [...new Set(Intl.supportedValuesOf('timeZone').map((name) => RENAMED[name] ?? name))].sort().map((name) => ({ value: name, label: name }));
+
+/** The time zone of a country that has only one, otherwise ''. A browser that does not know them suggests nothing. */
+export function onlyTimeZoneOf(country: string): string {
+  if (!/^[A-Z]{2}$/.test(country)) return '';
+  // Older browsers have a property, newer ones a function. TypeScript knows neither.
+  const locale = new Intl.Locale(`und-${country}`) as Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] };
+  const [only, ...others] = new Set((locale.getTimeZones?.() ?? locale.timeZones ?? []).map((name) => RENAMED[name] ?? name));
+  return only && !others.length ? only : '';
+}

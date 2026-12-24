@@ -1,4 +1,5 @@
 import type { Page } from '@/common/navigation/page';
+import { locations } from '@/modules/master/location';
 import { partners } from '@/modules/master/partner';
 import { profile } from '@/modules/platform/account';
 import { activities } from '@/modules/platform/history';
@@ -24,6 +25,7 @@ export const PAGES: Record<string, Page> = {
   ADM_ORG_USR: users,
   ADM_SYS_OPT: options,
   MDM_CMP_PTN: partners,
+  MDM_LOC_LCN: locations,
   PROFILE: profile,
   ...trialPages,
 };

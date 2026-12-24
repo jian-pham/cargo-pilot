@@ -1,0 +1,7 @@
+{ "code": "Code", "name": "Name", "country": "Country", "kinds": "Kinds", "timeZone": "Time zone", "active": "Active", "inactive": "Inactive", "status": "Status",
+  "kindNames": { "SEAPORT": "Seaport", "AIRPORT": "Airport", "INLAND": "Inland" }, "anyKind": "Any kind", "anyStatus": "Any status",
+  "one": "Location", "newTitle": "New location", "empty": "No locations yet.", "noMatch": "No location matches.",
+  "codeHelp": "The UN/LOCODE, such as VNHPH. For a place of your own without one, start with X-, such as X-DEPOT1.",
+  "zoneTitle": "Change the time zone?", "zoneAction": "Change the time zone",
+  "zoneText": "Departures and arrivals already saved stay the same moment, but are then shown on the new clock."
+}

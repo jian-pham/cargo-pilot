@@ -19,10 +19,11 @@
     "officeInUse": "văn phòng còn người dùng",
     "internal": "lỗi hệ thống", "unavailable": "hệ thống không sẵn sàng"
   },
-  "entities": { "TradePartner": "Đối tác", "AppUser": "Người dùng", "Role": "Vai trò", "Office": "Văn phòng" },
+  "entities": { "TradePartner": "Đối tác", "AppUser": "Người dùng", "Role": "Vai trò", "Office": "Văn phòng", "Location": "Địa điểm" },
   "fields": {
     "AppUser": { "loginId": "Tên đăng nhập", "displayName": "Tên", "email": "Email", "active": "Đang dùng", "roles": "Vai trò", "officeCode": "Văn phòng", "language": "Ngôn ngữ" },
     "Role": { "code": "Mã", "name": "Tên", "permissions": "Quyền", "system": "Không được sửa" },
-    "Office": { "code": "Mã", "name": "Tên", "timeZone": "Múi giờ", "active": "Đang dùng" }
+    "Office": { "code": "Mã", "name": "Tên", "timeZone": "Múi giờ", "active": "Đang dùng" },
+    "Location": { "code": "Mã", "name": "Tên", "country": "Quốc gia", "seaport": "Cảng biển", "airport": "Sân bay", "inland": "Nội địa", "timeZone": "Múi giờ", "active": "Đang dùng" }
   }
 }

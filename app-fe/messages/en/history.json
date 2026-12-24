@@ -19,10 +19,11 @@
     "officeInUse": "office has active users",
     "internal": "error in the system", "unavailable": "system not available"
   },
-  "entities": { "TradePartner": "Trade partner", "AppUser": "User", "Role": "Role", "Office": "Office" },
+  "entities": { "TradePartner": "Trade partner", "AppUser": "User", "Role": "Role", "Office": "Office", "Location": "Location" },
   "fields": {
     "AppUser": { "loginId": "Login ID", "displayName": "Name", "email": "Email", "active": "Active", "roles": "Roles", "officeCode": "Office", "language": "Language" },
     "Role": { "code": "Code", "name": "Name", "permissions": "Rights", "system": "Cannot be changed" },
-    "Office": { "code": "Code", "name": "Name", "timeZone": "Time zone", "active": "Active" }
+    "Office": { "code": "Code", "name": "Name", "timeZone": "Time zone", "active": "Active" },
+    "Location": { "code": "Code", "name": "Name", "country": "Country", "seaport": "Seaport", "airport": "Airport", "inland": "Inland", "timeZone": "Time zone", "active": "Active" }
   }
 }

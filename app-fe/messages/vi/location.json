@@ -1,0 +1,7 @@
+{ "code": "Mã", "name": "Tên", "country": "Quốc gia", "kinds": "Loại", "timeZone": "Múi giờ", "active": "Đang dùng", "inactive": "Ngừng dùng", "status": "Trạng thái",
+  "kindNames": { "SEAPORT": "Cảng biển", "AIRPORT": "Sân bay", "INLAND": "Nội địa" }, "anyKind": "Mọi loại", "anyStatus": "Mọi trạng thái",
+  "one": "Địa điểm", "newTitle": "Địa điểm mới", "empty": "Chưa có địa điểm nào.", "noMatch": "Không có địa điểm nào khớp.",
+  "codeHelp": "Mã UN/LOCODE, như VNHPH. Nơi riêng của công ty mà không có mã đó thì bắt đầu bằng X-, như X-DEPOT1.",
+  "zoneTitle": "Đổi múi giờ?", "zoneAction": "Đổi múi giờ",
+  "zoneText": "Giờ đi và giờ đến đã lưu vẫn là thời điểm đó, nhưng sẽ hiện theo giờ mới."
+}
