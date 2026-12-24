@@ -1,13 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { signIn } from './session';
 
 const partners = (page: Page) => expect(page.getByRole('tab', { name: 'Trade partners', selected: true })).toBeVisible();
 
 /** A user whom no other test uses: the keys stay with the account, and other tests press ours. */
 test.beforeEach(async ({ page }) => {
-  await page.goto('/login');
+  // By its address, because menu-management.spec.ts hides the screen from the menu of this company for a moment.
+  await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'globex', 'ops');
-  await openScreen(page, 'MDM_CMP_PTN');
   await partners(page);
   await openAll(page);
   const reset = page.getByTestId('action-reset-all');

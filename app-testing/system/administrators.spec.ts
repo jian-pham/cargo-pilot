@@ -57,6 +57,7 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
   await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   await add(page, loginId);
+  await find(page, loginId);
   const row = rowOf(page, loginId);
   await editRow(page, loginId);
   await expect(panel(page)).toHaveCount(0);
