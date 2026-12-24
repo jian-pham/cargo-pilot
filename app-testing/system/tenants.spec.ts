@@ -20,7 +20,7 @@ async function fillConnection(page: Page, host: string, database: string) {
 /** Adds a tenant through the screen and ends on its page. */
 async function addTenant(page: Page, host = DB_HOST) {
   const code = uniqueCode('t');
-  await open(page, '/system/tenants/new');
+  await open(page, '/system/en/tenants/new');
   await choose(page, 'customerCode', 'Demo Logistics Group');
   await field(page, 'code').fill(code);
   await field(page, 'name').fill('Northwind Canada');
@@ -31,13 +31,13 @@ async function addTenant(page: Page, host = DB_HOST) {
   await choose(page, 'packageCode', 'Basic');
   await field(page, 'startsOn').fill('01/01/2026');
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(`/system/tenants/${code}`);
+  await expect(page).toHaveURL(`/system/en/tenants/${code}`);
   await expect(page.getByRole('heading', { name: 'Northwind Canada' })).toBeVisible();
   return code;
 }
 
 test('a new tenant is checked before it is sent', async ({ page }) => {
-  await open(page, '/system/tenants/new');
+  await open(page, '/system/en/tenants/new');
   await page.getByTestId('action-submit').click();
   await expect(page.getByText('Required', { exact: true })).toHaveCount(12);
   await field(page, 'code').fill('Not Good');
@@ -51,13 +51,13 @@ test('a new tenant is checked before it is sent', async ({ page }) => {
 });
 
 test('the time zones have the names of today', async ({ page }) => {
-  await open(page, '/system/tenants/new');
+  await open(page, '/system/en/tenants/new');
   await choose(page, 'timeZone', 'Asia/Ho_Chi_Minh');
   await expect(field(page, 'timeZone')).toHaveValue('Asia/Ho_Chi_Minh');
 });
 
 test('a connection is tried without the rest of the form', async ({ page }) => {
-  await open(page, '/system/tenants/new');
+  await open(page, '/system/en/tenants/new');
   await page.getByTestId('action-test').click();
   await expect(page.getByText('Required', { exact: true })).toHaveCount(4);
   const database = `cargopilot_${uniqueCode('x')}`;
@@ -73,7 +73,7 @@ test('a connection is tried without the rest of the form', async ({ page }) => {
 
 test('a code in use is refused', async ({ page }) => {
   const code = await addTenant(page);
-  await page.goto('/system/tenants/new');
+  await page.goto('/system/en/tenants/new');
   await choose(page, 'customerCode', 'Demo Logistics Group');
   await field(page, 'code').fill(code);
   await field(page, 'name').fill('Twice');
@@ -166,16 +166,16 @@ test('the name is changed, and a subscription follows another', async ({ page })
 
 test('the list is filtered by state and by customer', async ({ page }) => {
   const code = await addTenant(page);
-  await page.goto(`/system/tenants?customer=DEMO&q=${code}`);
+  await page.goto(`/system/en/tenants?customer=DEMO&q=${code}`);
   await expect(row(page, code)).toBeVisible();
   await page.getByTestId('filter-state').click();
   await page.getByRole('option', { name: 'Active', exact: true }).click();
-  await expect(page).toHaveURL(`/system/tenants?q=${code}&state=ACTIVE&customer=DEMO`);
+  await expect(page).toHaveURL(`/system/en/tenants?q=${code}&state=ACTIVE&customer=DEMO`);
   await expect(page.getByText('No tenant matches.')).toBeVisible();
   await page.getByTestId('filter-state').click();
   await page.getByRole('option', { name: 'Preparing' }).click();
   await expect(row(page, code)).toBeVisible();
   await page.getByTestId('action-clear-customer').click();
-  await expect(page).toHaveURL(`/system/tenants?q=${code}&state=PREPARING`);
+  await expect(page).toHaveURL(`/system/en/tenants?q=${code}&state=PREPARING`);
   await expect(page.getByTestId('action-clear-customer')).toHaveCount(0);
 });

@@ -53,9 +53,9 @@ Refusals: 409 `menuNotEmpty`, `menuStandard` for deleting what the tenant did no
 
 | Screen | System administrator | Tenant administrator |
 | --- | --- | --- |
-| Program Management | `/system/programs` | `ADM_MNU_PGM`, only to read |
-| Master Menu | `/system/menu` | `ADM_MNU_MST` |
-| Menu Role Management | `/system/starting-roles` | `ADM_MNU_ROL`, which is the screen of roles |
+| Program Management | `/system/{lang}/programs` | `ADM_MNU_PGM`, only to read |
+| Master Menu | `/system/{lang}/menu` | `ADM_MNU_MST` |
+| Menu Role Management | `/system/{lang}/starting-roles` | `ADM_MNU_ROL`, which is the screen of roles |
 
 The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 

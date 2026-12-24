@@ -14,10 +14,10 @@ test('the log is filtered by the tenant in the address', async ({ page }) => {
     connection: { host: DB_HOST, port: 5432, databaseName: database, username: database, password: DB_PASSWORD, poolSize: 5 },
   });
   await call(page, 'post', `/tenants/${code}/activate`);
-  await open(page, '/system/log');
+  await open(page, '/system/en/log');
   await page.getByTestId('search').fill(code);
   await page.getByTestId('search').press('Enter');
-  await expect(page).toHaveURL(`/system/log?tenant=${code}`);
+  await expect(page).toHaveURL(`/system/en/log?tenant=${code}`);
   const rows = page.locator('[data-row-id]');
   await expect(rows.filter({ hasText: 'Tenant activated' }).last()).toContainText('State: Preparing → Active');
   await expect(rows.filter({ hasNotText: code })).toHaveCount(0);
@@ -29,7 +29,7 @@ test('the log is filtered by the tenant in the address', async ({ page }) => {
 });
 
 test('a change shows on the log at once', async ({ page }) => {
-  await open(page, '/system/log');
+  await open(page, '/system/en/log');
   const rows = page.locator('[data-row-id]');
   await expect(rows.first()).toBeVisible();
   const code = uniqueCode('L').toUpperCase();
@@ -51,7 +51,7 @@ test.describe('in a browser on another clock', () => {
       line(2, 'SOMETHING_NEW', null, { loginId: 'grace', active: true }, { loginId: 'grace', active: false }),
       line(1, 'REGISTER', 'acme', null, { host: 'old', unknownField: null }),
     ] } }));
-    await open(page, '/system/log');
+    await open(page, '/system/en/log');
     const row = (id: number) => page.locator(`[data-row-id="${id}"]`);
     await expect(row(3)).toContainText('15/07/2026 08:00:00 (America/Toronto)');
     await expect(row(3)).toContainText('Connection changed');

@@ -1,5 +1,4 @@
 'use client';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
@@ -9,6 +8,7 @@ import { required } from '@/common/form/validators';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { useCustomers } from '../customers/hooks';
 import { Page } from '../shell/Page';
+import { useSystemRouter } from '../shell/navigation';
 import { ConnectionFields, EMPTY_CONNECTION } from './ConnectionFields';
 import { useCreateTenant } from './hooks';
 import { LANGUAGE_OPTIONS } from './languages';
@@ -27,7 +27,7 @@ export function NewTenant() {
   const system = useTranslations('system');
   const common = useTranslations('common');
   const errorText = useErrorText();
-  const router = useRouter();
+  const router = useSystemRouter();
   const places = usePlaces();
   const [q, search] = useState('');
   const customers = useCustomers({ q }).data?.data ?? [];
@@ -38,7 +38,7 @@ export function NewTenant() {
       try {
         // The checks of the fields leave no number empty.
         const { data } = await create.mutateAsync({ ...value, ...toSubscription(value), connection: value.connection as Connection });
-        router.replace(`/system/tenants/${data.code}`);
+        router.replace(`tenants/${data.code}`);
       } catch { /* shown below the fields */ }
     },
   });

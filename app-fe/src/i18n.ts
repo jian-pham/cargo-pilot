@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
 import { LANGUAGE_COOKIE, parseLanguage } from './common/navigation/address';
-import { onSystemPage, requestAddress } from './common/navigation/request';
+import { onSystemPage, requestLanguage } from './common/navigation/request';
 
 /** Every messages/{locale}/{namespace}.json. The build finds them, so a new file needs no entry here. */
 const files = import.meta.glob<Record<string, string>>('../messages/*/*.json', { eager: true, import: 'default' });
@@ -17,9 +17,9 @@ function messagesOf(files: Record<string, Record<string, string>>, folder: strin
   );
 }
 
-/** The language of the address. The cookie decides only where the address has none: on the sign-in page. */
+/** The language of the address. The cookie decides only where the address has none: before signing in. */
 export default getRequestConfig(async () => {
-  const locale = (await requestAddress()).language ?? parseLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value) ?? 'en';
+  const locale = (await requestLanguage()) ?? parseLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value) ?? 'en';
   const texts = messagesOf(files, `../messages/${locale}/`);
   const messages = (await onSystemPage())
     ? { ...Object.fromEntries(SHARED.map((name) => [name, texts[name]!])), ...messagesOf(systemFiles, `../messages/${locale}/system/`) }

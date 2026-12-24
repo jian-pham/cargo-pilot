@@ -5,12 +5,13 @@ import { useHydrated } from '@/common/components/useHydrated';
 import { Notice } from '@/common/components/Notice';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
+import { isSystem, parseSystem } from '@/common/navigation/address';
 import { signIn } from './client';
 
 /** Only a page for system administrators, so a crafted link cannot send anyone elsewhere. */
 function pageOf(redirect: string) {
   const url = URL.canParse(redirect, location.origin) ? new URL(redirect, location.origin) : null;
-  return url?.origin === location.origin && url.pathname.startsWith('/system/') && url.pathname !== '/system/login' ? url.pathname + url.search : '/system';
+  return url?.origin === location.origin && isSystem(url.pathname) && parseSystem(url.pathname).page !== 'login' ? url.pathname + url.search : '/system';
 }
 
 export function SystemSignIn({ redirect }: { redirect: string }) {

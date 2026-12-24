@@ -129,6 +129,9 @@ An invalid value is ignored, never an error. An unknown `{tab}` answers 404. The
 An address without account or language is redirected to the complete one, with its search: `/PARTNER?q=blue` becomes
 `/u/0/en/PARTNER?q=blue`. Home is `/u/0/en`.
 
+System administrators have `/system/{lang}/{page}?{search}`, without an account ([ADR 0024](decisions/0024-system-address.md)). Inside
+`src/system` a target is `{page}?{search}`, opened with `PageLink` or `useSystemRouter`.
+
 | Where | What it does |
 | --- | --- |
 | `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |

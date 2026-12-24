@@ -15,7 +15,7 @@ async function add(page: Page, loginId: string) {
 
 test('an administrator is added, and the link is shown once and copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await open(page, '/system/administrators');
+  await open(page, '/system/en/administrators');
   await page.getByTestId('action-new').click();
   await page.getByTestId('action-submit').click();
   await expect(page.getByText('Required')).toHaveCount(2);
@@ -42,7 +42,7 @@ test('an administrator is added, and the link is shown once and copied', async (
 });
 
 test('a name is changed, and an administrator is made inactive', async ({ page }) => {
-  await open(page, '/system/administrators');
+  await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   await add(page, loginId);
   const row = rowOf(page, loginId);
@@ -61,13 +61,13 @@ test('a name is changed, and an administrator is made inactive', async ({ page }
 });
 
 test('a new link asks first and signs that person out', async ({ page, browser, baseURL }) => {
-  await open(page, '/system/administrators');
+  await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   const token = (await add(page, loginId)).split('#')[1];
   const theirs = await (await browser.newContext({ baseURL })).newPage();
   const password = 'a long enough one';
   expect((await theirs.request.post('/api/system/auth/password', { data: { token, password } })).status()).toBe(204);
-  await theirs.goto('/system/login?redirect=/system/log');
+  await theirs.goto('/system/login?redirect=/system/en/log');
   await theirs.getByTestId('field-loginId').fill(loginId);
   await theirs.getByTestId('field-password').fill(password);
   await theirs.getByTestId('action-submit').click();

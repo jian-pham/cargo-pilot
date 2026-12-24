@@ -9,7 +9,7 @@ async function needPrograms(page: Page, ...codes: string[]) {
 
 test('a package is checked, added, found and changed', async ({ page }) => {
   await needPrograms(page, 'SHIPMENT', 'FREIGHT');
-  await open(page, '/system/packages');
+  await open(page, '/system/en/packages');
   await page.getByTestId('action-new').click();
   await page.getByTestId('action-submit').click();
   await expect(page.getByText('Required')).toHaveCount(3);
@@ -27,7 +27,7 @@ test('a package is checked, added, found and changed', async ({ page }) => {
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(/\/system\/packages\/\d+$/);
+  await expect(page).toHaveURL(/\/system\/en\/packages\/\d+$/);
   await expect(page.getByTestId('field-code')).toBeDisabled();
   await expect(page.getByTestId('field-programs-SHIPMENT')).toBeChecked();
 
@@ -46,7 +46,7 @@ test('a package is checked, added, found and changed', async ({ page }) => {
 
 test('taking a program away from a package in use asks first', async ({ page }) => {
   await needPrograms(page, 'SHIPMENT', 'INVOICE');
-  await open(page, '/system/packages');
+  await open(page, '/system/en/packages');
   const code = uniqueCode('P').toUpperCase();
   const { id } = await call(page, 'post', '/packages', { code, name: 'Starter', maxUsers: 10, programs: ['PARTNER', 'SHIPMENT'] });
   await call(page, 'post', '/tenants', {
@@ -55,7 +55,7 @@ test('taking a program away from a package in use asks first', async ({ page }) 
     connection: { host: 'postgres', port: 5432, databaseName: 'd', username: 'u', password: 'p', poolSize: 5 },
   });
   const programs = async () => (await call(page, 'get', `/packages/${id}`)).programs;
-  await page.goto(`/system/packages/${id}`);
+  await page.goto(`/system/en/packages/${id}`);
   await expect(page.getByText('1 tenant has this package today.')).toBeVisible();
 
   await page.getByTestId('field-programs-SHIPMENT').click();
