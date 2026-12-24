@@ -220,6 +220,9 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
   }, []);
   const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: opened.shownTyped };
 
+  const paged = onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
+  // Nothing on a row shows what a double click and a right click do, and the owner wants no button there.
+  const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(editing ? 'editHint' : actions.open ? 'openHint' : 'menuHint')}</p>;
   return (
     <>
       {error != null && (
@@ -245,15 +248,15 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
               onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />
         </div></Columns>
       )}
-      {onPage && data?.meta && data.meta.total > 0 && (
-        <Pager meta={data.meta} onPage={onPage}>
+      {paged ? (
+        <Pager meta={paged} onPage={onPage!} hint={hint}>
           {open && (
             <ColumnMenu settings={open} headers={new Map(columns.map(({ key, header }) => [key, header]))}
               onShow={(name, shown) => grid.current?.setColumnVisible(name, shown)}
               onForget={() => forget((company) => setStart({ ...now, columns: company }))} />
           )}
         </Pager>
-      )}
+      ) : drawsGrid && hint}
     </>
   );
 }

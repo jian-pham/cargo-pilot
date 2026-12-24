@@ -9,6 +9,8 @@
   "copy": "Copy", "copied": "Copied",
   "name": "Name", "mainName": "Main name", "otherNames": "Names in other languages",
   "view": "View", "history": "History", "edit": "Edit", "delete": "Delete", "details": "Details",
+  "editHint": "Double-click a row to edit it, right-click for more.", "openHint": "Double-click a row to open it, right-click for more.",
+  "menuHint": "Right-click a row for more.",
   "columns": "Columns", "companyColumns": "Back to the company's columns",
   "columnsNotLoaded": "Your columns could not be loaded. You see the usual ones.",
   "columnsNotSaved": "Your columns could not be saved.",

@@ -102,7 +102,7 @@ As built, and confirmed by the owner on 2026-12-24.
 
 ## Consequences
 
-- Nothing on the row shows that a double click or a right click does something. Whoever does not know finds Edit above the table where rows are edited, but no button where a record opens in the panel.
+- Nothing on the row shows that a double click or a right click does something. A quiet line below each list says it, beside the number of records where there is one.
 - An entry of the menu has no address, so a record cannot be opened in another tab of the browser from there.
 - Only roles, and the own areas and groups of a menu, have a call that deletes. Partners, offices, users, tenants, customers and packages are made inactive or suspended instead, so
   their screens offer no "Delete".
