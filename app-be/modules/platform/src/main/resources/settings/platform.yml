@@ -1,0 +1,10 @@
+# What a company and its users can set on the screens of this module, and the blocks that every module shares (02-design/settings.md).
+# The names stand in messages/{language}/platform.properties, under setting.
+blocks:
+  list:
+    page-size: { type: choice, choices: [20, 50, 100, 200], default: 50 }
+places:
+  ADM_LOG_ACT: { uses: [list] }
+  ADM_ORG_OFC: { uses: [list] }
+  ADM_ORG_ROL: { uses: [list] }
+  ADM_ORG_USR: { uses: [list] }

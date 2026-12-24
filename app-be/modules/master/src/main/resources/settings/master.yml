@@ -2,4 +2,5 @@
 # columns: in the order of the product. fixed: it cannot be hidden.
 places:
   MDM_CMP_PTN:
+    uses: [list]
     columns: { code: { fixed: true }, name: {}, taxId: {}, email: {}, status: {} }

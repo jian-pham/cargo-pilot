@@ -7,6 +7,7 @@ import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.security.PackageCheck;
+import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.constant.PlatformError;
 import dev.cargopilot.platform.dto.NewRole;
@@ -44,9 +45,10 @@ class RoleServiceImpl implements RoleService {
     private final RightsService rights;
     private final PackageCheck packages;
     private final RoleMapper mapper;
+    private final CompanySettings settings;
 
     RoleServiceImpl(RoleRepository roles, AppUserRepository users, ProgramControlRepository controls, ProgramRepository programs, RightsService rights,
-            PackageCheck packages, RoleMapper mapper) {
+            PackageCheck packages, RoleMapper mapper, CompanySettings settings) {
         this.roles = roles;
         this.users = users;
         this.controls = controls;
@@ -54,10 +56,12 @@ class RoleServiceImpl implements RoleService {
         this.rights = rights;
         this.packages = packages;
         this.mapper = mapper;
+        this.settings = settings;
     }
 
     @Override
-    public PageResult<RoleResponse> list(PageQuery query) {
+    public PageResult<RoleResponse> list(PageQuery asked) {
+        var query = asked.orSize(() -> settings.pageSize("ADM_ORG_ROL"));
         return PageResult.of(query, roles.search(query.like(), query.toPageable(BY_CODE)), mapper::toResponse);
     }
 

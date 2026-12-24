@@ -28,6 +28,9 @@ or names another access than the `access-rules` files.
 | GET | `/api/settings/{place}` | signed-in | `place` is the code of a screen | 200 `Settings` | 404 `notFound`: the screen has nothing to set, or the caller cannot open it |
 | PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
+| GET | `/api/options` | `option:read` | | 200 `[OptionSubject]` | |
+| PUT | `/api/options/{place}/{name}` | `option:write` | `{value}`. `place` is `block:list`, or the code of a screen that differs | 204, in force from the next request | 403 `subscriptionReadOnly`, 404 `notFound` |
+| DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again | 403 `subscriptionReadOnly`, 404 `notFound` |
 | GET | `/api/roles` | `role:read`, `user:read` | `?q=&page=0&size=50` | 200, one page of `Role` | |
 | POST | `/api/roles` | `role:write` | `{code, name, controls}`. A copy sends the controls of the other role | 201 `RoleControls` | 403 `notInPackage`, 409 `conflict`, `notYoursToGive` |
 | PUT | `/api/roles/{id}` | `role:write` | `{name, version}` | 200 `Role` | 404 `notFound`, 409 `roleIsSystem`, `staleVersion` |
@@ -112,6 +115,13 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 `Settings` is `{place, values, popups, columns, ownColumns, columnsLocked}`, already decided between the levels ([Settings](settings.md)).
 `values` are by name, `popups` hold the values of each popup when this screen opens it, and `columns` are `{name, width, hidden, fixed}` in
 order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller arranged them.
+
+`OptionSubject` is `{place, label, options}`, and each option `{name, label, help, type, choices, min, max, initial, value, screens}`: what a
+company can set for all its users. `value` is null while the company follows `initial`, the value of the product. `screens` are
+`{code, name, value}`, those that share the option, with a `value` where one differs. A screen outside the package is left out.
+
+A list that is asked for without `size` has the rows that the company set for its screen; the `50` above is the value of the product.
+The history of one record always has 50.
 
 ## Bodies of the system calls
 

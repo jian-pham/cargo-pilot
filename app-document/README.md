@@ -21,7 +21,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | [Roles and permissions](01-business/roles-and-permissions.md) | Approved, without the limit by office | [Approved](02-design/roles-and-controls.md) | Built, with the screen of roles. Not built: the limit by office, a control on a part of a screen | Backend tests of AC-1 to 5 and 7 to 9; E2E of AC-3, 5, 9 |
 | [History of actions and changes](01-business/history.md) | Approved | [Approved](02-design/history.md) | Built, for partners, offices and users. Not built: fields that need another right (AC-7) | Backend tests of AC-1 to 6 and 8 to 11; E2E of AC-1, 2, 5, 9 |
 | [Menu, programs and who sees them](01-business/menu-and-programs.md) | Approved | [Approved](02-design/menu-management.md). The [menu](02-design/menu.md) itself is built | Not built: the three screens | |
-| [Options of a tenant](01-business/tenant-options.md) | Approved | [Approved](02-design/settings.md) | Tasks 1 and 2 of 7: users arrange the columns of the partner list. Not built: values of a tenant, the file, backups | Backend tests of AC-1 to 3, 5, 6, 11 to 13, partly on the resolving alone; E2E of the columns |
+| [Options of a tenant](01-business/tenant-options.md) | Approved | [Approved](02-design/settings.md) | Tasks 1 to 3 of 7: users arrange the columns of the partner list, and a company sets the rows on a page for all lists or one. Not built: other options, the file, backups | Backend tests of AC-1 to 6, 11 to 13, the last on the resolving alone; E2E of the columns and the rows |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 

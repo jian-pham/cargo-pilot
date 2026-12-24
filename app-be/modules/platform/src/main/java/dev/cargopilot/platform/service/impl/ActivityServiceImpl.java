@@ -6,6 +6,7 @@ import dev.cargopilot.common.history.ActivitySearch;
 import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.platform.dto.ActivityDetailResponse;
 import dev.cargopilot.platform.dto.ActivityFilter;
 import dev.cargopilot.platform.service.ActivityService;
@@ -19,13 +20,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 class ActivityServiceImpl implements ActivityService {
     private final History history;
+    private final CompanySettings settings;
 
-    ActivityServiceImpl(History history) {
+    ActivityServiceImpl(History history, CompanySettings settings) {
         this.history = history;
+        this.settings = settings;
     }
 
     @Override
-    public PageResult<ActivityResponse> list(ActivityFilter filter, PageQuery query, ZoneId zone) {
+    public PageResult<ActivityResponse> list(ActivityFilter filter, PageQuery asked, ZoneId zone) {
+        var query = asked.orSize(() -> settings.pageSize("ADM_LOG_ACT"));
         // Until the next midnight and not 24 hours later: a day has 23 or 25 of them when the clocks change.
         var before = filter.to() == null ? null : filter.to().plusDays(1);
         return history.activities(new ActivitySearch(midnight(filter.from(), zone), midnight(before, zone), filter.loginId(), filter.screen(),

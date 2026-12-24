@@ -91,7 +91,7 @@ class SettingsTest extends CompanyTest {
         String max = userWith("acme", "set-max", "UTC", "activity:read");
         refused(404, "notFound", "GET", PARTNERS, max, null);
         refused(404, "notFound", "PUT", OWN, max, "{\"columns\":[]}");
-        refused(404, "notFound", "GET", "/api/settings/ADM_LOG_ACT", max, null);
+        refused(404, "notFound", "GET", "/api/settings/ADM_SYS_OPT", max, null);
         refused(404, "notFound", "GET", "/api/settings/GENERAL", max, null);
         refused(401, "unauthenticated", "GET", PARTNERS, null, null);
     }

@@ -45,6 +45,8 @@ A test fails when a class is in another package, or when an arrow goes another w
 | --- | --- | --- |
 | Success body | `Envelope.of(data)`, `Envelope.page(result)`, in the controller | An own wrapper |
 | A list | `PageQuery` in, `query.toPageable(sort)` to the repository, `PageResult.of(query, page, mapper)` out | Offsets by hand |
+| The rows of a list that a screen shows | `asked.orSize(() -> settings.pageSize("MDM_CMP_PTN"))` first, and `uses: [list]` for the screen in `settings/<module>.yml` | A number |
+| What the company set | `CompanySettings`, by the code of the screen and the name of the [setting](settings.md) | A constant, or a query |
 | Limits of a list | `PageLimits` | Numbers |
 | A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
 | Two people editing | `Problem.checkVersion(sent, stored)` | |

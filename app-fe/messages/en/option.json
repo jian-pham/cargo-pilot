@@ -1,0 +1,5 @@
+{
+  "intro": "What you choose here counts at once, for everybody in your company.", "readOnly": "You can view these options but not change them.",
+  "product": "Default", "allScreens": "As above", "yes": "Yes", "no": "No",
+  "usedBy": "{screens, plural, one {Used by # screen} other {Used by # screens}}{differ, plural, =0 {} one {, # differs} other {, # differ}}"
+}

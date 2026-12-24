@@ -9,6 +9,7 @@ import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.security.PackageCheck;
+import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.signin.PasswordLinks;
 import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.tenancy.TenantPackages;
@@ -57,9 +58,11 @@ class UserServiceImpl implements UserService {
     private final TenantPackages subscriptions;
     private final UserMapper mapper;
     private final History history;
+    private final CompanySettings settings;
 
     UserServiceImpl(AppUserRepository users, RoleRepository roles, OfficeRepository offices, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links,
-            RightsService rights, PackageCheck packages, TenantPackages subscriptions, UserMapper mapper, History history) {
+            RightsService rights, PackageCheck packages, TenantPackages subscriptions, UserMapper mapper, History history,
+            CompanySettings settings) {
         this.users = users;
         this.roles = roles;
         this.offices = offices;
@@ -70,10 +73,12 @@ class UserServiceImpl implements UserService {
         this.subscriptions = subscriptions;
         this.mapper = mapper;
         this.history = history;
+        this.settings = settings;
     }
 
     @Override
-    public PageResult<UserResponse> list(PageQuery query, String office) {
+    public PageResult<UserResponse> list(PageQuery asked, String office) {
+        var query = asked.orSize(() -> settings.pageSize("ADM_ORG_USR"));
         var byCode = offices.findAll().stream().collect(Collectors.toMap(Office::getCode, Function.identity()));
         return PageResult.of(query, users.search(query.like(), office, query.toPageable(BY_LOGIN)), user -> mapper.toResponse(user, byCode.get(user.getOfficeCode())));
     }

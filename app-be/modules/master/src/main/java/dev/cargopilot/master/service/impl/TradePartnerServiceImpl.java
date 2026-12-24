@@ -5,6 +5,7 @@ import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.master.api.PartnerLookup;
 import dev.cargopilot.master.api.PartnerRef;
 import dev.cargopilot.master.dto.PartnerRequest;
@@ -31,15 +32,18 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     private final TradePartnerRepository partners;
     private final TradePartnerMapper mapper;
     private final History history;
+    private final CompanySettings settings;
 
-    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper, History history) {
+    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper, History history, CompanySettings settings) {
         this.partners = partners;
         this.mapper = mapper;
         this.history = history;
+        this.settings = settings;
     }
 
     @Override
-    public PageResult<PartnerResponse> list(PageQuery query) {
+    public PageResult<PartnerResponse> list(PageQuery asked) {
+        var query = asked.orSize(() -> settings.pageSize("MDM_CMP_PTN"));
         return PageResult.of(query, partners.search(query.like(), query.toPageable(BY_CODE)), mapper::toResponse);
     }
 

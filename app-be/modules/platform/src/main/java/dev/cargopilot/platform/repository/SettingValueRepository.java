@@ -12,5 +12,12 @@ public interface SettingValueRepository extends JpaRepository<SettingValue, Long
     @Query("select v from SettingValue v where v.place in :places and (v.loginId is null or v.loginId = :loginId)")
     List<SettingValue> findFor(String loginId, Collection<String> places);
 
+    /** Those of the company. */
+    List<SettingValue> findByLoginIdIsNull();
+
+    List<SettingValue> findByLoginIdIsNullAndPlaceIn(Collection<String> places);
+
+    Optional<SettingValue> findByPlaceAndNameAndLoginIdIsNull(String place, String name);
+
     Optional<SettingValue> findByPlaceAndNameAndLoginId(String place, String name, String loginId);
 }

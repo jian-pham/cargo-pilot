@@ -1,0 +1,5 @@
+{
+  "intro": "Chọn ở đây là có hiệu lực ngay, cho mọi người trong công ty.", "readOnly": "Bạn xem được các tùy chọn này nhưng không sửa được.",
+  "product": "Mặc định", "allScreens": "Như trên", "yes": "Có", "no": "Không",
+  "usedBy": "{screens} màn hình đang dùng{differ, plural, =0 {} other {, # màn hình khác}}"
+}

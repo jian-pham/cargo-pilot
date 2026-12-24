@@ -8,6 +8,7 @@ import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.security.PackageCheck;
+import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.time.TimeZones;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.constant.PlatformError;
@@ -39,18 +40,22 @@ class OfficeServiceImpl implements OfficeService {
     private final PackageCheck packages;
     private final OfficeMapper mapper;
     private final History history;
+    private final CompanySettings settings;
 
-    OfficeServiceImpl(OfficeRepository offices, AppUserRepository users, RoleRepository roles, PackageCheck packages, OfficeMapper mapper, History history) {
+    OfficeServiceImpl(OfficeRepository offices, AppUserRepository users, RoleRepository roles, PackageCheck packages, OfficeMapper mapper, History history,
+            CompanySettings settings) {
         this.offices = offices;
         this.users = users;
         this.roles = roles;
         this.packages = packages;
         this.mapper = mapper;
         this.history = history;
+        this.settings = settings;
     }
 
     @Override
-    public PageResult<OfficeDetailResponse> list(PageQuery query) {
+    public PageResult<OfficeDetailResponse> list(PageQuery asked) {
+        var query = asked.orSize(() -> settings.pageSize("ADM_ORG_OFC"));
         var found = offices.search(query.like(), query.toPageable(BY_CODE));
         var used = users.countActiveByOffice(found.map(Office::getCode).getContent()).stream().collect(Collectors.toMap(OfficeUse::office, OfficeUse::users));
         return PageResult.of(query, found, office -> mapper.toDetail(office, used.getOrDefault(office.getCode(), 0L)));

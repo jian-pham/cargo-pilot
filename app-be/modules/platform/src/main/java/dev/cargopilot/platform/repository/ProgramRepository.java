@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface ProgramRepository extends JpaRepository<Program, Long> {
     boolean existsByCode(String code);
 
+    List<Program> findByCodeInOrderByCode(Collection<String> codes);
+
     /**
      * In the order of the menu, so the screens of one group stand together.
      *

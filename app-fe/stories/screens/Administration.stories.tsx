@@ -48,3 +48,21 @@ export const Roles: Story = { parameters: at('ADM_ORG_ROL') };
 export const NewRole: Story = { parameters: at('ADM_ORG_ROL_new') };
 export const Role: Story = { parameters: at('ADM_ORG_ROL_3') };
 export const SystemRole: Story = { parameters: at('ADM_ORG_ROL_2') };
+
+export const Options: Story = {
+  parameters: at('ADM_SYS_OPT'),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('screens-page-size'));
+    await expect(await canvas.findByTestId('option-page-size-MDM_CMP_PTN')).toHaveTextContent('100');
+    await expect(canvas.getByTestId('option-page-size-ADM_ORG_USR')).toHaveTextContent('As above (20)');
+  },
+};
+export const OptionRefused: Story = {
+  parameters: { ...at('ADM_SYS_OPT'), backend: { ...ADMINISTRATION, 'PUT /options/block%3Alist/page-size': refusal(403, 'subscriptionReadOnly', 'The subscription has ended. You can read, but not change anything.') } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('option-page-size-block:list'));
+    await userEvent.click(await screen.findByRole('option', { name: '200' }));
+    await expect(await canvas.findByText(/subscription has ended/)).toBeVisible();
+    await expect(canvas.getByTestId('option-page-size-block:list')).toHaveTextContent('20');
+  },
+};
