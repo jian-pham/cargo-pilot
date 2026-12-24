@@ -21,12 +21,43 @@ never takes its place. A screen keeps its code wherever it is moved ([ADR 0025](
  A null means "as the layer before". So the tables of [Menu](menu.md) and the keys of the approved
 roles design stay as they are, and nothing is copied from one database to another.
 
+## Added programs (proposal)
+
+Asked for by the owner on 2026-12-24, and waits for approval. The rules are in [Adding a program](../01-business/menu-and-programs.md#adding-a-program-proposal).
+
+```mermaid
+flowchart LR
+    code["Product<br/>platform.program, by migration"] --> base["Product with added programs"]
+    added["Added programs and buttons<br/>catalog.program with own"] --> base --> std["Standard: menu_setting of the catalog"] --> company["Tenant: menu_setting of the company"]
+    added --> rights["Rights of the roles<br/>platform.role_permission holds the codes"]
+```
+
+- They stand in `program` and `program_control` of the catalog, marked `own`, and always `sold`. Packages and starting roles therefore treat them like
+  the others. No row about them is written into the database of a company, except the code of a button that a role was given.
+- `CatalogCopy` puts them into the menu of the product before the standard is applied. `platform` hears of them through `StandardMenu`: the tree, and
+  `added`, the programs with their buttons. `Controls` in `platform` joins those with `program_control`; screens of roles, the context and the rights of a request read only that.
+- **No foreign key from `role_permission` to `program_control` any more**, because the button may be known to the catalog only. Two checks take its place: the service
+  accepts only codes that `Controls` has, and a stored code that `Controls` does not have is no right. A code left behind goes when its role is saved. The key also
+  changed a renamed code; a migration that renames one now does it in both tables. The same key of `starting_role_control` is gone too.
+- **A release takes over by itself.** Its migration inserts the program and its buttons as always. A trigger on `catalog.program` finds an added one with that code, turns its row into
+  the one of the release and drops the added buttons. The row keeps its id, so packages keep the program, and roles keep the codes that the release brings
+  again. A trigger on `program_control` does the same for a button that an added program of another code had; there the starting roles lose it.
+- The comparison at the start is between what releases brought only.
+- A reserved code (a row in `platform.program` without a permission) is not in the list of the catalog, so it can be added. The menu then shows it at the end of its
+  group with the name that was typed. What the standard menu had set for that code before is removed.
+- **Entering a button cannot hand out a right of the product.** Refused are the codes in `program_control` and every code in the access rules of the running version. All
+  buttons of one program share the part before the colon and one is `read`, so `user:something` is refused too: its `read` would be that of the users. The package
+  is checked for an added right as for any other.
+- The rights of a request cost one more query only while there are added buttons.
+- Which page a code opens is no part of this: see [Which page a program opens](frontend.md#which-page-a-program-opens).
+
 ## Tables
 
 | Table | Columns, besides those of `BaseEntity` | In |
 | --- | --- | --- |
 | `menu_setting` | `kind` (`AREA`, `GROUP`, `PROGRAM`), `code`, `parent_code`, `name`, `names`, `icon`, `sort_order`, `hidden`. `kind` and `code` unique. An own area or group is a row whose code the product does not have | `catalog` and `platform`, the same shape |
 | `program` | Add `active` | `catalog` |
+| `program`, `program_control` | For an added program: `own` and `sort_order` of `program`. Proposed | `catalog` |
 | `starting_role_control` | `role_code`, `program_code`, `control_code`. Unique together | `catalog` |
 
 `platform` reads the first and second through the `api` of `catalog`, in the same call that gives the package. A program that is off is
@@ -40,6 +71,7 @@ not start when they differ.
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | GET, PUT | `/api/system/programs`, `/api/system/programs/{code}` | System token | Names, on or off, how many packages have it |
+| POST, DELETE | `/api/system/programs`, `/api/system/programs/{code}` | System token | Add a program; delete an added one |
 | GET | `/api/system/menu` | System token | The standard tree, hidden entries too |
 | PUT, DELETE | `/api/system/menu/{kind}/{code}` | System token | Set one entry; remove the setting |
 | GET, PUT | `/api/system/starting-roles/{code}/controls` | System token | The table of one starting role |
@@ -49,7 +81,7 @@ not start when they differ.
 | GET, PUT | `/api/roles/{id}/controls` | `role:read`, `role:write` | Already in [roles and controls](roles-and-controls.md) |
 
 Refusals: 409 `menuNotEmpty`, `menuNeeded` for rule 8, `staleVersion`; 403
-`programOff`.
+`programOff`. For added programs also 409 `conflict`, `programOfProduct`, `programInPackage`.
 
 ## Bodies
 
@@ -76,6 +108,9 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | --- | --- |
 | `GET /api/system/programs` | As today, and for each `name`, `names`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
 | `PUT /api/system/programs/{code}` | `version` and those of `{name, names, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
+| `POST /api/system/programs` | `{code, name, names, controls}`, the last two may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
+| `PUT /api/system/programs/{code}` | Also `controls` for an added one: all of them, in their order. Absent: they stay. For one of the product 409 `programOfProduct` as soon as they are sent |
+| `DELETE /api/system/programs/{code}` | 204, also when the standard menu had changed it. 409 `programOfProduct` for one that a release brought, 409 `programInPackage` while a package has it |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
 | `GET /api/programs` | `menu:read`. What the tenant bought: `[{code, name, area, group, controls}]` as in `GET /api/context` |
@@ -128,9 +163,16 @@ answers the calls of the system administrator too.
 - **Editing the product's tables.** The next migration that adds a program would meet names it does not expect, and "back to
   standard" would have nothing to go back to.
 - **A right for each menu entry, beside that of the program.** Two lists of rights drift apart. The menu follows the role.
+- **A column with the path of the page** in the added program, or its address. The database could only point at pages that the deployed version
+  has, so it would be a second place for the same fact. An address of another site would also lead users away.
+- **A table of their own for added programs and buttons.** Packages and starting roles would each need a second list of what they hold.
+- **Copying added programs into the database of each company**, to keep the foreign key. Many databases, and one that is not reachable stays behind.
+- **A rule that each migration must write `ON CONFLICT`** instead of the triggers. Whoever forgets it learns that in production, when the release does not start.
 
 ## Risks
 
+- A code of a button that was removed, and is later used again with another meaning, still counts in the roles of companies that were not saved since. A release that
+  brings a new button can delete the code from `role_permission` first.
 - A tenant that renamed a program does not recognise the name in our help or in a message from us. The code is shown beside it.
 - Names in the menu come from three layers. The merge lives in one class with unit tests of its own.
 

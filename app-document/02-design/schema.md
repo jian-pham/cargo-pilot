@@ -34,7 +34,7 @@ erDiagram
 migration that adds a screen adds its controls too, and one that adds the screen of an older right sets `program_code` on it.
 
 A new screen or control needs a row in the catalog too, in `program` or `program_control` of a migration of `catalog`. The application
-compares the two lists each time it opens a company's database. It does not serve a company that differs, and does not start when all do.
+compares the two lists, without what is `own`, each time it opens a company's database. It does not serve a company that differs, and does not start when all do.
 
 `menu_setting` is what the company changed in its menu, one row for an area, group or screen, and only the values that differ from the
 standard. No key points from it to them: one that is gone is passed over ([Menu and programs](menu-management.md)).
@@ -52,8 +52,8 @@ its own connection pool, persistence unit and migration history.
 | `customer` | Who pays |
 | `tenant` | A company: a code that never changes, its country, currency, time zone, language and state |
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
-| `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`) |
-| `program_control` | The buttons of each, the same list as in every company |
+| `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`). Also those that the system administrator added (`own`), which no company's database has |
+| `program_control` | The buttons of each, the same list as in every company but for those of `own` programs |
 | `package`, `package_program` | What is sold together |
 | `menu_setting` | What the standard menu changes of the product, the same shape as in a company |
 | `starting_role`, `starting_role_control` | What the roles of a new company may do. Read when it is activated for the first time |

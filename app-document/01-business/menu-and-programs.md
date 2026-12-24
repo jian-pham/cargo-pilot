@@ -19,8 +19,9 @@ fits it to their own company and decides which role sees what.
 
 ## Not included
 
-Adding a program on a screen: a program is a screen that a developer wrote. A menu for a single user, favourites, and links to
-other sites.
+A menu for a single user, favourites, and links to other sites. Writing the page of a program, and what its buttons do: that is always a
+release. Adding the *program* on a screen was in this list too, until the owner asked for it on 2026-12-24: see
+[Adding a program](#adding-a-program-proposal).
 
 ## Data
 
@@ -85,6 +86,55 @@ The owner asked for these points on 2026-12-24, and approved the wording and the
 - **AC-14** Given a chosen area, when a new entry is added, then a row to type in appears in that area; with nothing chosen it is a new area at the end.
 - **AC-15** Given a program that is dragged into another group, then it stands there after the page is loaded again.
 - **AC-16** Given an entry of the menu, when "View" is chosen, then it opens beside the tree, to read first.
+
+## Adding a program (proposal)
+
+The owner asked for it on 2026-12-24: releasing a new version is one thing, adding the program to the database is another. The same day the
+owner asked that its buttons are entered too and given to roles. How it is worded here, and the criteria, wait for approval.
+
+A program that a release brought is one of the **product**. One that was added on the screen Programs is an **added** one, until a release brings it.
+
+| Subject | Rule |
+| --- | --- |
+| Who may add | Only the system administrator, for every company at once. A company cannot |
+| What is entered | The code, the main name, names in other languages if there are any, and the buttons |
+| Form of the code | `{area}_{group}_{screen}`, three capital letters each, such as `ACC_OPR_INV`, and `_002` to `_099` for a further version ([ADR 0025](../02-design/decisions/0025-screen-codes.md)). No part is `NEW`. The area and the group must be ones of the product |
+| Change of the code | Never. The names, the buttons, the place in the menu, and on or off can be changed |
+| Duplicates | A code that the list of programs already has is refused |
+| Reserved codes | The product reserves codes for screens that are not built. Adding one of them brings it into the list; that is no duplicate |
+| Place | At the end of its group, visible and on. From there it is arranged like any other |
+| Who sees it | It is sold: only a company whose package has it. There its `ADMIN` sees it, and whoever has a role with its `read`. Until a package has it, nobody in a company sees it |
+| Its page | The version that runs decides which code opens which page. A code without a page opens "This screen is not built yet". Nothing about the page is entered ([rules](../02-design/frontend.md#which-page-a-program-opens)) |
+| Deletion | Only of an added one that no package has. One of the product is refused: it can be turned off or hidden |
+| A later release brings the same code | The program of the release takes over, with its name, its buttons and its place, and is on. The packages that had it keep it. What the administrator changed after adding it (a name, the place) goes on counting. A role keeps the buttons that the release has too |
+| Log | Adding, changing and deleting are each logged |
+
+Its buttons:
+
+| Subject | Rule |
+| --- | --- |
+| Form of the code | `{thing}:{what}`, small letters and hyphens, such as `invoice:write`. All buttons of one program begin with the same thing |
+| `read` | Opening the screen. A program with buttons must have it, and any other button given to a role brings it along |
+| Duplicates | A code belongs to one program only. One that another program has, or that the running version uses for anything, is refused |
+| Without buttons | Allowed. Then no role can be given it, and only `ADMIN` sees it |
+| Given to roles | Like any button: in the starting roles, and in the roles of a company whose package has the program. `ADMIN` has them all |
+| Change | The whole list is sent. A program of the product keeps its buttons: they come with the release |
+| Removal | The right is gone from the next request, in every company, and the starting roles lose it. A role of a company still remembers it until that role is saved: if the same code is entered again before, the role has it again. Packages are not touched, they hold programs and not buttons |
+| Effect | A button has an effect only when the version that runs has code that asks for its code. Entering one never opens a call: each call names its right in the list of the version ([ADR 0010](../02-design/decisions/0010-access-rules.md)), and no code of that list can be entered |
+
+- **AC-17** Given a code of the right form in a group of the product, when the system administrator adds it, then it is in the list of programs and
+  at the end of its group in the standard menu; given a package that has it, then the administrator of that company sees it, and no other company does.
+- **AC-18** Given a code of a wrong form, or whose area or group does not exist, then it is refused at the code; given one that the list has, then it is refused as in use.
+- **AC-19** Given an added program, when it is renamed, moved or turned off, then every company that has it sees that, as for a program of the product.
+- **AC-20** Given an added program, when it is deleted, then it is gone from the list and every menu; given one that a package has, or one of the product, then
+  deleting is refused.
+- **AC-21** Given an added program, when a later release brings the same code, then the application starts, the program of the release is the only one, and packages and roles keep it.
+- **AC-22** Given an added program with buttons, when a starting role is given one, then a company activated later has it in that role.
+- **AC-23** Given a company whose package has it, when its administrator gives a button to a role, then its users have that button, and `read`, from the next request;
+  given a package without it, then the button cannot be chosen.
+- **AC-24** Given the code of a button that the product or another program has, when it is entered for an added program, then it is refused; given a program of the product,
+  then its buttons cannot be changed.
+- **AC-25** Given a button that roles have, when it is removed from its program, then nobody has it from the next request.
 
 Not decided: whether other records, such as partners and offices, can be deleted, and what happens to one that is in use. Today they are made inactive.
 
