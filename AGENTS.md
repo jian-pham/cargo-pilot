@@ -44,7 +44,7 @@ and state of each feature.
 ## Language
 
 Code, comments, file names, logs, commits and documents are in **English**. Vietnamese appears only in `messages/vi/`, in
-the `name_vi` column of `platform.program`, and in conversation with the owner.
+the `names` column of the menu tables and of `program` (ADR 0028), and in conversation with the owner.
 
 ## Commits
 

@@ -8,6 +8,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** How the standard menu differs from the product in one entry, or an area or group of its own. Null: as the product. */
 @Entity
@@ -21,8 +24,11 @@ public class MenuSetting extends BaseEntity {
     private String code;
 
     private String parentCode;
-    private String nameEn;
-    private String nameVi;
+    private String name;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, String> names;
+
     private String icon;
     private Integer sortOrder;
     private Boolean hidden;
@@ -36,14 +42,14 @@ public class MenuSetting extends BaseEntity {
 
     public void set(MenuValues values) {
         parentCode = values.parentCode();
-        nameEn = values.nameEn();
-        nameVi = values.nameVi();
+        name = values.name();
+        names = values.names();
         icon = values.icon();
         sortOrder = values.sortOrder();
         hidden = values.hidden();
     }
 
     public MenuValues values() {
-        return new MenuValues(kind, code, parentCode, nameEn, nameVi, icon, sortOrder, hidden);
+        return new MenuValues(kind, code, parentCode, name, names, icon, sortOrder, hidden);
     }
 }

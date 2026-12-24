@@ -14,6 +14,7 @@ import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
 import dev.cargopilot.platform.api.MenuNode;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -79,16 +80,21 @@ class AuditTrail {
     }
 
     /** The names are those that count, whoever set them. */
-    record ProgramFacts(String code, String nameEn, String nameVi, boolean active) {
+    record ProgramFacts(String code, String name, String names, boolean active) {
         static ProgramFacts of(Program program, MenuNode named) {
-            return new ProgramFacts(program.getCode(), named.nameEn(), named.nameVi(), program.isActive());
+            return new ProgramFacts(program.getCode(), named.name(), text(named.names()), program.isActive());
         }
     }
 
-    record MenuFacts(String kind, String code, String parentCode, String nameEn, String nameVi, String icon, int sortOrder, boolean hidden) {
+    /** Such as "ja: …, vi: …". */
+    private static String text(Map<String, String> names) {
+        return names.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(name -> name.getKey() + ": " + name.getValue()).collect(Collectors.joining(", "));
+    }
+
+    record MenuFacts(String kind, String code, String parentCode, String name, String names, String icon, int sortOrder, boolean hidden) {
         /** Null for an entry that did not exist, or does not any more. */
         static MenuFacts of(MenuNode node) {
-            return node == null ? null : new MenuFacts(node.kind().name(), node.code(), node.parentCode(), node.nameEn(), node.nameVi(), node.icon(), node.sortOrder(), node.hidden());
+            return node == null ? null : new MenuFacts(node.kind().name(), node.code(), node.parentCode(), node.name(), text(node.names()), node.icon(), node.sortOrder(), node.hidden());
         }
     }
 

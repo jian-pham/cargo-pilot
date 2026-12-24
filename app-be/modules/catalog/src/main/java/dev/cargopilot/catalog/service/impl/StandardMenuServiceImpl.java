@@ -92,7 +92,7 @@ class StandardMenuServiceImpl implements StandardMenuService {
     }
 
     private static boolean sameNames(MenuNode one, MenuNode other) {
-        return one.nameEn().equals(other.nameEn()) && one.nameVi().equals(other.nameVi());
+        return one.name().equals(other.name()) && one.names().equals(other.names());
     }
 
     private MenuLayer layer(Collection<MenuSetting> stored) {

@@ -1,7 +1,8 @@
 # Menu, programs and who sees them: design
 
 - **Status:** Approved (2026-12-24). Built, except what "As built" names. The section "Bodies" was written after
-  the approval and settles only how the calls look.
+  the approval and settles only how the calls look. The names by language ([ADR 0028](decisions/0028-names-by-language.md)) and "As
+  built in the frontend" came later at the owner's request, and wait for approval.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
 - **Module:** `catalog` for the standard, `platform` for the tenant
@@ -24,7 +25,7 @@ roles design stay as they are, and nothing is copied from one database to anothe
 
 | Table | Columns, besides those of `BaseEntity` | In |
 | --- | --- | --- |
-| `menu_setting` | `kind` (`AREA`, `GROUP`, `PROGRAM`), `code`, `parent_code`, `name_en`, `name_vi`, `icon`, `sort_order`, `hidden`. `kind` and `code` unique. An own area or group is a row whose code the product does not have | `catalog` and `platform`, the same shape |
+| `menu_setting` | `kind` (`AREA`, `GROUP`, `PROGRAM`), `code`, `parent_code`, `name`, `names`, `icon`, `sort_order`, `hidden`. `kind` and `code` unique. An own area or group is a row whose code the product does not have | `catalog` and `platform`, the same shape |
 | `program` | Add `active` | `catalog` |
 | `starting_role_control` | `role_code`, `program_code`, `control_code`. Unique together | `catalog` |
 
@@ -58,23 +59,23 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | --- | --- |
 | `kind`, `code` | `AREA` `ADM`, `GROUP` `ADM_ORG`, `PROGRAM` `ADM_ORG_ROL`. The code of a group has its area in front, because a group's own code is unique in its area only ([ADR 0025](decisions/0025-screen-codes.md)). It stays when the group moves |
 | `parentCode` | The area of a group, the group of a program, null for an area |
-| `nameEn`, `nameVi`, `icon`, `sortOrder`, `hidden` | As they count now, all layers applied. `icon` only for an area |
+| `name`, `names`, `icon`, `sortOrder`, `hidden` | As they count now, all layers applied. `name` is the main one, `names` those by language, `{"vi": "Đối tác"}`. `icon` only for an area |
 | `own` | Made by this administrator. Only such an entry can be deleted |
-| `changed` | Names of the fields in which this layer differs from the one before, such as `["nameEn"]` |
+| `changed` | Names of the fields in which this layer differs from the one before, such as `["name"]` |
 | `fixed` | Cannot be hidden (rule 8) |
 | `version` | Of the setting in this layer, null while there is none |
 
-- `PUT` takes `version` and those of `{parentCode, nameEn, nameVi, icon, sortOrder, hidden}` that were changed. One that is absent stays as this
+- `PUT` takes `version` and those of `{parentCode, name, names, icon, sortOrder, hidden}` that were changed. One that is absent stays as this
   layer has it, so that a value nobody touched goes on following the standard. Null means the same as absent. One equal to the layer before removes the own value, and a
-  row without any goes. The answer is the entry. A code nobody has makes an own area or group: it
+  row without any goes. `names` are sent whole; a language that is left out follows the layer before again. The answer is the entry. A code nobody has makes an own area or group: it
   starts with `S_` in the standard and with `X_` in a tenant.
 - `DELETE` answers 204. For an own entry it deletes it, or refuses with `menuNotEmpty`; for any other it goes back to the layer before.
 - `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder. The backend checks only the form.
 
 | Call | Body or answer |
 | --- | --- |
-| `GET /api/system/programs` | As today, and for each `nameEn`, `nameVi`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
-| `PUT /api/system/programs/{code}` | `version` and those of `{nameEn, nameVi, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
+| `GET /api/system/programs` | As today, and for each `name`, `names`, `active`, `fixed`, `packages` (how many have it), `controls` `[{code, name}]`, `version` |
+| `PUT /api/system/programs/{code}` | `version` and those of `{name, names, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
 | `GET /api/programs` | `menu:read`. What the tenant bought: `[{code, name, area, group, controls}]` as in `GET /api/context` |
@@ -99,10 +100,17 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 
 **As built in the frontend**, which differs from the above:
 
-- Names, icon and place are edited in a dialog that the row opens, not in the cells: one save checks both names together, and a move
-  needs a list of groups. Shown or hidden is a switch in the row, and the order goes up or down from the menu of the row.
-- A program opens in the side panel of ADR 0026: `programs?open=MDM_CMP_PTN`. An entry of the menu keeps a small window, because its record
-  is already read in the row.
+- An entry opens in the side panel of [ADR 0026](decisions/0026-where-a-record-opens.md), to read first and then to change: `menu?open=PROGRAM.MDM_CMP_PTN`, with the
+  kind in front because an area and a group could share a code. A program does so too: `programs?open=MDM_CMP_PTN`. The levels above
+  an entry that a link asks for are opened.
+- The group of a program is chosen in a tree of areas (`TreeInput`), which the owner asked for on 2026-12-24. The area of a group is chosen in a plain list, which has one level.
+- Shown or hidden is a switch in the row. The index is counted from `sortOrder`, so no two are the same and nothing is stored for it. Dragging a row,
+  "Move up", "Move down" and the index in the form all save the `sortOrder` between the new neighbours; only when no number is
+  left there are the others of that level numbered anew (`src/common/menu/tree.ts`).
+- A new area or group is typed in a row of the tree (`new-entry.ts`). It is there only in the browser until it is saved.
+- Rows cannot be dragged while a search or a role leaves some out: nobody could see where one lands.
+- A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
+- Other names are written as JSON in one field, `{"vi": "Đối tác"}`, at the owner's request.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.

@@ -4,7 +4,7 @@ export type MenuNode = {
   kind: Kind;
   /** `ADM`, `ADM_ORG`, `ADM_ORG_ROL`: the code of a group has its area in front, because its own is unique in its area only. */
   code: string;
-  parentCode: string | null; nameEn: string; nameVi: string; icon: string | null; sortOrder: number; hidden: boolean;
+  parentCode: string | null; name: string; names: Record<string, string>; icon: string | null; sortOrder: number; hidden: boolean;
   /** Made by this administrator, so it can be deleted. */
   own: boolean;
   /** The fields in which this administrator differs from the layer before. */
@@ -15,4 +15,4 @@ export type MenuNode = {
   version: number | null;
 };
 /** Only what was changed is sent, so that a value nobody touched goes on following the standard. */
-export type MenuChange = Pick<MenuNode, 'kind' | 'code' | 'version'> & Partial<Pick<MenuNode, 'parentCode' | 'nameEn' | 'nameVi' | 'icon' | 'sortOrder' | 'hidden'>>;
+export type MenuChange = Pick<MenuNode, 'kind' | 'code' | 'version'> & Partial<Pick<MenuNode, 'parentCode' | 'name' | 'names' | 'icon' | 'sortOrder' | 'hidden'>>;

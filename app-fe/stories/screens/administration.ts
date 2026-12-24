@@ -56,12 +56,12 @@ export const COMPARED = {
   ],
 };
 export const BACKUP: BackupDetail = { backup: BACKUPS[0]!, file: { tenant: 'demo', version: 9 }, compared: COMPARED };
-const node = (kind: MenuNode['kind'], code: string, parentCode: string | null, nameEn: string, nameVi: string, sortOrder: number, more: Partial<MenuNode> = {}): MenuNode =>
-  ({ kind, code, parentCode, nameEn, nameVi, icon: null, sortOrder, hidden: false, own: false, changed: [], fixed: false, version: null, ...more });
+const node = (kind: MenuNode['kind'], code: string, parentCode: string | null, name: string, vi: string, sortOrder: number, more: Partial<MenuNode> = {}): MenuNode =>
+  ({ kind, code, parentCode, name, names: { vi }, icon: null, sortOrder, hidden: false, own: false, changed: [], fixed: false, version: null, ...more });
 /** The standard, with what this company changed: a name, a hidden program and a group of its own. */
 export const MENU: MenuNode[] = [
   node('AREA', 'MDM', null, 'Master data', 'Dữ liệu gốc', 10),
-  node('GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Đối tác', 10, { changed: ['nameEn'], version: 1 }),
+  node('GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Đối tác', 10, { changed: ['name'], version: 1 }),
   node('PROGRAM', 'MDM_CMP_PTN', 'MDM_CMP', 'Partners', 'Đối tác', 10),
   node('GROUP', 'X_LOCAL', 'MDM', 'Local lists', 'Danh mục riêng', 20, { own: true, version: 0 }),
   node('AREA', 'ADM', null, 'Administration', 'Quản trị', 20, { fixed: true }),

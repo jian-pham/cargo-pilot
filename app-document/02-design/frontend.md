@@ -150,7 +150,7 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | --- | --- |
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
 | `ListWithPanel`, `RecordPanel` | The list with the panel; its title, pencil and tabs |
-| `CargoListGrid` with `actions` | The menu at the start of the row, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
+| `CargoListGrid` with `actions` | The menu at the end of the row, pinned there, which a click anywhere in its cell opens. `useRecordActions` gives view, edit and history; `more` adds those of the screen |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Save and Cancel |
 | `opened` in `screens.ts` | The server loads the open record too |
 | `useRecordTab` | The title and address of a record in a tab |
@@ -174,6 +174,7 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 | `SelectInput` | A short known list |
 | `ComboInput` | A long list, searched by typing, with or without accents. With `onSearch` the backend searches |
 | `RadioInput` | Two to four choices that should all be seen |
+| `TreeInput` | One choice out of two levels, such as a group in its area. A level is opened to choose in it, and the search looks in all |
 | `DateInput` | A date without a time. Typed as `23/12/2026`, `23/12` or `23122026`, or picked. Saved as `2026-12-23` |
 | `CheckInput`, `SwitchInput` | Yes or no: in a form that is saved, or acting at once |
 

@@ -6,6 +6,7 @@
   "language": "Language", "signOut": "Sign out", "leaveTitle": "Leave without saving?",
   "leaveText": "What you typed on this page will be lost.", "leave": "Leave without saving",
   "copy": "Copy", "copied": "Copied",
+  "index": "Index", "name": "Name", "mainName": "Main name", "otherNames": "Names in other languages", "indexOf": "Index in its group, 1 to {count}",
   "view": "View", "history": "History", "actionsOf": "Actions for {name}", "edit": "Edit", "details": "Details",
   "columns": "Columns", "companyColumns": "Back to the company's columns",
   "columnsNotLoaded": "Your columns could not be loaded. You see the usual ones.",

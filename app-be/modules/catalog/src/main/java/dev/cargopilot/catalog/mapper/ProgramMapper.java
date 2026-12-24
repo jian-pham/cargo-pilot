@@ -18,9 +18,8 @@ import org.mapstruct.Mapping;
 public interface ProgramMapper {
     /** @param named the program with the names that count */
     @Mapping(target = "code", source = "program.code")
-    @Mapping(target = "name", expression = "java(named.nameIn(locale))")
-    @Mapping(target = "nameEn", source = "named.nameEn")
-    @Mapping(target = "nameVi", source = "named.nameVi")
+    @Mapping(target = "name", source = "named.name")
+    @Mapping(target = "names", source = "named.names")
     SystemProgramResponse toResponse(Program program, MenuNode named, long packages, List<ProgramControl> controls, @Context Locale locale);
 
     @Mapping(target = "name", expression = "java(control.nameIn(locale))")

@@ -12,7 +12,7 @@ import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageFailure } from '../shell/Failures';
-import { useEditing } from '../shell/useEditing';
+import { useEditing } from '@/common/form/useEditing';
 import { ActiveLabel } from './ActiveLabel';
 import { AdministratorForm } from './AdministratorForm';
 import { useAdministrator, useOwnLoginId, usePasswordLink } from './hooks';

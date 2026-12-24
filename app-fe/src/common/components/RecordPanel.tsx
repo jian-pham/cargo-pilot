@@ -1,4 +1,5 @@
 'use client';
+import { cn } from 'cn';
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment, type ReactNode, useEffect, useRef } from 'react';
@@ -9,13 +10,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 
 /**
  * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
- * the list, which keeps its width. The rows beside it can still be used.
+ * the list. On a wide screen the list makes room, so that the menu at the end of each row stays in reach.
  */
 export function ListWithPanel({ panel, record, children }: { panel: PanelState; record: ReactNode; children: ReactNode }) {
   const t = useTranslations('common');
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <div className="size-full overflow-auto p-6"><div className="grid gap-4">{children}</div></div>
+      <div className={cn('size-full overflow-auto p-6', panel.id && 'xl:pr-134')}><div className="grid grid-cols-1 gap-4">{children}</div></div>
       {/* The frame stays when another record is opened, so it slides in only once. */}
       {panel.id && (
         <aside data-testid="record-panel" className="

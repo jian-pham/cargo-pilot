@@ -54,8 +54,8 @@ const PRODUCT = [
   ['PROGRAM', 'SHIPMENT', 'OCE_SHP', 'Shipments', 'Lô hàng', 10], ['PROGRAM', 'FREIGHT', 'OCE_SHP', 'Freight', 'Cước', 20], ['PROGRAM', 'INVOICE', 'OCE_SHP', 'Invoices', 'Hóa đơn', 30],
   ['AREA', 'MDM', null, 'Master data', 'Dữ liệu gốc', 20], ['GROUP', 'MDM_CMP', 'MDM', 'Companies', 'Công ty', 10], ['PROGRAM', 'MDM_CMP_PTN', 'MDM_CMP', 'Trade partners', 'Đối tác', 10],
   ['AREA', 'ADM', null, 'Administration', 'Quản trị', 30, true], ['GROUP', 'ADM_ORG', 'ADM', 'Organisation', 'Tổ chức', 10, true], ['PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, true],
-].map(([kind, code, parentCode, nameEn, nameVi, sortOrder, fixed = false]) => ({ kind, code, parentCode, nameEn, nameVi, icon: null, sortOrder, hidden: false, fixed }));
-const FIELDS = ['parentCode', 'nameEn', 'nameVi', 'icon', 'sortOrder', 'hidden'];
+].map(([kind, code, parentCode, name, vi, sortOrder, fixed = false]) => ({ kind, code, parentCode, name, names: { vi }, icon: null, sortOrder, hidden: false, fixed }));
+const FIELDS = ['parentCode', 'name', 'names', 'icon', 'sortOrder', 'hidden'];
 const productOf = (kind, code) => PRODUCT.find((n) => n.kind === kind && n.code === code);
 function node(kind, code) {
   const product = productOf(kind, code), setting = db.settings.get(`${kind}:${code}`);
@@ -64,21 +64,21 @@ function node(kind, code) {
 }
 const menu = () => [...PRODUCT.map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
 const programs = (language) => PRODUCT.filter((n) => n.kind === 'PROGRAM').map(({ code, fixed }) => {
-  const { nameEn, nameVi } = node('PROGRAM', code);
-  const controls = [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, ...names]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name: names[language] }));
-  return { code, name: [nameEn, nameVi][language], nameEn, nameVi, active: true, fixed, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  const { name, names } = node('PROGRAM', code);
+  const controls = [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, ...texts]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user' }[code] ?? code.toLowerCase()}:${what}`, name: texts[language] }));
+  return { code, name, names, active: true, fixed, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 /** Keeps what differs from the product. */
 function setMenu(kind, code, body) {
   const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
   for (const field of FIELDS) {
     if (body[field] === undefined || body[field] === null) continue;
-    if (product && product[field] === body[field]) delete own[field]; else own[field] = body[field];
+    if (product && JSON.stringify(product[field]) === JSON.stringify(body[field])) delete own[field]; else own[field] = body[field];
   }
   if (Object.keys(own).length) db.settings.set(key, { ...own, version: version === null ? 0 : version + 1 }); else db.settings.delete(key);
 }
 const rightsOf = (role, language) => ({ role: { code: role.code, name: role.name }, version: role.version,
-  controls: programs(language).flatMap((p) => p.controls.map((c) => ({ ...c, programCode: p.code, programName: p.name, given: role.given.includes(c.code) }))) });
+  controls: programs(language).flatMap((p) => p.controls.map((c) => ({ ...c, programCode: p.code, programName: language ? p.names.vi ?? p.name : p.name, given: role.given.includes(c.code) }))) });
 let actor = 'seed';
 function add(action, tenantCode, before, after) {
   const now = new Date();
@@ -188,7 +188,7 @@ const ROUTES = [
     const one = () => find(programs(language), (p) => p.code === id);
     fresh(one(), body);
     if (one().fixed && body.active === false) refuse(409, 'menuNeeded');
-    setMenu('PROGRAM', id, { nameEn: body.nameEn, nameVi: body.nameVi });
+    setMenu('PROGRAM', id, { name: body.name, names: body.names });
     db.off.set(id, { active: body.active ?? one().active, version: body.version + 1 });
     return [200, one()];
   }],
@@ -196,7 +196,7 @@ const ROUTES = [
   ['PUT', '/menu/:kind/:id', ({ kind, id, body }) => {
     const old = menu().find((n) => n.kind === kind && n.code === id);
     if ((old?.version ?? null) !== body.version) refuse(409, 'staleVersion');
-    if (!old) need(body, 'nameEn', 'nameVi', 'sortOrder', ...(kind === 'AREA' ? [] : ['parentCode']));
+    if (!old) need(body, 'name', 'sortOrder', ...(kind === 'AREA' ? [] : ['parentCode']));
     if (old?.fixed && body.hidden) refuse(409, 'menuNeeded');
     setMenu(kind, id, body);
     return [200, node(kind, id)];

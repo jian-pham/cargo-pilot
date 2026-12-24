@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent } from 'storybook/test';
+import { expect, screen, userEvent } from 'storybook/test';
 import { ADMINISTRATION } from './administration';
 import { refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
@@ -15,6 +15,17 @@ export const MasterMenuUnfolded: Story = {
   play: async ({ canvas }) => {
     for (const code of ['MDM', 'MDM_CMP', 'ADM', 'ADM_ORG']) await userEvent.click(await canvas.findByTestId(`fold-${code}`));
     await expect(await canvas.findByText('Local lists')).toBeVisible();
+  },
+};
+/** An entry beside the tree, to read first. */
+export const MasterMenuEntry: Story = { parameters: at('ADM_MNU_MST', { open: 'PROGRAM.MDM_CMP_PTN' }) };
+/** The group is chosen in a tree of areas. */
+export const MasterMenuEntryEdit: Story = {
+  parameters: at('ADM_MNU_MST', { open: 'PROGRAM.MDM_CMP_PTN' }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('action-edit'));
+    await userEvent.click(await canvas.findByTestId('field-parentCode'));
+    await expect(await screen.findByRole('tree')).toBeVisible();
   },
 };
 export const MasterMenuLoading: Story = { parameters: { backend: { ...ADMINISTRATION, 'GET /menu': 'never' } } };

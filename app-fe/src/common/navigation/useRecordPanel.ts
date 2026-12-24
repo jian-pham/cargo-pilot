@@ -30,11 +30,11 @@ export type PanelState = {
 
 /**
  * The record that is open beside its list (ADR 0026). The address says which one, so a link, a reload and Back work. `search` is that
- * of the list. Whatever changes the address, text that is not saved is only given up after a question.
+ * of the list, `form` what names a record when that is not its number. Whatever changes the address, text that is not saved is only given up after a question.
  */
-export function useRecordPanel(program: string, search: string): PanelState {
+export function useRecordPanel(program: string, search: string, form?: RegExp): PanelState {
   const { href } = useNavigate();
-  return usePanel((id) => href(program + withOpen(search, id)), parseOpen(search));
+  return usePanel((id) => href(program + withOpen(search, id)), parseOpen(search, form));
 }
 
 /** The same for any list: `href` makes its address with a record, and `wanted` is what the present one says. */

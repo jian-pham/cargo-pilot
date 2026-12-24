@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 
 /** The catalog's programs. Not called ProgramRepository: platform has one of that name for the menu. */
 public interface SoldProgramRepository extends JpaRepository<Program, Long> {
-    List<Program> findAllByOrderByNameEn();
+    List<Program> findAllByOrderByName();
 
     List<Program> findByCodeInAndSoldTrue(Collection<String> codes);
 

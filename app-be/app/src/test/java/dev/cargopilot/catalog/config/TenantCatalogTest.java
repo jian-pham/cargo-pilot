@@ -315,13 +315,13 @@ class TenantCatalogTest extends RunningApplication {
         register("massive", TestDatabases.empty("massive"));
         activate("massive");
         administration.suspend("massive");
-        inside("massive", "insert into platform.program_control (program_code, code, name_en, name_vi, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 'x', 30)");
+        inside("massive", "insert into platform.program_control (program_code, code, name, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 30)");
         assertThat(administration.activate("massive").state()).isEqualTo(TenantState.SUSPENDED);
         assertThat(Files.readString(LOG)).contains("ProgramButton[program=ADM_ORG_OFC, code=office:close] not in the catalog");
 
         inside("massive", "delete from platform.program_control where code = 'office:close'");
         activate("massive");
-        inside("massive", "insert into platform.program_control (program_code, code, name_en, name_vi, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 'x', 30)");
+        inside("massive", "insert into platform.program_control (program_code, code, name, sort_order) values ('ADM_ORG_OFC', 'office:close', 'x', 30)");
         pools.openAll(databases.findByTenantState(TenantState.ACTIVE).stream().map(TenantConnection::of).toList());
         // The retries run beside it, so either of them may be the one that opens a database.
         awaitStatus(200, tokenFor("acme", "admin"));

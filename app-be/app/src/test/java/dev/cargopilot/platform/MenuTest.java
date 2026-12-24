@@ -46,14 +46,14 @@ class MenuTest extends CompanyTest {
         String acme = token("acme", "admin");
         String globex = token("globex", "admin");
         String before = done("GET", "/api/menu", globex, null).toString();
-        var changed = done("PUT", "/api/menu/GROUP/MDM_CMP", acme, "{\"nameEn\":\"Our partners\"}");
-        assertThat(changed.path("nameEn").asString()).isEqualTo("Our partners");
-        assertThat(changed.path("changed").toString()).isEqualTo("[\"nameEn\"]");
+        var changed = done("PUT", "/api/menu/GROUP/MDM_CMP", acme, "{\"name\":\"Our partners\"}");
+        assertThat(changed.path("name").asString()).isEqualTo("Our partners");
+        assertThat(changed.path("changed").toString()).isEqualTo("[\"name\"]");
         assertThat(changed.path("version").asInt()).isZero();
-        done("PUT", "/api/menu/AREA/X_DESK", acme, "{\"nameEn\":\"Desk\",\"nameVi\":\"Ban\",\"sortOrder\":1,\"icon\":\"star\"}");
+        done("PUT", "/api/menu/AREA/X_DESK", acme, "{\"name\":\"Desk\",\"names\":{\"vi\":\"Ban\"},\"sortOrder\":1,\"icon\":\"star\"}");
 
         assertThat(program(token("acme", "viewer"), "MDM_CMP_PTN").path("group").path("name").asString()).isEqualTo("Our partners");
-        assertThat(program(tokenFor("globex", "viewer"), "MDM_CMP_PTN").path("group").path("name").asString()).isEqualTo(entry("/api/menu", globex, "MDM_CMP").path("nameEn").asString())
+        assertThat(program(tokenFor("globex", "viewer"), "MDM_CMP_PTN").path("group").path("name").asString()).isEqualTo(entry("/api/menu", globex, "MDM_CMP").path("name").asString())
                 .isNotEqualTo("Our partners");
         assertThat(done("GET", "/api/menu", globex, null).toString()).isEqualTo(before).doesNotContain("X_DESK");
         refused(404, "notFound", "DELETE", "/api/menu/AREA/X_DESK", globex, null);
@@ -64,9 +64,9 @@ class MenuTest extends CompanyTest {
     @Test
     void aProgramMovedToAnOwnGroupIsThereInTheMenuOfAUser() throws Exception {
         String admin = token("acme", "admin");
-        done("PUT", "/api/menu/AREA/X_WORK", admin, "{\"nameEn\":\"Work\",\"nameVi\":\"Viec\",\"sortOrder\":0,\"icon\":\"star\"}");
-        done("PUT", "/api/menu/GROUP/X_DAILY", admin, "{\"nameEn\":\"Daily\",\"nameVi\":\"Hang ngay\",\"sortOrder\":1,\"parentCode\":\"X_WORK\"}");
-        done("PUT", "/api/menu/PROGRAM/ADM_ORG_USR", admin, "{\"parentCode\":\"X_DAILY\",\"nameEn\":\"Staff\"}");
+        done("PUT", "/api/menu/AREA/X_WORK", admin, "{\"name\":\"Work\",\"names\":{\"vi\":\"Viec\"},\"sortOrder\":0,\"icon\":\"star\"}");
+        done("PUT", "/api/menu/GROUP/X_DAILY", admin, "{\"name\":\"Daily\",\"names\":{\"vi\":\"Hang ngay\"},\"sortOrder\":1,\"parentCode\":\"X_WORK\"}");
+        done("PUT", "/api/menu/PROGRAM/ADM_ORG_USR", admin, "{\"parentCode\":\"X_DAILY\",\"name\":\"Staff\"}");
         var first = done("GET", "/api/context", admin, null).path("programs").get(0);
         assertThat(first.path("code").asString()).isEqualTo("ADM_ORG_USR");
         assertThat(first.path("path").asString()).isEqualTo("/users");
@@ -98,7 +98,7 @@ class MenuTest extends CompanyTest {
     @Test
     void ac5AnOwnGroupThatHoldsSomethingIsNotDeleted() throws Exception {
         String admin = token("acme", "admin");
-        done("PUT", "/api/menu/GROUP/X_FULL", admin, "{\"parentCode\":\"MDM\",\"nameEn\":\"Full\",\"nameVi\":\"Day\",\"sortOrder\":1}");
+        done("PUT", "/api/menu/GROUP/X_FULL", admin, "{\"parentCode\":\"MDM\",\"name\":\"Full\",\"names\":{\"vi\":\"Day\"},\"sortOrder\":1}");
         done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"parentCode\":\"X_FULL\"}");
         refused(409, "menuNotEmpty", "DELETE", "/api/menu/GROUP/X_FULL", admin, null);
         done("DELETE", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, null);
@@ -111,8 +111,8 @@ class MenuTest extends CompanyTest {
     void ac6BackToStandardLeavesNothingAndTheHistoryHasEachEntry() throws Exception {
         String admin = token("acme", "admin");
         String before = done("GET", "/api/menu", admin, null).toString();
-        done("PUT", "/api/menu/GROUP/X_RESET", admin, "{\"parentCode\":\"MDM\",\"nameEn\":\"Reset\",\"nameVi\":\"Lai\",\"sortOrder\":1}");
-        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"parentCode\":\"X_RESET\",\"nameEn\":\"Clients\",\"sortOrder\":7}");
+        done("PUT", "/api/menu/GROUP/X_RESET", admin, "{\"parentCode\":\"MDM\",\"name\":\"Reset\",\"names\":{\"vi\":\"Lai\"},\"sortOrder\":1}");
+        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"parentCode\":\"X_RESET\",\"name\":\"Clients\",\"sortOrder\":7}");
         long start = lastChange();
         restore(admin);
         assertThat(done("GET", "/api/menu", admin, null).toString()).isEqualTo(before);
@@ -129,38 +129,38 @@ class MenuTest extends CompanyTest {
         String reader = userWith("acme", "menu-reader", "UTC", "menu:read");
         assertThat(done("GET", "/api/menu", reader, null)).hasSizeGreaterThan(200);
         assertThat(done("GET", "/api/programs", reader, null)).isNotEmpty();
-        refused(403, "forbidden", "PUT", "/api/menu/GROUP/MDM_CMP", reader, "{\"nameEn\":\"x\"}");
+        refused(403, "forbidden", "PUT", "/api/menu/GROUP/MDM_CMP", reader, "{\"name\":\"x\"}");
         refused(403, "forbidden", "DELETE", "/api/menu/GROUP/MDM_CMP", reader, null);
         refused(403, "forbidden", "DELETE", "/api/menu", reader, null);
         String nobody = token("acme", "ops");
         refused(403, "forbidden", "GET", "/api/menu", nobody, null);
         refused(403, "forbidden", "GET", "/api/programs", nobody, null);
         // A company's own administrator has no token for the standard.
-        assertThat(call("PUT", STANDARD + "/GROUP/MDM_CMP", token("acme", "admin"), "{\"nameEn\":\"x\"}").status()).isEqualTo(401);
+        assertThat(call("PUT", STANDARD + "/GROUP/MDM_CMP", token("acme", "admin"), "{\"name\":\"x\"}").status()).isEqualTo(401);
     }
 
     @Test
     void aWrongOrOldRequestChangesNothing() throws Exception {
         String admin = token("acme", "admin");
         String path = "/api/menu/GROUP/MDM_CMP";
-        done("PUT", path, admin, "{\"nameEn\":\"First\"}");
-        refused(409, "staleVersion", "PUT", path, admin, "{\"nameEn\":\"Second\"}");
-        assertThat(done("PUT", path, admin, "{\"nameEn\":\"Second\",\"version\":0}").path("version").asInt()).isEqualTo(1);
-        refused(409, "staleVersion", "PUT", path, admin, "{\"nameEn\":\"Third\",\"version\":0}");
+        done("PUT", path, admin, "{\"name\":\"First\"}");
+        refused(409, "staleVersion", "PUT", path, admin, "{\"name\":\"Second\"}");
+        assertThat(done("PUT", path, admin, "{\"name\":\"Second\",\"version\":0}").path("version").asInt()).isEqualTo(1);
+        refused(409, "staleVersion", "PUT", path, admin, "{\"name\":\"Third\",\"version\":0}");
         // As the standard says it: nothing is stored any more.
-        var back = done("PUT", path, admin, "{\"nameEn\":\"%s\",\"version\":1}".formatted(entry("/api/menu", token("globex", "admin"), "MDM_CMP").path("nameEn").asString()));
+        var back = done("PUT", path, admin, "{\"name\":\"%s\",\"version\":1}".formatted(entry("/api/menu", token("globex", "admin"), "MDM_CMP").path("name").asString()));
         assertThat(back.path("version").isNull() && back.path("changed").isEmpty()).isTrue();
-        refused(409, "staleVersion", "PUT", path, admin, "{\"nameEn\":\"Fourth\",\"version\":1}");
+        refused(409, "staleVersion", "PUT", path, admin, "{\"name\":\"Fourth\",\"version\":1}");
 
         refused(409, "menuNeeded", "PUT", "/api/menu/PROGRAM/ADM_MNU_MST", admin, "{\"hidden\":true}");
         refused(409, "menuNeeded", "PUT", "/api/menu/AREA/ADM", admin, "{\"hidden\":true}");
         refused(404, "notFound", "PUT", "/api/menu/PROGRAM/NOPE", admin, "{\"hidden\":true}");
         refused(404, "notFound", "DELETE", "/api/menu/GROUP/NOPE", admin, null);
-        refused(400, "validation", "PUT", "/api/menu/GROUP/S_NEW", admin, "{\"parentCode\":\"MDM\",\"nameEn\":\"x\",\"nameVi\":\"x\",\"sortOrder\":1}");
-        refused(400, "validation", "PUT", "/api/menu/GROUP/X_NEW", admin, "{\"parentCode\":\"MDM\",\"nameEn\":\"x\",\"nameVi\":\"x\"}");
+        refused(400, "validation", "PUT", "/api/menu/GROUP/S_NEW", admin, "{\"parentCode\":\"MDM\",\"name\":\"x\",\"names\":{\"vi\":\"x\"},\"sortOrder\":1}");
+        refused(400, "validation", "PUT", "/api/menu/GROUP/X_NEW", admin, "{\"parentCode\":\"MDM\",\"name\":\"x\",\"names\":{\"vi\":\"x\"}}");
         refused(400, "validation", "PUT", "/api/menu/GROUP/MDM_CMP", admin, "{\"parentCode\":\"MDM_CMP\"}");
         refused(400, "validation", "PUT", "/api/menu/GROUP/MDM_CMP", admin, "{\"sortOrder\":-1}");
-        assertThat(call("PUT", "/api/menu/SCREEN/MDM_CMP", admin, "{\"nameEn\":\"x\"}").status()).isEqualTo(400);
+        assertThat(call("PUT", "/api/menu/SCREEN/MDM_CMP", admin, "{\"name\":\"x\"}").status()).isEqualTo(400);
         assertThat(TenantContext.call("acme", () -> jdbc.sql("select count(*) from platform.menu_setting").query(Integer.class).single())).isZero();
     }
 
@@ -172,17 +172,17 @@ class MenuTest extends CompanyTest {
         String system = systemToken("sysadmin");
         // Read before the standard changes, and sent after.
         assertThat(entry("/api/menu", admin, "MDM_CMP").path("version").isNull()).isTrue();
-        done("PUT", "/api/menu/AREA/MDM", admin, "{\"nameEn\":\"Our data\"}");
+        done("PUT", "/api/menu/AREA/MDM", admin, "{\"name\":\"Our data\"}");
         try {
-            done("PUT", STANDARD + "/GROUP/MDM_CMP", system, "{\"nameEn\":\"Firms\"}");
-            done("PUT", STANDARD + "/AREA/MDM", system, "{\"nameEn\":\"Standard data\",\"nameVi\":\"Chuan\"}");
+            done("PUT", STANDARD + "/GROUP/MDM_CMP", system, "{\"name\":\"Firms\"}");
+            done("PUT", STANDARD + "/AREA/MDM", system, "{\"name\":\"Standard data\",\"names\":{\"vi\":\"Chuan\"}}");
             var moved = done("PUT", "/api/menu/GROUP/MDM_CMP", admin, "{\"sortOrder\":77}");
-            assertThat(moved.path("nameEn").asString()).isEqualTo("Firms");
+            assertThat(moved.path("name").asString()).isEqualTo("Firms");
             assertThat(moved.path("changed").toString()).isEqualTo("[\"sortOrder\"]");
-            done("PUT", STANDARD + "/GROUP/MDM_CMP", system, "{\"nameEn\":\"Companies again\",\"version\":0}");
+            done("PUT", STANDARD + "/GROUP/MDM_CMP", system, "{\"name\":\"Companies again\",\"version\":0}");
             assertThat(program(admin, "MDM_CMP_PTN").path("group").path("name").asString()).isEqualTo("Companies again");
             var area = entry("/api/menu", admin, "MDM");
-            assertThat(area.path("nameEn").asString() + " " + area.path("nameVi").asString()).isEqualTo("Our data Chuan");
+            assertThat(area.path("name").asString() + " " + area.path("names").path("vi").asString()).isEqualTo("Our data Chuan");
         } finally {
             done("DELETE", STANDARD + "/GROUP/MDM_CMP", system, null);
             done("DELETE", STANDARD + "/AREA/MDM", system, null);
@@ -195,19 +195,19 @@ class MenuTest extends CompanyTest {
     void aDeletedEntryOfTheStandardLosesNoProgramOfACompany() throws Exception {
         String admin = token("acme", "admin");
         String system = systemToken("sysadmin");
-        done("PUT", STANDARD + "/GROUP/S_TEMP", system, "{\"parentCode\":\"MDM\",\"nameEn\":\"Temp\",\"nameVi\":\"Tam\",\"sortOrder\":1}");
+        done("PUT", STANDARD + "/GROUP/S_TEMP", system, "{\"parentCode\":\"MDM\",\"name\":\"Temp\",\"names\":{\"vi\":\"Tam\"},\"sortOrder\":1}");
         done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"parentCode\":\"S_TEMP\"}");
         assertThat(program(admin, "MDM_CMP_PTN").path("group").path("code").asString()).isEqualTo("S_TEMP");
         // For the company it is part of the standard: it can rename it, not delete it.
-        done("PUT", "/api/menu/GROUP/S_TEMP", admin, "{\"nameEn\":\"Ours\"}");
+        done("PUT", "/api/menu/GROUP/S_TEMP", admin, "{\"name\":\"Ours\"}");
         done("DELETE", "/api/menu/GROUP/S_TEMP", admin, null);
-        assertThat(entry("/api/menu", admin, "S_TEMP").path("nameEn").asString()).isEqualTo("Temp");
-        done("PUT", "/api/menu/GROUP/S_TEMP", admin, "{\"nameEn\":\"Ours\"}");
+        assertThat(entry("/api/menu", admin, "S_TEMP").path("name").asString()).isEqualTo("Temp");
+        done("PUT", "/api/menu/GROUP/S_TEMP", admin, "{\"name\":\"Ours\"}");
 
         done("DELETE", STANDARD + "/GROUP/S_TEMP", system, null);
         assertThat(program(admin, "MDM_CMP_PTN").path("group").path("code").asString()).isEqualTo("MDM_CMP");
         assertThat(entry("/api/menu", admin, "S_TEMP").isNull()).isTrue();
-        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"nameEn\":\"Still works\",\"version\":0}");
+        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"name\":\"Still works\",\"version\":0}");
         restore(admin);
     }
 
@@ -249,7 +249,7 @@ class MenuTest extends CompanyTest {
         String admin = token("menulapsed", "admin");
         assertThat(done("GET", "/api/menu", admin, null)).isNotEmpty();
         for (var call : List.of(List.of("PUT", "/api/menu/GROUP/MDM_CMP"), List.of("DELETE", "/api/menu/GROUP/MDM_CMP"), List.of("DELETE", "/api/menu"))) {
-            refused(403, "subscriptionReadOnly", call.getFirst(), call.getLast(), admin, call.getFirst().equals("PUT") ? "{\"nameEn\":\"x\"}" : null);
+            refused(403, "subscriptionReadOnly", call.getFirst(), call.getLast(), admin, call.getFirst().equals("PUT") ? "{\"name\":\"x\"}" : null);
         }
     }
 }

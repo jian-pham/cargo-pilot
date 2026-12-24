@@ -1,6 +1,6 @@
 {
   "NotBlank": "Required", "invalid": "Not valid.", "date": "Not a date. Type it as 23/12/2026.",
-  "Pattern": "Contains a character that is not allowed, or starts or ends wrongly.", "codeUsed": "This code is already used.",
+  "Pattern": "Contains a character that is not allowed, or starts or ends wrongly.", "names": "Not valid. Write a language of two letters and a name, such as '{'\"vi\": \"…\"'}'.", "codeUsed": "This code is already used.",
   "tenantCode": "Start with a letter a-z, then only a-z, 0-9 and -.", "endBeforeStart": "The end is before the start.",
   "Positive": "Must be greater than zero.", "passwordLength": "At least 12 characters.",
   "passwordMismatch": "The two passwords are not the same."

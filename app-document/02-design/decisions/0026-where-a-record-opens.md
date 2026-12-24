@@ -10,9 +10,9 @@ several records opens and closes a tab for each.
 
 ## Decision
 
-1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its
-   width. The rows beside it stay usable.
-   **A click on a row opens nothing.** Each row starts with a button for its actions: view, edit, history, then what the screen adds, and
+1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list. From 1280 px of width
+   the list makes room for it, so that the button at the end of each row stays in reach.
+   **A click on a row opens nothing.** Each row ends with a button for its actions, which is pinned at the right edge of the table: view, edit, history, then what the screen adds, and
    delete last, after a question. What the user may not do, or what the record does not allow, is left out. The
    button fills its cell, so a click anywhere in the cell opens the menu, also where it has one entry. The owner asked for this on 2026-12-24, because a panel at every click disturbed them.
    The click still marks the row, in every table of both sites, and the mark follows the arrow keys. The owner asked for that on the same day.
@@ -35,7 +35,7 @@ several records opens and closes a tab for each.
 - **Everything in the panel.** A table of rights or of containers has no room in 32 rem.
 - **A sheet that blocks the list behind it.** The next row could not be used.
 - **A card beside the list, which becomes narrower.** Built first; the owner refused it on 2026-12-24, because it looked like one more
-  block of the page and squeezed the table.
+  block of the page and squeezed the table. The panel still lies over the page; since the button moved to the end of the row, the list does become narrower on a wide screen.
 - **A click anywhere on the row**, and a link on its code. Built first; refused by the owner on 2026-12-24. Whoever selects cells or only looks
   at the list opened panels without wanting to.
 - **A panel at the left.** The menu is there.
@@ -43,10 +43,10 @@ several records opens and closes a tab for each.
 
 ## Consequences
 
-- The button stands at the left, because an open panel covers the right part of the list.
-- Only roles have a call that deletes. Partners, offices, users, tenants, customers and packages are made inactive or suspended instead, so
+- The button stood at the start of the row first. The owner asked for the end, pinned, on 2026-12-24.
+- Only roles, and the own areas and groups of a menu, have a call that deletes. Partners, offices, users, tenants, customers and packages are made inactive or suspended instead, so
   their rows offer no "Delete".
-- While a panel is open it hides the right part of the list: the last columns and what stands above and below them.
+- On a window narrower than 1280 px an open panel hides the right part of the list, with the buttons. It has to be closed to use another row.
 - One new record of a small kind at a time. Two at once (answered 2026-12-23) remains possible for records in tabs.
 - An old address such as `MDM_CMP_PTN_5` no longer exists.
 - Two ways to open a record instead of one, so every new screen says in its design which it uses.

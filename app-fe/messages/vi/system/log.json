@@ -11,7 +11,7 @@
     "ADMINISTRATOR_PASSWORD_LINK": "Liên kết mật khẩu mới"
   },
   "fields": {
-    "code": "Mã", "name": "Tên", "state": "Trạng thái", "contact": "Liên hệ", "host": "Máy chủ", "port": "Cổng", "databaseName": "Cơ sở dữ liệu",
+    "code": "Mã", "name": "Tên", "names": "Tên khác", "state": "Trạng thái", "contact": "Liên hệ", "host": "Máy chủ", "port": "Cổng", "databaseName": "Cơ sở dữ liệu",
     "username": "Người dùng", "poolSize": "Số kết nối", "maxUsers": "Số người dùng tối đa", "programs": "Chương trình", "loginId": "Tên đăng nhập",
     "displayName": "Tên", "active": "Hoạt động",
     "packageCode": "Gói", "startsOn": "Bắt đầu", "endsOn": "Kết thúc", "customerCode": "Khách hàng", "language": "Ngôn ngữ", "email": "Email"

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, panel, signIn } from './session';
+import { openMenu, openScreen, panel, signIn } from './session';
 
 const uniqueCode = () => `HIS-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -83,7 +83,7 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT?loginId=admin&result=refused');
   const refused = page.getByRole('row').filter({ hasText: 'changed by somebody else' }).first();
   await expect(refused).toContainText('Trade partners');
-  await refused.getByTestId('row-actions').click();
+  await openMenu(page, refused);
   await page.getByTestId('action-row-view').click();
   await expect(panel(page)).toContainText('Refused: changed by somebody else');
   await expect(panel(page)).toContainText('PUT /api/partners/{id}');
@@ -117,7 +117,7 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await page.goto('/u/0/en/ADM_LOG_ACT?from=2020-01-31&loginId=admin&screen=MDM_CMP_PTN&action=SAVE&result=done');
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('31/01/2020');
   await expect(page.getByLabel('Action', { exact: true })).toContainText('Saved');
-  await page.getByRole('row').filter({ hasText: code }).first().getByTestId('row-actions').click();
+  await openMenu(page, page.getByRole('row').filter({ hasText: code }));
   await page.getByTestId('action-row-view').click();
   await expect(panel(page).getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
   await panel(page).getByTestId('action-close-panel').click();

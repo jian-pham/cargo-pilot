@@ -7,7 +7,9 @@ import dev.cargopilot.common.mapping.TextCleaner;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -22,6 +24,9 @@ public final class MenuLayer {
     /** Of those that a company adds, so that a later one of the product or the standard never takes their place. */
     public static final String COMPANY_PREFIX = "X_";
     private static final String OWN_CODE = "[A-Z0-9]{2,20}";
+    /** Also of a language that the application does not have yet: its names can be written before. */
+    private static final String LANGUAGE = "[a-z]{2}";
+    private static final int MOST_LETTERS = 100;
 
     private final MenuTree before;
     private final List<MenuValues> stored;
@@ -51,15 +56,15 @@ public final class MenuLayer {
 
     private MenuEntry entry(MenuNode node, Integer version) {
         var old = before.find(node.kind(), node.code());
-        return new MenuEntry(node.kind(), node.code(), node.parentCode(), node.nameEn(), node.nameVi(), node.icon(), node.sortOrder(), tree.isHidden(node),
+        return new MenuEntry(node.kind(), node.code(), node.parentCode(), node.name(), node.names(), node.icon(), node.sortOrder(), tree.isHidden(node),
                 old.isEmpty(), old.map(was -> changed(was, node)).orElse(List.of()), tree.isNeeded(node), version);
     }
 
     private static List<String> changed(MenuNode was, MenuNode is) {
         var names = new ArrayList<String>();
         add(names, "parentCode", MenuNode::parentCode, was, is);
-        add(names, "nameEn", MenuNode::nameEn, was, is);
-        add(names, "nameVi", MenuNode::nameVi, was, is);
+        add(names, "name", MenuNode::name, was, is);
+        add(names, "names", MenuNode::names, was, is);
         add(names, "icon", MenuNode::icon, was, is);
         add(names, "sortOrder", MenuNode::sortOrder, was, is);
         add(names, "hidden", MenuNode::hidden, was, is);
@@ -79,8 +84,8 @@ public final class MenuLayer {
         if (tree.find(kind, code).isEmpty()) {
             requireNewCode(kind, code);
         }
-        String nameEn = name("nameEn", change.nameEn());
-        String nameVi = name("nameVi", change.nameVi());
+        String name = name(change.name());
+        var names = names(change.names());
         if (change.parentCode() != null && (kind == MenuKind.AREA || tree.find(kind.parent(), change.parentCode()).isEmpty())) {
             throw Problem.field("parentCode", FieldError.INVALID);
         }
@@ -88,13 +93,12 @@ public final class MenuLayer {
             throw Problem.field("icon", FieldError.INVALID);
         }
         var wanted = new MenuValues(kind, code,
-                kept(change.parentCode(), had.parentCode(), old, MenuNode::parentCode), kept(nameEn, had.nameEn(), old, MenuNode::nameEn),
-                kept(nameVi, had.nameVi(), old, MenuNode::nameVi), kept(change.icon(), had.icon(), old, MenuNode::icon),
+                kept(change.parentCode(), had.parentCode(), old, MenuNode::parentCode), kept(name, had.name(), old, MenuNode::name),
+                names == null ? had.names() : differing(names, old), kept(change.icon(), had.icon(), old, MenuNode::icon),
                 kept(change.sortOrder(), had.sortOrder(), old, MenuNode::sortOrder), kept(change.hidden(), had.hidden(), old, MenuNode::hidden));
         if (old == null) {
             require("parentCode", kind == MenuKind.AREA || wanted.parentCode() != null);
-            require("nameEn", wanted.nameEn() != null);
-            require("nameVi", wanted.nameVi() != null);
+            require("name", wanted.name() != null);
             require("sortOrder", wanted.sortOrder() != null);
         }
         requireNeededStayInSight(wanted, Boolean.TRUE.equals(change.hidden()));
@@ -111,12 +115,37 @@ public final class MenuLayer {
         }
     }
 
-    private static String name(String field, String text) {
+    private static String name(String text) {
         String clean = TextCleaner.clean(text);
         if (text != null && clean == null) {
-            throw Problem.field(field, "NotBlank");
+            throw Problem.field("name", "NotBlank");
         }
         return clean;
+    }
+
+    /** Checked here and not by annotations, so that a wrong one is reported at the field, whichever language it is. */
+    private static Map<String, String> names(Map<String, String> sent) {
+        if (sent == null) {
+            return null;
+        }
+        var clean = new TreeMap<String, String>();
+        sent.forEach((language, text) -> {
+            String name = TextCleaner.clean(text);
+            if (!language.matches(LANGUAGE) || name == null || name.length() > MOST_LETTERS) {
+                throw Problem.field("names", FieldError.INVALID);
+            }
+            clean.put(language, name);
+        });
+        return clean;
+    }
+
+    /** Null when each is as in the layer before, which then goes on counting. */
+    private static Map<String, String> differing(Map<String, String> names, MenuNode old) {
+        var own = new TreeMap<>(names);
+        if (old != null) {
+            own.entrySet().removeIf(name -> name.getValue().equals(old.names().get(name.getKey())));
+        }
+        return own.isEmpty() ? null : own;
     }
 
     private static <T> T kept(T sent, T had, MenuNode old, Function<MenuNode, T> field) {

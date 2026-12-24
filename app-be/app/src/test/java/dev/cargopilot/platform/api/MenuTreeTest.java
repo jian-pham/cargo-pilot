@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.common.error.Problem;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -21,15 +23,15 @@ class MenuTreeTest {
             node(MenuKind.PROGRAM, "OCE_BIL_INV", "OCE_BIL", 10), node(MenuKind.PROGRAM, "ADM_ORG_USR", "ADM_ORG", 10)));
 
     private static MenuNode node(MenuKind kind, String code, String parent, int order) {
-        return new MenuNode(kind, code, parent, code + " en", code + " vi", null, order, false);
+        return new MenuNode(kind, code, parent, code + " en", Map.of("vi", code + " vi"), null, order, false);
     }
 
     private static MenuValues values(MenuKind kind, String code, String parent, String nameEn, Integer order, Boolean hidden) {
-        return new MenuValues(kind, code, parent, nameEn, nameEn == null ? null : nameEn + " vi", null, order, hidden);
+        return new MenuValues(kind, code, parent, nameEn, nameEn == null ? null : Map.of("vi", nameEn + " vi"), null, order, hidden);
     }
 
     private static MenuChange change(String parent, String nameEn, String nameVi, Integer order, Boolean hidden) {
-        return new MenuChange(parent, nameEn, nameVi, null, order, hidden, null);
+        return new MenuChange(parent, nameEn, nameVi == null ? null : Map.of("vi", nameVi), null, order, hidden, null);
     }
 
     private static String shown(MenuTree tree) {
@@ -54,10 +56,29 @@ class MenuTreeTest {
     void ac2EachFieldComesFromTheLastLayerThatSaysSomething() {
         var standard = PRODUCT.with(List.of(values(MenuKind.GROUP, "OCE_JOB", null, "Jobs", 30, null), values(MenuKind.GROUP, "OCE_BIL", null, "Bills", null, null)), STANDARD);
         var own = standard.with(List.of(values(MenuKind.GROUP, "OCE_JOB", null, "Our jobs", null, null)), COMPANY);
-        assertThat(own.find(MenuKind.GROUP, "OCE_JOB")).map(MenuNode::nameEn).hasValue("Our jobs");
+        assertThat(own.find(MenuKind.GROUP, "OCE_JOB")).map(MenuNode::name).hasValue("Our jobs");
         assertThat(own.find(MenuKind.GROUP, "OCE_JOB")).map(MenuNode::sortOrder).hasValue(30);
-        assertThat(own.find(MenuKind.GROUP, "OCE_BIL")).map(MenuNode::nameEn).hasValue("Bills");
+        assertThat(own.find(MenuKind.GROUP, "OCE_BIL")).map(MenuNode::name).hasValue("Bills");
         assertThat(shown(own)).startsWith("OCE OCE_BIL OCE_BIL_INV OCE_JOB OCE_JOB_ONE");
+    }
+
+    /** Each language follows the layer before until this layer has a name in it, and one that nobody wrote reads the main name. */
+    @Test
+    void ac10NamesAreKeptByLanguage() {
+        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY);
+        var wanted = layer.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, Map.of("vi", "OCE_JOB vi", "ja", " Shigoto "), null, null, null, null));
+        assertThat(wanted.names()).isEqualTo(Map.of("ja", "Shigoto"));
+        var group = PRODUCT.with(List.of(wanted), COMPANY).find(MenuKind.GROUP, "OCE_JOB").orElseThrow();
+        assertThat(group.names()).isEqualTo(Map.of("vi", "OCE_JOB vi", "ja", "Shigoto"));
+        assertThat(group.nameIn(Locale.of("vi", "VN"))).isEqualTo("OCE_JOB vi");
+        assertThat(group.nameIn(Locale.ENGLISH)).isEqualTo("OCE_JOB en");
+        assertThat(new MenuNode(MenuKind.AREA, "A", null, "Main", Map.of(), null, 1, false).nameIn(Locale.of("vi"))).isEqualTo("Main");
+
+        var own = new MenuLayer(PRODUCT, List.of(wanted), COMPANY);
+        assertThat(own.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, Map.of(), null, null, null, null)).isEmpty()).isTrue();
+        for (var names : List.of(Map.of("vi", " "), Map.of("Vietnamese", "x"), Map.of("vi", "x".repeat(101)))) {
+            refusedField("names", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, names, null, null, null, null)));
+        }
     }
 
     @Test
@@ -121,27 +142,26 @@ class MenuTreeTest {
         var stored = values(MenuKind.GROUP, "OCE_JOB", null, "Jobs", null, true);
         var layer = new MenuLayer(PRODUCT, List.of(stored), COMPANY);
         assertThat(layer.changed(MenuKind.GROUP, "OCE_JOB", change(null, null, null, 70, null)))
-                .isEqualTo(new MenuValues(MenuKind.GROUP, "OCE_JOB", null, "Jobs", "Jobs vi", null, 70, true));
+                .isEqualTo(new MenuValues(MenuKind.GROUP, "OCE_JOB", null, "Jobs", Map.of("vi", "Jobs vi"), null, 70, true));
         // As the layer before: the own value goes.
         assertThat(layer.changed(MenuKind.GROUP, "OCE_JOB", change("OCE", "OCE_JOB en", null, 10, false)))
-                .isEqualTo(new MenuValues(MenuKind.GROUP, "OCE_JOB", null, null, "Jobs vi", null, null, null));
+                .isEqualTo(new MenuValues(MenuKind.GROUP, "OCE_JOB", null, null, Map.of("vi", "Jobs vi"), null, null, null));
         assertThat(layer.changed(MenuKind.GROUP, "OCE_JOB", change(null, " OCE_JOB en ", "OCE_JOB vi", null, false)).isEmpty()).isTrue();
         assertThat(layer.entry(MenuKind.GROUP, "OCE_JOB", 3))
-                .isEqualTo(new MenuEntry(MenuKind.GROUP, "OCE_JOB", "OCE", "Jobs", "Jobs vi", null, 10, true, false, List.of("nameEn", "nameVi", "hidden"), false, 3));
+                .isEqualTo(new MenuEntry(MenuKind.GROUP, "OCE_JOB", "OCE", "Jobs", Map.of("vi", "Jobs vi"), null, 10, true, false, List.of("name", "names", "hidden"), false, 3));
     }
 
     @Test
     void aNewEntryNeedsACodeOfItsLayerAndAllValues() {
         var layer = new MenuLayer(PRODUCT, List.of(), COMPANY);
         var full = change("OCE", "New", "Moi", 5, null);
-        assertThat(layer.changed(MenuKind.GROUP, "X_NEW", full)).isEqualTo(new MenuValues(MenuKind.GROUP, "X_NEW", "OCE", "New", "Moi", null, 5, null));
+        assertThat(layer.changed(MenuKind.GROUP, "X_NEW", full)).isEqualTo(new MenuValues(MenuKind.GROUP, "X_NEW", "OCE", "New", Map.of("vi", "Moi"), null, 5, null));
         for (String code : new String[] {"NEW", "S_NEW", "X_new", "X_", "OCE_NEW"}) {
             refusedField("code", () -> layer.changed(MenuKind.GROUP, code, full));
         }
         refused("does not exist", () -> layer.changed(MenuKind.PROGRAM, "X_NEW", full));
         refusedField("parentCode", () -> layer.changed(MenuKind.GROUP, "X_NEW", change(null, "New", "Moi", 5, null)));
-        refusedField("nameEn", () -> layer.changed(MenuKind.GROUP, "X_NEW", change("OCE", null, "Moi", 5, null)));
-        refusedField("nameVi", () -> layer.changed(MenuKind.GROUP, "X_NEW", change("OCE", "New", null, 5, null)));
+        refusedField("name", () -> layer.changed(MenuKind.GROUP, "X_NEW", change("OCE", null, "Moi", 5, null)));
         refusedField("sortOrder", () -> layer.changed(MenuKind.GROUP, "X_NEW", change("OCE", "New", "Moi", null, null)));
         assertThat(layer.changed(MenuKind.AREA, "X_NEW", change(null, "New", "Moi", 5, null)).parentCode()).isNull();
     }
@@ -153,7 +173,7 @@ class MenuTreeTest {
         refusedField("parentCode", () -> layer.changed(MenuKind.PROGRAM, "OCE_JOB_ONE", change("X_GONE", null, null, null, null)));
         refusedField("parentCode", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", change("OCE_JOB", null, null, null, null)));
         refusedField("parentCode", () -> layer.changed(MenuKind.AREA, "OCE", change("ADM", null, null, null, null)));
-        refusedField("nameEn", () -> layer.changed(MenuKind.AREA, "OCE", change(null, "  ", null, null, null)));
+        refusedField("name", () -> layer.changed(MenuKind.AREA, "OCE", change(null, "  ", null, null, null)));
         refusedField("icon", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, null, "ship", null, null, null)));
     }
 

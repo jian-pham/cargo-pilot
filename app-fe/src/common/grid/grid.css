@@ -54,11 +54,11 @@
 
 /*
  * The row that the user is on, in every grid: pressed, or reached with the arrow keys. Until there is one, it is the row of the record
- * that is open beside its list, whose button says so (RowMenu). So one row at most is marked. While several cells are selected no row
+ * that is open beside its list, whose cells say so (CargoListGrid). So one row at most is marked. While several cells are selected no row
  * is, as with gridnova's own rows: two fills over each other hide which cells are in the selection.
  * `--grid-current-row` on `:root` changes the colour everywhere, and on an element around a grid for that grid alone.
  */
 .gn-root.cp-grid:not(:has(.gn-cell-range)) .gn-row-focused,
-.gn-root.cp-grid:not(:has(.gn-cell-range, .gn-row-focused)) [role='row']:has([aria-current]) {
+.gn-root.cp-grid:not(:has(.gn-cell-range, .gn-row-focused)) [role='row']:has([data-open]) {
   background-color: var(--grid-current-row, color-mix(in srgb, var(--color-primary) 19%, transparent));
 }

@@ -1,8 +1,8 @@
 {
-  "nameEn": "English name",
-  "nameVi": "Vietnamese name",
   "controls": "What can be allowed",
   "packages": "Packages",
+  "inMenu": "Open in the standard menu",
+  "turn": "Turn {name} on or off",
   "on": "On",
   "off": "Off",
   "isOn": "On for all tenants that bought it",

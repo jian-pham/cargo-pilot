@@ -11,7 +11,7 @@
     "ADMINISTRATOR_PASSWORD_LINK": "New password link"
   },
   "fields": {
-    "code": "Code", "name": "Name", "state": "State", "contact": "Contact", "host": "Host", "port": "Port", "databaseName": "Database",
+    "code": "Code", "name": "Name", "names": "Other names", "state": "State", "contact": "Contact", "host": "Host", "port": "Port", "databaseName": "Database",
     "username": "User", "poolSize": "Pool size", "maxUsers": "Most users", "programs": "Programs", "loginId": "Login ID",
     "displayName": "Name", "active": "Active",
     "packageCode": "Package", "startsOn": "Start", "endsOn": "End", "customerCode": "Customer", "language": "Language", "email": "Email"

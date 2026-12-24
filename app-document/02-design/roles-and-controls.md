@@ -8,7 +8,7 @@
 
 | Table | Columns, besides those of `BaseEntity` | Protects |
 | --- | --- | --- |
-| `program_control` | `program_code` → `program`, `code` such as `confirm`, `name_en`, `name_vi`, `sort_order`. Unique together | Only controls of the product can be given |
+| `program_control` | `program_code` → `program`, `code` such as `confirm`, `name`, `names` by language ([ADR 0028](decisions/0028-names-by-language.md)), `sort_order`. Unique together | Only controls of the product can be given |
 | `role` | Add `system` | `ADMIN` cannot be changed or deleted |
 | `role_permission` | Now with a key to `program_control` | No right to something that does not exist |
 | `user_role` | `user_id`, `role_id` | Replaces `role_code` on the user, if several roles are approved |

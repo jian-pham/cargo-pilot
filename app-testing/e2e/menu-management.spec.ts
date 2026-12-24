@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { signIn } from './session';
+import { openMenu as openRowMenu, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -11,7 +11,7 @@ async function openMenu(page: Page) {
   await page.goto('/u/0/en/ADM_MNU_MST');
   await expect(row(page, 'AREA:ADM')).toBeVisible();
 }
-const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]`);
+const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]:not(:has([data-testid=row-actions]))`);
 async function toStandard(page: Page) {
   await page.getByTestId('action-standard-all').click();
   await page.getByTestId('action-confirm').click();
@@ -21,11 +21,11 @@ async function toStandard(page: Page) {
 test('AC-1, AC-6 a renamed group is seen in this company only, and goes back to standard with the whole menu', async ({ page, browser, baseURL }) => {
   await openMenu(page);
   await page.getByTestId('fold-MDM').click();
-  await row(page, 'GROUP:MDM_CMP').getByTestId('row-actions').click();
+  await openRowMenu(page, row(page, 'GROUP:MDM_CMP'));
   await page.getByTestId('action-row-edit').click();
-  await page.getByTestId('field-nameEn').fill('Business partners');
+  await page.getByTestId('field-name').fill('Business partners');
   await page.getByTestId('action-submit').click();
-  await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Changed here');
+  await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Business partners');
   await page.getByTestId('area-MDM').click();
   await expect(page.getByRole('heading', { name: 'Business partners' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -60,6 +60,14 @@ test('the screens the company bought are read, and the rights of a role lead to 
   await openMenu(page);
   await page.goto('/u/0/en/ADM_MNU_PGM');
   await expect(row(page, 'MDM_CMP_PTN')).toContainText('Master data › Companies');
+  // AC-12: to its place in the menu, and back.
+  await openRowMenu(page, row(page, 'MDM_CMP_PTN'));
+  await page.getByTestId('action-row-menu').click();
+  await expect(page).toHaveURL('/u/0/en/ADM_MNU_MST?open=PROGRAM.MDM_CMP_PTN');
+  await expect(row(page, 'PROGRAM:MDM_CMP_PTN').filter({ has: page.locator('[data-open]') })).toHaveCount(1);
+  await openRowMenu(page, row(page, 'PROGRAM:MDM_CMP_PTN'));
+  await page.getByTestId('action-row-program').click();
+  await expect(page).toHaveURL('/u/0/en/ADM_MNU_PGM?q=MDM_CMP_PTN');
   await page.goto('/u/0/en/ADM_MNU_ROL');
   await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('gridcell', { name: 'ADMIN', exact: true })).toBeVisible();
 });

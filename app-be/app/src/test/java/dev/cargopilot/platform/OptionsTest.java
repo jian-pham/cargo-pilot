@@ -159,7 +159,7 @@ class OptionsTest extends CompanyTest {
     @Test
     void aScreenIsCalledAsTheCompanyCallsIt() throws Exception {
         String admin = userWith("acme", "opt-names", "UTC", "option:read", "menu:read", "menu:write");
-        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"nameEn\":\"Customers\"}");
+        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"name\":\"Customers\"}");
         try {
             assertThat(partners(pageSize(admin)).path("name").asString()).isEqualTo("Customers");
         } finally {

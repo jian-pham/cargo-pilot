@@ -12,7 +12,7 @@ import { Button } from '@/common/ui/button';
 import { PageLink } from '../shell/leave';
 import { StateLabel } from '../shell/StateLabel';
 import { PageFailure } from '../shell/Failures';
-import { useEditing } from '../shell/useEditing';
+import { useEditing } from '@/common/form/useEditing';
 import { CustomerForm } from './CustomerForm';
 import { useCustomer, useCustomerState } from './hooks';
 import type { Customer } from './types';

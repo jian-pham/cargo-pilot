@@ -45,7 +45,7 @@ class ProductMenuServiceImpl implements ProductMenuService {
     }
 
     private static MenuNode node(MenuKind kind, MenuEntry entry, String code, String parent) {
-        return new MenuNode(kind, code, parent, entry.getNameEn(), entry.getNameVi(), null, entry.getSortOrder(), false);
+        return new MenuNode(kind, code, parent, entry.getName(), entry.getNames(), null, entry.getSortOrder(), false);
     }
 
     /** The code of a group alone is unique in its area only. */

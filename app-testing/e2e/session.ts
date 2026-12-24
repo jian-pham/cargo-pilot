@@ -18,9 +18,15 @@ export async function signIn(page: Page, tenant: string, loginId: string, passwo
 /** The record beside its list (ADR 0026). */
 export const panel = (page: Page) => page.locator('[role=tabpanel]:not([hidden])').getByTestId('record-panel');
 
-/** Takes an entry of the menu at the start of a row, found by a text in it. */
+/** Opens the menu at the end of a row. The grid draws that column, which is pinned, in a second element with the same key. */
+export async function openMenu(page: Page, row: Locator) {
+  const key = await row.first().getAttribute('data-row-id');
+  await page.locator(`[data-row-id="${key}"]`).getByTestId('row-actions').filter({ visible: true }).click();
+}
+
+/** Takes an entry of the menu of a row, found by a text in it. */
 export async function openRow(page: Page, text: string, entry = 'view') {
-  await page.getByRole('row').filter({ has: page.getByRole('gridcell', { name: text, exact: true }) }).getByTestId('row-actions').click();
+  await openMenu(page, page.getByRole('row').filter({ has: page.getByRole('gridcell', { name: text, exact: true }) }));
   await page.getByTestId(`action-row-${entry}`).click();
 }
 

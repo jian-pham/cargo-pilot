@@ -1,6 +1,7 @@
 package dev.cargopilot.platform.api;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * One entry of a menu for the administrator who may change it. The values are those that count now, all layers applied.
@@ -10,5 +11,5 @@ import java.util.List;
  * @param fixed it cannot be hidden
  * @param version of what this layer stores, or null while it stores nothing
  */
-public record MenuEntry(MenuKind kind, String code, String parentCode, String nameEn, String nameVi, String icon, int sortOrder, boolean hidden,
+public record MenuEntry(MenuKind kind, String code, String parentCode, String name, Map<String, String> names, String icon, int sortOrder, boolean hidden,
         boolean own, List<String> changed, boolean fixed, Integer version) {}

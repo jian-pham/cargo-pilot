@@ -30,8 +30,8 @@ class ProgramCodesTest extends RunningApplication {
     /** The two lists are written by different migrations. The application compares the codes when it starts, but no names. */
     @Test
     void theCatalogAndTheCompaniesNameProgramsAndButtonsAlike() {
-        String buttons = "select program_code || '|' || code || '|' || name_en || '|' || name_vi || '|' || sort_order from %s.program_control where program_code is not null";
-        String programs = "select code || '|' || name_en || '|' || name_vi from %s.program";
+        String buttons = "select program_code || '|' || code || '|' || name || '|' || names || '|' || sort_order from %s.program_control where program_code is not null";
+        String programs = "select code || '|' || name || '|' || names from %s.program";
         var sold = JdbcClient.create(catalog);
         for (String list : new String[] {buttons, programs}) {
             var theirs = TenantContext.call("acme", () -> jdbc.sql(list.formatted("platform") + (list.equals(programs) ? " where path is not null" : "")).query(String.class).list());

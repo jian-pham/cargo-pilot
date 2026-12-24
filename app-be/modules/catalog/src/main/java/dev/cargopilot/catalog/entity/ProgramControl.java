@@ -1,10 +1,13 @@
 package dev.cargopilot.catalog.entity;
 
-import dev.cargopilot.common.i18n.Language;
+import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.persistence.BaseEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.util.Locale;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** A button of a program. Migrations add the rows, here and in platform, and the application compares the two. */
 @Entity
@@ -13,8 +16,11 @@ public class ProgramControl extends BaseEntity {
     private String programCode;
     /** The permission, such as partner:write. */
     private String code;
-    private String nameEn;
-    private String nameVi;
+    private String name;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, String> names;
+
     private int sortOrder;
 
     protected ProgramControl() {}
@@ -27,9 +33,9 @@ public class ProgramControl extends BaseEntity {
         return code;
     }
 
-    /** English unless the reader reads Vietnamese. */
+    /** In the language of the reader, or else the main name. */
     public String nameIn(Locale locale) {
-        return Language.of(locale) == Language.VIETNAMESE ? nameVi : nameEn;
+        return Names.in(locale, name, names);
     }
 
     public int getSortOrder() {

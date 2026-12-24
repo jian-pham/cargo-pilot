@@ -6,7 +6,7 @@ import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { PageFailure } from '../shell/Failures';
-import { useEditing } from '../shell/useEditing';
+import { useEditing } from '@/common/form/useEditing';
 import { usePrograms } from '../programs/hooks';
 import { usePackage } from './hooks';
 import { PackageForm } from './PackageForm';

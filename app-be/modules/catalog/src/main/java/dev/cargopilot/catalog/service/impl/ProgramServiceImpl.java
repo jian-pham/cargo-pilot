@@ -52,7 +52,7 @@ class ProgramServiceImpl implements ProgramService {
 
     @Override
     public List<SystemProgramResponse> list(Locale locale) {
-        return answers(programs.findAllByOrderByNameEn(), locale);
+        return answers(programs.findAllByOrderByName(), locale);
     }
 
     @Override
@@ -67,7 +67,7 @@ class ProgramServiceImpl implements ProgramService {
         var named = named(program, row);
         var before = AuditTrail.ProgramFacts.of(program, named);
 
-        var wanted = layer(program, row).changed(MenuKind.PROGRAM, code, MenuChange.ofNames(body.nameEn(), body.nameVi()));
+        var wanted = layer(program, row).changed(MenuKind.PROGRAM, code, MenuChange.ofNames(body.name(), body.names()));
         if (wanted.isEmpty()) {
             row.ifPresent(settings::delete);
             row = Optional.empty();
@@ -109,7 +109,7 @@ class ProgramServiceImpl implements ProgramService {
      * set stays stored: this changes the names only.
      */
     private static MenuLayer layer(Program program, Optional<MenuSetting> row) {
-        var product = new MenuNode(MenuKind.PROGRAM, program.getCode(), null, program.getNameEn(), program.getNameVi(), null, 0, false);
+        var product = new MenuNode(MenuKind.PROGRAM, program.getCode(), null, program.getName(), program.getNames(), null, 0, false);
         return new MenuLayer(MenuTree.of(List.of(product)), row.map(MenuSetting::values).stream().toList(), MenuLayer.STANDARD_PREFIX);
     }
 }

@@ -18,6 +18,8 @@ import { Pager } from '@/common/components/Pager';
 import { type RowAction, type RowActions, RowMenu } from './RowMenu';
 
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
+  /** For a column without `width`: when there is less room, the list scrolls sideways. */
+  minWidth?: number;
   /** Long text goes on to more lines and makes its row higher, instead of being cut off. */
   wrap?: true;
 };
@@ -29,10 +31,16 @@ type Props<T> = {
   rowKey: (row: T) => string | number;
   /** What to say when there is no row. */
   empty: string;
-  /** The button at the start of each row, with what can be done with its record. A click on the row itself opens nothing. */
+  /** The button at the end of each row, which stays in sight when the list is scrolled sideways, with what can be done with its record. A click on the row itself opens nothing. */
   actions?: RowActions<T>;
   /** A click anywhere on a row, only where the row is itself the thing to set, such as a shortcut. A record has `actions`. */
   onOpen?: (row: T) => void;
+  /** Rows can be dragged by a handle in the first column. The list does not move them itself: it shows what `query` says after that. */
+  onMove?: (row: T, target: T, position: 'before' | 'after') => void;
+  /** The key of the row that the user chose with a click or the arrow keys, or null. */
+  onChosen?: (key: string | null) => void;
+  /** The key of a row to scroll to, such as the one that a link asked for. */
+  toRow?: string | number;
   /** Leave it out for a list that always fits on one page. */
   onPage?: (page: number) => void;
   /** Users arrange its columns, which the settings file of the module names. The way to them stands beside the pages, so it needs `onPage`. */
@@ -61,23 +69,26 @@ function arranged<T extends { key: string; width?: number }>(columns: T[], by: C
 }
 
 /** The columns as they are now. The grid keeps its own cells, so what a cell shows besides its row comes through here. */
-type Shared<T> = { columns: ListColumn<T>[]; rowKey: (row: T) => string | number; drawn: (id: string | number, height: number) => void };
+type Shared<T> = { columns: ListColumn<T>[]; rowKey: (row: T) => string | number; drawn: (id: string | number, height: number) => void; isOpen?: (row: T) => boolean };
 const Columns = createContext<Shared<never>>({ columns: [], rowKey: () => 0, drawn: () => {} });
 
 function Cell({ name, row }: { name: string; row: unknown }) {
-  const { columns, rowKey, drawn } = useContext(Columns);
+  const { columns, rowKey, drawn, isOpen } = useContext(Columns);
   const column = columns.find(({ key }) => key === name);
   const wrap = column?.wrap;
   const text = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (wrap) drawn(rowKey(row as never), text.current!.offsetHeight); }, [wrap, drawn, rowKey, row]);
-  return <span ref={text} className={wrap ? 'block py-2 whitespace-normal' : 'block truncate'}>{column?.cell(row as never)}</span>;
+  // The grid draws a pinned column in a row of its own, so every cell says that its record is open (grid.css).
+  return <span ref={text} data-open={isOpen?.(row as never) || undefined} className={wrap ? 'block py-2 whitespace-normal' : `
+    block truncate
+  `}>{column?.cell(row as never)}</span>;
 }
 
 /**
  * A list that is read, not edited, in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found,
  * and the way to other pages. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpen, onPage, arrangeable }: Props<T>) {
+export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpen, onMove, onChosen, toRow, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
@@ -85,7 +96,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpe
 
   // The grid starts anew with every new array of columns, so it gets another one only when the headings change.
   const hasActions = actions !== undefined;
-  const headings = JSON.stringify(columns.map(({ key, header, width }) => ({ key, header, width })));
+  const moves = onMove !== undefined;
+  const headings = JSON.stringify(columns.map(({ key, header, width, minWidth }) => ({ key, header, width, minWidth })));
   const screen = useTab()?.screen ?? null;
   const { settings, ready, failed, arrange, forget } = useColumnSettings(arrangeable ? screen : null);
   const drawsGrid = data?.data.length !== 0 && (data !== undefined || error == null);
@@ -96,19 +108,36 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpe
   if (start.headings !== headings || start.ready !== ready || start.drawsGrid !== drawsGrid) setStart(now);
   const gridColumns = useMemo(
     () => [
-      ...(hasActions ? [{ colId: ACTIONS, header: '', width: 40, movable: false, resizable: false, renderer: ({ row }) => <Cell name={ACTIONS} row={row} /> } satisfies ColumnDef<T>] : []),
-      ...arranged(JSON.parse(start.headings) as Omit<ListColumn<T>, 'cell' | 'wrap'>[], start.columns ?? []).map(({ key, header, width, hidden }): ColumnDef<T> => ({
+      ...arranged(JSON.parse(start.headings) as Omit<ListColumn<T>, 'cell' | 'wrap'>[], start.columns ?? []).map(({ key, header, width, minWidth = 100, hidden }, i): ColumnDef<T> => ({
       colId: key,
       header,
       hidden,
-      ...(width ? { width } : { flex: 1, minWidth: 100 }),
+      rowDrag: moves && i === 0,
+      ...(width ? { width } : { flex: 1, minWidth }),
       renderer: ({ row }) => <Cell name={key} row={row} />,
-    }))],
-    [start, hasActions],
+      })),
+      ...(hasActions ? [{ colId: ACTIONS, header: '', width: 40, pinned: 'right', movable: false, resizable: false, renderer: ({ row }) => <Cell name={ACTIONS} row={row} /> } satisfies ColumnDef<T>] : []),
+    ],
+    [start, hasActions, moves],
   );
 
   // The grid would measure a row before React has drawn into it, so a cell with long text says how high it is.
   const grid = useRef<GridApi<T>>(null);
+  const [drawnGrid, setDrawnGrid] = useState<GridApi<T> | null>(null);
+  const hold = useCallback((api: GridApi<T> | null) => { grid.current = api; setDrawnGrid(api); }, []);
+  // The grid draws all its rows anew when an option is another one. During a press that takes the button away before its click.
+  const latestKey = useRef(rowKey);
+  useEffect(() => { latestKey.current = rowKey; });
+  const getRowId = useCallback((row: T) => latestKey.current(row), []);
+  const at = toRow === undefined ? -1 : rows.findIndex((row) => rowKey(row) === toRow);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (at < 0 || !drawnGrid) return;
+    drawnGrid.scrollToRow(at);
+    // That scrolls inside the grid only, and the grid may itself reach below the screen.
+    const frame = requestAnimationFrame(() => box.current?.querySelector(`[data-r="${at}"]`)?.scrollIntoView({ block: 'nearest' }));
+    return () => cancelAnimationFrame(frame);
+  }, [drawnGrid, at]);
   const heights = useRef(new Map<string | number, number>());
   const [tall, setTall] = useState<ReadonlyMap<string | number, number>>(new Map());
   const drawn = useCallback((id: string | number, height: number) => {
@@ -131,7 +160,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpe
   /** What waits for an answer. It is asked here, because the row may be drawn anew meanwhile. */
   const [asked, setAsked] = useState<RowAction | null>(null);
   const shared = useMemo(() => ({
-    columns: actions ? [{ key: ACTIONS, header: '', cell: (row: T) => <RowMenu row={row} actions={actions} onAsk={setAsked} /> }, ...columns] : columns, rowKey, drawn,
+    columns: actions ? [...columns, { key: ACTIONS, header: '', cell: (row: T) => <RowMenu row={row} actions={actions} onAsk={setAsked} /> }] : columns, rowKey, drawn, isOpen: actions?.isOpen,
   }), [columns, actions, rowKey, drawn]);
 
   return (
@@ -142,12 +171,18 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, onOpe
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {data?.data.length === 0 && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
-        <Columns value={shared}>
-          <CargoDataGrid<T> ref={grid} columns={gridColumns} rowData={rows} getRowId={rowKey} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
+        <Columns value={shared}><div ref={box}>
+          <CargoDataGrid<T> ref={hold} columns={gridColumns} rowData={rows} getRowId={getRowId} loading={!data || isPlaceholderData || !ready} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               onCellClick={({ row, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(row); }}
+              onFocusChanged={onChosen && (() => onChosen(grid.current?.getFocusedCell()?.rowId ?? null))}
+              onBeforeRowMove={(e) => {
+                e.cancel();
+                const [moved, target] = [e.nodes[0]?.data, e.target?.data];
+                if (moved && target && e.position !== 'inside') onMove?.(moved, target, e.position);
+              }}
               onColumnResized={({ colId }) => keep(colId)} onColumnMoved={() => keep()} onColumnVisible={() => keep()} />
-        </Columns>
+        </div></Columns>
       )}
       <ConfirmDialog open={asked !== null} title={asked?.confirm?.title ?? ''} text={asked?.confirm?.text ?? ''} action={asked?.label ?? ''}
         onCancel={() => setAsked(null)} onConfirm={() => { asked?.run(); setAsked(null); }} />

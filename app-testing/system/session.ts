@@ -41,12 +41,18 @@ export async function open(page: Page, path = '/system/en/tenants') {
   await expect(page.getByTestId('account-menu')).toBeVisible();
 }
 
-/** The row of a list, by what the screen names as its key. */
-export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]`);
+/** Opens the menu at the end of a row. The grid draws that column, which is pinned, in a second element with the same key. */
+export async function openMenu(page: Page, row: Locator) {
+  const key = await row.first().getAttribute('data-row-id');
+  await page.locator(`[data-row-id="${key}"]`).getByTestId('row-actions').filter({ visible: true }).click();
+}
 
-/** Takes an entry of the menu at the start of that row. */
+/** The row of a list, by what the screen names as its key, without the part that holds its menu. */
+export const row = (page: Page, key: string) => page.locator(`[data-row-id="${key}"]:not(:has([data-testid=row-actions]))`);
+
+/** Takes an entry of the menu of that row. */
 export async function openRow(page: Page, key: string, entry = 'view') {
-  await row(page, key).getByTestId('row-actions').click();
+  await openMenu(page, row(page, key));
   await page.getByTestId(`action-row-${entry}`).click();
 }
 

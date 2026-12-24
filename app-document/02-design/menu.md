@@ -14,7 +14,7 @@
 
 - Every screen is at level 3. Two tables instead of one that points to itself: the keys alone then refuse a fourth level, a
   screen without a group and a circle.
-- The backend owns the names of all levels, in English and Vietnamese, and their order. The tables are the product; the system
+- The backend owns the names of all levels, a main one and others by language ([ADR 0028](decisions/0028-names-by-language.md)), and their order. The tables are the product; the system
   administrator and then the company change it on top ([Menu and programs](menu-management.md)).
 - The backend may name an icon for an area, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
   which also has one for each area of the product. An area without either gets a folder.

@@ -1,8 +1,8 @@
 {
-  "nameEn": "Tên tiếng Anh",
-  "nameVi": "Tên tiếng Việt",
   "controls": "Các quyền có thể cấp",
   "packages": "Số gói",
+  "inMenu": "Mở trong menu chuẩn",
+  "turn": "Bật hoặc tắt {name}",
   "on": "Bật",
   "off": "Tắt",
   "isOn": "Bật cho mọi công ty đã mua",

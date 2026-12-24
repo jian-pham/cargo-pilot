@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openRow, openScreen, panel, signIn } from './session';
+import { openMenu, openRow, openScreen, panel, signIn } from './session';
 
 test('a click on a row opens nothing, and its button views, edits and shows the history', async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
@@ -10,14 +10,15 @@ test('a click on a row opens nothing, and its button views, edits and shows the 
   await expect(panel(page)).toHaveCount(0);
 
   // Anywhere in the cell, not only on the three dots.
-  await page.getByRole('row').filter({ hasText: 'BLUEOCEAN' }).getByRole('gridcell').first().click({ position: { x: 2, y: 2 } });
+  const key = await page.getByRole('row').filter({ hasText: 'BLUEOCEAN' }).getAttribute('data-row-id');
+  await page.locator(`[data-row-id="${key}"]`).getByRole('gridcell').last().click({ position: { x: 3, y: 3 } });
   await expect(page.getByRole('menuitem')).toHaveText(['View', 'Edit', 'History']);
   await page.keyboard.press('Escape');
 
   await openRow(page, 'BLUEOCEAN');
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
   await expect(panel(page).getByLabel('Name')).toHaveCount(0);
-  await expect(page.getByRole('row').filter({ has: page.locator('[aria-current]') })).toContainText('BLUEOCEAN');
+  await expect(page.getByRole('row').filter({ has: page.locator('[data-open]') }).first()).toContainText('BLUEOCEAN');
 
   // The form of the record that is open already, and once more after it was closed.
   await openRow(page, 'BLUEOCEAN', 'edit');
@@ -38,7 +39,7 @@ test('a click on a row opens nothing, and its button views, edits and shows the 
 test('who may only read is not offered to edit', async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
   await signIn(page, 'acme', 'viewer');
-  await page.getByRole('row').filter({ hasText: 'BLUEOCEAN' }).getByTestId('row-actions').click();
+  await openMenu(page, page.getByRole('row').filter({ hasText: 'BLUEOCEAN' }));
   await expect(page.getByRole('menuitem')).toHaveText(['View', 'History']);
 });
 

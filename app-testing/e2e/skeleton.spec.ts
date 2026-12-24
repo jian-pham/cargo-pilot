@@ -55,7 +55,7 @@ test('a new record stays beside its list, survives a reload, and unsaved text su
   // The list goes on beside it, and Back closes it again.
   await page.getByRole('searchbox').fill('blue');
   await page.getByRole('searchbox').press('Enter');
-  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(page.locator('.gn-pane-center [data-row-id]').filter({ visible: true })).toHaveCount(1);
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
   await panel(page).getByTestId('action-close-panel').click();
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
@@ -196,7 +196,7 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
   await expect(page.getByRole('button', { name: 'Previous' })).toBeEnabled();
   await search('blue');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
-  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(page.locator('.gn-pane-center [data-row-id]').filter({ visible: true })).toHaveCount(1);
   await expect(page.getByRole('tab')).toHaveCount(1);
 
   await page.goBack();
@@ -207,7 +207,7 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
   await expect(box).toHaveValue('blue');
   await page.reload();
   await expect(box).toHaveValue('blue');
-  await expect(page.getByRole('row')).toHaveCount(2);
+  await expect(page.locator('.gn-pane-center [data-row-id]').filter({ visible: true })).toHaveCount(1);
 
   await page.getByRole('link', { name: 'Home' }).click();
   await expect(page).toHaveURL('/u/0/en');

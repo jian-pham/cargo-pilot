@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { openMenu, openScreen, signIn } from './session';
 
 /** AC numbers: app-document/01-business/tenant-options.md. In globex, because a company's options change the lists of every test in it. */
 test.describe.configure({ mode: 'serial' });
@@ -86,7 +86,7 @@ test('ac10 a downloaded file is changed, compared and loaded, and a wrong one ch
   await expect(all).toHaveText(new RegExp(`^${value}\\D*$`));
 
   // AC-9: the backup was made before that.
-  await page.getByRole('row').filter({ hasText: 'Week from' }).getByTestId('row-actions').click();
+  await openMenu(page, page.getByRole('row').filter({ hasText: 'Week from' }));
   await page.getByTestId('action-row-view').click();
   const panel = page.getByTestId('record-panel');
   await expect(panel.getByTestId('differences')).toContainText(`Now: ${value}`);

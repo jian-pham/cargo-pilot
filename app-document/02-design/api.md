@@ -75,7 +75,7 @@ or names another access than the `access-rules` files.
 | POST | `/api/system/customers/{id}/suspend` | system | | 200 `Customer`. Its active tenants are suspended with it | 404 `notFound`, 409 `customerState` |
 | POST | `/api/system/customers/{id}/activate` | system | | 200 `Customer`. Its tenants stay suspended | 404 `notFound`, 409 `customerState` |
 | GET | `/api/system/programs` | system | | 200, every `Program` that is built | |
-| PUT | `/api/system/programs/{code}` | system | `{nameEn, nameVi, active, version}`, each but `version` may be absent | 200 `Program`. In force from the next request, in every company | 404 `notFound`, 409 `menuNeeded`, `staleVersion` |
+| PUT | `/api/system/programs/{code}` | system | `{name, names, active, version}`, each but `version` may be absent | 200 `Program`. In force from the next request, in every company | 404 `notFound`, 409 `menuNeeded`, `staleVersion` |
 | GET | `/api/system/menu` | system | | 200, every `MenuEntry` of the standard | 503 `unavailable` while no company's database could be opened since the start |
 | PUT | `/api/system/menu/{kind}/{code}` | system | As `/api/menu/{kind}/{code}` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion`, 503 `unavailable` |
 | DELETE | `/api/system/menu/{kind}/{code}` | system | | 204 | 404 `notFound`, 409 `menuNotEmpty`, 503 `unavailable` |
@@ -135,10 +135,10 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 
 `MenuEntry` is in [Menu and programs](menu-management.md#bodies).
 
-- `parentCode`, `nameEn`, `nameVi`, `icon`, `sortOrder` and `hidden` may each be absent or null: that field stays as it is. A value equal
+- `parentCode`, `name`, `names`, `icon`, `sortOrder` and `hidden` may each be absent or null: that field stays as it is. A value equal
   to the layer before removes the own one.
 - A code that nobody has makes an area or group. It starts with `X_` in a company and with `S_` in the standard, then 2 to 20 of `A-Z0-9`.
-  `parentCode` (not for an area), `nameEn`, `nameVi` and `sortOrder` are then required.
+  `parentCode` (not for an area), `name` and `sortOrder` are then required.
 - `version` is that of the own values, null while there are none.
 - `code` of a `group` in `/api/context` and `/api/programs` has its area in front, `MDM_CMP`, as in `MenuEntry`.
 - After the end of the subscription the menu is read only, as offices are.
@@ -165,7 +165,7 @@ The history of one record always has 50.
 | --- | --- |
 | `Customer` | `{id, code, name, contact, state, tenants, version}`. `tenants` counts them, in any state |
 | `Package` | `{id, code, name, maxUsers, programs, tenants, version}`. `programs` are codes; `tenants` counts those that have it today |
-| `Program` | `{code, name, nameEn, nameVi, active, fixed, sold, packages, controls, version}`. `name` is in the language of the caller, `packages` counts those that have it, `controls` are `{code, name}`. A `fixed` one cannot be turned off. One that is not `sold` belongs to every company, so a package cannot have it |
+| `Program` | `{code, name, names, active, fixed, sold, packages, controls, version}`. `name` is the main one, `names` those by language, `packages` counts those that have it, `controls` are `{code, name}`. A `fixed` one cannot be turned off. One that is not `sold` belongs to every company, so a package cannot have it |
 | `StartingRights` | `{role, controls, version}`. `role` is `{code, name}`, `controls` as in `RoleControls`, of every program |
 | `TenantRow` | `{code, name, customerName, country, packageName, endsOn, state}`. `packageName` and `endsOn` are null without a subscription in force today |
 | `Tenant` | `{code, name, customerCode, customerName, country, currency, timeZone, language, state, stateReason, connection, subscriptions, version}`. `subscriptions` are `{id, packageCode, packageName, startsOn, endsOn}`, the newest first |

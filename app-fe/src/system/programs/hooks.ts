@@ -8,8 +8,8 @@ export const usePrograms = () => useQuery({ queryKey: ['system', 'programs'], qu
 export function useSaveProgram() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ code, nameEn, nameVi, active, version }: Pick<Program, 'code' | 'nameEn' | 'nameVi' | 'active' | 'version'>) =>
-      systemApi.put<Program>(`/programs/${code}`, { nameEn, nameVi, active, version }),
+    /** What is left out stays as it is. */
+    mutationFn: ({ code, ...change }: Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'names' | 'active'>>) => systemApi.put<Program>(`/programs/${code}`, change),
     // The names are those of the menu too.
     onSettled: () => Promise.all([['system', 'programs'], ['menu']].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });

@@ -27,7 +27,7 @@ export type RowActions<T> = {
   isOpen?: (row: T) => boolean;
 };
 
-/** The menu at the start of a row. Its button fills the cell, so a click anywhere in the cell opens it, also where there is only one entry. */
+/** The menu at the end of a row. Its button fills the cell, so a click anywhere in the cell opens it, also where there is only one entry. */
 export function RowMenu<T>({ row, actions, onAsk }: { row: T; actions: RowActions<T>; onAsk: (action: RowAction) => void }) {
   const t = useTranslations('common');
   const all = actions.of(row).toSorted((a, b) => Number(!!a.confirm) - Number(!!b.confirm));
@@ -37,7 +37,7 @@ export function RowMenu<T>({ row, actions, onAsk }: { row: T; actions: RowAction
       <DropdownMenuTrigger render={(
         <Button variant="ghost" className="absolute inset-0 size-full rounded-none focus-visible:ring-inset" aria-label={t('actionsOf', { name: actions.name(row) })} aria-current={actions.isOpen?.(row) || undefined} data-testid="row-actions" />
       )}><EllipsisIcon aria-hidden /></DropdownMenuTrigger>
-      <DropdownMenuContent className="w-auto">
+      <DropdownMenuContent align="end" className="w-auto">
         {all.map((action) => {
           const { key, label, icon: Icon, href, confirm, disabled, run } = action;
           return (

@@ -100,7 +100,7 @@ class StandardMenuTest extends CompanyTest {
     @Test
     void aProgramTellsWhatItIsAndCanBeNamed() throws Exception {
         var partners = program("MDM_CMP_PTN");
-        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "nameEn", "nameVi", "active", "fixed", "sold", "packages", "controls", "version");
+        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "names", "active", "fixed", "sold", "packages", "controls", "version");
         assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\"},{\"code\":\"partner:write\",\"name\":\"Save\"}]");
         assertThat(partners.path("sold").asBoolean()).isTrue();
         assertThat(partners.path("packages").asInt()).isPositive();
@@ -111,15 +111,15 @@ class StandardMenuTest extends CompanyTest {
 
         int version = partners.path("version").asInt();
         try {
-            var named = change("MDM_CMP_PTN", "\"nameEn\":\" Clients \"");
+            var named = change("MDM_CMP_PTN", "\"name\":\" Clients \"");
             assertThat(named.path("name").asString()).isEqualTo("Clients");
-            assertThat(named.path("nameVi")).isEqualTo(partners.path("nameVi"));
+            assertThat(named.path("names")).isEqualTo(partners.path("names"));
             assertThat(named.path("version").asInt()).isEqualTo(version + 1);
             assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 1);
-            assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("\"nameEn\":\"Clients\"");
-            refused(409, "staleVersion", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"nameEn\":\"x\",\"version\":%d}".formatted(version));
+            assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("\"name\":\"Clients\"");
+            refused(409, "staleVersion", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\"x\",\"version\":%d}".formatted(version));
             // The menu screen has the same name, and changing it there counts here.
-            assertThat(entry("MDM_CMP_PTN").path("nameEn").asString()).isEqualTo("Clients");
+            assertThat(entry("MDM_CMP_PTN").path("name").asString()).isEqualTo("Clients");
             assertThat(menuNames(tokenFor("globex", "viewer"))).containsExactly("Clients");
         } finally {
             done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
@@ -127,9 +127,10 @@ class StandardMenuTest extends CompanyTest {
         assertThat(program("MDM_CMP_PTN").path("name").asString()).isEqualTo("Trade partners");
         assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 2);
 
+        refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"names\":{\"vi\":\"\"},\"version\":%d}".formatted(version + 2));
         refused(409, "menuNeeded", "PUT", PROGRAMS + "/ADM_ORG_USR", system, "{\"active\":false,\"version\":0}");
         refused(404, "notFound", "PUT", PROGRAMS + "/OCE_MST_OEM", system, "{\"active\":false,\"version\":0}");
-        refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"nameEn\":\" \",\"version\":%d}".formatted(version + 2));
+        refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\" \",\"version\":%d}".formatted(version + 2));
     }
 
     private List<String> menuNames(String token) throws Exception {
@@ -149,22 +150,22 @@ class StandardMenuTest extends CompanyTest {
 
     @Test
     void ac5AGroupOfTheStandardThatHoldsSomethingIsNotDeleted() throws Exception {
-        var made = done("PUT", MENU + "/GROUP/S_FULL", system, "{\"parentCode\":\"MDM\",\"nameEn\":\"Full\",\"nameVi\":\"Day\",\"sortOrder\":1}");
+        var made = done("PUT", MENU + "/GROUP/S_FULL", system, "{\"parentCode\":\"MDM\",\"name\":\"Full\",\"names\":{\"vi\":\"Day\"},\"sortOrder\":1}");
         assertThat(made.path("own").asBoolean()).isTrue();
         assertThat(lastLog()).startsWith("CHANGE_MENU sysadmin - {").contains("S_FULL");
         done("PUT", MENU + "/PROGRAM/MDM_CMP_PTN", system, "{\"parentCode\":\"S_FULL\"}");
         // A name set on the other screen keeps the place.
-        change("MDM_CMP_PTN", "\"nameEn\":\"Firms\"");
-        assertThat(entry("MDM_CMP_PTN").path("changed").toString()).isEqualTo("[\"parentCode\",\"nameEn\"]");
+        change("MDM_CMP_PTN", "\"name\":\"Firms\"");
+        assertThat(entry("MDM_CMP_PTN").path("changed").toString()).isEqualTo("[\"parentCode\",\"name\"]");
         refused(409, "menuNotEmpty", "DELETE", MENU + "/GROUP/S_FULL", system, null);
         done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
         done("DELETE", MENU + "/GROUP/S_FULL", system, null);
         assertThat(lastLog()).startsWith("CHANGE_MENU").endsWith("} -");
         assertThat(entry("S_FULL").isNull()).isTrue();
 
-        refused(400, "validation", "PUT", MENU + "/GROUP/X_NEW", system, "{\"parentCode\":\"MDM\",\"nameEn\":\"x\",\"nameVi\":\"x\",\"sortOrder\":1}");
+        refused(400, "validation", "PUT", MENU + "/GROUP/X_NEW", system, "{\"parentCode\":\"MDM\",\"name\":\"x\",\"names\":{\"vi\":\"x\"},\"sortOrder\":1}");
         refused(409, "menuNeeded", "PUT", MENU + "/AREA/ADM", system, "{\"hidden\":true}");
-        refused(409, "staleVersion", "PUT", MENU + "/GROUP/MDM_CMP", system, "{\"nameEn\":\"x\",\"version\":3}");
+        refused(409, "staleVersion", "PUT", MENU + "/GROUP/MDM_CMP", system, "{\"name\":\"x\",\"version\":3}");
         refused(404, "notFound", "DELETE", MENU + "/GROUP/S_NONE", system, null);
     }
 
@@ -236,6 +237,23 @@ class StandardMenuTest extends CompanyTest {
         assertThat(sql.sql(menu).query(String.class).single()).isEqualTo(programs);
         assertThat(sql.sql("select code || ' ' || path || ' ' || permission from platform.program where code like 'ADM\\_MNU\\_%' and path is not null order by code").query(String.class).list())
                 .containsExactly("ADM_MNU_MST /menu menu:read", "ADM_MNU_PGM /programs menu:read", "ADM_MNU_ROL /menu-roles role:read");
+    }
+
+    /** The names of the two languages, in the columns of before, are all kept. */
+    @Test
+    void ac10AnUpgradeKeepsTheNames() throws Exception {
+        for (var one : List.of(List.of("names_catalog", "catalog", "15", "16"), List.of("names_menu", "platform", "17", "18"))) {
+            var sql = JdbcClient.create(database(one.get(0)));
+            String schema = one.get(1);
+            flyway(one.get(0), schema, one.get(2));
+            sql.sql("insert into " + schema + ".menu_setting (kind, code, name_en, name_vi, created_by, created_at, updated_by, updated_at) values "
+                    + "('GROUP', 'BOTH', 'Both', 'Hai', 'a', now(), 'a', now()), ('GROUP', 'ONE', 'One', null, 'a', now(), 'a', now())").update();
+            String before = sql.sql("select string_agg(code || '|' || name_en || '|' || name_vi, ',' order by code) from " + schema + ".program").query(String.class).single();
+            flyway(one.get(0), schema, one.get(3));
+            assertThat(sql.sql("select string_agg(code || '|' || name || '|' || (names ->> 'vi'), ',' order by code) from " + schema + ".program").query(String.class).single()).isEqualTo(before);
+            assertThat(sql.sql("select code || ' ' || name || ' ' || coalesce(names::text, '-') from " + schema + ".menu_setting order by code").query(String.class).list())
+                    .containsExactly("BOTH Both {\"vi\": \"Hai\"}", "ONE One -");
+        }
     }
 
     private final Map<String, DataSource> made = new HashMap<>();

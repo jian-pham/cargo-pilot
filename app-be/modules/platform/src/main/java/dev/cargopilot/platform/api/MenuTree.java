@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * A menu of areas, groups and programs, and the only place where its layers are put together: the product, then the standard, then
@@ -69,10 +70,10 @@ public final class MenuTree {
         var before = nodes.get(new Key(value.kind(), value.code()));
         if (before != null) {
             boolean moves = value.parentCode() != null && soFar.containsKey(new Key(value.kind().parent(), value.parentCode()));
-            return Optional.of(new MenuNode(value.kind(), value.code(), moves ? value.parentCode() : before.parentCode(), or(value.nameEn(), before.nameEn()),
-                    or(value.nameVi(), before.nameVi()), or(value.icon(), before.icon()), or(value.sortOrder(), before.sortOrder()), or(value.hidden(), before.hidden())));
+            return Optional.of(new MenuNode(value.kind(), value.code(), moves ? value.parentCode() : before.parentCode(), or(value.name(), before.name()),
+                    both(before.names(), value.names()), or(value.icon(), before.icon()), or(value.sortOrder(), before.sortOrder()), or(value.hidden(), before.hidden())));
         }
-        if (value.kind() == MenuKind.PROGRAM || !value.code().startsWith(ownPrefix) || value.nameEn() == null || value.nameVi() == null) {
+        if (value.kind() == MenuKind.PROGRAM || !value.code().startsWith(ownPrefix) || value.name() == null) {
             return Optional.empty();
         }
         String parent = null;
@@ -84,7 +85,17 @@ public final class MenuTree {
                 return Optional.empty();
             }
         }
-        return Optional.of(new MenuNode(value.kind(), value.code(), parent, value.nameEn(), value.nameVi(), value.icon(), or(value.sortOrder(), 0), or(value.hidden(), false)));
+        return Optional.of(new MenuNode(value.kind(), value.code(), parent, value.name(), both(Map.of(), value.names()), value.icon(), or(value.sortOrder(), 0), or(value.hidden(), false)));
+    }
+
+    /** The names of the layer before, each language replaced that this layer has too. */
+    private static Map<String, String> both(Map<String, String> before, Map<String, String> own) {
+        if (own == null) {
+            return before;
+        }
+        var names = new TreeMap<>(before);
+        names.putAll(own);
+        return Collections.unmodifiableMap(names);
     }
 
     private static <T> T or(T value, T otherwise) {
