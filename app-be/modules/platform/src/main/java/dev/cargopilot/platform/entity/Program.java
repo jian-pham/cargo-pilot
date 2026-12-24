@@ -5,7 +5,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** A screen, the third level of the menu. A user sees it when one of their roles holds its permission. */
+/** A screen, the third level of the menu. A user sees it when one of their roles holds its permission. It has none, and no path, while it is not built. */
 @Entity
 @Table(schema = "platform")
 public class Program extends MenuEntry {

@@ -4,7 +4,7 @@ import { open, uniqueCode } from './session';
 const PASSWORD = 'correct horse battery';
 
 test('a new administrator chooses a password with the link and signs in', async ({ page, browser, baseURL }) => {
-  await open(page, '/system/administrators');
+  await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   await page.getByTestId('action-new').click();
   await page.getByTestId('field-loginId').fill(loginId);
@@ -36,7 +36,7 @@ test('a new administrator chooses a password with the link and signs in', async 
   await choose();
   await expect(theirs.getByText('This link was already used or is too old. Ask for a new one.')).toBeVisible();
 
-  await theirs.goto('/system/login?redirect=/system/log');
+  await theirs.goto('/system/login?redirect=/system/en/log');
   await theirs.getByTestId('field-loginId').fill(loginId);
   await theirs.getByTestId('field-password').fill(PASSWORD);
   await theirs.getByTestId('action-submit').click();

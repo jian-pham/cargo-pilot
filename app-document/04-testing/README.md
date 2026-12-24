@@ -13,6 +13,8 @@ Each acceptance criterion has at least one test with its number in the name. Use
 `MEASURE=save ./gradlew :app:test --tests '*SaveCostTest' --rerun` in `app-be` measures one save and writes `app/build/tmp/save-cost.txt`.
 Compare two versions on one machine, one after the other.
 
+The plan for load on both sides is [round 1](load-round-1.md), a draft.
+
 `bash scripts/check.sh` runs the first two together. The hook runs only the parts a commit touches.
 
 E2E and load tests leave `E2E-` and `K6-` partners behind. Delete the data and reseed to remove them.

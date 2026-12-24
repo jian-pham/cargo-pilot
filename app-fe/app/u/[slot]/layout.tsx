@@ -21,10 +21,11 @@ export default async function ShellLayout({ children }: { children: ReactNode })
   if (get) {
     await Promise.all(queriesFor(matchRoute(tab), search, get).map((q) => client.prefetchQuery({ ...q, retry: false })));
   }
+  const chosen = await cookies();
   return (
     <Providers>
       <HydrationBoundary state={dehydrate(client)}>
-        <Shell slot={account} theme={parseTheme((await cookies()).get('theme')?.value)}>{children}</Shell>
+        <Shell slot={account} theme={parseTheme(chosen.get('theme')?.value)} wideMenu={chosen.get('menu')?.value !== 'small'}>{children}</Shell>
       </HydrationBoundary>
     </Providers>
   );

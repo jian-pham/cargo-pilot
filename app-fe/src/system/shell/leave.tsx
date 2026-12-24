@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, createContext, type ReactNode, useContext, useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { anyUnsaved, useUnsaved } from '@/common/navigation/unsaved';
+import { useSystemRouter } from './navigation';
 
 type Leave = { leave: (go: () => void) => void };
 const LeaveContext = createContext<Leave>({ leave: (go) => go() });
@@ -29,9 +29,9 @@ export function LeaveProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Every link between the system pages. It asks first when text on the page would be lost. */
+/** Every link between the system pages. `href` is a target such as packages/5. It asks first when text on the page would be lost. */
 export function PageLink({ href, ...props }: Omit<ComponentProps<typeof Link>, 'href'> & { href: string }) {
   const { leave } = useLeave();
-  const router = useRouter();
-  return <Link href={href} onNavigate={(e) => { if (anyUnsaved()) { e.preventDefault(); leave(() => router.push(href)); } }} {...props} />;
+  const router = useSystemRouter();
+  return <Link href={router.href(href)} onNavigate={(e) => { if (anyUnsaved()) { e.preventDefault(); leave(() => router.push(href)); } }} {...props} />;
 }

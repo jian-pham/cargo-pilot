@@ -43,7 +43,7 @@ function Detail({ tenant }: { tenant: Tenant }) {
       {state.isError && <Notice tone="error">{errorText.message(state.error)}</Notice>}
       {tenant.stateReason && <Notice tone="error">{t('stateReason', { reason: tenant.stateReason })}</Notice>}
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Section title={t('company')} action={<PageLink href={`/system/log?tenant=${encodeURIComponent(tenant.code)}`} className="
+        <Section title={t('company')} action={<PageLink href={`log?tenant=${encodeURIComponent(tenant.code)}`} className="
           text-primary
           hover:underline
         ">{t('seeLog')}</PageLink>}>

@@ -7,16 +7,16 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId('area-MDM')).toBeVisible();
 });
 
-test('the menu is a strip of icons, and choosing a screen opens a tab and closes the tree', async ({ page }) => {
-  const strip = page.getByRole('navigation', { name: 'Menu' });
+test('an area opens a panel over the screen, and choosing a screen opens a tab and closes the panel', async ({ page }) => {
+  const main = page.getByRole('main');
   const screen = page.getByTestId('menu-MDM_CMP_PTN');
-  expect((await strip.boundingBox())!.width).toBeLessThanOrEqual(48);
+  const before = await main.boundingBox();
   await expect(screen).toBeHidden();
 
   await page.getByRole('button', { name: 'Master data' }).click();
-  await expect(page.getByRole('button', { name: 'Companies' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Companies' })).toBeVisible();
   await expect(screen).toBeVisible();
-  expect((await strip.boundingBox())!.width).toBeLessThanOrEqual(48);
+  expect(await main.boundingBox()).toEqual(before);
   await screen.click();
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveAttribute('aria-selected', 'true');
@@ -29,13 +29,34 @@ test('the menu is a strip of icons, and choosing a screen opens a tab and closes
   await expect(page.getByRole('tab')).toHaveCount(2);
 });
 
-test('a level folds, and Escape closes the tree and gives the focus back', async ({ page }) => {
-  const screen = page.getByTestId('menu-MDM_CMP_PTN');
+test('the menu shows names, shrinks to icons, and stays so after a reload', async ({ page }) => {
+  const menu = page.getByRole('navigation', { name: 'Menu' });
+  const width = async () => (await menu.boundingBox())!.width;
+  await expect(menu.getByText('Master data')).toBeVisible();
+  expect(await width()).toBe(240);
+
+  await page.getByTestId('action-menu-resize').click();
+  await expect(menu.getByText('Master data')).toHaveCount(0);
+  await expect(page.getByTestId('action-menu-resize')).toBeFocused();
+  expect(await width()).toBe(48);
+  await page.reload();
+  await expect(page.getByTestId('area-MDM')).toBeVisible();
+  expect(await width()).toBe(48);
   await page.getByTestId('area-MDM').click();
-  await page.getByRole('button', { name: 'Companies' }).click();
-  await expect(screen).toBeHidden();
-  await page.getByRole('button', { name: 'Companies' }).click();
-  await expect(screen).toBeVisible();
+  await expect(page.getByTestId('menu-MDM_CMP_PTN')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('action-menu-resize').click();
+  await expect(menu.getByText('Master data')).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await width()).toBe(48);
+  await expect(menu.getByText('Master data')).toBeHidden();
+});
+
+test('Escape closes the panel and gives the focus back', async ({ page }) => {
+  await page.getByTestId('area-MDM').click();
+  await expect(page.getByTestId('menu-search')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('menu-search')).toBeHidden();
   await expect(page.getByTestId('area-MDM')).toBeFocused();
@@ -61,12 +82,31 @@ test('the search finds a screen without accents, and the keyboard opens it', asy
   await expect(box).toBeHidden();
 });
 
-test('only the chosen area is unfolded, and a search looks in all of them', async ({ page }) => {
+test('an administrator sees the screens that are not built, and they say so', async ({ page }) => {
+  await expect(page.getByTestId('area-OCE')).toHaveCount(0);
+  await page.goto('/u/0/en/OCE_MST_OEM');
+  await expect(page.getByText('You do not have access to this screen.')).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Use another account' }).click();
+  await signIn(page, 'acme', 'admin');
+  await page.getByTestId('area-OCE').click();
+  await expect(page.getByRole('heading', { name: 'House B/L' })).toBeVisible();
+  await page.getByTestId('menu-OCE_MST_OEM').click();
+  await expect(page).toHaveURL('/u/1/en/OCE_MST_OEM');
+  await expect(page.getByTestId('tab-OCE_MST_OEM')).toHaveText(/Export master B\/L/);
+  await expect(page.getByTestId('not-built')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('not-built')).toBeVisible();
+});
+
+test('the panel shows only the chosen area, and a search looks in all of them', async ({ page }) => {
   test.skip(process.env.TRIAL !== 'on', 'only the trial pages give the menu a second area');
   await page.getByTestId('area-TRIAL').click();
   await expect(page.getByTestId('menu-COMPONENTS')).toBeVisible();
   await expect(page.getByTestId('menu-MDM_CMP_PTN')).toBeHidden();
-  // Another icon while the tree is open goes straight there.
+  // Another icon while the panel is open goes straight there.
   await page.getByTestId('area-MDM').click();
   await expect(page.getByTestId('menu-MDM_CMP_PTN')).toBeVisible();
   await expect(page.getByTestId('menu-COMPONENTS')).toBeHidden();

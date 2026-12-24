@@ -29,6 +29,7 @@ and state of each feature.
 - Every table is gridnova (ADR 0012): `ListTable` for a list, `DataGrid` for editing. Never a raw or shadcn table.
 - A record opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own (ADR 0026).
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
+  An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `PageLink` or `useSystemRouter`.
 - User-visible strings go in `messages/en/<namespace>.json`, one file per module or screen, with the same file and keys in
   `messages/vi/`. Words shared by screens go in `common.json`. Screen names come from the backend.
 - Never edit an applied migration; add one.

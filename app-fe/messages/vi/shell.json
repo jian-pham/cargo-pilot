@@ -1,8 +1,10 @@
 {
   "menu": "Menu", "company": "Công ty: {name}", "office": "Văn phòng: {name}", "searchMenu": "Tìm trong menu",
+  "collapseMenu": "Thu gọn menu", "expandMenu": "Mở rộng menu",
   "home": "Trang chủ", "profile": "Cài đặt hồ sơ", "welcome": "Xin chào, {name}", "pickScreen": "Chọn một màn hình trong menu để bắt đầu.",
   "signOutAll": "Đăng xuất mọi tài khoản", "addAccount": "Thêm tài khoản khác", "closeTab": "Đóng {name}",
   "tabLimit": "Hãy đóng bớt tab: chỉ mở được tối đa {max} tab.", "notFound": "Trang này không tồn tại.",
+  "notBuilt": "Màn hình này chưa làm", "notBuiltText": "Màn hình có trong menu để cho biết vị trí của nó sau này.",
   "forbidden": "Bạn không có quyền mở màn hình này.", "unsavedTitle": "Đóng mà không lưu?",
   "unsavedText": "Những gì đã nhập trong “{name}” sẽ mất.", "discard": "Đóng, không lưu",
   "signOutTitle": "Đăng xuất mà không lưu?", "signOutText": "Những gì chưa lưu ở các tab đang mở sẽ mất.",

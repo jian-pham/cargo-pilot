@@ -1,6 +1,5 @@
 'use client';
 import { XIcon } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, ListTable } from '@/common/components/ListTable';
 import { NewButton } from '@/common/components/NewButton';
@@ -9,6 +8,7 @@ import { SearchForm } from '@/common/form/SearchForm';
 import { Button } from '@/common/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { PageLink } from '../shell/leave';
+import { useSystemRouter } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { type State, StateLabel } from '../shell/StateLabel';
 import { useListSearch } from '../shell/useListSearch';
@@ -21,7 +21,7 @@ const STATES: State[] = ['PREPARING', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
 export function TenantList() {
   const t = useTranslations('tenants');
   const system = useTranslations('system');
-  const router = useRouter();
+  const router = useSystemRouter();
   const places = usePlaceNames();
   const [search, change] = useListSearch('state', 'customer');
   // The address may hold anything.
@@ -29,7 +29,7 @@ export function TenantList() {
   const query = useTenants({ q: search.q, page: search.page, state, customer: search.customer || undefined });
   const states = [{ value: null, label: t('anyState') }, ...STATES.map((value) => ({ value, label: system(value) }))];
   const columns: ListColumn<TenantRow>[] = [
-    { key: 'code', header: system('code'), cell: (row) => <PageLink href={`/system/tenants/${row.code}`} className="
+    { key: 'code', header: system('code'), cell: (row) => <PageLink href={`tenants/${row.code}`} className="
       font-medium text-primary
       hover:underline
     ">{row.code}</PageLink> },
@@ -49,7 +49,7 @@ export function TenantList() {
             {states.map(({ value, label }) => <SelectItem key={label} value={value}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
-        <NewButton onClick={() => router.push('/system/tenants/new')} />
+        <NewButton onClick={() => router.push('tenants/new')} />
       </SearchForm>
       {search.customer && (
         <Button variant="secondary" size="sm" className="justify-self-start" data-testid="action-clear-customer" onClick={() => change({ customer: '' })}>

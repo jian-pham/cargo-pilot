@@ -13,6 +13,9 @@ export function changeLanguage(language: Language) {
   location.assign(inLanguage(location.pathname + location.search, language));
 }
 
+/** The width of the side menu. In a cookie, so the server draws it at once. */
+export const rememberMenu = (wide: boolean) => remember('menu', wide ? 'wide' : 'small');
+
 const themeUsers = new Set<() => void>();
 function subscribeTheme(user: () => void) {
   themeUsers.add(user);

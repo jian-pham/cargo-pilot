@@ -9,13 +9,13 @@ The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). T
 
 ## Two places
 
-- **System administration is at `/system`**, with its own sign-in, rights, menu and screens ([ADR 0024](decisions/0024-system-address.md)).
+- **System administration is at `/system/{lang}`**, with its own sign-in, rights, menu and screens ([ADR 0024](decisions/0024-system-address.md)).
   No tabs and one account. The list of accounts at `/login` never shows a system administrator.
 - **A tenant administrator has no separate place.** Their screens are programs like any other, in the same tabs.
 
 ## Level 1: system administrator
 
-| Path below `/system` | What is on it |
+| Path below `/system/{lang}` | What is on it |
 | --- | --- |
 | `/tenants` | List: code, name, customer, country, package, end date, state. Filter by state |
 | `/tenants/new` | Customer, company, connection with a test button, package and start date |

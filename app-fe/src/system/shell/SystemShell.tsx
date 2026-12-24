@@ -13,6 +13,7 @@ import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { PreferenceMenus } from '@/common/components/PreferenceMenus';
 import type { Theme } from '@/common/components/theme';
+import { parseSystem } from '@/common/navigation/address';
 import { TabContext } from '@/common/navigation/tab-context';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
@@ -23,7 +24,7 @@ import {
 import { signOut, systemApi } from '../session/client';
 import { LeaveProvider, PageLink, useLeave } from './leave';
 
-/** The whole menu. Each entry is a folder of src/system and of app/system/(pages). */
+/** The whole menu. Each entry is a folder of src/system and of app/system/[lang]. */
 const MENU = ['tenants', 'customers', 'packages', 'administrators', 'log'] as const;
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
@@ -43,6 +44,7 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
   // Each page is one place for unsaved text, as a tab is for tenants.
   const place = useMemo(() => ({ key: path, active: true, popups: null }), [path]);
   const user = data?.data;
+  const { page } = parseSystem(path);
   return (
     <div className="grid h-screen grid-cols-[13rem_1fr] grid-rows-[3rem_1fr]">
       <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
@@ -66,10 +68,9 @@ function Frame({ theme, children }: { theme: Theme; children: ReactNode }) {
       </header>
       <nav className="overflow-y-auto border-r border-border bg-sunken p-2">
         {MENU.map((name) => {
-          const href = `/system/${name}`;
-          const selected = path === href || path.startsWith(`${href}/`);
+          const selected = page === name || page.startsWith(`${name}/`);
           return (
-            <PageLink key={name} href={href} data-testid={`menu-${name}`} aria-current={selected ? (path === href ? 'page' : true) : undefined}
+            <PageLink key={name} href={name} data-testid={`menu-${name}`} aria-current={selected ? (page === name ? 'page' : true) : undefined}
               className={cn(`
                 mb-0.5 block rounded-md px-3 py-1.5
                 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring

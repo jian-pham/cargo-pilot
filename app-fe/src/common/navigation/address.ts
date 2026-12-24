@@ -76,15 +76,46 @@ export function formatAddress({ account = null, language = null, tab = '', searc
   return (path || '/') + search;
 }
 
-/** The same page in another language. The sign-in page has no language, but the address it leads to may. */
+// The pages of system administrators: /system/{language}/{page}?{search}. They have no account in the address (ADR 0024).
+
+/** Whether an address belongs to them. */
+export const isSystem = (address: string) => /^\/system(?![^/?])/.test(address);
+
+/** `page` is the path below the language, such as `packages/5`. */
+export type SystemAddress = { language: Language | null; page: string; search: string };
+
+const SYSTEM_PATH = new RegExp(`^/system(?:/(${LANGUAGES.join('|')})(?=/|$))?/*(.*)$`);
+/** Reached before signing in, so without a language in the address, as /login. */
+const SYSTEM_WITHOUT_LANGUAGE = ['login', 'password'];
+
+export function parseSystem(address: string): SystemAddress {
+  const [path = '', ...search] = address.split('?');
+  const [, language, page] = SYSTEM_PATH.exec(path) ?? [];
+  const query = search.join('?');
+  return { language: parseLanguage(language), page: page ?? '', search: query && `?${query}` };
+}
+
+export const formatSystem = ({ language = null, page = '', search = '' }: Partial<SystemAddress>) =>
+  `/system${language ? `/${language}` : ''}${page && `/${page}`}${search}`;
+
+/** Whether the proxy must send the browser on to the address with a language. */
+export const lacksLanguage = ({ language, page }: SystemAddress) => language === null && !SYSTEM_WITHOUT_LANGUAGE.includes(page);
+
+// Both kinds.
+
+export const languageOf = (address: string) => (isSystem(address) ? parseSystem(address) : parseAddress(address)).language;
+
+/** The same page in another language. A sign-in page has no language, but the address it leads to may. */
 export function inLanguage(address: string, language: Language): string {
-  const { account, search, ...rest } = parseAddress(address);
-  if (account !== null) return formatAddress({ ...rest, account, language, search });
-  const params = new URLSearchParams(search);
+  if (languageOf(address)) {
+    return isSystem(address) ? formatSystem({ ...parseSystem(address), language }) : formatAddress({ ...parseAddress(address), language });
+  }
+  const [path, ...search] = address.split('?');
+  const params = new URLSearchParams(search.join('?'));
   const target = params.get('redirect');
-  if (!target || !parseAddress(target).language) return address;
-  params.set('redirect', formatAddress({ ...parseAddress(target), language }));
-  return `${address.split('?')[0]}?${params}`;
+  if (!target || !languageOf(target)) return address;
+  params.set('redirect', inLanguage(target, language));
+  return `${path}?${params}`;
 }
 
 // {search} also names the record that is open beside its list (ADR 0026): `open=5`, or `open=new`.
@@ -135,6 +166,3 @@ export function formatFilters({ page, ...filters }: { page: number } & Record<st
   if (page > 0) params.set('page', String(page + 1));
   return params.size ? `?${params}` : '';
 }
-
-/** Whether a path belongs to the pages of system administrators, which do not have the form above (ADR 0024). */
-export const isSystem = (path: string) => /^\/system(?![^/?])/.test(path);

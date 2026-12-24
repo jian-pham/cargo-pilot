@@ -1,5 +1,4 @@
 'use client';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
@@ -10,6 +9,7 @@ import { useAppForm } from '@/common/form';
 import { positive, required } from '@/common/form/validators';
 import { Card, CardContent } from '@/common/ui/card';
 import { Page } from '../shell/Page';
+import { useSystemRouter } from '../shell/navigation';
 import { usePackage, usePrograms, useSavePackage } from './hooks';
 import type { Package, Program } from './types';
 
@@ -31,7 +31,7 @@ function Editor({ saved, programs }: { saved: Package | null; programs: Program[
   const system = useTranslations('system');
   const common = useTranslations('common');
   const errorText = useErrorText();
-  const router = useRouter();
+  const router = useSystemRouter();
   const save = useSavePackage(saved);
   /** The question about programs taken away. Saving waits for its answer. */
   const [question, setQuestion] = useState<{ taken: string; answer: (yes: boolean) => void } | null>(null);
@@ -45,7 +45,7 @@ function Editor({ saved, programs }: { saved: Package | null; programs: Program[
       try {
         const { data } = await save.mutateAsync({ ...value, maxUsers: value.maxUsers ?? 0 });
         if (formApi.state.values === value) formApi.reset(valuesOf(data));
-        if (!saved) router.replace(`/system/packages/${data.id}`);
+        if (!saved) router.replace(`packages/${data.id}`);
       } catch { /* shown below the fields */ }
     },
   });

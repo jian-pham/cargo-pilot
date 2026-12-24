@@ -26,7 +26,7 @@ export async function call(page: Page, method: 'get' | 'post', path: string, dat
 }
 
 /** Signs in and lands on `path`. */
-export async function open(page: Page, path = '/system/tenants') {
+export async function open(page: Page, path = '/system/en/tenants') {
   await page.goto(`/system/login?redirect=${encodeURIComponent(path)}`);
   await page.getByTestId('field-loginId').fill('sysadmin');
   await page.getByTestId('field-password').fill('cargopilot');

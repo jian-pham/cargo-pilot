@@ -1,22 +1,23 @@
 # Menu: design
 
-- **Status:** Draft, waiting for the owner. **Built**, because the owner asked for it on 2026-12-23: a tree of three levels, a
-  search, always small with icons only, and small again once a screen is chosen. The rest of this file is how that was done.
+- **Status:** Draft, waiting for the owner. **Built**, because the owner asked for it: on 2026-12-23 three levels and a search, on
+  2026-12-24 a side menu with names that can be made small, and a panel with a column for each group. The rest is how that was done.
 - **Module:** `platform` in the backend, `src/shell` in the frontend
 
 ## The three levels
 
-| Level | Is | Table | Today |
+| Level | Is | Table | Example |
 | --- | --- | --- | --- |
-| 1. Area | An icon in the strip | `platform.menu_area` | Master data |
-| 2. Group | A heading that folds | `platform.menu_group`, `menu_area_id` | Companies |
+| 1. Area | A row of the side menu | `platform.menu_area` | Master data |
+| 2. Group | A column of the panel | `platform.menu_group`, `menu_area_id` | Companies |
 | 3. Screen | What opens a tab | `platform.program`, `menu_group_id` | Trade partners |
 
 - Every screen is at level 3. Two tables instead of one that points to itself: the keys alone then refuse a fourth level, a
   screen without a group and a circle.
 - The backend owns the names of all levels, in English and Vietnamese, and their order.
 - The icon belongs to the frontend, by the code of the area, in `ICONS` of `SideMenu.tsx`. An area without one gets a folder.
-- A user sees a screen when the role holds its permission. An area or group without any such screen is not shown.
+- A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system sees it, in grey
+  ([ADR 0025](decisions/0025-screen-codes.md)). An area or group without any such screen is not shown.
 
 ## The call
 
@@ -31,38 +32,44 @@ One flat list, because the tabs need it too and an empty branch cannot occur.
 ## On the screen
 
 ```text
-+----+-----------------------+
-| Q  | [ Search the menu   ] |
-| ^  | v Master data         |
-| #  |   v Companies         |
-|    |       Trade partners  |
-+----+-----------------------+
- strip  tree, over the screen
++------------------+---------------------------------+
+| Q  Search        | [ Search the menu             ] |
+| ^  Home          | Companies      | Places         |
+| #  Master data > |   Trade ...    |   Ports        |
+|                  |   ...          |   ...          |
+| <  Collapse menu |                |                |
++------------------+---------------------------------+
+ side menu          panel, over the screen
 ```
 
 | The user | What happens |
 | --- | --- |
-| Looks at the strip | 48 px wide, always: search, home, then one icon for each area. The name shows when the mouse rests on it. The area of the open screen is marked |
-| Clicks an area | The tree opens over the screen, which does not move. That area is unfolded, the others are folded |
-| Clicks the search icon | The same tree with everything unfolded |
-| Types | The cursor is already in the search. Accents and capitals may be left out, each word must occur, and the name of an area or group finds all its screens. What is found is unfolded |
+| Looks at the side menu | 240 px wide: search, home, then icon and name of each area. The area of the open screen is marked |
+| Presses the button at the bottom | It shrinks to 48 px with icons only, and the name shows when the mouse rests on one; or it widens again. The choice is kept in the cookie `menu`, so the server draws the right width at once |
+| Has a window below 768 px | Always 48 px, without that button |
+| Clicks an area | The panel opens over the screen, which does not move. It shows that area only, each group as a column |
+| Clicks the search icon | The same panel with every area under its own heading |
+| Types | The cursor is already in the search. Accents and capitals may be left out, each word must occur, and the name of an area or group finds all its screens. It looks in all areas |
 | Presses Enter in the search | The first screen found opens |
-| Presses arrow up or down | Moves through the search, headings and screens |
-| Chooses a screen | Its tab opens, or the open one is shown as it was left. **The tree closes** |
-| Presses Escape or clicks elsewhere | The tree closes, nothing opens |
+| Presses arrow up or down | Moves through the search and the screens |
+| Chooses a screen | Its tab opens, or the open one is shown as it was left. **The panel closes** |
+| Presses Escape or clicks elsewhere | The panel closes, nothing opens |
 
-A record belongs to its list, so the list stays marked while a record is open. Nothing about the menu is remembered.
+A record belongs to its list, so the list stays marked while a record is open. Only the width of the side menu is remembered.
 
 ## Rejected alternatives
 
-- **A menu that widens and pushes the screen aside.** Tables and the grid would be laid out again at each opening.
+- **A panel that pushes the screen aside.** Tables and the grid would be laid out again at each opening. Only the button at the
+  bottom does that, and it is pressed rarely.
+- **Always 48 px, icons only.** Built first. An icon alone says little to a new user.
+- **A tree that folds.** Built first. Columns show all screens of an area without another click.
 - **Opening when the mouse passes.** It opens by accident on the way to the tabs, and does not exist on a touch screen.
 - **The icon's name in the database.** The frontend would have to ship every icon, or fail on a name it does not know.
 
 ## Risks
 
-- An icon alone says little to a new user. The name on hover helps with a mouse, not on a touch screen.
-- With one real screen today, the tree is mostly headings. Several branches exist only in a build with the trial pages.
+- When small, the names show with a mouse only, not on a touch screen.
+- Most entries of an administrator open a page that says "not built yet". They must be hidden before a customer signs in.
 
 ## Adding to it
 
