@@ -20,6 +20,20 @@ public class Office extends BaseEntity {
     /** Never deleted, because records name it. Nobody can be put in an inactive one. */
     private boolean active = true;
 
+    protected Office() {}
+
+    public Office(String code, String name, ZoneId timeZone) {
+        this.code = code;
+        this.name = name;
+        this.timeZone = timeZone;
+    }
+
+    public void change(String name, ZoneId timeZone, boolean active) {
+        this.name = name;
+        this.timeZone = timeZone;
+        this.active = active;
+    }
+
     public String getCode() {
         return code;
     }

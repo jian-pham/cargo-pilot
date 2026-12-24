@@ -19,6 +19,9 @@ Nothing new but two rows of rights. `platform.office` has all it needs: `code` (
 | POST | `/api/offices` | `office:write` | `{code, name, timeZone}` | 201 `Office` | 409 `conflict` |
 | PUT | `/api/offices/{id}` | `office:write` | `{name, timeZone, active, version}` | 200 `Office` | 404 `notFound`, 409 `officeInUse`, `staleVersion` |
 
+Two calls beside these, both for whoever adds users: `GET /api/roles` is now open to `user:read` too, because a user needs a role as well as an
+office, and `GET /api/user-limit` answers "12 of 50 users".
+
 `Office` is `{id, code, name, timeZone, activeUsers, active, version}`.
 
 - Whoever adds users needs the offices to choose from, so `user:read` is enough for the list.
@@ -44,5 +47,5 @@ The migration that adds the screen gives the two rights their program.
 
 ## Tasks
 
-- [ ] 1. Calls and rights (AC-2, AC-4, AC-5)
+- [x] 1. Calls and rights (AC-2, AC-4, AC-5)
 - [ ] 2. Screen

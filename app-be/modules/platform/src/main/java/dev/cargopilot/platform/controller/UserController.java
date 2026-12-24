@@ -7,6 +7,7 @@ import dev.cargopilot.platform.dto.NewUser;
 import dev.cargopilot.platform.dto.PasswordLinkResponse;
 import dev.cargopilot.platform.dto.UserChange;
 import dev.cargopilot.platform.dto.UserCreated;
+import dev.cargopilot.platform.dto.UserLimitResponse;
 import dev.cargopilot.platform.dto.UserResponse;
 import dev.cargopilot.platform.service.UserService;
 import jakarta.validation.Valid;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** The users of the company. Their sessions are ended by UserSessionController. */
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/api")
 class UserController {
     private final UserService users;
 
@@ -31,28 +32,33 @@ class UserController {
         this.users = users;
     }
 
-    @GetMapping
+    @GetMapping("/users")
     Envelope<List<UserResponse>> list(@Valid PageQuery query) {
         return Envelope.page(users.list(query));
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/user-limit")
+    Envelope<UserLimitResponse> limit(RequestContext caller) {
+        return Envelope.of(users.limit(caller));
+    }
+
+    @GetMapping("/users/{id}")
     Envelope<UserResponse> get(@PathVariable long id) {
         return Envelope.of(users.get(id));
     }
 
-    @PostMapping
+    @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<UserCreated> create(@Valid @RequestBody NewUser body, RequestContext caller) {
         return Envelope.of(users.create(body, caller));
     }
 
-    @PutMapping("/{id}")
+    @PutMapping("/users/{id}")
     Envelope<UserResponse> change(@PathVariable long id, @Valid @RequestBody UserChange body, RequestContext caller) {
         return Envelope.of(users.change(id, body, caller));
     }
 
-    @PostMapping("/{id}/password-link")
+    @PostMapping("/users/{id}/password-link")
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<PasswordLinkResponse> makeLink(@PathVariable long id, RequestContext caller) {
         return Envelope.of(users.makeLink(id, caller));

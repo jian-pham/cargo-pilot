@@ -15,7 +15,9 @@ public enum PlatformError implements ErrorCode {
     NOT_YOURS_TO_GIVE(409, "notYoursToGive"),
     /** The value of its text is the most active users the package allows. */
     USER_LIMIT_REACHED(409, "userLimitReached"),
-    USER_INACTIVE(409, "userInactive");
+    USER_INACTIVE(409, "userInactive"),
+    /** The value of its text is how many active users the office has. */
+    OFFICE_IN_USE(409, "officeInUse");
 
     private final int status;
     private final String code;

@@ -12,7 +12,7 @@ public class ProgramControl extends MenuEntry {
 
     private String programCode;
 
-    /** Null when no screen has it yet, such as the rights to users. */
+    /** Null when no screen has it yet. */
     public String getProgramCode() {
         return programCode;
     }

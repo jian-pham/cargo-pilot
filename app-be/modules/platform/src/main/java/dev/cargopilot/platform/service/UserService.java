@@ -7,11 +7,15 @@ import dev.cargopilot.platform.dto.NewUser;
 import dev.cargopilot.platform.dto.PasswordLinkResponse;
 import dev.cargopilot.platform.dto.UserChange;
 import dev.cargopilot.platform.dto.UserCreated;
+import dev.cargopilot.platform.dto.UserLimitResponse;
 import dev.cargopilot.platform.dto.UserResponse;
 
 /** The users of the current company, as its administrators manage them. Nobody ever sees or chooses the password of another. */
 public interface UserService {
     PageResult<UserResponse> list(PageQuery query);
+
+    /** How many active users there are, and how many there may be. */
+    UserLimitResponse limit(RequestContext caller);
 
     UserResponse get(long id);
 

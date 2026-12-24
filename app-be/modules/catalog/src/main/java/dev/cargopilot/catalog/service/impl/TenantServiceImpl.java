@@ -30,6 +30,7 @@ import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.time.TimeZones;
 import dev.cargopilot.platform.api.TenantSetupService;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -65,8 +66,6 @@ class TenantServiceImpl implements TenantService {
     private static final String TEST_WORKED = "OK";
     /** The address of the page that adds a company ends with it, so no company can have it as its code. */
     private static final String RESERVED_CODE = "new";
-    /** Offsets with a name, such as Etc/GMT+5. They know no summer time (ADR 0014). */
-    private static final String FIXED_OFFSETS = "Etc/GMT";
     private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
     private static final Set<String> CURRENCIES =
             Currency.getAvailableCurrencies().stream().map(Currency::getCurrencyCode).collect(Collectors.toUnmodifiableSet());
@@ -301,7 +300,7 @@ class TenantServiceImpl implements TenantService {
         require(!RESERVED_CODE.equals(request.code()), "code");
         require(COUNTRIES.contains(request.country()), "country");
         require(CURRENCIES.contains(request.currency()), "currency");
-        require(ZoneId.getAvailableZoneIds().contains(request.timeZone()) && !request.timeZone().startsWith(FIXED_OFFSETS), "timeZone");
+        require(TimeZones.find(request.timeZone()).isPresent(), "timeZone");
     }
 
     private static void require(boolean known, String field) {

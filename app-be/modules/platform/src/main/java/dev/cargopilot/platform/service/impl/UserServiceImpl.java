@@ -17,6 +17,7 @@ import dev.cargopilot.platform.dto.NewUser;
 import dev.cargopilot.platform.dto.PasswordLinkResponse;
 import dev.cargopilot.platform.dto.UserChange;
 import dev.cargopilot.platform.dto.UserCreated;
+import dev.cargopilot.platform.dto.UserLimitResponse;
 import dev.cargopilot.platform.dto.UserResponse;
 import dev.cargopilot.platform.entity.AppUser;
 import dev.cargopilot.platform.entity.Office;
@@ -71,6 +72,11 @@ class UserServiceImpl implements UserService {
     public PageResult<UserResponse> list(PageQuery query) {
         var byCode = offices.findAll().stream().collect(Collectors.toMap(Office::getCode, Function.identity()));
         return PageResult.of(query, users.search(query.like(), query.toPageable(BY_LOGIN)), user -> mapper.toResponse(user, byCode.get(user.getOfficeCode())));
+    }
+
+    @Override
+    public UserLimitResponse limit(RequestContext caller) {
+        return new UserLimitResponse(users.countByActiveTrue(), subscriptions.subscriptionOf(caller.tenant()).maxUsers());
     }
 
     @Override

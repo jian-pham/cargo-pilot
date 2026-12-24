@@ -1,8 +1,10 @@
 package dev.cargopilot.platform.repository;
 
 import dev.cargopilot.common.signin.AccountRepository;
+import dev.cargopilot.platform.dto.OfficeUse;
 import dev.cargopilot.platform.dto.UserRight;
 import dev.cargopilot.platform.entity.AppUser;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +19,12 @@ public interface AppUserRepository extends AccountRepository<AppUser> {
     long countByRolesCodeAndActiveTrue(String roleCode);
 
     long countByActiveTrue();
+
+    long countByOfficeCodeAndActiveTrue(String officeCode);
+
+    /** No row for an office without any. */
+    @Query("select new dev.cargopilot.platform.dto.OfficeUse(u.officeCode, count(u)) from AppUser u where u.active = true and u.officeCode in :offices group by u.officeCode")
+    List<OfficeUse> countActiveByOffice(Collection<String> offices);
 
     /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
     @Query("select u from AppUser u where u.loginId ilike :pattern escape '\\' or u.displayName ilike :pattern escape '\\'")
