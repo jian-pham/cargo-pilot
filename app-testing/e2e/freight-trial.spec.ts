@@ -48,3 +48,9 @@ test('a cell is edited, a locked row is not, and rows are pasted from a spreadsh
   expect(lines[0]!.charge).toBe('Ocean freight');
   expect(lines[1]).toMatchObject({ charge: 'Paste B', currency: 'EUR', buyQty: 2, buyRate: 1234.5 });
 });
+
+test('the pressed row of a table for editing is marked', async ({ page }) => {
+  await page.getByRole('gridcell', { name: 'Documents', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Documents' });
+  await expect.poll(() => row.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+});

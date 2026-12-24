@@ -88,3 +88,14 @@ test('a customer that does not exist says so in the panel', async ({ page }) => 
   await open(page, '/system/en/customers?open=999999');
   await expect(page.getByTestId('record-panel').getByTestId('record-missing')).toContainText('This record does not exist');
 });
+
+test('a pressed row is marked, and opens nothing', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  const first = page.locator('.gn-row').first();
+  const colour = () => first.evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(await colour()).toBe('rgba(0, 0, 0, 0)');
+  await first.getByRole('gridcell').nth(1).click();
+  await page.mouse.move(0, 0);
+  await expect.poll(colour).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(panel(page)).toHaveCount(0);
+});

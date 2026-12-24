@@ -53,9 +53,11 @@
 }
 
 /*
- * The row of the record that is open beside its list: its button says so (RowMenu). While several cells are selected it has no colour,
- * as with gridnova's own rows: two fills over each other hide which cells are in the selection.
+ * The row that the user is on, in every grid: pressed, or reached with the arrow keys. Until there is one, it is the row of the record
+ * that is open beside its list, whose button says so (RowMenu). So one row at most is marked. While several cells are selected no row
+ * is, as with gridnova's own rows: two fills over each other hide which cells are in the selection.
  */
-.gn-root.cp-grid:not(:has(.gn-cell-range)) [role='row']:has([aria-current]) {
-  &, .gn-cell { background: var(--gn-selected); }
+.gn-root.cp-grid:not(:has(.gn-cell-range)) .gn-row-focused,
+.gn-root.cp-grid:not(:has(.gn-cell-range, .gn-row-focused)) [role='row']:has([aria-current]) {
+  background-color: color-mix(in srgb, var(--color-primary) 19%, transparent);
 }

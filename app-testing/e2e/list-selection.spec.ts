@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { openRow, signIn } from './session';
 
 test('the row of the open record is not coloured while several cells are selected', async ({ page }) => {
@@ -7,8 +7,8 @@ test('the row of the open record is not coloured while several cells are selecte
   // The panel covers the right side of the list, so the columns on the left are used.
   await openRow(page, 'BLUEOCEAN');
   await expect(page.getByTestId('record-panel')).toBeVisible();
-  const cell = page.locator('[role=row]:has([aria-current]) .gn-cell').nth(2);
-  const colour = () => cell.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const row = page.locator('[role=row]:has([aria-current])');
+  const colour = () => row.evaluate((element) => getComputedStyle(element).backgroundColor);
   const none = 'rgba(0, 0, 0, 0)';
   await expect.poll(colour).not.toBe(none);
 
@@ -21,4 +21,29 @@ test('the row of the open record is not coloured while several cells are selecte
   await expect(page.locator('.gn-cell-range').first()).toBeVisible();
   await page.mouse.up();
   await expect.poll(colour).toBe(none);
+});
+
+/** The codes of the rows that are marked. */
+const marked = (page: Page) => page.locator('.gn-row').evaluateAll((rows) =>
+  rows.filter((row) => getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)').map((row) => row.querySelectorAll('.gn-cell')[1]?.textContent));
+
+test('the pressed row is marked, and the mark goes with the arrow keys', async ({ page }) => {
+  await page.goto('/login?redirect=/MDM_CMP_PTN');
+  await signIn(page, 'acme', 'viewer');
+  const codes = page.locator('.gn-row .gn-cell:nth-child(2)');
+  await expect(codes.nth(5)).toBeVisible();
+  const [third, fourth, sixth] = await Promise.all([2, 3, 5].map((row) => codes.nth(row).innerText()));
+  expect(await marked(page)).toEqual([]);
+
+  await codes.nth(2).click();
+  await expect.poll(() => marked(page)).toEqual([third]);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => marked(page)).toEqual([fourth]);
+
+  // The button of another row takes the mark along, and there is never a second one.
+  await openRow(page, sixth!);
+  await expect(page.getByTestId('record-panel')).toBeVisible();
+  await expect.poll(() => marked(page)).toEqual([sixth]);
+  await codes.nth(2).click();
+  await expect.poll(() => marked(page)).toEqual([third]);
 });

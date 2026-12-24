@@ -198,6 +198,7 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
   and `active((row) => row.active)`. The heading is the text of that name in the messages of the screen. Any other column is written out.
 - The options are gridnova's, except colours and language. Colours are mapped to ours in `grid.css`; texts, numbers and dates
   follow the language of the application.
+- **The row that the user is on is marked** in every grid, by `grid.css`: a screen does nothing for it.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
 - `arrangeable` on a `CargoListGrid` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
