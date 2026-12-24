@@ -4,8 +4,9 @@ package dev.cargopilot.catalog.constant;
 public enum AuditAction {
     // To a company
     REGISTER, CHANGE_TENANT, ACTIVATE, ACTIVATION_FAILED, SUSPEND, TEST_CONNECTION, CHANGE_CONNECTION, ADD_SUBSCRIPTION, FIRST_ADMINISTRATOR_LINK,
-    // To a customer, a package or an administrator: these name no company
+    // To a customer, a package, a program, the standard menu or an administrator: these name no company
     CREATE_CUSTOMER, CHANGE_CUSTOMER, SUSPEND_CUSTOMER, ACTIVATE_CUSTOMER,
     CREATE_PACKAGE, CHANGE_PACKAGE,
+    CHANGE_PROGRAM, CHANGE_MENU, CHANGE_STARTING_ROLE,
     CREATE_ADMINISTRATOR, CHANGE_ADMINISTRATOR, ADMINISTRATOR_PASSWORD_LINK
 }

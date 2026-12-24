@@ -6,7 +6,6 @@ import dev.cargopilot.catalog.constant.CatalogDatabase;
 import dev.cargopilot.catalog.dto.NewPackage;
 import dev.cargopilot.catalog.dto.PackageChange;
 import dev.cargopilot.catalog.dto.PackageResponse;
-import dev.cargopilot.catalog.dto.SoldProgramResponse;
 import dev.cargopilot.catalog.entity.Program;
 import dev.cargopilot.catalog.entity.SubscriptionPackage;
 import dev.cargopilot.catalog.mapper.PackageMapper;
@@ -47,11 +46,6 @@ class PackageServiceImpl implements PackageService {
     }
 
     @Override
-    public List<SoldProgramResponse> programs() {
-        return programs.findAllByOrderByName().stream().map(mapper::toResponse).toList();
-    }
-
-    @Override
     public PageResult<PackageResponse> list(PageQuery query) {
         var found = packages.search(query.like(), query.toPageable(BY_CODE));
         var counts = today.countByPackage(found.map(SubscriptionPackage::getId).getContent());
@@ -85,8 +79,9 @@ class PackageServiceImpl implements PackageService {
         return answer(changed);
     }
 
+    /** Only what is sold: every company has the other programs already. */
     private List<Program> known(Set<String> codes) {
-        var found = programs.findByCodeIn(codes);
+        var found = programs.findByCodeInAndSoldTrue(codes);
         if (found.size() != codes.size()) {
             throw Problem.field("programs", FieldError.INVALID);
         }

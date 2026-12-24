@@ -1,0 +1,44 @@
+package dev.cargopilot.catalog.entity;
+
+import dev.cargopilot.common.persistence.BaseEntity;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** What a role may do in a company that is new. Later the role belongs to the company. ADMIN is not here: it always has everything. */
+@Entity
+@Table(schema = "catalog")
+public class StartingRole extends BaseEntity {
+    private String code;
+    private String name;
+
+    @ElementCollection
+    @CollectionTable(schema = "catalog", name = "starting_role_control", joinColumns = @JoinColumn(name = "role_code", referencedColumnName = "code"))
+    private Set<StartingControl> controls = new HashSet<>();
+
+    protected StartingRole() {}
+
+    public void allowOnly(Collection<StartingControl> wanted) {
+        controls.retainAll(wanted);
+        controls.addAll(wanted);
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    /** The codes of the buttons. */
+    public Set<String> getControlCodes() {
+        return controls.stream().map(StartingControl::controlCode).collect(Collectors.toUnmodifiableSet());
+    }
+}

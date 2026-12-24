@@ -1,0 +1,159 @@
+package dev.cargopilot.platform.api;
+
+import dev.cargopilot.common.error.CommonError;
+import dev.cargopilot.common.error.FieldError;
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.mapping.TextCleaner;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+
+/**
+ * What one administrator set over the menu before, and the rules for changing it. The same for the standard and for a company: only
+ * the menu before, the first letters of own codes, and the table where it is stored differ.
+ */
+public final class MenuLayer {
+    /** Of the areas and groups that the system administrator adds. */
+    public static final String STANDARD_PREFIX = "S_";
+    /** Of those that a company adds, so that a later one of the product or the standard never takes their place. */
+    public static final String COMPANY_PREFIX = "X_";
+    private static final String OWN_CODE = "[A-Z0-9]{2,20}";
+
+    private final MenuTree before;
+    private final List<MenuValues> stored;
+    private final String prefix;
+    private final MenuTree tree;
+
+    public MenuLayer(MenuTree before, Collection<MenuValues> stored, String prefix) {
+        this.before = before;
+        this.stored = List.copyOf(stored);
+        this.prefix = prefix;
+        this.tree = before.with(stored, prefix);
+    }
+
+    /** The menu with this layer. */
+    public MenuTree tree() {
+        return tree;
+    }
+
+    /** @param versions the version of what is stored for an entry, or null */
+    public List<MenuEntry> entries(BiFunction<MenuKind, String, Integer> versions) {
+        return tree.inOrder().stream().map(node -> entry(node, versions.apply(node.kind(), node.code()))).toList();
+    }
+
+    public MenuEntry entry(MenuKind kind, String code, Integer version) {
+        return entry(existing(kind, code), version);
+    }
+
+    private MenuEntry entry(MenuNode node, Integer version) {
+        var old = before.find(node.kind(), node.code());
+        return new MenuEntry(node.kind(), node.code(), node.parentCode(), node.nameEn(), node.nameVi(), node.icon(), node.sortOrder(), tree.isHidden(node),
+                old.isEmpty(), old.map(was -> changed(was, node)).orElse(List.of()), tree.isNeeded(node), version);
+    }
+
+    private static List<String> changed(MenuNode was, MenuNode is) {
+        var names = new ArrayList<String>();
+        add(names, "parentCode", MenuNode::parentCode, was, is);
+        add(names, "nameEn", MenuNode::nameEn, was, is);
+        add(names, "nameVi", MenuNode::nameVi, was, is);
+        add(names, "icon", MenuNode::icon, was, is);
+        add(names, "sortOrder", MenuNode::sortOrder, was, is);
+        add(names, "hidden", MenuNode::hidden, was, is);
+        return names;
+    }
+
+    private static void add(List<String> names, String name, Function<MenuNode, Object> field, MenuNode was, MenuNode is) {
+        if (!Objects.equals(field.apply(was), field.apply(is))) {
+            names.add(name);
+        }
+    }
+
+    /** What to store for this entry from now on. Empty when it no longer differs from the menu before. */
+    public MenuValues changed(MenuKind kind, String code, MenuChange change) {
+        var old = before.find(kind, code).orElse(null);
+        var had = stored.stream().filter(value -> value.kind() == kind && value.code().equals(code)).findFirst().orElse(MenuValues.none(kind, code));
+        if (tree.find(kind, code).isEmpty()) {
+            requireNewCode(kind, code);
+        }
+        String nameEn = name("nameEn", change.nameEn());
+        String nameVi = name("nameVi", change.nameVi());
+        if (change.parentCode() != null && (kind == MenuKind.AREA || tree.find(kind.parent(), change.parentCode()).isEmpty())) {
+            throw Problem.field("parentCode", FieldError.INVALID);
+        }
+        if (change.icon() != null && kind != MenuKind.AREA) {
+            throw Problem.field("icon", FieldError.INVALID);
+        }
+        var wanted = new MenuValues(kind, code,
+                kept(change.parentCode(), had.parentCode(), old, MenuNode::parentCode), kept(nameEn, had.nameEn(), old, MenuNode::nameEn),
+                kept(nameVi, had.nameVi(), old, MenuNode::nameVi), kept(change.icon(), had.icon(), old, MenuNode::icon),
+                kept(change.sortOrder(), had.sortOrder(), old, MenuNode::sortOrder), kept(change.hidden(), had.hidden(), old, MenuNode::hidden));
+        if (old == null) {
+            require("parentCode", kind == MenuKind.AREA || wanted.parentCode() != null);
+            require("nameEn", wanted.nameEn() != null);
+            require("nameVi", wanted.nameVi() != null);
+            require("sortOrder", wanted.sortOrder() != null);
+        }
+        requireNeededStayInSight(wanted, Boolean.TRUE.equals(change.hidden()));
+        return wanted;
+    }
+
+    /** The code of an entry that nobody has yet. No screen makes a program: a developer writes one. */
+    private void requireNewCode(MenuKind kind, String code) {
+        if (kind == MenuKind.PROGRAM) {
+            throw Problem.notFound(kind.name(), code);
+        }
+        if (!code.matches(Pattern.quote(prefix) + OWN_CODE)) {
+            throw Problem.field("code", "Pattern");
+        }
+    }
+
+    private static String name(String field, String text) {
+        String clean = TextCleaner.clean(text);
+        if (text != null && clean == null) {
+            throw Problem.field(field, "NotBlank");
+        }
+        return clean;
+    }
+
+    private static <T> T kept(T sent, T had, MenuNode old, Function<MenuNode, T> field) {
+        if (sent == null) {
+            return had;
+        }
+        return old != null && sent.equals(field.apply(old)) ? null : sent;
+    }
+
+    private static void require(String field, boolean there) {
+        if (!there) {
+            throw Problem.field(field, FieldError.MISSING);
+        }
+    }
+
+    /** Also by hiding what holds them, and by moving them into something hidden. What was so before this change does not count. */
+    private void requireNeededStayInSight(MenuValues wanted, boolean hides) {
+        var layer = new ArrayList<>(stored);
+        layer.removeIf(value -> value.kind() == wanted.kind() && value.code().equals(wanted.code()));
+        layer.add(wanted);
+        var after = before.with(layer, prefix);
+        var hidden = after.neededButHidden();
+        hidden.removeAll(tree.neededButHidden());
+        if (!hidden.isEmpty() || hides && after.find(wanted.kind(), wanted.code()).filter(after::isNeeded).isPresent()) {
+            throw Problem.of(CommonError.MENU_NEEDED, "this would hide a program that a company needs to manage itself, by " + wanted.kind() + " " + wanted.code());
+        }
+    }
+
+    /** Refuses to take away an own entry that still holds something. Any other goes back to the menu before, which is always possible. */
+    public void requireRemovable(MenuKind kind, String code) {
+        var node = existing(kind, code);
+        if (before.find(kind, code).isEmpty() && tree.holdsSomething(node)) {
+            throw Problem.of(CommonError.MENU_NOT_EMPTY, kind + " " + code + " still holds something");
+        }
+    }
+
+    private MenuNode existing(MenuKind kind, String code) {
+        return tree.find(kind, code).orElseThrow(() -> Problem.notFound(kind.name(), code));
+    }
+}

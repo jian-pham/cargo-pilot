@@ -62,9 +62,10 @@ A test fails when a class is in another package, or when an arrow goes another w
 1. The method in the service interface and in its implementation. It is read-only unless it has `@Transactional`.
 2. DTOs, the mapper, and the method of the controller.
 3. A line in `access-rules/<module>.yml`. Without it the application does not start. For the users of a company it names the `program`
-   the call belongs to, as the catalog lists it, or `none` when it belongs to no package.
+   the call belongs to, as the catalog lists it, or `none` when neither the package nor turning a program off may stop it.
    `action` when the history should not call it `SAVE`, or for a `GET` that prints or exports.
-   A permission that is new is a row in `platform.program_control` first, with its names and its program, in a migration of `platform`.
+   A permission that is new is a row in `platform.program_control` first, with its names and its program, in a migration of `platform`,
+   and the same row in `catalog.program_control`, in a migration of `catalog`. Without the second the application does not start.
    `ADMIN` has it at once; other roles get it from the administrator of each company.
 4. A row in [API](api.md). Without it a test fails.
 5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.

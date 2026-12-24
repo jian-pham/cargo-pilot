@@ -155,4 +155,16 @@ class OptionsTest extends CompanyTest {
             assertThat(texts.getMessage("setting." + text, null, language.locale())).as(text).isNotBlank();
         }
     }
+
+    @Test
+    void aScreenIsCalledAsTheCompanyCallsIt() throws Exception {
+        String admin = userWith("acme", "opt-names", "UTC", "option:read", "menu:read", "menu:write");
+        done("PUT", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, "{\"nameEn\":\"Customers\"}");
+        try {
+            assertThat(partners(pageSize(admin)).path("name").asString()).isEqualTo("Customers");
+        } finally {
+            done("DELETE", "/api/menu/PROGRAM/MDM_CMP_PTN", admin, null);
+        }
+        assertThat(partners(pageSize(admin)).path("name").asString()).isEqualTo("Trade partners");
+    }
 }

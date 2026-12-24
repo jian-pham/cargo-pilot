@@ -3,7 +3,6 @@ package dev.cargopilot.catalog.controller;
 import dev.cargopilot.catalog.dto.NewPackage;
 import dev.cargopilot.catalog.dto.PackageChange;
 import dev.cargopilot.catalog.dto.PackageResponse;
-import dev.cargopilot.catalog.dto.SoldProgramResponse;
 import dev.cargopilot.catalog.service.PackageService;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.web.Envelope;
@@ -20,7 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/system")
+@RequestMapping("/api/system/packages")
 class PackageController {
     private final PackageService packages;
 
@@ -28,28 +27,23 @@ class PackageController {
         this.packages = packages;
     }
 
-    @GetMapping("/programs")
-    public Envelope<List<SoldProgramResponse>> programs() {
-        return Envelope.of(packages.programs());
-    }
-
-    @GetMapping("/packages")
+    @GetMapping
     public Envelope<List<PackageResponse>> list(@Valid PageQuery query) {
         return Envelope.page(packages.list(query));
     }
 
-    @GetMapping("/packages/{id}")
+    @GetMapping("/{id}")
     public Envelope<PackageResponse> get(@PathVariable long id) {
         return Envelope.of(packages.get(id));
     }
 
-    @PostMapping("/packages")
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<PackageResponse> create(@Valid @RequestBody NewPackage body) {
         return Envelope.of(packages.create(body));
     }
 
-    @PutMapping("/packages/{id}")
+    @PutMapping("/{id}")
     public Envelope<PackageResponse> update(@PathVariable long id, @Valid @RequestBody PackageChange body) {
         return Envelope.of(packages.update(id, body));
     }

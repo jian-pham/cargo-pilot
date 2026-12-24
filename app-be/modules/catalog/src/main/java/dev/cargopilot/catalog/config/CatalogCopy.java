@@ -1,12 +1,22 @@
 package dev.cargopilot.catalog.config;
 
+import dev.cargopilot.catalog.entity.MenuSetting;
 import dev.cargopilot.catalog.entity.Program;
 import dev.cargopilot.catalog.entity.Subscription;
 import dev.cargopilot.catalog.entity.Tenant;
+import dev.cargopilot.catalog.repository.SoldControlRepository;
+import dev.cargopilot.catalog.repository.SoldProgramRepository;
+import dev.cargopilot.catalog.repository.StandardMenuRepository;
 import dev.cargopilot.catalog.repository.SubscriptionRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.TenantPackages;
+import dev.cargopilot.platform.api.MenuLayer;
+import dev.cargopilot.platform.api.MenuTree;
+import dev.cargopilot.platform.api.MenuValues;
+import dev.cargopilot.platform.api.ProductMenuService.Product;
+import dev.cargopilot.platform.api.ProgramButton;
+import dev.cargopilot.platform.api.StandardMenu;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -27,11 +37,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The names and subscriptions of all companies, in memory, so that a request costs no catalog query. Read again whenever
- * one changes, before the answer to that change is sent. Only this process learns of it: ADR 0009, "As built".
+ * The names and subscriptions of all companies, the programs that are on, and the standard menu, in memory, so that a request costs no
+ * catalog query. Read again whenever one changes, before the answer to that change is sent. Only this process learns of it: ADR 0009,
+ * "As built".
  */
 @Component
-public class CatalogCopy implements TenantPackages {
+public class CatalogCopy implements TenantPackages, StandardMenu {
     private static final Logger log = LoggerFactory.getLogger(CatalogCopy.class);
     private static final int READ_ONLY_DAYS = 14;
     private static final Subscribed NO_SUBSCRIPTION = new Subscribed(PackageUse.NOT_IN_PACKAGE, 0);
@@ -77,15 +88,32 @@ public class CatalogCopy implements TenantPackages {
         }
     }
 
+    /** @param sold only a package gives it to a company */
+    record ProgramState(boolean sold, boolean active) {}
+
+    /** Everything that was read at one moment. */
+    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Set<ProgramButton> buttons, List<MenuValues> menu) {}
+
     private final TenantRepository tenants;
     private final SubscriptionRepository subscriptions;
+    private final SoldProgramRepository programs;
+    private final SoldControlRepository controls;
+    private final StandardMenuRepository settings;
     private final TransactionTemplate tx;
-    private volatile Map<String, Company> companies = Map.of();
+    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Set.of(), List.of());
+    /** The menu of the product, from the first company's database that was opened. Every one has the same: one release wrote them all. */
+    private volatile MenuTree product;
+    private volatile MenuTree standard = MenuTree.of(List.of());
+    private volatile ProductDifference difference;
     private volatile boolean outdated;
 
-    CatalogCopy(TenantRepository tenants, SubscriptionRepository subscriptions, @Qualifier("catalog") PlatformTransactionManager transactions) {
+    CatalogCopy(TenantRepository tenants, SubscriptionRepository subscriptions, SoldProgramRepository programs, SoldControlRepository controls,
+            StandardMenuRepository settings, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.tenants = tenants;
         this.subscriptions = subscriptions;
+        this.programs = programs;
+        this.controls = controls;
+        this.settings = settings;
         this.tx = new TransactionTemplate(transactions);
         this.tx.setReadOnly(true);
         // Its own: it also runs right after a commit, while the transaction that ended is still in place.
@@ -94,39 +122,97 @@ public class CatalogCopy implements TenantPackages {
 
     @Override
     public PackageUse useOf(String tenant, String program) {
-        var company = tenant == null ? null : companies.get(tenant);
-        return company == null ? PackageUse.NOT_IN_PACKAGE : company.useOf(program, LocalDate.now(company.zone()));
+        var current = now;
+        var company = tenant == null ? null : current.companies().get(tenant);
+        var state = current.programs().get(program);
+        return company == null || state == null ? PackageUse.NOT_IN_PACKAGE : useOf(company, program, state, LocalDate.now(company.zone()));
+    }
+
+    /** Turned off comes before everything else: it is so for all companies, whatever they bought. */
+    static PackageUse useOf(Company company, String program, ProgramState state, LocalDate today) {
+        if (!state.active()) {
+            return PackageUse.OFF;
+        }
+        return state.sold() ? company.useOf(program, today) : PackageUse.FULL;
     }
 
     @Override
     public Subscribed subscriptionOf(String tenant) {
-        var company = tenant == null ? null : companies.get(tenant);
+        var company = tenant == null ? null : now.companies().get(tenant);
         return company == null ? NO_SUBSCRIPTION : company.subscriptionOn(LocalDate.now(company.zone()));
     }
 
     /** Null for a company that nobody knows. */
     String nameOf(String tenant) {
-        var company = companies.get(tenant);
+        var company = now.companies().get(tenant);
         return company == null ? null : company.name();
     }
 
     /** Null for a company that nobody knows. */
     ZoneId zoneOf(String tenant) {
-        var company = companies.get(tenant);
+        var company = now.companies().get(tenant);
         return company == null ? null : company.zone();
+    }
+
+    @Override
+    public MenuTree menu() {
+        return standard;
+    }
+
+    /** The menu before the standard. Empty until the database of a company was opened. */
+    public Optional<MenuTree> product() {
+        return Optional.ofNullable(product);
+    }
+
+    /**
+     * Called with what each company's database says, before that database is served.
+     *
+     * @throws ProductDifference when it has other programs or buttons than the catalog
+     */
+    synchronized void compare(Product read) {
+        try {
+            ProductDifference.refuse(now.programs().keySet(), now.buttons(), read);
+        } catch (ProductDifference e) {
+            difference = e;
+            throw e;
+        }
+        if (product == null) {
+            product = MenuTree.of(read.menu());
+            merge();
+        }
+    }
+
+    /**
+     * At the start, after the databases were opened. When some were read and all differ, the release itself is wrong and nothing may run.
+     * When only one does, only that company is not served. One that could not be opened says nothing, and is compared later.
+     */
+    void mustHaveAgreed() {
+        if (product == null && difference != null) {
+            throw difference;
+        }
+    }
+
+    private void merge() {
+        if (product != null) {
+            standard = product.with(now.menu(), MenuLayer.STANDARD_PREFIX);
+        }
     }
 
     /** One at a time: the last one to run then sees every change that was stored. */
     synchronized void load() {
-        companies = tx.execute(status -> {
+        now = tx.execute(status -> {
             var byTenant = subscriptions.findAllWithPrograms().stream().collect(Collectors.groupingBy(s -> s.getTenant().getId()));
-            return tenants.findAll().stream()
+            var companies = tenants.findAll().stream()
                     .collect(Collectors.toUnmodifiableMap(Tenant::getCode, t -> Company.of(t, byTenant.getOrDefault(t.getId(), List.of()))));
+            var states = programs.findAll().stream().collect(Collectors.toUnmodifiableMap(Program::getCode, p -> new ProgramState(p.isSold(), p.isActive())));
+            var buttons = controls.findAll().stream().map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet());
+            return new Snapshot(companies, states, buttons, settings.findAll().stream().map(MenuSetting::values).toList());
         });
+        merge();
         outdated = false;
     }
 
-    /** Called inside the transaction that changes a name, a package or a subscription. */
+    /** Called inside the transaction that changes a name, a package, a subscription, a program or the menu. */
     public void loadAfterCommit() {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

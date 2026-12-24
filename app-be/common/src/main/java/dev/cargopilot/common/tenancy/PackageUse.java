@@ -7,5 +7,7 @@ public enum PackageUse {
     READ_ONLY,
     /** The subscription ended longer ago. */
     ENDED,
-    NOT_IN_PACKAGE
+    NOT_IN_PACKAGE,
+    /** The program is turned off for every company, whatever any package has. */
+    OFF
 }

@@ -1,6 +1,5 @@
 package dev.cargopilot.platform.service.impl;
 
-import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.mapping.TextCleaner;
@@ -9,23 +8,28 @@ import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.api.MenuKind;
+import dev.cargopilot.platform.api.MenuNode;
+import dev.cargopilot.platform.api.ProgramButton;
 import dev.cargopilot.platform.constant.PlatformError;
 import dev.cargopilot.platform.dto.NewRole;
 import dev.cargopilot.platform.dto.RoleChange;
+import dev.cargopilot.platform.dto.RoleControlResponse;
 import dev.cargopilot.platform.dto.RoleControlsChange;
 import dev.cargopilot.platform.dto.RoleControlsResponse;
 import dev.cargopilot.platform.dto.RoleResponse;
-import dev.cargopilot.platform.entity.Program;
 import dev.cargopilot.platform.entity.ProgramControl;
 import dev.cargopilot.platform.entity.Role;
 import dev.cargopilot.platform.mapper.RoleMapper;
 import dev.cargopilot.platform.repository.AppUserRepository;
 import dev.cargopilot.platform.repository.ProgramControlRepository;
-import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.repository.RoleRepository;
 import dev.cargopilot.platform.service.RightsService;
 import dev.cargopilot.platform.service.RoleService;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,22 +41,24 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 class RoleServiceImpl implements RoleService {
     private static final Sort BY_CODE = Sort.by("code");
+    /** No program has this code. For controls without a screen, which come last. */
+    private static final String NO_PROGRAM = "";
 
     private final RoleRepository roles;
     private final AppUserRepository users;
     private final ProgramControlRepository controls;
-    private final ProgramRepository programs;
+    private final CompanyMenu menu;
     private final RightsService rights;
     private final PackageCheck packages;
     private final RoleMapper mapper;
     private final CompanySettings settings;
 
-    RoleServiceImpl(RoleRepository roles, AppUserRepository users, ProgramControlRepository controls, ProgramRepository programs, RightsService rights,
+    RoleServiceImpl(RoleRepository roles, AppUserRepository users, ProgramControlRepository controls, CompanyMenu menu, RightsService rights,
             PackageCheck packages, RoleMapper mapper, CompanySettings settings) {
         this.roles = roles;
         this.users = users;
         this.controls = controls;
-        this.programs = programs;
+        this.menu = menu;
         this.rights = rights;
         this.packages = packages;
         this.mapper = mapper;
@@ -119,12 +125,10 @@ class RoleServiceImpl implements RoleService {
             throw Problem.field("controls", FieldError.INVALID);
         }
         var wanted = new HashSet<>(codes);
-        codes.stream().map(ProgramControl::openingOf).filter(all::containsKey).forEach(wanted::add);
+        codes.stream().map(ProgramButton::openingOf).filter(all::containsKey).forEach(wanted::add);
         var added = new HashSet<>(wanted);
         added.removeAll(role.getPermissions());
-        added.stream().filter(code -> !isInPackage(all.get(code), caller)).findFirst().ifPresent(code -> {
-            throw Problem.of(CommonError.NOT_IN_PACKAGE, "the package does not have the screen of " + code);
-        });
+        added.stream().map(code -> all.get(code).getProgramCode()).filter(Objects::nonNull).forEach(program -> packages.requireShown(caller.tenant(), program));
         rights.requireOwn(caller.loginId(), added);
         role.getPermissions().stream().filter(code -> !isInPackage(all.get(code), caller)).forEach(wanted::add);
         role.allowOnly(wanted);
@@ -135,10 +139,18 @@ class RoleServiceImpl implements RoleService {
     }
 
     private RoleControlsResponse answer(Role role, RequestContext caller) {
-        var screens = programs.findAll().stream().collect(Collectors.toMap(Program::getCode, Function.identity()));
-        return new RoleControlsResponse(mapper.toResponse(role), controls.findAllInOrder().stream().filter(control -> isInPackage(control, caller))
-                .map(control -> mapper.toResponse(control, control.getProgramCode() == null ? null : screens.get(control.getProgramCode()),
-                        role.isSystem() || role.getPermissions().contains(control.getCode()), caller.locale())).toList());
+        var ofProgram = controls.findAllByOrderBySortOrderAscIdAsc().stream().filter(control -> isInPackage(control, caller))
+                .collect(Collectors.groupingBy(control -> Objects.requireNonNullElse(control.getProgramCode(), NO_PROGRAM)));
+        var answer = new ArrayList<RoleControlResponse>();
+        menu.now().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM)
+                .forEach(program -> add(answer, program, ofProgram.getOrDefault(program.code(), List.of()), role, caller));
+        add(answer, null, ofProgram.getOrDefault(NO_PROGRAM, List.of()), role, caller);
+        return new RoleControlsResponse(mapper.toResponse(role), answer);
+    }
+
+    private void add(List<RoleControlResponse> answer, MenuNode program, List<ProgramControl> some, Role role, RequestContext caller) {
+        some.forEach(control -> answer.add(mapper.toResponse(control, program,
+                role.isSystem() || role.getPermissions().contains(control.getCode()), caller.locale())));
     }
 
     private Role changeable(long id) {

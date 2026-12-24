@@ -4,13 +4,11 @@ import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.TenantPackages;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
-/** Does the company's package have the program? The access rules say which program a call belongs to. */
+/** Is the program on, and does the company's package have it? The access rules say which program a call belongs to. */
 @Component
 public class PackageCheck {
     /** Caught by the handler of refusals, which answers with the code. */
@@ -28,20 +26,25 @@ public class PackageCheck {
     }
 
     private final TenantPackages packages;
-    private final Set<String> sold;
 
-    PackageCheck(AccessRules rules, TenantPackages packages) {
+    PackageCheck(TenantPackages packages) {
         this.packages = packages;
-        this.sold = rules.rules().stream().filter(AccessRule::belongsToProgram).map(AccessRule::program).collect(Collectors.toUnmodifiableSet());
     }
 
-    /** Whether the menu of the company has this screen. One whose calls belong to no program, such as the users, is in every menu. */
+    /** Whether the company can use this screen today. */
     public boolean shows(String tenant, String program) {
-        if (!sold.contains(program)) {
-            return true;
-        }
         var use = packages.useOf(tenant, program);
         return use == PackageUse.FULL || use == PackageUse.READ_ONLY;
+    }
+
+    /** Refuses a program that {@link #shows} does not show, with the reason. */
+    public void requireShown(String tenant, String program) {
+        if (packages.useOf(tenant, program) == PackageUse.OFF) {
+            throw Problem.of(CommonError.PROGRAM_OFF, "the program " + program + " is turned off");
+        }
+        if (!shows(tenant, program)) {
+            throw Problem.of(CommonError.NOT_IN_PACKAGE, "the package does not have the program " + program);
+        }
     }
 
     /**
@@ -52,11 +55,11 @@ public class PackageCheck {
         switch (packages.subscriptionOf(tenant).use()) {
             case FULL -> { }
             case READ_ONLY -> throw Problem.of(CommonError.SUBSCRIPTION_READ_ONLY, "the subscription has ended, only reading works");
-            case ENDED, NOT_IN_PACKAGE -> throw Problem.of(CommonError.SUBSCRIPTION_ENDED, "the company has no subscription, or it ended");
+            case ENDED, NOT_IN_PACKAGE, OFF -> throw Problem.of(CommonError.SUBSCRIPTION_ENDED, "the company has no subscription, or it ended");
         }
     }
 
-    /** @throws RefusedException when the package does not allow the call */
+    /** @throws RefusedException when the program is off or the package does not allow the call */
     void require(String tenant, AccessRule rule) {
         if (!rule.belongsToProgram()) {
             return;
@@ -69,6 +72,7 @@ public class PackageCheck {
                 }
             }
             case ENDED -> throw new RefusedException(CommonError.SUBSCRIPTION_ENDED, "the subscription and its read-only days have ended");
+            case OFF -> throw new RefusedException(CommonError.PROGRAM_OFF, "the program " + rule.program() + " is turned off");
             case NOT_IN_PACKAGE -> throw new RefusedException(CommonError.NOT_IN_PACKAGE, "the package does not have the program " + rule.program());
         }
     }

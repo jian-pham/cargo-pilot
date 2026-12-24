@@ -1,7 +1,7 @@
 # Menu, programs and who sees them: design
 
-- **Status:** Approved (2026-12-24). Nothing here is built. The section "Bodies" was written after the approval and settles
-  only how the calls look.
+- **Status:** Approved (2026-12-24). The backend of tasks 1 to 4 is built, no screen. The section "Bodies" was written after
+  the approval and settles only how the calls look.
 - **Business:** [Menu, programs and who sees them](../01-business/menu-and-programs.md)
 - **Builds on:** [Menu](menu.md), [roles and controls](roles-and-controls.md), [three levels](three-levels.md)
 - **Module:** `catalog` for the standard, `platform` for the tenant
@@ -110,10 +110,10 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 
 ## Tasks
 
-- [ ] 1. The merge of the layers, and `menu_setting` in both databases (AC-1, AC-2)
-- [ ] 2. Programs on and off (AC-4)
-- [ ] 3. Calls and screens of the system administrator (AC-5, AC-8)
-- [ ] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7)
+- [x] 1. The merge of the layers, and `menu_setting` in both databases (AC-1, AC-2)
+- [x] 2. Programs on and off (AC-4), in the backend
+- [ ] 3. Calls and screens of the system administrator (AC-5, AC-8). The calls are built
+- [ ] 4. The program `ADM_MNU_MST` (AC-3, AC-6, AC-7). The backend is built
 - [ ] 5. The rights grid, used by `ADM_MNU_ROL` and the starting roles
 
 Task 5 for the roles of a tenant belongs to roles and controls, which is approved, and does not wait for this file.

@@ -10,14 +10,13 @@ import dev.cargopilot.platform.config.SettingDeclarations.Setting;
 import dev.cargopilot.platform.dto.OptionChange;
 import dev.cargopilot.platform.dto.OptionResponse;
 import dev.cargopilot.platform.dto.OptionSubjectResponse;
-import dev.cargopilot.platform.entity.Program;
 import dev.cargopilot.platform.entity.SettingValue;
 import dev.cargopilot.platform.repository.OptionVersionRepository;
-import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.repository.SettingValueRepository;
 import dev.cargopilot.platform.service.OptionService;
 import dev.cargopilot.platform.service.impl.SettingResolver.Stored;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,17 +31,15 @@ import tools.jackson.databind.json.JsonMapper;
 class OptionServiceImpl implements OptionService, CompanySettings {
     private final SettingDeclarations declared;
     private final SettingValueRepository values;
-    private final ProgramRepository programs;
     private final PackageCheck packages;
     private final OptionPlaces places;
     private final OptionVersionRepository versions;
     private final JsonMapper json;
 
-    OptionServiceImpl(SettingDeclarations declared, SettingValueRepository values, ProgramRepository programs, PackageCheck packages, OptionPlaces places,
+    OptionServiceImpl(SettingDeclarations declared, SettingValueRepository values, PackageCheck packages, OptionPlaces places,
             OptionVersionRepository versions, JsonMapper json) {
         this.declared = declared;
         this.values = values;
-        this.programs = programs;
         this.packages = packages;
         this.places = places;
         this.versions = versions;
@@ -60,34 +57,34 @@ class OptionServiceImpl implements OptionService, CompanySettings {
     public List<OptionSubjectResponse> list(RequestContext caller) {
         var stored = values.findByLoginIdIsNull().stream()
                 .collect(Collectors.toMap(value -> key(value.getPlace(), value.getName()), value -> json.readTree(value.getValue())));
-        var screens = programs.findByCodeInOrderByCode(declared.places().keySet()).stream()
-                .filter(program -> packages.shows(caller.tenant(), program.getCode())).toList();
+        var names = places.screens(caller.locale());
+        names.keySet().removeIf(screen -> !packages.shows(caller.tenant(), screen));
         var subjects = new ArrayList<OptionSubjectResponse>();
         declared.blocks().forEach((block, settings) -> {
-            var using = screens.stream().filter(screen -> declared.places().get(screen.getCode()).uses().contains(block)).toList();
+            var using = new LinkedHashMap<>(names);
+            using.keySet().removeIf(screen -> !declared.places().get(screen).uses().contains(block));
             if (!using.isEmpty()) {
                 subjects.add(new OptionSubjectResponse(SettingResolver.blockPlace(block), places.text("block." + block, caller.locale()),
                         options(SettingResolver.blockPlace(block), settings, using, stored, caller.locale())));
             }
         });
-        for (var screen : screens) {
-            var own = declared.places().get(screen.getCode()).values();
+        names.forEach((screen, label) -> {
+            var own = declared.places().get(screen).values();
             if (!own.isEmpty()) {
-                subjects.add(new OptionSubjectResponse(screen.getCode(), screen.nameIn(caller.locale()),
-                        options(screen.getCode(), own, List.of(), stored, caller.locale())));
+                subjects.add(new OptionSubjectResponse(screen, label, options(screen, own, Map.of(), stored, caller.locale())));
             }
-        }
+        });
         return subjects;
     }
 
-    private List<OptionResponse> options(String place, Map<String, Setting> settings, List<Program> screens, Map<String, JsonNode> stored, Locale locale) {
+    private List<OptionResponse> options(String place, Map<String, Setting> settings, Map<String, String> screens, Map<String, JsonNode> stored, Locale locale) {
         return settings.entrySet().stream().map(entry -> {
             String name = entry.getKey();
             var setting = entry.getValue();
             return new OptionResponse(name, places.text(name, locale), places.text(name + ".help", locale), setting.type(), setting.choices(), setting.min(), setting.max(),
                     setting.initial(), counting(setting, stored.get(key(place, name))),
-                    screens.stream().map(screen -> new OptionResponse.OnScreen(screen.getCode(), screen.nameIn(locale),
-                            counting(setting, stored.get(key(screen.getCode(), name))))).toList());
+                    screens.entrySet().stream().map(screen -> new OptionResponse.OnScreen(screen.getKey(), screen.getValue(),
+                            counting(setting, stored.get(key(screen.getKey(), name))))).toList());
         }).toList();
     }
 

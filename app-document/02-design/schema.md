@@ -6,7 +6,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | Schema | Tables |
 | --- | --- |
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
-| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `setting_value`, `option_version`, `option_backup` |
+| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `menu_setting`, `setting_value`, `option_version`, `option_backup` |
 | `master` | `trade_partner` |
 
 ```mermaid
@@ -33,6 +33,12 @@ erDiagram
 `program_control` is what can be allowed on a screen, with its names. Its code is the permission itself, such as `partner:write`. A
 migration that adds a screen adds its controls too, and one that adds the screen of an older right sets `program_code` on it.
 
+A new screen or control needs a row in the catalog too, in `program` or `program_control` of a migration of `catalog`. The application
+compares the two lists each time it opens a company's database. It does not serve a company that differs, and does not start when all do.
+
+`menu_setting` is what the company changed in its menu, one row for an area, group or screen, and only the values that differ from the
+standard. No key points from it to them: one that is gone is passed over ([Menu and programs](menu-management.md)).
+
 A role with `system`, which is `ADMIN`, has every control and no rows in `role_permission`. `app_user.role_code` is empty and not used:
 only an old migration of the sample data still writes it, and a later one moves it to `user_role`.
 
@@ -46,11 +52,15 @@ its own connection pool, persistence unit and migration history.
 | `customer` | Who pays |
 | `tenant` | A company: a code that never changes, its country, currency, time zone, language and state |
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
-| `program`, `package`, `package_program` | What can be sold, and in which package |
+| `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`) |
+| `program_control` | The buttons of each, the same list as in every company |
+| `package`, `package_program` | What is sold together |
+| `menu_setting` | What the standard menu changes of the product, the same shape as in a company |
+| `starting_role`, `starting_role_control` | What the roles of a new company may do. Read when it is activated for the first time |
 | `subscription` | A tenant's package for a period. The database refuses two that overlap |
 | `system_account` | System administrators, with the hash of the link that may choose their password |
 | `system_refresh_token` | Their sessions, as `refresh_token` in a company's database |
-| `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package or administrator |
+| `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package, program, menu entry, starting role or administrator |
 
 ```mermaid
 erDiagram
@@ -60,10 +70,13 @@ erDiagram
     package ||--o{ subscription : "is sold as"
     package ||--o{ package_program : lists
     program ||--o{ package_program : "is in"
+    program ||--o{ program_control : "can be allowed on"
+    starting_role ||--o{ starting_role_control : gives
+    program_control ||--o{ starting_role_control : "is given by"
     system_account ||--o{ system_refresh_token : holds
 ```
 
-The application keeps packages and subscriptions in memory and checks them on each request.
+The application keeps packages, subscriptions, programs and the standard menu in memory and checks them on each request.
 
 `migration-dev` adds demo users, offices and partners to `acme` and `globex`, and to the catalog one customer with these two and the
 system administrator `sysadmin`. It runs only in the `dev` profile. A tenant added on a screen starts empty there too. The two connections are written by the application at each start, encrypted with that machine's key.

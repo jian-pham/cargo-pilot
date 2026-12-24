@@ -1,15 +1,14 @@
 package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.common.security.PackageCheck;
+import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.config.SettingDeclarations;
 import dev.cargopilot.platform.config.SettingDeclarations.Setting;
-import dev.cargopilot.platform.entity.MenuEntry;
-import dev.cargopilot.platform.repository.ProgramRepository;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 
@@ -18,13 +17,13 @@ import org.springframework.stereotype.Component;
 class OptionPlaces {
     private final SettingDeclarations declared;
     private final PackageCheck packages;
-    private final ProgramRepository programs;
+    private final CompanyMenu menu;
     private final MessageSource texts;
 
-    OptionPlaces(SettingDeclarations declared, PackageCheck packages, ProgramRepository programs, MessageSource texts) {
+    OptionPlaces(SettingDeclarations declared, PackageCheck packages, CompanyMenu menu, MessageSource texts) {
         this.declared = declared;
         this.packages = packages;
-        this.programs = programs;
+        this.menu = menu;
         this.texts = texts;
     }
 
@@ -44,9 +43,12 @@ class OptionPlaces {
         return declared.places().containsKey(place) && !packages.shows(tenant, place) ? Optional.empty() : find(place, name);
     }
 
-    /** The names of all screens with something to set, by code. */
+    /** The names of all screens with something to set, by code, as the company calls them and in the order of its menu. */
     Map<String, String> screens(Locale locale) {
-        return programs.findByCodeInOrderByCode(declared.places().keySet()).stream().collect(Collectors.toMap(MenuEntry::getCode, screen -> screen.nameIn(locale)));
+        var screens = new LinkedHashMap<String, String>();
+        menu.now().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && declared.places().containsKey(node.code()))
+                .forEach(node -> screens.put(node.code(), node.nameIn(locale)));
+        return screens;
     }
 
     String text(String name, Locale locale) {

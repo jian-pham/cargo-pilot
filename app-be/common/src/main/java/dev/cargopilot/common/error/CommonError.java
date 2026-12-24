@@ -9,6 +9,8 @@ public enum CommonError implements ErrorCode {
     FORBIDDEN(403, "forbidden"),
     /** The package of the company does not have the program. */
     NOT_IN_PACKAGE(403, "notInPackage"),
+    /** The system administrator turned the program off, for every company. */
+    PROGRAM_OFF(403, "programOff"),
     /** The subscription has ended, and its read-only days run. */
     SUBSCRIPTION_READ_ONLY(403, "subscriptionReadOnly"),
     /** The read-only days are over as well. */
@@ -19,6 +21,10 @@ public enum CommonError implements ErrorCode {
     STALE_VERSION(409, "staleVersion"),
     /** Of a company, or of the system: somebody must be left who can let the others in. */
     LAST_ADMINISTRATOR(409, "lastAdministrator"),
+    /** An area or group of the menu cannot be deleted while something is in it. */
+    MENU_NOT_EMPTY(409, "menuNotEmpty"),
+    /** Without this program a company could not manage itself, so it is neither hidden nor turned off. */
+    MENU_NEEDED(409, "menuNeeded"),
     TOO_LARGE(413, "tooLarge"),
     UNSUPPORTED_MEDIA_TYPE(415, "unsupportedMediaType"),
     INTERNAL(500, "internal"),

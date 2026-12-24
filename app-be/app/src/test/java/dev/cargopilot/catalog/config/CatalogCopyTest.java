@@ -1,11 +1,16 @@
 package dev.cargopilot.catalog.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.cargopilot.catalog.config.CatalogCopy.Company;
 import dev.cargopilot.catalog.config.CatalogCopy.Period;
+import dev.cargopilot.catalog.config.CatalogCopy.ProgramState;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.TenantPackages.Subscribed;
+import dev.cargopilot.platform.api.ProductMenuService.Product;
+import dev.cargopilot.platform.api.ProgramButton;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -34,6 +39,31 @@ class CatalogCopyTest {
         assertThat(company.useOf("A", LAST_DAY.plusDays(14))).isEqualTo(PackageUse.READ_ONLY);
         assertThat(company.useOf("B", LAST_DAY.plusDays(14))).isEqualTo(PackageUse.NOT_IN_PACKAGE);
         assertThat(company.useOf("A", LAST_DAY.plusDays(15))).isEqualTo(PackageUse.ENDED);
+    }
+
+    /** Menu, AC-4 */
+    @Test
+    void turnedOffComesBeforeThePackageAndWhatIsNotSoldNeedsNone() {
+        var company = company(period(LocalDate.of(2026, 1, 1), LAST_DAY, "A"));
+        var late = LAST_DAY.plusDays(15);
+        assertThat(CatalogCopy.useOf(company, "A", new ProgramState(true, false), LAST_DAY)).isEqualTo(PackageUse.OFF);
+        assertThat(CatalogCopy.useOf(company, "A", new ProgramState(true, false), late)).isEqualTo(PackageUse.OFF);
+        assertThat(CatalogCopy.useOf(company, "A", new ProgramState(true, true), late)).isEqualTo(PackageUse.ENDED);
+        assertThat(CatalogCopy.useOf(company, "B", new ProgramState(false, true), late)).isEqualTo(PackageUse.FULL);
+        assertThat(CatalogCopy.useOf(company, "B", new ProgramState(false, false), LAST_DAY)).isEqualTo(PackageUse.OFF);
+    }
+
+    /** The application does not start when no company agrees with the catalog, and does when one of them does. */
+    @Test
+    void theStartFailsOnlyWhenEveryDatabaseDiffers() {
+        var copy = new CatalogCopy(null, null, null, null, null, null);
+        copy.mustHaveAgreed();
+        var other = new Product(List.of(), Set.of("NEW"), Set.of(new ProgramButton("NEW", "new:read")));
+        assertThatThrownBy(() -> copy.compare(other)).isInstanceOf(ProductDifference.class).hasMessageContaining("NEW not in the catalog").hasMessageContaining("new:read");
+        assertThatThrownBy(copy::mustHaveAgreed).isInstanceOf(ProductDifference.class);
+        assertThat(new CatalogFailureAnalyzer().analyze(new IllegalStateException(catchThrowable(copy::mustHaveAgreed))).getAction()).contains("new migration");
+        copy.compare(new Product(List.of(), Set.of(), Set.of()));
+        copy.mustHaveAgreed();
     }
 
     @Test
