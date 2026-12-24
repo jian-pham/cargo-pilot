@@ -1,0 +1,86 @@
+// Do the documents, the screens and the tests agree? Usage: node scripts/spec-check.mjs
+// Fails when a built screen has no design or no story. Criteria without a test are only listed: a feature is built in steps.
+// The calls are compared with api.md by ApiListTest in the backend, not here.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1e8 })
+  .split('\n').filter((file) => file && existsSync(file));
+const all = (pattern) => files.filter((file) => pattern.test(file)).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+const problems = [];
+
+const designs = all(/^app-document\/02-design\/.*\.md$/).map(({ text }) => text).join('\n');
+const stories = all(/^app-fe\/stories\/screens\/.*\.stories\.tsx$/).map(({ text }) => text).join('\n');
+const screens = new Set(all(/^app-fe\/src\/modules\/.*\/screens\.ts$/).flatMap(({ text }) => [...text.matchAll(/program: '(\w+)'/g)].map((found) => found[1])));
+if (!screens.size) problems.push('no screen was found in app-fe/src/modules/*/screens.ts: does this check still read them the right way?');
+for (const code of screens) {
+  if (!new RegExp(`\\b${code}\\b`).test(designs)) problems.push(`${code}: no document in app-document/02-design names this screen`);
+  // A record has its number behind the code: at('ADM_ORG_ROL_3').
+  if (!new RegExp(`\\bat\\('${code}(_[a-z0-9]+)?'`).test(stories)) problems.push(`${code}: no story in app-fe/stories/screens opens this screen (ADR 0027)`);
+}
+
+// The pages of system administrators. They have no Storybook yet, so only their design is asked for.
+for (const file of files) {
+  const page = file.match(/^app-fe\/app\/system\/\[lang\]\/([^[]+)\/page\.tsx$/)?.[1];
+  if (page && !designs.includes(`\`/${page}\``) && !designs.includes(`\`/system/{lang}/${page}\``)) {
+    problems.push(`/system/{lang}/${page}: no document in app-document/02-design names this page by its address`);
+  }
+}
+
+/** The word before a number, as in "users AC-3" or `andTenantsAc9`, and the document it means. */
+const FEATURES = {
+  history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',
+  users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment',
+};
+/** What a number without a word means in these files. The first match counts. */
+const DEFAULTS = [
+  [/History|history|Gateway/, 'history'], [/Setting|Option|settings/, 'settings'], [/PackageOnEach|SystemCalls|Catalog|tenants/, 'tenants'],
+  [/Roles|Rights|controls/, 'roles'], [/Users|Offices|administration/, 'users'], [/Menu|Program|menu/, 'menu'],
+];
+const proven = new Map(Object.values(FEATURES).map((name) => [name, new Set()]));
+const unclear = new Set();
+
+for (const { file, text } of all(/Test\.java$|\.spec\.ts$|\.test\.mjs$/)) {
+  const usual = DEFAULTS.find(([pattern]) => pattern.test(file.split('/').at(-1)))?.[1];
+  const add = (word, number) => {
+    const feature = FEATURES[word?.toLowerCase()] ?? FEATURES[usual];
+    if (feature) proven.get(feature).add(Number(number)); else unclear.add(file);
+  };
+  // "users AC-1, AC-3 and AC-4", "Users AC-1 to 3"
+  for (const [group, word] of text.matchAll(/(?:\b([A-Za-z]+),? )?\bAC-\d+(?:(?:, | and | to )(?:AC-)?\d+\b)*/g)) {
+    const numbers = [...group.matchAll(/( to )?(?:AC-)?(\d+)/g)];
+    numbers.forEach(([, range, number], index) => {
+      for (let n = range ? Number(numbers[index - 1][2]) + 1 : Number(number); n <= Number(number); n++) add(word, n);
+    });
+  }
+  // void ac3AndAc9..., void ac6AndTenantsAc9..., void ac1ToAc3And...
+  for (const [, name] of text.matchAll(/void (ac\d\w*)/g)) {
+    let last = 0;
+    for (const [, range, word, number] of name.matchAll(/(?:(To)|And([A-Z][a-z]+)?)?[aA]c(\d+)/g)) {
+      for (let n = range ? last + 1 : Number(number); n <= Number(number); n++) add(word, n);
+      last = Number(number);
+    }
+  }
+}
+
+console.log('Criteria that no test names, in approved documents:');
+let missing = 0;
+for (const { file, text } of all(/^app-document\/0[12]-\w+\/[a-z][\w-]*\.md$/)) {
+  const criteria = [...text.matchAll(/^- \*\*AC-(\d+)/gm)].map((found) => Number(found[1]));
+  if (!criteria.length || !/^- \*\*Status:\*\* (Approved|Built|Accepted)/m.test(text)) continue;
+  const name = file.split('/').at(-1).replace('.md', '');
+  if (!proven.has(name)) { problems.push(`${file}: has criteria, but FEATURES in scripts/spec-check.mjs does not know it`); continue; }
+  const open = criteria.filter((number) => !proven.get(name).has(number));
+  missing += open.length;
+  if (open.length) console.log(`  ${name}: ${open.map((number) => `AC-${number}`).join(', ')} (${criteria.length - open.length} of ${criteria.length} have one)`);
+}
+if (!missing) console.log('  none');
+for (const file of unclear) console.log(`  ${file}: say which feature is meant, such as "users AC-3"`);
+
+if (problems.length) {
+  console.error(`\n${problems.join('\n')}`);
+  process.exit(1);
+}
+console.log(`ok: ${screens.size} screens have a design and a story`);
