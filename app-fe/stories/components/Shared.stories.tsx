@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { action } from 'storybook/actions';
 import { Ship } from '@/common/art/Ship';
-import { BrandMark } from '@/common/art/SignInArt';
+import { BrandMark, Logo } from '@/common/art/SignInArt';
 import { CopyField } from '@/common/components/CopyField';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
@@ -32,7 +32,7 @@ export const Status: Story = {
 export const Pages: Story = { render: () => <Pager meta={{ page: 1, size: 50, total: 130 }} onPage={action('page')} /> };
 export const WhileLoading: Story = { render: () => <Loading /> };
 export const Switches: Story = { render: () => <div className="flex gap-2"><LocaleSwitch /><ThemeSwitch initial="system" /></div> };
-export const Art: Story = { render: () => <div className="flex items-center gap-8"><BrandMark /><Ship /></div> };
+export const Art: Story = { render: () => <div className="flex items-center gap-8"><Logo name="Cargo Pilot" /><BrandMark /><Ship /></div> };
 /** New: no screen uses it yet. Meant for a link that is shown once. */
 export const CopyOnce: Story = { render: () => <CopyField label="Link for the first administrator" value="https://example.com/password#k7Qm2" note="Works for 24 hours, and only once." /> };
 /** New: no screen uses it yet. Meant for a record that is read, not edited. */

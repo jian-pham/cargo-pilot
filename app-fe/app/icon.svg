@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 316">
+  <!-- The cab of src/common/art/SignInArt.tsx with thicker lines, for 16 pixels. The browser's theme chooses the colour. -->
+  <style>g { fill: #0c66e4; stroke: #0c66e4 } @media (prefers-color-scheme: dark) { g { fill: #579dff; stroke: #579dff } }</style>
+  <g transform="translate(59 53) translate(-52.36) skewX(14)" stroke-width="12" stroke-linejoin="round">
+    <path d="M2-14C50-10 92 8 116 36H26C24 16 16 0 2-14Z"/>
+    <path fill-rule="evenodd" d="M24 58H112C126 58 133 63 138 74L154 110 208 122C226 126 236 136 239 152L250 206H226C224 176 206 160 182 160 156 160 138 178 134 210H0V196H16C22 196 24 193 24 187ZM42 76V184C42 190 41 191 39 192H118C124 162 146 144 182 142 200 142 212 146 222 154 219 144 214 139 204 137L142 124 122 82C120 77 118 76 112 76Z"/>
+    <path stroke="none" d="M62 92H108L119 116H70C64 116 62 114 62 108Z"/>
+  </g>
+</svg>
