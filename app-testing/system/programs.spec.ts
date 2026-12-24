@@ -95,7 +95,7 @@ test('AC-11, AC-12 the index of a program is its place in the menu, and each lis
   await expect(page.getByTestId('record-panel')).toContainText('Place in the menu');
   await openMenu(page, entry);
   await page.getByTestId('action-row-standard').click();
-  await expect(entry.getByRole('gridcell').first()).toHaveText('2');
+  await expect(entry.getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.2$/);
   await openMenu(page, entry);
   await page.getByTestId('action-row-program').click();
   await expect(page).toHaveURL(/\/system\/en\/programs\?open=ADM_ORG_USR$/);

@@ -104,7 +104,7 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
   kind in front because an area and a group could share a code. A program does so too: `programs?open=MDM_CMP_PTN`. The levels above
   an entry that a link asks for are opened.
 - The group of a program is chosen in a tree of areas (`TreeInput`), which the owner asked for on 2026-12-24. The area of a group is chosen in a plain list, which has one level.
-- Shown or hidden is a switch in the row. The index is counted from `sortOrder`, so no two are the same and nothing is stored for it. Dragging a row,
+- Shown or hidden is a switch in the row. The index is counted from `sortOrder`, so no two are the same and nothing is stored for it; `numberOf` puts those of the levels above before it. Dragging a row,
   "Move up", "Move down" and the index in the form all save the `sortOrder` between the new neighbours; only when no number is
   left there are the others of that level numbered anew (`src/common/menu/tree.ts`).
 - A new area or group is typed in a row of the tree (`new-entry.ts`). It is there only in the browser until it is saved.

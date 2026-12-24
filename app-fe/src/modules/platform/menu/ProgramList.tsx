@@ -32,7 +32,7 @@ export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   );
   const make = cargoColumns<Program>(t);
   const columns: ListColumn<Program>[] = [
-    { key: 'index', header: common('index'), width: 80, cell: (p) => places?.get(p.code)?.index },
+    { key: 'index', header: common('index'), width: 80, cell: (p) => places?.get(p.code)?.number },
     make.text('code', { width: 150 }),
     make.text('name'),
     { key: 'place', header: t('place'), cell: (p) => `${p.area.name} › ${p.group.name}` },

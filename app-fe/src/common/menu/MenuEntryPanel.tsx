@@ -11,7 +11,7 @@ import { type MenuApi, useMenuNodes } from './hooks';
 import { iconName } from './icons';
 import { MenuEntryForm } from './MenuEntryForm';
 import { nameIn } from './names';
-import { idOf, indexOf, parentOf, siblingsOf } from './tree';
+import { idOf, numberOf, parentOf } from './tree';
 
 type Props = {
   panel: PanelState; api: MenuApi; canWrite: boolean;
@@ -46,7 +46,7 @@ export function MenuEntryPanel({ panel, api, canWrite, onSaved }: Props) {
           <>
             {saved && <Notice tone="success">{common('saved')}</Notice>}
             <DetailList items={[
-              { label: common('index'), value: indexOf(siblingsOf(nodes, node), node) },
+              { label: common('index'), value: numberOf(nodes, node) },
               { label: common('mainName'), value: node.name },
               { label: common('otherNames'), value: Object.entries(node.names).map(([language, name]) => `${language}: ${name}`).join(', ') || null },
               ...(node.kind === 'AREA' ? [{ label: t('icon'), value: t(`icons.${iconName(node.code, node.icon)}`) }] : [{ label: t('place'), value: levels.join(' › ') || null }]),

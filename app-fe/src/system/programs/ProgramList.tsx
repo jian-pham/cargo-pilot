@@ -44,7 +44,7 @@ export function ProgramList() {
   const found = useMemo(() => all && { data: inOrder(all, places).filter((p) => plain([p.code, p.name, ...Object.values(p.names)].join(' ')).includes(plain(q))), meta: null }, [all, places, q]);
   const make = cargoColumns<Program>(t);
   const columns: ListColumn<Program>[] = [
-    { key: 'index', header: common('index'), width: 80, cell: (p) => places?.get(p.code)?.index },
+    { key: 'index', header: common('index'), width: 80, cell: (p) => places?.get(p.code)?.number },
     make.record('code', { header: system('code'), width: 160 }),
     { key: 'name', header: common('name'), cell: (p) => nameIn(p, locale) },
     { key: 'controls', header: t('controls'), wrap: true, cell: (p) => p.controls.map(({ name }) => name).join(', ') },

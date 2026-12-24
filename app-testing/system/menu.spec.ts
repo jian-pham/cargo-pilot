@@ -122,7 +122,7 @@ test('AC-15 a row is dragged to another place of its level, and into another gro
   const before = await order('PROGRAM:MDM_LOC');
   await drag('PROGRAM:MDM_LOC_CTY', 'PROGRAM:MDM_LOC_LCN', 0.1);
   await expect.poll(async () => (await order('PROGRAM:MDM_LOC'))[0]).toBe('PROGRAM:MDM_LOC_CTY');
-  await expect(row(page, 'PROGRAM:MDM_LOC_CTY').getByRole('gridcell').first()).toHaveText('1');
+  await expect(row(page, 'PROGRAM:MDM_LOC_CTY').getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.1$/);
 
   // Below a closed group: to its end.
   await drag('PROGRAM:MDM_LOC_CTY', 'GROUP:MDM_FIN', 0.9);
@@ -156,7 +156,7 @@ test('AC-16 the group of a screen is chosen in a tree of areas, with the mouse, 
   await page.getByTestId('action-submit').click();
   await expect(page.getByTestId('record-panel')).toContainText('Master data › Places');
   // The tree is drawn anew with the row in its new group, and only then has its menu.
-  await expect(row(page, 'PROGRAM:MDM_FIN_BNK').getByRole('gridcell').first()).toHaveText('5');
+  await expect(row(page, 'PROGRAM:MDM_FIN_BNK').getByRole('gridcell').first()).toHaveText(/^\d+\.\d+\.5$/);
   await act(page, 'MDM_FIN_BNK', 'standard');
   await expect(page.getByTestId('record-panel')).not.toContainText('Master data › Places');
 });

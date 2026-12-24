@@ -22,7 +22,7 @@ import { iconName, MENU_ICONS } from './icons';
 import { MenuEntryPanel } from './MenuEntryPanel';
 import { nameIn } from './names';
 import { changesFor, NEW_ROW, type NewEntry, newEntryAt, withNewRow, wrongCode } from './new-entry';
-import { changeOf, dropped, idOf, indexOf, keyOf, moved, parentOf, type Row, rowsOf, siblingsOf } from './tree';
+import { changeOf, dropped, idOf, keyOf, moved, numberOf, parentOf, type Row, rowsOf, siblingsOf } from './tree';
 import type { MenuNode } from './types';
 
 /** What was changed or added here is only of use to developers, so only their build has the column (`NEXT_PUBLIC_TRIAL`). */
@@ -113,7 +113,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
       onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveNew(); if (e.key === 'Escape') setAdding(null); }} />
   );
   const columns: ListColumn<Row>[] = [
-    { key: 'index', header: common('index'), width: 80, cell: ({ node, isNew }) => (isNew ? null : indexOf(siblingsOf(nodes ?? [], node), node)) },
+    { key: 'index', header: common('index'), width: 100, cell: ({ node, isNew }) => (isNew ? null : numberOf(nodes ?? [], node)) },
     {
       key: 'name', header: common('name'), minWidth: 240,
       cell: ({ node, depth, children, open: shown, isNew }) => {

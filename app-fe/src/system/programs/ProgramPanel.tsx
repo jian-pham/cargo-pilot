@@ -36,7 +36,7 @@ export function ProgramPanel({ panel }: { panel: PanelState }) {
         <>
           {saved && <Notice tone="success">{common('saved')}</Notice>}
           <DetailList items={[
-            { label: common('index'), value: place?.index ?? null },
+            { label: common('index'), value: place?.number ?? null },
             { label: common('mainName'), value: program.name },
             { label: common('otherNames'), value: Object.entries(program.names).map(([language, name]) => `${language}: ${name}`).join(', ') || null },
             { label: t('packages'), value: program.sold ? program.packages : t('everyCompany') },

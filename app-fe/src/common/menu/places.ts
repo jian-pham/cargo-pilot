@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { type MenuApi, useMenuNodes } from './hooks';
-import { indexOf, siblingsOf } from './tree';
+import { indexOf, numberOf, siblingsOf } from './tree';
 import type { MenuNode } from './types';
 
-export type Place = { node: MenuNode; /** Those of its group, itself included. */ siblings: MenuNode[]; index: number; /** In the whole menu. */ order: number };
+export type Place = { node: MenuNode; /** Those of its group, itself included. */ siblings: MenuNode[]; index: number; /** As people see it, such as 7.1.3. */ number: string; /** In the whole menu. */ order: number };
 
 /** Where each program stands in the menu, by its code. Undefined while that is not known: a list of programs is of use without it too. */
 export function usePlaces(api: MenuApi): Map<string, Place> | undefined {
@@ -11,7 +11,7 @@ export function usePlaces(api: MenuApi): Map<string, Place> | undefined {
   return useMemo(() => nodes && new Map(nodes.flatMap((node, order) => {
     if (node.kind !== 'PROGRAM') return [];
     const siblings = siblingsOf(nodes, node);
-    return [[node.code, { node, siblings, index: indexOf(siblings, node), order }]];
+    return [[node.code, { node, siblings, index: indexOf(siblings, node), number: numberOf(nodes, node), order }]];
   })), [nodes]);
 }
 

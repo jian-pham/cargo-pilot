@@ -20,6 +20,13 @@ export const changeOf = ({ kind, code, version }: MenuNode, fields: Omit<MenuCha
 /** The place that people see: 1 for the first entry of its level. */
 export const indexOf = (siblings: MenuNode[], node: MenuNode) => siblings.indexOf(node) + 1;
 
+/** That index behind those of the levels above, as chapters are numbered: 7.1.3 is the third screen of the first group of the seventh area. */
+export function numberOf(nodes: MenuNode[], node: MenuNode): string {
+  const parent = parentOf(nodes, node);
+  const index = indexOf(siblingsOf(nodes, node), node);
+  return parent ? `${numberOf(nodes, parent)}.${index}` : String(index);
+}
+
 /** What to save so that an entry stands one place higher (-1) or lower (1). */
 export const moved = (siblings: MenuNode[], node: MenuNode, by: -1 | 1) => placed(siblings, node, indexOf(siblings, node) + by);
 
