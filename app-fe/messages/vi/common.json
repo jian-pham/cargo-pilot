@@ -5,6 +5,7 @@
   "required": "Bắt buộc", "retry": "Thử lại",
   "readOnly": "Bạn chỉ được xem bản ghi này, không được sửa.", "close": "Đóng", "cancel": "Hủy", "choose": "Chọn…",
   "nothingFound": "Không tìm thấy.", "datePattern": "nn/tt/nnnn", "openCalendar": "Mở lịch của {name}",
+  "animations": "Hiệu ứng chuyển động", "animationsNotSaved": "Không lưu được lựa chọn hiệu ứng của bạn.",
   "language": "Ngôn ngữ", "signOut": "Đăng xuất", "leaveTitle": "Rời trang mà không lưu?",
   "leaveText": "Những gì đã nhập ở trang này sẽ mất.", "leave": "Rời trang, không lưu",
   "copy": "Sao chép", "copied": "Đã sao chép",

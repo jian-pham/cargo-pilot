@@ -19,8 +19,9 @@ The languages are the same on both sites, so they have one public call outside: 
 | POST | `/auth/refresh`, public | `{refreshToken}` | 200, the same | 401 `badRefreshToken` |
 | POST | `/auth/logout`, public | `{refreshToken}` | 204 | |
 | POST | `/auth/password`, public | `{token, password}` | 204. Spends a link and sets the password | 401 `badLink` |
-| GET | `/context` | | 200 `{loginId, displayName, shortcuts}` | |
+| GET | `/context` | | 200 `{loginId, displayName, shortcuts, animations}` | |
 | PUT | `/shortcuts` | `{shortcuts}`, the keys this person chose; see [Shortcuts of a user](shortcuts-of-users.md) | 204 | |
+| PUT | `/animations` | `{animations}`, whether this person wants to see things move | 204 | |
 
 After several wrong passwords the answer stays `badCredentials`, also while the account is locked.
 

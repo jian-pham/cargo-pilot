@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 class SettingsTest extends CompanyTest {
     private static final String PARTNERS = "/api/settings/MDM_CMP_PTN";
     private static final String KEYS = "/api/settings/shortcuts";
+    private static final String ANIMATIONS = "/api/settings/animations";
     private static final String OWN = PARTNERS + "/own-columns";
 
     @Autowired
@@ -121,6 +122,30 @@ class SettingsTest extends CompanyTest {
         }
         assertThat(keys(ida)).isEqualTo("{}");
         refused(401, "unauthenticated", "PUT", KEYS, null, "{\"shortcuts\":{}}");
+    }
+
+    @Test
+    void aUserSwitchesAnimationsOffForThemselves() throws Exception {
+        String ava = userWith("acme", "still-ava", "UTC");
+        assertThat(animations(ava)).isTrue();
+        done("PUT", KEYS, ava, "{\"shortcuts\":{\"list.new\":\"alt+a\"}}");
+        done("PUT", ANIMATIONS, ava, "{\"animations\":false}");
+        assertThat(animations(ava)).isFalse();
+        assertThat(keys(ava)).isEqualTo("{\"list.new\":\"alt+a\"}");
+        assertThat(animations(userWith("acme", "still-ben", "UTC"))).isTrue();
+        assertThat(animations(userWith("globex", "still-ava", "UTC"))).isTrue();
+
+        refused(400, "validation", "PUT", ANIMATIONS, ava, "{}");
+        refused(401, "unauthenticated", "PUT", ANIMATIONS, null, "{\"animations\":false}");
+        // As in the product: nothing stays stored but the keys.
+        done("PUT", ANIMATIONS, ava, "{\"animations\":true}");
+        assertThat(animations(ava)).isTrue();
+        assertThat(TenantContext.call("acme", () -> jdbc.sql("select name from platform.setting_value where login_id = 'still-ava'").query(String.class).list()))
+                .containsExactly("shortcuts");
+    }
+
+    private boolean animations(String token) throws Exception {
+        return done("GET", "/api/context", token, null).path("animations").asBoolean();
     }
 
     private String keys(String token) throws Exception {

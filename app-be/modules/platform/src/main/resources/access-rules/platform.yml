@@ -47,8 +47,9 @@ rules:
   - { method: DELETE, path: "/api/menu/{kind}/{code}", access: ["menu:write"], program: ADM_MNU_MST }
   - { method: DELETE, path: "/api/menu", access: ["menu:write"], program: ADM_MNU_MST }
   - { method: GET, path: "/api/programs", access: ["menu:read"], program: ADM_MNU_PGM }
-  # The keys a user chose for themselves, whatever screens they have.
+  # What users set for themselves, whatever screens they have.
   - { method: PUT, path: "/api/settings/shortcuts", access: signed-in, program: none }
+  - { method: PUT, path: "/api/settings/animations", access: signed-in, program: none }
   - { method: GET, path: "/api/roles", access: ["role:read", "user:read"], program: none }
   - { method: POST, path: "/api/roles", access: ["role:write"], program: none }
   - { method: PUT, path: "/api/roles/{id}", access: ["role:write"], program: none }

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 
 /** The container of the database server, when the tests run against the real backend. Without it the mock answers, which opens no database. */
 const CONTAINER = process.env.SYSTEM_DB_CONTAINER;
@@ -39,6 +39,26 @@ export async function open(page: Page, path = '/system/en/tenants') {
   await page.getByTestId('action-submit').click();
   await expect(page).toHaveURL(path);
   await expect(page.getByTestId('account-menu')).toBeVisible();
+}
+
+/** Another administrator at the customers, for what stays with the account: other tests need sysadmin as the product is. `page` makes the account. */
+export async function signInAsSomebodyNew(page: Page, context: BrowserContext, displayName: string) {
+  const password = 'correct horse battery';
+  const loginId = uniqueCode('k');
+  const { link } = await call(page, 'post', '/administrators', { loginId, displayName });
+  await page.goto(`/system/password#${link.split('#')[1]}`);
+  await page.getByTestId('field-password').fill(password);
+  await page.getByTestId('field-repeated').fill(password);
+  await page.getByTestId('action-submit').click();
+  await expect(page.getByText('Your password is set.')).toBeVisible();
+
+  const mine = await context.newPage();
+  await mine.goto('/system/login?redirect=/system/en/customers');
+  await mine.getByTestId('field-loginId').fill(loginId);
+  await mine.getByTestId('field-password').fill(password);
+  await mine.getByTestId('action-submit').click();
+  await expect(mine.getByTestId('account-menu')).toContainText(displayName);
+  return mine;
 }
 
 /** An entry of the menu of a row. The menu belongs to gridnova, which knows no `data-testid`. */

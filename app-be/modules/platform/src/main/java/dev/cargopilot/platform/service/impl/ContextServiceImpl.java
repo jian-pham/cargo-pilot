@@ -13,7 +13,7 @@ import dev.cargopilot.platform.repository.AppUserRepository;
 import dev.cargopilot.platform.repository.OfficeRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.service.ContextService;
-import dev.cargopilot.platform.service.ShortcutService;
+import dev.cargopilot.platform.service.OwnSettingService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.function.Function;
@@ -32,11 +32,11 @@ class ContextServiceImpl implements ContextService {
     private final TenantRegistry tenants;
     private final CompanyMenu menu;
     private final PackageCheck packages;
-    private final ShortcutService shortcuts;
+    private final OwnSettingService settings;
     private final ContextMapper mapper;
 
     ContextServiceImpl(ProgramRepository programs, Controls controls, StandardMenu standard, OfficeRepository offices, AppUserRepository users,
-            TenantRegistry tenants, CompanyMenu menu, PackageCheck packages, ShortcutService shortcuts, ContextMapper mapper) {
+            TenantRegistry tenants, CompanyMenu menu, PackageCheck packages, OwnSettingService settings, ContextMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.standard = standard;
@@ -45,7 +45,7 @@ class ContextServiceImpl implements ContextService {
         this.tenants = tenants;
         this.menu = menu;
         this.packages = packages;
-        this.shortcuts = shortcuts;
+        this.settings = settings;
         this.mapper = mapper;
     }
 
@@ -69,6 +69,6 @@ class ContextServiceImpl implements ContextService {
             return mapper.toResponse(node, paths.get(node.code()), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
                     allowed.getOrDefault(node.code(), List.of()).stream().filter(control -> caller.permissions().contains(control.code())).toList(), tree.isOutOfSight(node), caller.locale());
         }).toList();
-        return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens, shortcuts.of(caller.loginId()));
+        return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens, settings.of(caller.loginId()));
     }
 }

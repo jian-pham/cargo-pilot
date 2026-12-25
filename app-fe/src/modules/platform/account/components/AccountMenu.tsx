@@ -15,6 +15,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/common/ui/dropdown-menu';
 import type { AppContext } from '../../types';
+import { useKeepAnimations } from '../../hooks';
 import { useAccounts } from '../hooks';
 import { AccountItem } from './AccountItem';
 
@@ -59,7 +60,7 @@ export function AccountMenu({ slot, theme, user }: { slot: number; theme: Theme;
           <DropdownMenuItem render={<a href="/login?add=1" />}><UserPlusIcon aria-hidden />{t('addAccount')}</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <PreferenceMenus theme={theme} />
+        <PreferenceMenus theme={theme} animations={{ on: user.animations, keep: useKeepAnimations() }} />
         <DropdownMenuSeparator />
         <DropdownMenuItem data-testid="action-sign-out" onClick={() => (anyUnsaved() ? setAsking(true) : void signOut())}><LogOutIcon aria-hidden />{t('signOutAll')}</DropdownMenuItem>
       </DropdownMenuContent>

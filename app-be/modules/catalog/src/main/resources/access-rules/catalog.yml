@@ -7,6 +7,7 @@ rules:
   - { method: POST, path: "/api/system/auth/password", access: public }
   - { method: GET, path: "/api/system/context", access: system }
   - { method: PUT, path: "/api/system/shortcuts", access: system }
+  - { method: PUT, path: "/api/system/animations", access: system }
   - { method: GET, path: "/api/system/customers", access: system }
   - { method: GET, path: "/api/system/customers/{id}", access: system }
   - { method: POST, path: "/api/system/customers", access: system }

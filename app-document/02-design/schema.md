@@ -58,7 +58,8 @@ its own connection pool, persistence unit and migration history.
 | `menu_setting` | What the standard menu changes of the product, the same shape as in a company |
 | `starting_role`, `starting_role_control` | What the roles of a new company may do. Read when it is activated for the first time |
 | `subscription` | A tenant's package for a period. The database refuses two that overlap |
-| `system_account` | System administrators, with the hash of the link that may choose their password, and the shortcuts they chose |
+| `system_account` | System administrators, with the hash of the link that may choose their password |
+| `system_setting` | What each of them set differently from the product, such as shortcuts and animations: the login ID, a name and a `jsonb` value |
 | `system_refresh_token` | Their sessions, as `refresh_token` in a company's database |
 | `audit_log` | Each change by a system administrator, before and after, without any password. The tenant is empty for a customer, package, program, menu entry, starting role or administrator |
 

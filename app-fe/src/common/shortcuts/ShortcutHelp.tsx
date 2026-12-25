@@ -25,7 +25,7 @@ export const showShortcuts = () => useHelp.setState({ here: reachable() });
 type Props = {
   /** What the user set, once it is known. */
   own?: OwnKeys;
-  /** useKeepShortcuts, as it is. */
+  /** useKeepOwn, as it is. */
   keep: { mutate: (own: OwnKeys) => void; error: unknown };
   /** Those that this site has. */
   actions?: readonly Action[];

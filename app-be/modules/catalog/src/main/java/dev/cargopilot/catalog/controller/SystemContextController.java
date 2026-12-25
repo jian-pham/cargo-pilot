@@ -1,7 +1,8 @@
 package dev.cargopilot.catalog.controller;
 
 import dev.cargopilot.catalog.dto.SystemContextResponse;
-import dev.cargopilot.catalog.service.OwnShortcutService;
+import dev.cargopilot.catalog.service.SystemSettingService;
+import dev.cargopilot.common.settings.AnimationsChange;
 import dev.cargopilot.common.settings.ShortcutsChange;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
@@ -13,23 +14,30 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Who the system administrator is, and their own keys. There are no permissions to name: each of them may do everything. */
+/** Who the system administrator is, and what they set for themselves. There are no permissions to name: each of them may do everything. */
 @RestController
 class SystemContextController {
-    private final OwnShortcutService shortcuts;
+    private final SystemSettingService settings;
 
-    SystemContextController(OwnShortcutService shortcuts) {
-        this.shortcuts = shortcuts;
+    SystemContextController(SystemSettingService settings) {
+        this.settings = settings;
     }
 
     @GetMapping("/api/system/context")
     Envelope<SystemContextResponse> context(RequestContext caller) {
-        return Envelope.of(new SystemContextResponse(caller.loginId(), caller.displayName(), shortcuts.of(caller.loginId())));
+        var own = settings.of(caller.loginId());
+        return Envelope.of(new SystemContextResponse(caller.loginId(), caller.displayName(), own.shortcuts(), own.animations()));
     }
 
     @PutMapping("/api/system/shortcuts")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void keep(@Valid @RequestBody ShortcutsChange body, RequestContext caller) {
-        shortcuts.keep(caller.loginId(), body.shortcuts());
+        settings.keepShortcuts(caller.loginId(), body.shortcuts());
+    }
+
+    @PutMapping("/api/system/animations")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void keep(@Valid @RequestBody AnimationsChange body, RequestContext caller) {
+        settings.keepAnimations(caller.loginId(), body.animations());
     }
 }

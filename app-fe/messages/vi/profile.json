@@ -1,5 +1,5 @@
 {
   "account": "Tài khoản", "name": "Tên", "office": "Văn phòng", "timeZone": "Múi giờ",
   "whoChanges": "Quản trị viên của công ty bạn thay đổi các mục này. Mọi giờ đều hiển thị theo giờ của văn phòng bạn.",
-  "preferences": "Tùy chọn", "thisBrowser": "Được lưu trong trình duyệt này."
+  "preferences": "Tùy chọn", "whereKept": "Ngôn ngữ và giao diện được lưu trong trình duyệt này, hiệu ứng được lưu theo tài khoản của bạn."
 }

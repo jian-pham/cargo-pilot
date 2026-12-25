@@ -147,6 +147,18 @@ One table in the tenant's database, `platform.setting_value`. Only differences a
 `place`, `name`, `login_id` and `valid_from` are unique together, with `NULLS NOT DISTINCT` because the last two can be empty. Each change is in the [history](history.md). The configuration file of the business
 document is written from this table when it is asked for, and backed up weekly and monthly ([design](settings-file.md)).
 
+### What users set for the whole application
+
+Asked for by the owner on 2026-12-25: kept in the database for each account, in one table, system administrators too.
+
+| Name | Value | More |
+| --- | --- | --- |
+| `shortcuts` | The keys that differ from the product | [Shortcuts of a user](shortcuts-of-users.md) |
+| `animations` | `false` when the user switched them off. Without a row they are on | [Frontend](frontend-structure.md#animations) |
+
+For a company's user they are rows of `setting_value` at `GENERAL`, for a system administrator rows of `catalog.system_setting`. These are two tables because
+the accounts are in two databases. Both come with the context, so nothing is drawn first in another way. Language and theme stay in a cookie: the pages before signing in need them.
+
 ## Loading, when a screen opens
 
 ```mermaid

@@ -25,7 +25,7 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/users/{loginId}/sessions` | `user:write` | | 204, every session of that user is over | 404 `notFound`, 503 `unavailable` |
 | GET | `/api/languages` | public | | 200 list of `Language`, in the order to offer them. For both sites, the same for everybody | |
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
-| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group`, the `controls` this user has on it, `[{code, name}]`, and `hidden`. `shortcuts` as the user set them | |
+| GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group`, the `controls` this user has on it, `[{code, name}]`, and `hidden`. `shortcuts` as the user set them, and `animations`, false when the user switched them off | |
 | GET | `/api/menu` | `menu:read` | | 200, every `MenuEntry` of the company in the order of the menu, hidden ones too | |
 | POST | `/api/menu/changes` | `menu:write` | `{added: [...], changed: [...]}`, at most 200 of each. A row is `kind`, `code`, the fields of a `MenuEntry` that change, and its `version` | 200 `[MenuEntry]`, the added ones first. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields` |
 | PUT | `/api/menu/{kind}/{code}` | `menu:write` | The fields of a `MenuEntry` that change, and its `version` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion` |
@@ -33,6 +33,7 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/menu` | `menu:write` | | 204, the whole menu is as the standard | |
 | GET | `/api/programs` | `menu:read` | | 200, the screens the company can use, `[{code, name, area, group, controls}]` | |
 | PUT | `/api/settings/shortcuts` | signed-in | `{shortcuts}`, all that differ from the product: keys by the name of the action, such as `{"list.new": "alt+a", "tab.close": null}`, null for none | 204 | |
+| PUT | `/api/settings/animations` | signed-in | `{animations}`, true or false | 204 | |
 | GET | `/api/settings/{place}` | signed-in | `place` is the code of a screen | 200 `Settings` | 404 `notFound`: the screen has nothing to set, or the caller cannot open it |
 | PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
@@ -74,8 +75,9 @@ or names another access than the `access-rules` files.
 | POST | `/api/system/administrators/changes` | system | `{added: [{loginId, displayName}], changed: [{id, displayName, active, version}]}`, at most 200 of each | 200 `{added: [{administrator, link, expiresAt}], changed: [Administrator]}`. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields`, such as `added[0].loginId` or `changed[1].active`; 503 `unavailable` |
 | PUT | `/api/system/administrators/{id}` | system | `{displayName, active, version}` | 200, the administrator | 404 `notFound`, 409 `ownAccount`, `lastAdministrator`, `staleVersion`, 503 `unavailable` |
 | POST | `/api/system/administrators/{id}/password-link` | system | | 201 `{link, expiresAt}`, every session of that person is over | 404 `notFound`, 503 `unavailable` |
-| GET | `/api/system/context` | system | | 200 `{loginId, displayName, shortcuts}` | |
+| GET | `/api/system/context` | system | | 200 `{loginId, displayName, shortcuts, animations}` | |
 | PUT | `/api/system/shortcuts` | system | `{shortcuts}`, as for tenants | 204 | |
+| PUT | `/api/system/animations` | system | `{animations}`, true or false | 204 | |
 | GET | `/api/system/customers` | system | `?q=&page=0&size=50` | 200, one page of `Customer` | |
 | GET | `/api/system/customers/{id}` | system | | 200 `Customer` | 404 `notFound` |
 | POST | `/api/system/customers` | system | `{code, name, contact}` | 201 `Customer` | 409 `conflict` |

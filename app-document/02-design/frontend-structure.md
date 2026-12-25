@@ -38,8 +38,8 @@ src/
 **Built.** `modules/platform/account` holds `AccountItem`, `AccountChooser`, `AccountMenu` and `useAccounts()`, which also follows
 changes made in another browser tab.
 
-The menu of the account names the company and the office, and leads to `PROFILE`: who is signed in, and the language and theme of this
-browser. It is a screen for every signed-in user, so the backend has no program for it. Changing the password there waits for its call.
+The menu of the account names the company and the office, and leads to `PROFILE`: who is signed in, the language and theme of this
+browser, and whether things move. It is a screen for every signed-in user, so the backend has no program for it. Changing the password there waits for its call.
 
 ## One component for each purpose
 
@@ -61,7 +61,18 @@ The same on both sites: `common/tabs/TabHost.tsx`, which gets the screens from `
 | Tabs change places by dragging, or with Ctrl+Shift+Left and Right on the tab. The order survives a reload | Built |
 | The right button on a tab: refresh, duplicate, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text, in the first of them or in the one that is shown | Built |
 | Refresh loads the data of that tab's screen again and draws it anew. The other tabs are not touched | Built |
+| The screen of a tab fades in within 200 ms when it is shown, and the line above its name grows ([Animations](#animations)) | Built |
 | Two new records of one kind at once: `ADM_ORG_ROL_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
+
+### Animations
+
+**Built**, on both sites. They are `tw-animate-css` and transitions of CSS; there is no library for them in JavaScript.
+
+- **Each user switches them off for themselves**, with "Animations" in the menu of the account, and for a company's user also in `PROFILE`. It works at once and is
+  [kept with the account](settings.md#what-users-set-for-the-whole-application).
+- Off means all of them: tabs, panels, dialogs, menus and the tables. What says that something is still loading goes on turning.
+- One rule in `globals.css` does it, by `data-animations="off"` on the frame. A component does nothing for it.
+- Where the device asks for less motion, the tabs, the record panel and the tables do not move either, whatever the user chose.
 
 ### Popups stay in their tab
 

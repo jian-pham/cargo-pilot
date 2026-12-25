@@ -19,5 +19,7 @@ public interface SettingValueRepository extends JpaRepository<SettingValue, Long
 
     Optional<SettingValue> findByPlaceAndNameAndLoginIdIsNull(String place, String name);
 
+    List<SettingValue> findByPlaceAndLoginId(String place, String loginId);
+
     Optional<SettingValue> findByPlaceAndNameAndLoginId(String place, String name, String loginId);
 }

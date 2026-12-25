@@ -19,7 +19,7 @@ export const CONTEXT: AppContext = {
   tenant: 'DEMO', tenantName: 'Demo Freight', loginId: 'anna', displayName: 'Anna Berg', office: { code: 'SGN', name: 'Ho Chi Minh City', timeZone: 'Asia/Ho_Chi_Minh' },
   programs: [{ code: 'MDM_CMP_PTN', name: 'Partners', area: { code: 'MDM', name: 'Master data' }, group: { code: 'CMP', name: 'Parties' },
     controls: [{ code: 'partner:read', name: 'Open' }, { code: 'partner:write', name: 'Save' }] }],
-  shortcuts: {},
+  shortcuts: {}, animations: true,
 };
 export const READER: AppContext = { ...CONTEXT, programs: CONTEXT.programs.map((program) => ({ ...program, controls: program.controls.slice(0, 1) })) };
 

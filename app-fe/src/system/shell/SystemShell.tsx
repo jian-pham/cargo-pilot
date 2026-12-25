@@ -8,6 +8,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
+import { useKeepOwn } from '@/common/api/useKeepOwn';
 import { BrandMark } from '@/common/art/SignInArt';
 import { AccountAvatar } from '@/common/components/AccountAvatar';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
@@ -22,7 +23,6 @@ import { openTarget, useTabs } from '@/common/navigation/tabs';
 import { anyUnsaved, useAskBeforeLeaving, useUnsaved } from '@/common/navigation/unsaved';
 import type { Action, OwnKeys } from '@/common/shortcuts/actions';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
-import { useKeepShortcuts } from '@/common/shortcuts/useKeepShortcuts';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -60,12 +60,15 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
   const search = query && `?${query}`;
   const { tabs } = useTabs();
   const [asking, setAsking] = useState(false);
-  const { data, error, refetch } = useQuery({ queryKey: CONTEXT, queryFn: () => systemApi.get<{ loginId: string; displayName: string; shortcuts: OwnKeys }>('/context') });
-  const keep = useKeepShortcuts(CONTEXT, (body) => systemApi.put('/shortcuts', body));
+  const { data, error, refetch } = useQuery({ queryKey: CONTEXT, queryFn: () => systemApi.get<{ loginId: string; displayName: string; shortcuts: OwnKeys; animations: boolean }>('/context') });
+  const keep = useKeepOwn(CONTEXT, 'shortcuts', (body: { shortcuts: OwnKeys }) => systemApi.put('/shortcuts', body));
+  const keepAnimations = useKeepOwn(CONTEXT, 'animations', (body: { animations: boolean }) => systemApi.put('/animations', body));
   const user = data?.data;
   return (
     <SiteProvider value="system">
-    <div className="grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]">
+    <div data-animations={user?.animations === false ? 'off' : undefined} className="
+      grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]
+    ">
       <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
         <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('name')}</strong>
         {user && (
@@ -78,7 +81,7 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuGroup><DropdownMenuLabel className="py-2">{user.loginId}</DropdownMenuLabel></DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <PreferenceMenus theme={theme} />
+              <PreferenceMenus theme={theme} animations={{ on: user.animations, keep: keepAnimations }} />
               <DropdownMenuSeparator />
               <DropdownMenuItem data-testid="action-sign-out" onClick={() => (anyUnsaved() ? setAsking(true) : leave())}><LogOutIcon aria-hidden />{common('signOut')}</DropdownMenuItem>
             </DropdownMenuContent>

@@ -1,5 +1,5 @@
 {
   "account": "Account", "name": "Name", "office": "Office", "timeZone": "Time zone",
   "whoChanges": "An administrator of your company changes these. All times are shown on the clock of your office.",
-  "preferences": "Preferences", "thisBrowser": "Kept in this browser."
+  "preferences": "Preferences", "whereKept": "Language and theme are kept in this browser, animations with your account."
 }

@@ -106,6 +106,25 @@ class SystemCallsTest extends RunningApplication {
     }
 
     @Test
+    void anAdministratorSwitchesAnimationsOffForThemselves() throws Exception {
+        ok(201, "POST", "/administrators", "{\"loginId\":\"still-zoe\",\"displayName\":\"Zoe\"}");
+        String zoe = systemToken("still-zoe");
+        assertThat(ok(200, "GET", "/context", null).path("animations").asBoolean()).isTrue();
+        // Beside the keys, which stay.
+        ok(204, "PUT", "/shortcuts", "{\"shortcuts\":{\"list.new\":\"alt+a\"}}");
+        ok(204, "PUT", "/animations", "{\"animations\":false}");
+        var mine = ok(200, "GET", "/context", null);
+        assertThat(mine.path("animations").asBoolean(true)).isFalse();
+        assertThat(mine.path("shortcuts").path("list.new").asString()).isEqualTo("alt+a");
+        assertThat(call("GET", ADDRESS + "/context", zoe, null).body().path("data").path("animations").asBoolean()).isTrue();
+
+        refused(400, "validation", "PUT", "/animations", "{}");
+        ok(204, "PUT", "/animations", "{\"animations\":true}");
+        ok(204, "PUT", "/shortcuts", "{\"shortcuts\":{}}");
+        assertThat(ok(200, "GET", "/context", null).path("animations").asBoolean()).isTrue();
+    }
+
+    @Test
     void aTableOfCustomersIsSavedAsAWhole() throws Exception {
         long first = customer("WHOLE-1").path("id").asLong();
         long second = customer("WHOLE-2").path("id").asLong();

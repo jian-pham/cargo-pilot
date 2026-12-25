@@ -283,7 +283,7 @@ class GatewayJoinTest extends RunningApplication {
         for (int at : new int[] {port, gatewayPort}) {
             var served = callAt(at, "GET", "/api/system/context", system, null);
             assertThat(served.status()).isEqualTo(200);
-            assertThat(served.body().path("data").toString()).isEqualTo("{\"loginId\":\"root\",\"displayName\":\"root name\",\"shortcuts\":{}}");
+            assertThat(served.body().path("data").toString()).isEqualTo("{\"loginId\":\"root\",\"displayName\":\"root name\",\"shortcuts\":{},\"animations\":true}");
             assertThat(callAt(at, "GET", "/api/context", user, null).status()).isEqualTo(200);
             for (String path : new String[] {"/api/context", "/api/partners"}) {
                 assertThat(callAt(at, "GET", path, system, null).status()).as(path).isEqualTo(401);

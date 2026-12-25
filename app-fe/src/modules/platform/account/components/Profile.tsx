@@ -4,12 +4,15 @@ import { DetailList } from '@/common/components/DetailList';
 import { LocaleSwitch } from '@/common/components/LocaleSwitch';
 import { Section } from '@/common/components/Section';
 import { ThemeSwitch } from '@/common/components/ThemeSwitch';
-import { useAppContext } from '../../hooks';
+import { useAnimations } from '@/common/components/useAnimations';
+import { Switch } from '@/common/ui/switch';
+import { useAppContext, useKeepAnimations } from '../../hooks';
 
-/** Who is signed in, and how this browser shows the application. An administrator changes the facts, not the user. */
+/** Who is signed in, and how the application looks to them. An administrator changes the facts, not the user. */
 export function Profile() {
   const t = useTranslations();
   const user = useAppContext({ refetchOnMount: false }).data?.data;
+  const [moving, chooseMoving] = useAnimations({ on: user?.animations ?? true, keep: useKeepAnimations() });
   if (!user) return null;
   return (
     <div className="mx-auto grid max-w-3xl gap-4">
@@ -25,8 +28,12 @@ export function Profile() {
         <p className="text-muted-foreground">{t('profile.whoChanges')}</p>
       </Section>
       <Section title={t('profile.preferences')}>
-        <DetailList items={[{ label: t('common.language'), value: <LocaleSwitch /> }, { label: t('theme.label'), value: <ThemeSwitch /> }]} />
-        <p className="text-muted-foreground">{t('profile.thisBrowser')}</p>
+        <DetailList items={[
+          { label: t('common.language'), value: <LocaleSwitch /> },
+          { label: t('theme.label'), value: <ThemeSwitch /> },
+          { label: t('common.animations'), value: <Switch data-testid="animations" aria-label={t('common.animations')} checked={moving} onCheckedChange={chooseMoving} /> },
+        ]} />
+        <p className="text-muted-foreground">{t('profile.whereKept')}</p>
       </Section>
     </div>
   );

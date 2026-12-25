@@ -22,13 +22,6 @@ public interface SystemAccountRepository extends AccountRepository<SystemAccount
             where id = :id""")
     void countFailure(long id, int max, String author);
 
-    /** @param shortcuts JSON, or null for those of the product */
-    @Modifying
-    @Query(nativeQuery = true, value = """
-            update catalog.system_account set shortcuts = cast(:shortcuts as jsonb), updated_at = now(), updated_by = :loginId
-            where login_id = :loginId""")
-    void keepShortcuts(String loginId, String shortcuts);
-
     /** {@code pattern} comes from PageQuery.like(), which escapes with a backslash. */
     @Query("select a from SystemAccount a where a.loginId ilike :pattern escape '\\' or a.displayName ilike :pattern escape '\\'")
     Page<SystemAccount> search(String pattern, Pageable page);

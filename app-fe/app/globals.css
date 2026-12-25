@@ -120,3 +120,9 @@
 [data-popups] :is([data-slot='dialog-overlay'], [data-slot='dialog-content'], [data-slot='alert-dialog-overlay'], [data-slot='alert-dialog-content'], [data-slot='sheet-overlay'], [data-slot='sheet-content']) {
   position: absolute;
 }
+
+/* For users who switched animations off. Asked of the page, because popups stand beside the frame. What says that something is loading goes on. */
+html:has([data-animations='off']) {
+  & *, & ::before, & ::after { transition: none !important; }
+  & :not(.animate-spin, .animate-pulse, .gn-loading-spinner, .gn-cell-validating, .gn-skeleton) { animation: none !important; }
+}

@@ -10,5 +10,5 @@ export type Program = MenuEntry & { area: MenuEntry & { icon?: string | null }; 
 };
 export type AppContext = {
   tenant: string; tenantName: string; loginId: string; displayName: string; office: { code: string; name: string; timeZone: string }; programs: Program[];
-  shortcuts: OwnKeys;
+  shortcuts: OwnKeys; animations: boolean;
 };

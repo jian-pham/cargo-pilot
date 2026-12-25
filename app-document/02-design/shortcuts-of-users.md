@@ -45,7 +45,7 @@
 | Site | Where | Read |
 | --- | --- | --- |
 | Tenants | A value of the user in `platform.setting_value`: place `GENERAL`, name `shortcuts` | With `GET /api/context`, so the first key already works |
-| `/system` | A column `shortcuts` of type `jsonb` on the account, in the catalog | With `GET /api/system/context` |
+| `/system` | A row `shortcuts` of the account in `catalog.system_setting`. Until 2026-12-25 it was a column of the account | With `GET /api/system/context` |
 
 The backend checks the form and the size, not whether an action exists: only the frontend knows the actions. One call at each site saves
 the whole map: `PUT /api/settings/shortcuts` and `PUT /api/system/shortcuts`. An empty map leaves nothing stored.
