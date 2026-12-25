@@ -18,7 +18,7 @@ type Cells = {
   close: () => void;
   /** What the rules of the columns say about each row that waits. */
   check: () => Refused;
-  /** Goes to the first cell that was refused and says why there. */
+  /** Shakes the table, goes to the first cell that was refused and says why there. */
   show: (refused: Refused) => void;
 };
 

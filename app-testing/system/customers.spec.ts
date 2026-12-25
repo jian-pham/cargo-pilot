@@ -257,6 +257,37 @@ test('one refused row stops all, and is marked at its cell', async ({ page }) =>
   await expect(page.getByText('1 row saved.')).toBeVisible();
 });
 
+test('a save that is refused or fails shakes the table, one that works does not', async ({ page }) => {
+  const { prefix } = await customers(page, 'S', 1);
+  await open(page, `/system/en/customers?q=${prefix}`);
+  await page.evaluate(() => {
+    document.body.dataset.shakes = '0';
+    document.addEventListener('animationstart', ({ animationName }) => { if (animationName === 'gn-shake') document.body.dataset.shakes = String(Number(document.body.dataset.shakes) + 1); });
+  });
+  /** Also waits for its end: a shake under way is not started again. */
+  const shaken = async (times: number) => {
+    await expect(page.locator('body')).toHaveAttribute('data-shakes', String(times));
+    await expect(page.locator('.gn-shake')).toHaveCount(0);
+  };
+  await cell(page, `${prefix}1`, 'name').click();
+  await page.keyboard.press('Delete');
+  await saveTable(page).click();
+  await expect(tip(page)).toHaveText('Name is required');
+  await shaken(1);
+  await page.keyboard.type('Right');
+  await page.keyboard.press('Enter');
+  // The backend cannot be reached: no cell is wrong.
+  await page.route('**/customers/changes', (route) => route.abort());
+  await saveTable(page).click();
+  await shaken(2);
+  await expect(wrong(page)).toHaveCount(0);
+  await expect(drafts(page)).toHaveCount(1);
+  await page.unroute('**/customers/changes');
+  await saveTable(page).click();
+  await expect(page.getByText('1 row saved.')).toBeVisible();
+  await shaken(2);
+});
+
 test('after a refused save the keyboard goes from one wrong cell to the next', async ({ page }) => {
   const { prefix, kept } = await customers(page, 'W', 3);
   await open(page, `/system/en/customers?q=${prefix}`);

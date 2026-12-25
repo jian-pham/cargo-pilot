@@ -51,8 +51,13 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
         return wrong;
       },
       // A field without a column, such as the version, is about the whole row.
-      show: (refused) => grid.showErrors(Object.entries(refused).flatMap(([rowId, fields]) => fields.map(({ field, message }) => (
-        { rowId, colId: latest.current.columns.find(({ key, edit }) => (edit?.field ?? key) === field)?.key, message })))),
+      show: (refused) => {
+        const errors = Object.entries(refused).flatMap(([rowId, fields]) => fields.map(({ field, message }) => (
+          { rowId, colId: latest.current.columns.find(({ key, edit }) => (edit?.field ?? key) === field)?.key, message })));
+        // Both shake the table. Without a cell to go to, as when the backend does not answer, that is all.
+        if (errors.length) grid.showErrors(errors);
+        else grid.shake();
+      },
     });
   }, [grid, bind, rowKey, canEdit, editOf, latest]);
 

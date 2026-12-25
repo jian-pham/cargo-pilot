@@ -37,6 +37,7 @@ In the table:
    that is wrong, with its field. Nothing that was typed is lost.
    Each wrong cell is marked and says its reason itself, so it is not said again above the table (the owner, 2026-12-25). Only what no cell shows is listed there: a whole row, or a hidden column.
    The keyboard goes to the first wrong cell, with the reason in a tooltip. Once that is corrected with Enter or Tab it goes to the next one, until none is left. What concerns a whole row is said at its first cell.
+   The table shakes for a moment when a save is refused or fails (the owner, 2026-12-25). gridnova does it (`shakeOnRefusal`), also for a value that a cell does not take. With reduced motion its border turns red instead.
 5. Each changed row carries its `version`. When somebody else was faster, the user can load their version of those rows; the other changes stay.
 6. Another search or page keeps the changes. Rows that the page does not show stand on top, so nothing unsaved is out of sight. Closing the tab asks first. A reload loses them.
    In a tree they stay where they are, with the levels above them, also when a level is closed or a search leaves them out. A new row stands at its place in the tree.
