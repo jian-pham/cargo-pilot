@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, cellEditor, expectChosen, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
+import { call, cell, cellEditor, DB_HOST, DB_PASSWORD, expectChosen, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 const drafts = (page: Page) => page.locator('.gn-pane-center [role=row]:has([data-draft])');
@@ -315,6 +315,33 @@ test('a customer is suspended and activated in its panel', async ({ page }) => {
   await expect(panel(page).getByText('Suspended')).toBeVisible();
   await page.getByTestId('action-activate').click();
   await expect(page.getByTestId('action-suspend')).toBeVisible();
+});
+
+test('the panel of a customer has a tab with the table of its tenants', async ({ page }) => {
+  const { prefix } = await customers(page, 'G', 1);
+  const code = `${prefix}1`;
+  await open(page, `/system/en/customers?q=${prefix}`);
+  await openRow(page, code);
+  await panel(page).getByTestId('view-tenants').click();
+  await expect(panel(page).getByText('This customer has no tenants yet.')).toBeVisible();
+  await expect(page.getByTestId('action-suspend')).toBeHidden();
+
+  const tenant = uniqueCode('g');
+  await call(page, 'post', '/tenants', {
+    code: tenant, name: 'Initech', customerCode: code, country: 'CA', currency: 'CAD', timeZone: 'America/Toronto', language: 'en',
+    packageCode: 'BASIC', startsOn: '2026-01-01', endsOn: null,
+    connection: { host: DB_HOST, port: 5432, databaseName: `cargopilot_${tenant}`, username: `cargopilot_${tenant}`, password: DB_PASSWORD, poolSize: 5 },
+  });
+  // The menu of a row leads straight to that tab.
+  await page.reload();
+  await expect(panel(page).getByTestId('view-details')).toHaveAttribute('aria-selected', 'true');
+  await openRow(page, code, 'tenants');
+  await expect(panel(page).getByTestId('view-tenants')).toHaveAttribute('aria-selected', 'true');
+  const line = panel(page).locator(`.gn-pane-center [data-row-id="${tenant}"]`);
+  for (const text of ['Initech', 'Basic', 'Preparing']) await expect(line).toContainText(text);
+  await line.getByRole('link', { name: tenant }).click();
+  await expect(page).toHaveURL(`/system/en/tenants?customer=${code}&open=${tenant}`);
+  await expect(panel(page).filter({ visible: true }).getByRole('heading', { name: tenant })).toBeVisible();
 });
 
 test('a record opens over the list, which can still be searched, and the address names it', async ({ page }) => {

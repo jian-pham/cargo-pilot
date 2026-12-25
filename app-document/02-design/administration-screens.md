@@ -20,7 +20,7 @@ The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). T
 | `/tenants` | List: code, name, customer, country, package, end date, state. Filter by state |
 | `/tenants/new` | Customer, company, connection with a test button, package and start date |
 | `/tenants?open={code}` | The same facts, with a tab each for the connection and the subscriptions, and a link to its log. Buttons: activate, suspend, change the connection, new subscription, link for the first administrator |
-| `/customers` | List and entry. Shows the tenants of each |
+| `/customers` | List and entry. The panel of a customer has two tabs: its details, and the table of its tenants, where a code opens that tenant |
 | `/packages` | List and entry: programs to tick, most users. Shows how many tenants a change reaches |
 | `/administrators` | List and entry. Button: new password link |
 | `/log` | Who did what, with a filter by tenant |

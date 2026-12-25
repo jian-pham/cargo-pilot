@@ -10,25 +10,25 @@ import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
-import { AppLink } from '@/common/navigation/links';
 import { StateLabel } from '../shell/StateLabel';
 import { PageFailure } from '../shell/Failures';
+import { CustomerTenants } from './CustomerTenants';
 import { useCustomer, useCustomerState } from './hooks';
 import type { Customer } from './types';
 
 /** To read, and for what is not a value of the record. Its values are changed in the cells of the list. */
 export function CustomerPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('customers');
+  const tenants = useTranslations('system')('tenants');
   const { data, error, refetch } = useCustomer(panel.id);
   const customer = data?.data;
   if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={customer.code} note={customer.name} status={<StateLabel state={customer.state} />}>
+    <RecordPanel panel={panel} title={customer.code} note={customer.name} status={<StateLabel state={customer.state} />}
+      views={[{ key: 'tenants', name: tenants, content: <CustomerTenants customer={customer.code} /> }]}>
       <DetailList items={[
         { label: t('contact'), value: customer.contact },
-        { label: t('tenants'), value: customer.tenants > 0 ? (
-          <AppLink href={`tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</AppLink>
-        ) : 0 },
+        { label: t('tenants'), value: customer.tenants },
       ]} />
       <StateButton customer={customer} />
     </RecordPanel>

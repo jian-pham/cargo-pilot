@@ -3,5 +3,5 @@
   "noMatch": "No customer matches “{q}”.", "suspend": "Suspend", "activate": "Activate",
   "suspendTitle": "Suspend this customer?",
   "suspendText": "All active tenants of “{name}” stop at once. Activating the customer again does not start them.",
-  "seeTenants": "See its tenants"
+  "seeTenants": "See its tenants", "noTenants": "This customer has no tenants yet."
 }

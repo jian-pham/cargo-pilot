@@ -8,7 +8,6 @@ import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
-import { useNavigate } from '@/common/navigation/links';
 import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { StateLabel } from '../shell/StateLabel';
@@ -24,7 +23,6 @@ const rowKey = (c: Customer) => (c.id > 0 ? c.code : `new${c.id}`);
 export function CustomerList() {
   const t = useTranslations('customers');
   const system = useTranslations('system');
-  const nav = useNavigate();
   const panel = useSystemPanel('customers');
   const [search, change] = useListSearch();
   const { mutateAsync: submit } = useSaveCustomers();
@@ -39,7 +37,7 @@ export function CustomerList() {
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },
   ];
   const actions = useRecordActions<Customer>(panel, { id: (c) => c.id,
-    more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => nav.push(`tenants?customer=${encodeURIComponent(c.code)}`) }] });
+    more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => panel.open(c.id, { view: 'tenants' }) }] });
   return (
     <ListWithPanel panel={panel} record={<CustomerPanel panel={panel} />}>
       <Page title={system('customers')}>
