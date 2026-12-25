@@ -2,9 +2,9 @@ import type { Fetcher } from '@/common/api/types';
 import type { ListSearch } from '@/common/navigation/address';
 import type { User, UserLimit } from './types';
 
-export const userListQuery = (get: Fetcher, { q, page }: ListSearch, office?: string) => ({
-  queryKey: ['users', 'list', q, page, ...(office ? [office] : [])],
-  queryFn: () => get<User[]>('/users', { q, page, ...(office && { office }) }),
+export const userListQuery = (get: Fetcher, { q, page, size }: ListSearch, office?: string) => ({
+  queryKey: ['users', 'list', q, page, size, ...(office ? [office] : [])],
+  queryFn: () => get<User[]>('/users', { q, page, size, ...(office && { office }) }),
 });
 
 export const userLimitQuery = (get: Fetcher) => ({ queryKey: ['users', 'limit'], queryFn: () => get<UserLimit>('/user-limit') });

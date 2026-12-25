@@ -40,7 +40,7 @@ export function LocationList({ search: address, can }: Pick<ScreenProps, 'search
         <LocationFilters search={search} onChange={change} />
         {can('location:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid arrangeable columns={columns} query={useLocationList(search)} rowKey={(l) => l.id} actions={actions} onPage={(page) => change({ page })}
+      <CargoListGrid arrangeable columns={columns} query={useLocationList(search)} rowKey={(l) => l.id} actions={actions} onPage={change}
         empty={t(search.q || search.kind || search.active ? 'noMatch' : 'empty')} />
     </ListWithPanel>
   );

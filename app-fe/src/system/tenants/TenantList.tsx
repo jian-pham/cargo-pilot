@@ -31,7 +31,7 @@ export function TenantList() {
   const [search, change] = useListSearch('state', 'customer');
   // The address may hold anything.
   const state = STATES.find((known) => known === search.state);
-  const query = useTenants({ q: search.q, page: search.page, state, customer: search.customer || undefined });
+  const query = useTenants({ q: search.q, page: search.page, size: search.size, state, customer: search.customer || undefined });
   const states = [{ value: null, label: t('anyState') }, ...STATES.map((value) => ({ value, label: system(value) }))];
   const make = cargoColumns<TenantRow>(t);
   const columns: ListColumn<TenantRow>[] = [
@@ -65,7 +65,7 @@ export function TenantList() {
             {t('ofCustomer', { code: search.customer })}<XIcon aria-label={t('clearCustomer')} />
           </Button>
         )}
-        <CargoListGrid columns={columns} query={query} rowKey={(row) => row.code} actions={actions} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={(row) => row.code} actions={actions} onPage={change}
           empty={t(search.q || state || search.customer ? 'noMatch' : 'empty')} />
       </Page>
     </ListWithPanel>

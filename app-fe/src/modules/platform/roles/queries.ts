@@ -2,9 +2,9 @@ import type { Fetcher } from '@/common/api/types';
 import type { ListSearch } from '@/common/navigation/address';
 import type { Role, RoleControls } from './types';
 
-export const roleListQuery = (get: Fetcher, { q, page }: ListSearch) => ({
-  queryKey: ['roles', 'list', q, page],
-  queryFn: () => get<Role[]>('/roles', { q, page }),
+export const roleListQuery = (get: Fetcher, { q, page, size }: ListSearch) => ({
+  queryKey: ['roles', 'list', q, page, size],
+  queryFn: () => get<Role[]>('/roles', { q, page, size }),
 });
 
 export const roleQuery = (get: Fetcher, id: string) => ({

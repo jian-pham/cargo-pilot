@@ -46,7 +46,7 @@ export function CustomerList() {
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
           <TableButtons table={table} />
         </SearchForm>
-        <CargoListGrid columns={columns} query={query} rowKey={rowKey} actions={actions} table={table} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={rowKey} actions={actions} table={table} onPage={change}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
       </Page>
     </ListWithPanel>

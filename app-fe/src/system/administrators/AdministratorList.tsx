@@ -60,7 +60,7 @@ export function AdministratorList() {
           <OneTimeLink key={one.administrator.id} made={one} name={`${one.administrator.displayName} (${one.administrator.loginId})`}
             onClose={() => setMade((before) => before.filter((other) => other !== one))} />
         ))}
-        <CargoListGrid columns={columns} query={query} rowKey={rowKey} actions={actions} table={table} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={query} rowKey={rowKey} actions={actions} table={table} onPage={change}
           empty={t('noMatch', { q: search.q })} />
       </Page>
     </ListWithPanel>

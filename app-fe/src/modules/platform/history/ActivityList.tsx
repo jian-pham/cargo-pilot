@@ -41,8 +41,8 @@ export function ActivityList({ search: address }: ScreenProps) {
   const actions = useRecordActions<Activity>(panel, { id: (a) => a.id });
   return (
     <ListWithPanel panel={panel} record={<ActivityPanel panel={panel} />}>
-      <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...filters, page: 0 })} />
-      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} actions={actions} onPage={(page) => setSearch({ ...search, page })} empty={t('empty')} />
+      <ActivityFilters search={search} onSearch={(filters) => setSearch({ ...search, ...filters, page: 0 })} />
+      <CargoListGrid columns={columns} query={useActivityList(search)} rowKey={(a) => a.id} actions={actions} onPage={(next) => setSearch({ ...search, ...next })} empty={t('empty')} />
     </ListWithPanel>
   );
 }

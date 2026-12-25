@@ -16,8 +16,10 @@ import { Card } from '@/common/ui/card';
 import { Empty, EmptyDescription } from '@/common/ui/empty';
 import { Notice } from '@/common/components/Notice';
 import { Pager } from '@/common/components/Pager';
+import type { Paging } from '@/common/navigation/address';
 import type { ColumnEdit, RowEditing } from './rowEditing';
 import { menuItems, type RowActions } from './rowActions';
+import { RowPosition } from './RowPosition';
 import { TableNotices } from './TableNotices';
 import type { TableEditing } from './tableEditing';
 import { type EditLook, type Line, lookOf, useOpenRow } from './useOpenRow';
@@ -52,7 +54,7 @@ type Props<T> = {
   /** The key of a row to scroll to, such as the one that a link asked for. */
   toRow?: string | number;
   /** Leave it out for a list that always fits on one page. */
-  onPage?: (page: number) => void;
+  onPage?: (next: Paging) => void;
   /** Users arrange its columns, which the settings file of the module names. The way to them stands beside the pages, so it needs `onPage`. */
   arrangeable?: true;
 };
@@ -282,7 +284,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
         </div></Columns>
       )}
       {paged ? (
-        <Pager meta={paged} onPage={onPage!} hint={hint}>
+        <Pager sizes meta={paged} onPage={onPage!} hint={hint}>
+          <RowPosition grid={drawnGrid} rows={rows.map((row) => String(rowKey(row)))} meta={paged} />
           {open && (
             <ColumnMenu settings={open} headers={new Map(columns.map(({ key, header }) => [key, header]))}
               onShow={(name, shown) => grid.current?.setColumnVisible(name, shown)}

@@ -30,7 +30,8 @@ export const MessageTones: Story = {
 export const Status: Story = {
   render: () => <div className="flex gap-2">{(['neutral', 'success', 'warning', 'destructive', 'info'] as const).map((tone) => <StatusLabel key={tone} tone={tone}>{tone}</StatusLabel>)}</div>,
 };
-export const Pages: Story = { render: () => <Pager meta={{ page: 1, size: 50, total: 130 }} onPage={action('page')} /> };
+export const Pages: Story = { render: () => <Pager sizes meta={{ page: 1, size: 50, total: 130 }} onPage={action('page')} /> };
+export const ManyPages: Story = { render: () => <div className="grid gap-3">{[0, 4, 19].map((page) => <Pager key={page} sizes meta={{ page, size: 50, total: 1000 }} onPage={action('page')} />)}</div> };
 export const WhileLoading: Story = { render: () => <Loading /> };
 export const Switches: Story = { render: () => <div className="flex gap-2"><LocaleSwitch /><ThemeSwitch initial="system" /></div> };
 export const Art: Story = { render: () => <div className="flex items-center gap-8"><Logo name="Cargo Pilot" /><BrandMark /><Ship /></div> };

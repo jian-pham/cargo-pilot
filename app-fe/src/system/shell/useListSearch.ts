@@ -1,10 +1,10 @@
 'use client';
-import { type ListSearch, parseListSearch } from '@/common/navigation/address';
+import { formatFilters, type ListSearch, parseListSearch } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import { useTab } from '@/common/navigation/tab-context';
 
 /**
- * What the list of this tab shows, kept in the address: `q`, `page` and the filters named here. A new search or filter starts at the
+ * What the list of this tab shows, kept in the address: `q`, `page`, `size` and the filters named here. A new search or filter starts at the
  * first page. An empty filter is left out. The record that is open stays open.
  */
 export function useListSearch<F extends string = never>(...filters: F[]) {
@@ -16,9 +16,9 @@ export function useListSearch<F extends string = never>(...filters: F[]) {
     ...Object.fromEntries(filters.map((name) => [name, params.get(name) ?? ''])),
   } as ListSearch & Record<F, string>;
   const change = (next: Partial<ListSearch & Record<F, string>>) => {
-    const { page, ...rest } = { ...search, page: 0, ...next };
-    const query = new URLSearchParams(Object.entries(rest as Record<string, string>).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()]));
-    if (page > 0) query.set('page', String(page + 1));
+    const { page, size, ...rest } = { ...search, page: 0, ...next };
+    const texts = Object.fromEntries(Object.entries(rest as Record<string, string>).map(([key, value]) => [key, value.trim()]));
+    const query = new URLSearchParams(formatFilters({ ...texts, page, size }));
     const open = params.get('open');
     if (open) query.set('open', open);
     nav.push(`${tab?.path ?? ''}${query.size ? `?${query}` : ''}`);

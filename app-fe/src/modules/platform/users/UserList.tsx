@@ -32,11 +32,11 @@ export function UserList({ search: address, can }: Pick<ScreenProps, 'search' | 
   const actions = useRecordActions<User>(panel, { id: (u) => u.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<UserPanel panel={panel} can={can} />}>
-      <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
+      <SearchForm q={search.q} onSearch={(q) => setSearch({ ...search, q, page: 0 })}>
         {limit && <p className="self-center text-muted-foreground" data-testid="user-limit">{t('limit', limit)}</p>}
         {can('user:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid columns={columns} query={useUserList(search)} rowKey={(u) => u.id} actions={actions} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
+      <CargoListGrid columns={columns} query={useUserList(search)} rowKey={(u) => u.id} actions={actions} onPage={(next) => setSearch({ ...search, ...next })} empty={t('noMatch', { q: search.q })} />
     </ListWithPanel>
   );
 }

@@ -125,7 +125,7 @@ downloaded when the application is built and served by us, so no user's browser 
 | `{n}` | The account in this browser, as Gmail does |
 | `{lang}` | `en` or `vi`. It wins over the cookie, which remembers the last choice for the sign-in page |
 | `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record, `_new?from=5` one that starts as a copy |
-| `{search}` | What a list is showing: `q`, `page`, its filters, and `open`, the record beside it. A user can edit, bookmark and send it |
+| `{search}` | What a list is showing: `q`, `page`, `size` when the user chose the rows on a page, its filters, and `open`, the record beside it. A user can edit, bookmark and send it |
 
 A tab is known by `{tab}`, and by `i` when the same one is open more than once: `MDM_CMP_PTN?i=2` is the second copy. What the copy opens in
 its own list stays in it; the screens do not know about `i`. Changing the language or the search keeps the same tab open; each tab remembers its own search,
@@ -241,6 +241,8 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
   `className="[--grid-current-row:var(--color-warning-subtle)]"`.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise. `CargoListGrid` gives a list to read the height of its rows, at most 15, and a `table` always that of 15.
 - Every grid keeps the room of its vertical scrollbar (`scrollbarGutter`, given once in `Grid.tsx`), so columns do not change their width when rows come.
+- Below every list with pages stands the same `Pager`: on the left the rows on a page (20, 50, 100 or 200) and the number of records, in the middle the numbers of the pages, at most seven
+  places. On the right stands where the row that the user is on is in the whole list, such as 101 / 1000; a new row has no such number. A screen gives `onPage`, which gets `{ page, size }`, and puts both in its address. Another number of rows keeps the first row in sight. A new search keeps the number of rows.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
 - `arrangeable` on a `CargoListGrid` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
   of the screen in `settings/<module>.yml` of the backend, with the same names, and the `queries` of the screen include `settingsQuery`.

@@ -37,10 +37,10 @@ export function RoleList({ search: address, can }: Pick<ScreenProps, 'search' | 
   };
   return (
     <div className="grid gap-4">
-      <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
+      <SearchForm q={search.q} onSearch={(q) => setSearch({ ...search, q, page: 0 })}>
         {can('role:write') && <NewButton onClick={() => nav.push(freeNewRecord('ADM_ORG_ROL'))} />}
       </SearchForm>
-      <CargoListGrid actions={actions} columns={columns} query={useRoleList(search)} rowKey={(r) => r.id} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
+      <CargoListGrid actions={actions} columns={columns} query={useRoleList(search)} rowKey={(r) => r.id} onPage={(next) => setSearch({ ...search, ...next })} empty={t('noMatch', { q: search.q })} />
     </div>
   );
 }

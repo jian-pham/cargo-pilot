@@ -157,34 +157,49 @@ export function withOpen(search: string, id: string | number): string {
 
 // {search} of a list. Pages count from 1 in the address and from 0 in the API.
 
-export type ListSearch = { q: string; page: number };
+/** `size` is how many rows the user asked for. Without it the backend decides, by the options of the company. */
+export type Paging = { page: number; size?: number };
+export type ListSearch = Paging & { q: string };
+
+/** The most rows that the backend's PageQuery gives on one page. */
+const MOST_ROWS = 200;
+
+function parsePaging(params: URLSearchParams): Paging {
+  const page = params.get('page') ?? '';
+  const size = params.get('size') ?? '';
+  return { page: /^[1-9]\d{0,8}$/.test(page) ? Number(page) - 1 : 0, ...(/^[1-9]\d{0,2}$/.test(size) && Number(size) <= MOST_ROWS && { size: Number(size) }) };
+}
+
+function addPaging(params: URLSearchParams, { page, size }: Paging) {
+  if (size) params.set('size', String(size));
+  if (page > 0) params.set('page', String(page + 1));
+}
 
 /** The limits are those of the backend's PageQuery. An invalid value is ignored. */
 export function parseListSearch(search: string): ListSearch {
   const params = new URLSearchParams(search);
   const q = params.get('q')?.trim() ?? '';
-  const page = params.get('page') ?? '';
-  return { q: q.length > 100 || q.includes('\0') ? '' : q, page: /^[1-9]\d{0,8}$/.test(page) ? Number(page) - 1 : 0 };
+  return { q: q.length > 100 || q.includes('\0') ? '' : q, ...parsePaging(params) };
 }
 
 /** Empty for the first page of everything. */
-export function formatListSearch({ q, page }: ListSearch): string {
+export function formatListSearch({ q, ...paging }: ListSearch): string {
   const params = new URLSearchParams();
   if (q.trim()) params.set('q', q.trim());
-  if (page > 0) params.set('page', String(page + 1));
+  addPaging(params, paging);
   return params.size ? `?${params}` : '';
 }
 
 /** The filters of a list that has more than a search box. Each name is also the one in the address, and '' means no filter. */
-export function parseFilters<K extends string>(search: string, names: readonly K[]): { page: number } & Record<K, string> {
+export function parseFilters<K extends string>(search: string, names: readonly K[]): Paging & Record<K, string> {
   const params = new URLSearchParams(search);
   const read = (name: string) => (params.get(name) ?? '').replaceAll('\0', '').trim().slice(0, 100);
-  return { ...(Object.fromEntries(names.map((name) => [name, read(name)])) as Record<K, string>), page: parseListSearch(search).page };
+  return { ...(Object.fromEntries(names.map((name) => [name, read(name)])) as Record<K, string>), ...parsePaging(params) };
 }
 
 /** Empty for the first page of everything. */
-export function formatFilters({ page, ...filters }: { page: number } & Record<string, string | number>): string {
+export function formatFilters({ page, size, ...filters }: Paging & Record<string, string | number | undefined>): string {
   const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '').map(([name, value]) => [name, String(value)]));
-  if (page > 0) params.set('page', String(page + 1));
+  addPaging(params, { page, size });
   return params.size ? `?${params}` : '';
 }

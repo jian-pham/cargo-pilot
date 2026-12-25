@@ -9,7 +9,7 @@ import { useAppContext } from '../hooks';
 import type { ActivitySearch } from './queries';
 import { ACTIONS } from './types';
 
-type Filters = Omit<ActivitySearch, 'page'>;
+type Filters = Omit<ActivitySearch, 'page' | 'size'>;
 /** A list cannot offer an empty value, so "all" stands for it while the form is open. */
 const ALL = 'all';
 const RESULTS = ['done', 'refused'] as const;

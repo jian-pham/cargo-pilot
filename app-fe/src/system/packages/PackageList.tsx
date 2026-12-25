@@ -38,7 +38,7 @@ export function PackageList() {
         <SearchForm q={search.q} onSearch={(q) => change({ q })}>
           <NewButton onClick={() => panel.open('new')} />
         </SearchForm>
-        <CargoListGrid columns={columns} query={usePackages(search)} rowKey={(p) => p.code} actions={actions} onPage={(page) => change({ page })}
+        <CargoListGrid columns={columns} query={usePackages(search)} rowKey={(p) => p.code} actions={actions} onPage={change}
           empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
       </Page>
     </ListWithPanel>

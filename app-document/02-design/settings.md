@@ -251,7 +251,7 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 | Not built | Comes with |
 | --- | --- |
 | Columns of the company, and locking them: only the resolving knows them, no call sets them | Task 6 |
-| Rows on a page as a matter of taste, so each user has their own number. For now it is the company's only | When somebody asks |
+| Rows on a page kept for each user. A user chooses them below the list, but that is only in the address (`size`) and lasts as long as the tab; a list opened anew has the company's | When somebody asks |
 | The search on the screen of options, and inputs for a number and a text | The first options that need them |
 | The version in `GET /api/context`. The browser keeps no value of the company yet; columns are kept for five minutes like every answer | Task 4 |
 | `fields` and `actions` in the declaration, frozen columns and own labels | Tasks 4 to 6 |

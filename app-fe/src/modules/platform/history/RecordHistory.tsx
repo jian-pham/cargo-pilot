@@ -33,7 +33,7 @@ export function RecordHistory({ path }: { path: string }) {
           </li>
         ))}
       </ol>
-      {data.meta && data.meta.total > data.meta.size && <Pager meta={data.meta} onPage={setPage} />}
+      {data.meta && data.meta.total > data.meta.size && <Pager meta={data.meta} onPage={(next) => setPage(next.page)} />}
     </>
   );
 }

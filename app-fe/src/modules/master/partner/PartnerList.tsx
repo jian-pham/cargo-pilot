@@ -31,10 +31,10 @@ export function PartnerList({ search: address, can }: Pick<ScreenProps, 'search'
   const actions = useRecordActions<Partner>(panel, { id: (p) => p.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<PartnerPanel panel={panel} can={can} />}>
-      <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
+      <SearchForm q={search.q} onSearch={(q) => setSearch({ ...search, q, page: 0 })}>
         {can('partner:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid arrangeable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} actions={actions} onPage={(page) => setSearch({ ...search, page })}
+      <CargoListGrid arrangeable columns={columns} query={usePartnerList(search)} rowKey={(p) => p.id} actions={actions} onPage={(next) => setSearch({ ...search, ...next })}
         empty={search.q ? t('noMatch', { q: search.q }) : t('empty')} />
     </ListWithPanel>
   );

@@ -31,10 +31,10 @@ export function OfficeList({ search: address, can }: Pick<ScreenProps, 'search' 
   const actions = useRecordActions<Office>(panel, { id: (o) => o.id, history: true });
   return (
     <ListWithPanel panel={panel} record={<OfficePanel panel={panel} can={can} />}>
-      <SearchForm q={search.q} onSearch={(q) => setSearch({ q, page: 0 })}>
+      <SearchForm q={search.q} onSearch={(q) => setSearch({ ...search, q, page: 0 })}>
         {can('office:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
-      <CargoListGrid columns={columns} query={useOfficeList(search)} rowKey={(o) => o.id} actions={actions} onPage={(page) => setSearch({ ...search, page })} empty={t('noMatch', { q: search.q })} />
+      <CargoListGrid columns={columns} query={useOfficeList(search)} rowKey={(o) => o.id} actions={actions} onPage={(next) => setSearch({ ...search, ...next })} empty={t('noMatch', { q: search.q })} />
     </ListWithPanel>
   );
 }

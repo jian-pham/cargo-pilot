@@ -13,7 +13,7 @@ import type { LogLine } from './types';
 export function LogList() {
   const t = useTranslations('log');
   const system = useTranslations('system');
-  const [{ tenant, page }, change] = useListSearch('tenant');
+  const [{ tenant, page, size }, change] = useListSearch('tenant');
   const columns: ListColumn<LogLine>[] = [
     { key: 'at', header: t('at'), width: 260, cell: (line) => showMoment(line.at) },
     { key: 'by', header: t('by'), width: 110, cell: (line) => line.by },
@@ -30,7 +30,7 @@ export function LogList() {
   return (
     <Page title={system('log')}>
       <SearchForm q={tenant} label={t('tenantCode')} onSearch={(code) => change({ tenant: code })} />
-      <CargoListGrid columns={columns} query={useLog({ tenant: tenant || undefined, page })} rowKey={(line) => line.id} onPage={(next) => change({ page: next })}
+      <CargoListGrid columns={columns} query={useLog({ tenant: tenant || undefined, page, size })} rowKey={(line) => line.id} onPage={change}
         empty={tenant ? t('noMatch', { tenant }) : t('empty')} />
     </Page>
   );

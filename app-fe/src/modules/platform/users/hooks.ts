@@ -2,7 +2,7 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
 import type { MadeLink } from '@/common/components/OneTimeLink';
-import type { ListSearch } from '@/common/navigation/address';
+import type { ListSearch, Paging } from '@/common/navigation/address';
 import type { Office } from '../offices/types';
 import type { Role } from '../roles/types';
 import { userLimitQuery, userListQuery, userQuery } from './queries';
@@ -12,8 +12,8 @@ import type { NewUser, User, UserInput } from './types';
 const ALL = 200;
 
 export const useUserList = (search: ListSearch) => useQuery({ ...userListQuery(api.get, search), placeholderData: keepPreviousData });
-export const useUsersOfOffice = (office: string, page: number) =>
-  useQuery({ ...userListQuery(api.get, { q: '', page }, office), placeholderData: keepPreviousData });
+export const useUsersOfOffice = (office: string, paging: Paging) =>
+  useQuery({ ...userListQuery(api.get, { q: '', ...paging }, office), placeholderData: keepPreviousData });
 export const useUserLimit = () => useQuery(userLimitQuery(api.get));
 
 /** Forgotten when its form closes: an edit starts from the version the backend holds now. */
