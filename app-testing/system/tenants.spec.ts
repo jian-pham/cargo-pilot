@@ -194,3 +194,16 @@ test('the list is filtered by state and by customer', async ({ page }) => {
   await expect(page).toHaveURL(`/system/en/tenants?q=${code}&state=PREPARING`);
   await expect(page.getByTestId('action-clear-customer')).toHaveCount(0);
 });
+
+test('a list wider than the window scrolls sideways, and not up and down too', async ({ page }) => {
+  await open(page);
+  const list = page.locator('.gn-scroller').first();
+  await expect(list.locator('.gn-row').first()).toBeVisible();
+  /** How far the list scrolls up and down, and whether it does sideways. */
+  const scrolls = () => list.evaluate((box) => [box.scrollHeight - box.clientHeight, box.scrollWidth - box.clientWidth > 20]);
+  for (const zoom of [1, 0.8, 1.25]) {
+    await page.setViewportSize({ width: Math.round(560 * zoom), height: 900 });
+    await page.evaluate((zoom) => { document.body.style.zoom = String(zoom); }, zoom);
+    await expect.poll(async () => { const [down, sideways] = await scrolls(); return sideways && Number(down) <= 1; }).toBe(true);
+  }
+});

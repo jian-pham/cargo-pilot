@@ -189,6 +189,16 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   }, []);
   const rowsHeight = lines.length ? lines.reduce((sum, line) => sum + (tall.get(keyOf(line)) ?? ROW), 0) : ROW * 5;
 
+  // Columns wider than the list bring a horizontal scrollbar. The list is as high as its rows, so without room for it a vertical one came too.
+  const [bar, setBar] = useState(0);
+  useEffect(() => {
+    const scroller = drawnGrid && box.current?.querySelector<HTMLElement>('.gn-scroller');
+    if (!scroller) return;
+    const observer = new ResizeObserver(() => setBar(scroller.offsetHeight - scroller.clientHeight));
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [drawnGrid]);
+
   const open = settings && !settings.columnsLocked ? settings : null;
   /** Keeps what the grid shows now. Only a column that was made wider or narrower has a width: the others share the room. */
   function keep(sized?: string) {
@@ -260,7 +270,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
       {data && !drawsGrid && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table && cells.watch)} onPointerDownCapture={() => setResting(lines)} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (!e.defaultPrevented) openWithKey(e); }}>
-          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={heightOf(table ? Infinity : rowsHeight)} empty={table && empty}
+          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={heightOf(table ? Infinity : rowsHeight) + bar} empty={table && empty}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               validationMode={table ? 'highlight' : undefined} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
               onEditStart={table && (() => table.setTyping(true))} onEditStop={table && (() => table.setTyping(false))}
