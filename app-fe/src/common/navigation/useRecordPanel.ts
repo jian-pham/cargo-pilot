@@ -32,7 +32,8 @@ export function useRecordPanel(list: string, search: string, form?: RegExp): Pan
   const href = (id: string | number) => nav.href(list + withOpen(search, id));
   const wanted = parseOpen(search, form);
   const tab = useTab()?.key;
-  const unsaved = useUnsaved(({ forms }) => tab !== undefined && Object.values(forms).includes(tab));
+  // Only its own form is given up for another record. What waits in the cells of the list stays there.
+  const unsaved = useUnsaved(({ forms }) => Object.values(forms).some((place) => place.inPanel && place.tab === tab));
   const [view, show] = useState('details');
   /** `before` is what the address still says for a moment after a new record was saved. */
   const [at, setAt] = useState<{ id: string; key: number; before: string | null }>({ id: wanted, key: 0, before: null });

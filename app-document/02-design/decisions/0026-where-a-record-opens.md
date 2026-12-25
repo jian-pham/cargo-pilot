@@ -27,6 +27,7 @@ several records opens and closes a tab for each.
 6. **The address of the list names the open record**: `MDM_CMP_PTN?q=blue&open=5`, or `open=new`. A link, a reload and Back work. `_5` and
    `_new` ([ADR 0025](0025-screen-codes.md)) remain for records with a tab of their own.
 7. **Text that is not saved is given up only after a question**, whichever way leads to another record: a row, the cross, Back.
+   Only the form in the panel counts here. Changes that wait in the cells of the list are not touched by opening or closing a record, so they ask nothing.
 
 8. **Nothing blocks or blurs the list behind a side panel**, on any screen. Only a question or a small window does, because it must be answered first, and only in its own tab ([popups](../frontend-structure.md#popups-stay-in-their-tab)).
    The list of actions had a sheet that did; it was changed on 2026-12-24, after the owner asked why the two differ.

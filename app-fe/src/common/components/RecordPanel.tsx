@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Fragment, type ReactNode, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PanelFooter } from '@/common/components/PanelButtons';
+import { InPanelContext } from '@/common/navigation/unsaved';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
@@ -23,7 +24,7 @@ export function ListWithPanel({ panel, record, children }: { panel: PanelState; 
           absolute inset-y-0 right-0 z-10 w-lg max-w-full border-l border-border bg-card shadow-popover transition duration-200 ease-out
           motion-reduce:transition-none
           starting:translate-x-full
-        "><Fragment key={panel.key}>{record}</Fragment></aside>
+        "><InPanelContext value><Fragment key={panel.key}>{record}</Fragment></InPanelContext></aside>
       )}
       <ConfirmDialog open={panel.asking} title={t('leaveTitle')} text={t('leaveText')} action={t('leave')} onCancel={panel.stay} onConfirm={panel.leave} />
     </div>
