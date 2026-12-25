@@ -92,7 +92,7 @@ test('several are added and changed at once, each new one with a link of their o
   await expect(page.getByTestId('link')).toHaveValue(other);
 });
 
-test('nobody makes their own account inactive, in the table or in the panel', async ({ page }) => {
+test('nobody makes their own account inactive, and the panel only shows it', async ({ page }) => {
   await open(page, '/system/en/administrators');
   await find(page, 'sysadmin');
   await cell(page, 'sysadmin', 'state').dblclick();
@@ -106,10 +106,8 @@ test('nobody makes their own account inactive, in the table or in the panel', as
 
   await openRow(page, 'sysadmin');
   await expect(panel(page).getByRole('heading', { name: 'sysadmin' })).toBeVisible();
-  await page.getByTestId('action-edit').click();
-  await page.getByTestId('field-active').click();
-  await page.getByTestId('action-submit').click();
-  await expect(page.getByText('You cannot make your own account inactive.')).toBeVisible();
+  await expect(page.getByTestId('action-password-link')).toBeVisible();
+  await expect(page.getByTestId('action-edit')).toHaveCount(0);
 });
 
 test('a new link asks first and signs that person out', async ({ page, browser, baseURL }) => {

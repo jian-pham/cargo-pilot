@@ -2,14 +2,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
-import type { Customer, CustomerInput } from './types';
+import type { Customer } from './types';
 
 const KEY = ['system', 'customers'];
 
 export const useCustomers = (query: PageQuery) =>
   useQuery({ queryKey: [...KEY, 'list', query], queryFn: () => systemApi.get<Customer[]>('/customers', query), placeholderData: keepPreviousData });
 
-/** Forgotten when its page closes: an edit starts from the version the backend holds now. */
+/** Forgotten when its panel closes, so that it is always read anew. */
 export const useCustomer = (id: string) =>
   useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Customer>(`/customers/${id}`), gcTime: 0 });
 
@@ -26,10 +26,6 @@ function useCustomerChange<V>(change: (input: V) => ReturnType<typeof systemApi.
     },
   });
 }
-
-/** From the panel. In the list the whole table is saved: `useSaveCustomers`. */
-export const useSaveCustomer = () => useCustomerChange(({ customer, input }: { customer: Customer; input: CustomerInput }) =>
-  systemApi.put<Customer>(`/customers/${customer.id}`, { ...input, version: customer.version }));
 
 /** Everything or nothing. */
 export function useSaveCustomers() {

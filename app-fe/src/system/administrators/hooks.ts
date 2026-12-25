@@ -14,24 +14,9 @@ export const useAdministrators = (query: PageQuery) =>
 export const useOwnLoginId = () =>
   useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') }).data?.data.loginId;
 
-/** Forgotten when its panel closes: an edit starts from the version the backend holds now. */
+/** Forgotten when its panel closes, so that it is always read anew. */
 export const useAdministrator = (id: string) =>
   useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Administrator>(`/administrators/${id}`), gcTime: 0 });
-
-type Input = { administrator: Administrator; displayName: string; active: boolean };
-
-/** From the panel. In the list the whole table is saved: `useSaveAdministrators`. */
-export function useSaveAdministrator() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ administrator: { id, version }, displayName, active }: Input) => systemApi.put<Administrator>(`/administrators/${id}`, { displayName, active, version }),
-    // Resolves when the list has it too.
-    onSuccess: (answer) => {
-      client.setQueryData([...KEY, 'one', String(answer.data.id)], answer);
-      return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
-    },
-  });
-}
 
 /** Everything or nothing. Whoever is added comes with a link. `gcTime` 0: the links do not stay in memory. */
 export function useSaveAdministrators() {

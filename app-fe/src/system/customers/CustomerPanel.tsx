@@ -13,32 +13,24 @@ import { Button } from '@/common/ui/button';
 import { AppLink } from '@/common/navigation/links';
 import { StateLabel } from '../shell/StateLabel';
 import { PageFailure } from '../shell/Failures';
-import { useEditing } from '@/common/form/useEditing';
-import { CustomerForm } from './CustomerForm';
 import { useCustomer, useCustomerState } from './hooks';
 import type { Customer } from './types';
 
+/** To read, and for what is not a value of the record. Its values are changed in the cells of the list. */
 export function CustomerPanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('customers');
-  const common = useTranslations('common');
   const { data, error, refetch } = useCustomer(panel.id);
-  const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
   const customer = data?.data;
   if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={customer.code} note={customer.name} status={<StateLabel state={customer.state} />} onEdit={editing ? undefined : edit}>
-      {editing ? <CustomerForm key={round} customer={customer} onReload={reload} onCancel={cancel} onSaved={done} /> : (
-        <>
-          {saved && <Notice tone="success">{common('saved')}</Notice>}
-          <DetailList items={[
-            { label: t('contact'), value: customer.contact },
-            { label: t('tenants'), value: customer.tenants > 0 ? (
-              <AppLink href={`tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</AppLink>
-            ) : 0 },
-          ]} />
-          <StateButton customer={customer} />
-        </>
-      )}
+    <RecordPanel panel={panel} title={customer.code} note={customer.name} status={<StateLabel state={customer.state} />}>
+      <DetailList items={[
+        { label: t('contact'), value: customer.contact },
+        { label: t('tenants'), value: customer.tenants > 0 ? (
+          <AppLink href={`tenants?customer=${encodeURIComponent(customer.code)}`} className="text-primary hover:underline">{t('seeTenants')} ({customer.tenants})</AppLink>
+        ) : 0 },
+      ]} />
+      <StateButton customer={customer} />
     </RecordPanel>
   );
 }

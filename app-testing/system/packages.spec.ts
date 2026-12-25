@@ -78,3 +78,18 @@ test('taking a program away from a package in use asks first', async ({ page }) 
   await page.getByTestId('action-submit').click();
   await expect.poll(programs).toEqual(['INVOICE', 'MDM_CMP_PTN']);
 });
+
+test('closing a record asks first when its form is not saved', async ({ page }) => {
+  await open(page, '/system/en/packages');
+  const code = uniqueCode('P').toUpperCase();
+  const { id } = await call(page, 'post', '/packages', { code, name: 'Starter', maxUsers: 10, programs: ['MDM_CMP_PTN'] });
+  await page.goto(`/system/en/packages?open=${id}`);
+  await page.getByTestId('action-edit').click();
+  await page.getByTestId('field-name').fill('Half typed');
+  await page.getByTestId('action-close-panel').click();
+  await page.getByTestId('action-cancel').click();
+  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+  await page.getByTestId('action-close-panel').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(page).toHaveURL('/system/en/packages');
+});

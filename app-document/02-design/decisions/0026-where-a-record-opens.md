@@ -59,8 +59,9 @@ The points still describe the screens that were not changed yet: programs and th
 4. "New" adds an empty row and opens it. "Delete" asks first, as everywhere, and is offered only where the backend has a call for it.
 5. One row is open at a time. Pressing another row saves the open one, as gridnova does it, or stays when something is wrong. A search, another page, opening or closing a level of a tree, or
    closing the tab asks first when something was typed (point 7).
-6. "View" still opens the side panel, to read. Its "Edit" leads to the row in a tree, which is always there. Customers and administrators keep their form in the
-   panel, because a link can open a record that is on no row of the present page.
+6. "View" still opens the side panel, to read. Its "Edit" leads to the row in a tree, which is always there. Customers and administrators had a form in the
+   panel until 2026-12-25. The owner had it taken away, to try: what the table shows is changed only there, so opening or closing a record never asks about unsaved text.
+   Whoever follows a link to a record that is not on the present page searches for it to change it.
 
 | Screen | In its row | Why |
 | --- | --- | --- |

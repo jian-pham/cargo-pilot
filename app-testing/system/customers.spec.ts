@@ -322,43 +322,29 @@ test('a record opens over the list, which can still be searched, and the address
   for (const code of [first, second]) await call(page, 'post', '/customers', { code, name: `Customer ${code}`, contact: null });
   await open(page, `/system/en/customers?q=${first}`);
   await expect(row(page, first)).toBeVisible();
-  await expectOverTheList(page, () => openRow(page, first), 'action-edit');
+  await expectOverTheList(page, () => openRow(page, first), 'action-suspend');
   await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
   await expect(page).toHaveURL(/\/customers\?q=\w+&open=\d+$/);
   await page.reload();
   await expect(panel(page).getByRole('heading', { name: first })).toBeVisible();
 
-  // A search keeps the panel, and closing it waits for an answer about text that is not saved.
+  // It is for reading: what waits in the cells of the list stays there, whatever is opened or closed, and nothing asks.
   await page.getByTestId('search').fill(second);
   await page.getByTestId('search').press('Enter');
   await expect(row(page, second)).toBeVisible();
-  await page.getByTestId('action-edit').click();
-  await page.getByTestId('field-name').fill('Half typed');
+  await expect(page.getByTestId('action-edit')).toHaveCount(0);
   await page.getByTestId('action-close-panel').click();
-  await page.getByTestId('action-cancel').click();
-  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
-  await page.getByTestId('action-close-panel').click();
-  await page.getByTestId('action-confirm').click();
+  await expect(panel(page)).toHaveCount(0);
+  await typeInto(page, second, 'name', 'Half typed');
   await openRow(page, second);
   await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
   await page.getByTestId('action-close-panel').click();
   await expect(panel(page)).toHaveCount(0);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(cell(page, second, 'name')).toHaveText('Half typed');
+  await expect(saveTable(page)).toHaveText('Save (1)');
   await page.goBack();
   await expect(panel(page).getByRole('heading', { name: second })).toBeVisible();
-});
-
-test('closing a record asks first when something is not saved', async ({ page }) => {
-  const code = uniqueCode('X').toUpperCase();
-  const { id } = await call(page, 'post', '/customers', { code, name: 'Customer', contact: null });
-  await open(page, `/system/en/customers?q=${code}&open=${id}`);
-  await page.getByTestId('action-edit').click();
-  await page.getByTestId('field-name').fill('Half typed');
-  await page.getByTestId('action-close-panel').click();
-  await page.getByTestId('action-cancel').click();
-  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
-  await page.getByTestId('action-close-panel').click();
-  await page.getByTestId('action-confirm').click();
-  await expect(page).toHaveURL(`/system/en/customers?q=${code}`);
 });
 
 test('the list has pages', async ({ page }) => {

@@ -184,7 +184,7 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 
 Offices, users and partners are in panels, roles in tabs. At `/system`, tenants and packages are in panels, with
 `useSystemPanel(page)` in place of `useRecordPanel`. The menus of both sites, and the programs, customers and administrators of `/system`, are changed in the list;
-their panel is for reading, except that customers and administrators can also be changed there. The trial page `RECORD_TRIAL` shows one record both ways.
+their panel is for reading, and for actions such as suspend. The trial page `RECORD_TRIAL` shows one record both ways.
 
 What to know about a row that is edited (`useOpenRow.tsx`):
 

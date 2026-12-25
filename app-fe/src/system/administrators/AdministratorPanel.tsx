@@ -13,21 +13,17 @@ import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageFailure } from '../shell/Failures';
-import { useEditing } from '@/common/form/useEditing';
 import { ActiveLabel } from './ActiveLabel';
-import { AdministratorForm } from './AdministratorForm';
 import { useAdministrator, useOwnLoginId, usePasswordLink } from './hooks';
 
 export type LinkFor = { id: number; name: string; made: MadeLink; /** Their panel has shown it. */ seen?: true };
 
-/** `link` was made here for somebody. It is kept by the list, which forgets it when another record is opened. */
+/** To read, and to make a link. The values are changed in the cells of the list. `link` was made here for somebody. It is kept by the list, which forgets it when another record is opened. */
 export function AdministratorPanel({ panel, link, onLink }: { panel: PanelState; link: LinkFor | null; onLink: (link: LinkFor | null) => void }) {
   const t = useTranslations('administrators');
   const system = useTranslations('system');
-  const common = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, refetch } = useAdministrator(panel.id);
-  const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
   const [asking, setAsking] = useState(false);
   const newLink = usePasswordLink();
   const own = useOwnLoginId();
@@ -39,18 +35,13 @@ export function AdministratorPanel({ panel, link, onLink }: { panel: PanelState;
     newLink.mutate(administrator, { onSuccess: ({ data: made }) => onLink({ id: administrator.id, made, name: administrator.displayName }) });
   };
   return (
-    <RecordPanel panel={panel} title={administrator.loginId} note={administrator.displayName} status={<ActiveLabel active={administrator.active} />} onEdit={editing ? undefined : edit}>
+    <RecordPanel panel={panel} title={administrator.loginId} note={administrator.displayName} status={<ActiveLabel active={administrator.active} />}>
       {ownLink && <OneTimeLink {...ownLink} onClose={() => onLink(null)} />}
-      {editing ? <AdministratorForm key={round} administrator={administrator} onReload={reload} onCancel={cancel} onSaved={done} /> : (
-        <>
-          {saved && !ownLink && <Notice tone="success">{common('saved')}</Notice>}
-          {newLink.isError && <Notice tone="error">{errorText.message(newLink.error)}</Notice>}
-          <DetailList items={[{ label: system('displayName'), value: administrator.displayName }]} />
-          <PanelButtons>
-            <Button variant="outline" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}><KeyRoundIcon aria-hidden />{t('newLink')}</Button>
-          </PanelButtons>
-        </>
-      )}
+      {newLink.isError && <Notice tone="error">{errorText.message(newLink.error)}</Notice>}
+      <DetailList items={[{ label: system('displayName'), value: administrator.displayName }]} />
+      <PanelButtons>
+        <Button variant="outline" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}><KeyRoundIcon aria-hidden />{t('newLink')}</Button>
+      </PanelButtons>
       <ConfirmDialog open={asking} title={t('linkTitle', { name: administrator.displayName })} text={t(administrator.loginId === own ? 'ownLinkText' : 'linkText')}
         action={t('makeLink')} onCancel={() => setAsking(false)} onConfirm={makeLink} />
     </RecordPanel>
