@@ -65,9 +65,22 @@
   box-shadow: inset 3px 0 0 var(--gn-changed);
 }
 /* gridnova's own mark of a changed cell goes whenever it gets other rows. */
-[data-table] .gn-root.cp-grid .gn-cell-changed::before { display: none; }
+[data-table] .gn-root.cp-grid .gn-cell-changed:not(.gn-cell-invalid, :has([data-refused]))::before { display: none; }
 .gn-root.cp-grid .gn-cell:has([data-edited]) { background-image: linear-gradient(225deg, var(--gn-changed) 5px, transparent 5px); }
-.gn-root.cp-grid .gn-cell:has([data-refused]) { box-shadow: inset 0 0 0 2px var(--gn-invalid); }
+/* As gridnova draws a wrong cell (.gn-cell-invalid). Its own mark goes whenever it gets other rows, such as after "New", and this one stays. The red is mixed with the colour of the
+   grid, because over the green of a new row it would look grey. */
+.gn-root.cp-grid .gn-cell:has([data-refused]) {
+  background: color-mix(in srgb, var(--gn-invalid) 7%, var(--gn-bg));
+  box-shadow: inset 0 -2px 0 var(--gn-invalid);
+}
+.gn-root.cp-grid .gn-cell:has([data-refused])::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-top: 7px solid var(--gn-invalid);
+  border-left: 7px solid transparent;
+}
 
 /*
  * The row that the user is on, in every grid: pressed, or reached with the arrow keys. Until there is one, it is the row of the record
