@@ -2,7 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { cell, cellEditor, open, openRow, panel, row as rowOf, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
-const refusals = (page: Page) => page.getByTestId('table-refusals').getByRole('listitem');
+/** The cells that are marked as wrong. Their reasons are not said again above the table. */
+const wrong = (page: Page) => page.locator('[data-refused]');
 const tip = (page: Page) => page.locator('.gn-tooltip-error');
 const links = (page: Page) => page.getByTestId('one-time-link');
 
@@ -37,12 +38,12 @@ test('an administrator is added, and the link is shown once and copied', async (
   await expect(page.getByText('gets a link to choose a password')).toBeVisible();
   await draft(page, 'sysadmin', 'Somebody');
   await saveTable(page).click();
-  await expect(refusals(page)).toHaveText(['sysadmin · Login ID: Already in use.']);
+  await expect(wrong(page)).toHaveCount(1);
   await expect(tip(page)).toHaveText('Already in use.');
   await expect(links(page)).toHaveCount(0);
   await page.getByTestId('action-table-discard').click();
   await page.getByTestId('action-confirm').click();
-  await expect(refusals(page)).toHaveCount(0);
+  await expect(wrong(page)).toHaveCount(0);
 
   const loginId = uniqueCode('a');
   const link = await add(page, loginId);
@@ -97,7 +98,6 @@ test('nobody makes their own account inactive, in the table or in the panel', as
   await cell(page, 'sysadmin', 'state').dblclick();
   await page.getByRole('option', { name: 'Inactive', exact: true }).click();
   await saveTable(page).click();
-  await expect(refusals(page)).toHaveText(['sysadmin · State: You cannot make your own account inactive.']);
   await expect(tip(page)).toHaveText('You cannot make your own account inactive.');
   await expect(cell(page, 'sysadmin', 'state').locator('[data-refused]')).toHaveCount(1);
   await page.getByTestId('action-table-discard').click();

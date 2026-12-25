@@ -245,6 +245,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
     waits: (line) => table?.stateOf(String(keyOf(line))),
     refusal: (line, column) => table?.refusals.find(({ key }) => key === String(keyOf(line)))?.fields.find(({ field }) => field === (columns.find((one) => one.key === column)?.edit?.field ?? column))?.message };
 
+  const fieldOf = ({ key, edit }: ListColumn<T>) => edit?.field ?? key;
+  const hiddenColumns = new Set(settings?.columns.filter(({ hidden }) => hidden).map(({ name }) => name));
   const paged = onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
   // Nothing on a row shows what a double click and a right click do, and the owner wants no button there.
   const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : editing ? 'editHint' : actions.open ? 'openHint' : 'menuHint')}</p>;
@@ -255,7 +257,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       )}
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {opened.notices}
-      {table && <TableNotices table={table} headers={new Map(columns.map(({ key, header, edit }) => [edit?.field ?? key, header]))} onReload={() => { table.dropStale(); void refetch(); }} />}
+      {table && <TableNotices table={table} headers={new Map(columns.map((column) => [fieldOf(column), column.header]))}
+        marked={new Set(columns.filter(({ key }) => !hiddenColumns.has(key)).map(fieldOf))} onReload={() => { table.dropStale(); void refetch(); }} />}
       {data && present.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table ? cells.watch : opened.watch)} onPointerDownCapture={() => { if (!held) setResting(lines); }} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (held) opened.watch.onKeyDownCapture(e); else if (!e.defaultPrevented) openWithKey(e); }}>

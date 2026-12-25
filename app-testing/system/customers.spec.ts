@@ -3,7 +3,10 @@ import { call, cell, cellEditor, expectOverTheList, open, openMenu, openRow, pan
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 const drafts = (page: Page) => page.locator('.gn-pane-center [role=row]:has([data-draft])');
+/** What is wrong and has no cell to say it. */
 const refusals = (page: Page) => page.getByTestId('table-refusals').getByRole('listitem');
+/** The cells that are marked as wrong. Their reasons are not said again above the table. */
+const wrong = (page: Page) => page.locator('[data-refused]');
 const search = async (page: Page, text: string) => { await page.getByTestId('search').fill(text); await page.getByTestId('search').press('Enter'); };
 /** What the grid says at the wrong cell that it went to. */
 const tip = (page: Page) => page.locator('.gn-tooltip-error');
@@ -170,7 +173,7 @@ test('the keys open the menu of a row, its cells, and its record', async ({ page
   await expect(panel(page).getByRole('heading', { name: 'DEMO' })).toBeVisible();
 });
 
-test('one refused row stops all, and is named with its field', async ({ page }) => {
+test('one refused row stops all, and is marked at its cell', async ({ page }) => {
   const { prefix, made, kept } = await customers(page, 'V', 2);
   await open(page, `/system/en/customers?q=${prefix}`);
   for (const n of [1, 2]) await typeInto(page, `${prefix}${n}`, 'name', `Mine ${n}`);
@@ -180,17 +183,18 @@ test('one refused row stops all, and is named with its field', async ({ page }) 
   await page.keyboard.type(`${prefix}1`);
   // The rules of the columns are checked before anything is sent.
   await saveTable(page).click();
-  await expect(refusals(page)).toHaveText([`${prefix}1 · Name: Name is required`]);
+  await expect(wrong(page)).toHaveCount(1);
+  await expect(refusals(page)).toHaveCount(0);
   expect(calls).toBe(0);
   // The keyboard is in that cell already.
   await expect(tip(page)).toHaveText('Name is required');
   await page.keyboard.type('Same code');
   await page.keyboard.press('Enter');
-  await expect(refusals(page)).toHaveCount(0);
+  await expect(wrong(page)).toHaveCount(0);
   await saveTable(page).click();
-  await expect(refusals(page)).toHaveText([`${prefix}1 · Code: Already in use.`]);
   await expect(tip(page)).toHaveText('Already in use.');
-  await expect(page.locator('[data-refused]')).toHaveCount(1);
+  await expect(wrong(page)).toHaveCount(1);
+  await expect(refusals(page)).toHaveCount(0);
   await expect(drafts(page)).toHaveCount(3);
   expect(await kept()).toEqual([['Customer 1', null], ['Customer 2', null]]);
 
@@ -198,7 +202,7 @@ test('one refused row stops all, and is named with its field', async ({ page }) 
   await openMenu(page, row(page, 'new-1'));
   await expect(rowEntry(page, 'view')).toHaveCount(0);
   await rowEntry(page, 'undo').click();
-  await expect(refusals(page)).toHaveCount(0);
+  await expect(wrong(page)).toHaveCount(0);
 
   // Somebody else was faster with one of them: only that row takes their values.
   await call(page, 'put', `/customers/${made[0].id}`, { name: 'Theirs', contact: null, version: made[0].version });
@@ -224,13 +228,13 @@ test('after a refused save the keyboard goes from one wrong cell to the next', a
     await page.keyboard.press('Delete');
   }
   await saveTable(page).click();
-  await expect(refusals(page)).toHaveCount(3);
+  await expect(wrong(page)).toHaveCount(3);
   for (const n of [1, 2, 3]) {
     await expect(tip(page)).toHaveText('Name is required');
     await page.keyboard.type(`Right ${n}`);
     await page.keyboard.press(n === 2 ? 'Tab' : 'Enter');
     await expect(cell(page, `${prefix}${n}`, 'name')).toHaveText(`Right ${n}`);
-    await expect(refusals(page)).toHaveCount(3 - n);
+    await expect(wrong(page)).toHaveCount(3 - n);
   }
   await expect(tip(page)).toHaveCount(0);
   await page.keyboard.press('Control+s');
