@@ -14,7 +14,10 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -200,12 +203,15 @@ class HistoryTest extends RunningApplication {
     void ac5EachReaderSeesTheirOwnClock() throws Exception {
         long id = create(token("acme", "admin"), "HIS-CLOCK");
         var toronto = historyOf(id, token("acme", "ops")).get(0).path("at");
-        var vancouver = historyOf(id, tokenOf("acme", "America/Vancouver", "partner:read")).get(0).path("at");
-        assertThat(toronto.path("epoch")).isEqualTo(vancouver.path("epoch"));
+        // Without summer time. Two zones that both have it need not stay as far apart: Vancouver gave it up in 2026.
+        var saigon = historyOf(id, tokenOf("acme", "Asia/Ho_Chi_Minh", "partner:read")).get(0).path("at");
+        assertThat(toronto.path("epoch")).isEqualTo(saigon.path("epoch"));
         assertThat(toronto.path("zone").asString()).isEqualTo("America/Toronto");
-        assertThat(vancouver.path("zone").asString()).isEqualTo("America/Vancouver");
-        assertThat(OffsetDateTime.parse(toronto.path("local").asString()).toLocalDateTime().minusHours(3))
-                .isEqualTo(OffsetDateTime.parse(vancouver.path("local").asString()).toLocalDateTime());
+        assertThat(saigon.path("zone").asString()).isEqualTo("Asia/Ho_Chi_Minh");
+        var moment = Instant.ofEpochMilli(toronto.path("epoch").asLong());
+        assertThat(OffsetDateTime.parse(saigon.path("local").asString()).toLocalDateTime()).isEqualTo(LocalDateTime.ofInstant(moment, ZoneOffset.ofHours(7)));
+        assertThat(saigon.path("offset").asString()).isEqualTo("+07:00");
+        assertThat(OffsetDateTime.parse(toronto.path("local").asString()).toLocalDateTime()).isEqualTo(LocalDateTime.ofInstant(moment, ZoneId.of("America/Toronto")));
     }
 
     /** AC-6 */
