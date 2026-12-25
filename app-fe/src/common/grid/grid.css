@@ -46,6 +46,10 @@
   --gn-note-border: var(--color-warning);
 }
 
+/* The headings go on over the scrollbar to the edge, so the last one ends without a line. The rows keep theirs, beside the scrollbar. */
+.gn-root.cp-grid:not(.gn-has-right) .gn-header .gn-pane-center .gn-header-leaf:last-child,
+.gn-root.cp-grid .gn-header .gn-pane-right .gn-header-leaf:last-child { border-right-color: transparent; }
+
 /* gridnova marks the refused editor but not the ring drawn around it, so a refused value looked accepted. */
 .gn-root.cp-grid:has(.gn-editor-invalid) .gn-editor-ring {
   border-color: var(--gn-invalid);
