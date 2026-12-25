@@ -142,3 +142,23 @@ test('at most ten tabs are open, and one more leaves the user where they are', a
   await choose(page, 'HOME', 'close');
   await expect(page.getByText('Close a tab first')).toHaveCount(0);
 });
+
+test('a tab fades in each time it is shown, unless less motion is asked for', async ({ page }) => {
+  await page.evaluate(() => {
+    const started: string[] = [];
+    (window as unknown as { started: string[] }).started = started;
+    document.addEventListener('animationstart', (event) => {
+      if ((event.target as Element).parentElement?.getAttribute('role') === 'tabpanel') started.push(event.animationName);
+    });
+  });
+  const animations = () => page.evaluate(() => (window as unknown as { started: string[] }).started);
+  await page.getByTestId('tab-HOME').click();
+  await expect.poll(animations).toEqual(['enter']);
+  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await expect.poll(animations).toEqual(['enter', 'enter']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByTestId('tab-HOME').click();
+  await expect(page.getByTestId('tab-HOME')).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(100);
+  expect(await animations()).toHaveLength(2);
+});

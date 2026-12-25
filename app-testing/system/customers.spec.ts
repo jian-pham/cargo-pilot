@@ -44,6 +44,8 @@ test('new rows and a save move nothing but the rows', async ({ page }) => {
   // Nothing is found, so the table is empty, and a new row is the first in it.
   await open(page, `/system/en/customers?q=${prefix}-NONE`);
   await expect(page.getByText('No customer matches')).toBeVisible();
+  // The tab has faded in.
+  await page.getByRole('tabpanel').evaluate((tab) => Promise.all(tab.getAnimations({ subtree: true }).map((animation) => animation.finished)));
   const empty = await places();
   await page.getByTestId('action-new').click();
   await expectChosen(page, 'new-1', 'code');

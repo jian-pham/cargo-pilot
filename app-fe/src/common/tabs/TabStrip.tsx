@@ -53,9 +53,15 @@ export function TabStrip({ tabs, onCopy, onAct, onMove }: Props) {
             <ContextMenuTrigger render={(
               <div draggable data-active={active} onDragStart={(e) => { setDragged(tab.key); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragged(null)}
                 onDragOver={(e) => over(e, index)} onDrop={(e) => { if (dragged) e.preventDefault(); }}
-                className={cn('relative flex h-9 shrink-0 items-center border-r border-border', active
-                  ? 'bg-background text-selected-foreground before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-current'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground', dragged === tab.key && 'opacity-50')} />
+                className={cn(`
+                  relative flex h-9 shrink-0 items-center border-r border-border transition-colors duration-200
+                  before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-current before:transition-transform
+                  before:duration-200 before:ease-out
+                  motion-reduce:transition-none
+                  motion-reduce:before:transition-none
+                `, active
+                  ? 'bg-background text-selected-foreground'
+                  : 'text-muted-foreground before:scale-x-0 hover:bg-accent hover:text-foreground', dragged === tab.key && 'opacity-50')} />
             )}>
               <AppLink role="tab" draggable={false} aria-selected={active} href={tab.path + tab.search} data-testid={`tab-${id || 'HOME'}`} onKeyDown={(e) => key(e, tab, index)} className="
                 max-w-56 truncate py-2 pr-1 pl-3 font-medium
