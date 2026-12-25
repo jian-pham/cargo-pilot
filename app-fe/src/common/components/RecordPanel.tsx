@@ -65,9 +65,11 @@ export function RecordPanel({ panel, title, note, status, onEdit, views = [], ch
       </header>
       {views.length === 0 ? <div className="flex min-h-0 flex-1 flex-col"><Part last={edit}>{children}</Part></div> : (
         <Tabs value={view} onValueChange={(next) => panel.show(String(next))} className="min-h-0 flex-1 gap-0">
+          {/* The line under the chosen tab stays inside the strip: below it, the strip would scroll up and down. */}
           <TabsList variant="line" className="h-10 w-full shrink-0 justify-start overflow-x-auto border-b border-border px-4">
             {[{ key: 'details', name: t('details') }, ...views].map(({ key, name }) => <TabsTrigger key={key} value={key} data-testid={`view-${key}`} className="
               flex-none px-2
+              group-data-horizontal/tabs:after:bottom-[-4px]
             ">{name}</TabsTrigger>)}
           </TabsList>
           {/* Kept, so that a half-typed form survives a look at the history. */}

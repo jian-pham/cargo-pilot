@@ -354,6 +354,8 @@ test('the panel of a customer has a tab with the table of its tenants', async ({
   await open(page, `/system/en/customers?q=${prefix}`);
   await openRow(page, code);
   await panel(page).getByTestId('view-tenants').click();
+  // The strip of the tabs does not scroll up and down.
+  expect(await panel(page).getByRole('tablist').evaluate((strip) => strip.scrollHeight - strip.clientHeight)).toBe(0);
   await expect(panel(page).getByText('This customer has no tenants yet.')).toBeVisible();
   await expect(page.getByTestId('action-suspend')).toBeHidden();
 
