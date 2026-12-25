@@ -59,9 +59,13 @@ test('new rows and a save move nothing but the rows', async ({ page }) => {
   for (let n = 1; n <= 3; n++) {
     await page.getByTestId('action-new').click();
     await expect(saveTable(page)).toHaveText(`Save (${n})`);
-    expect(await places()).toEqual(before);
+    if (n < 3) expect(await places()).toEqual(before);
   }
-  expect(await scrolls()).toBe(true);
+  // The 16th row brings the scrollbar. Only the columns make room for it, and they reach it.
+  await expect.poll(scrolls).toBe(true);
+  const around = (all: string[]) => all.filter((place) => !place.startsWith('[role=columnheader]'));
+  expect(around(await places())).toEqual(around(before));
+  await expect.poll(() => page.locator('.gn-scroller').evaluate((box) => [box.offsetWidth > box.clientWidth, box.scrollWidth - box.clientWidth])).toEqual([true, 0]);
   await page.getByTestId('action-table-discard').click();
   await page.getByTestId('action-confirm').click();
   await typeInto(page, `${prefix}1`, 'name', 'Saved');

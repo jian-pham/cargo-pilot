@@ -41,8 +41,8 @@ In the table:
 5. Each changed row carries its `version`. When somebody else was faster, the user can load their version of those rows; the other changes stay.
 6. Another search or page keeps the changes. Rows that the page does not show stand on top, so nothing unsaved is out of sight. Closing the tab asks first. A reload loses them.
    In a tree they stay where they are, with the levels above them, also when a level is closed or a search leaves them out. A new row stands at its place in the tree.
-7. **Adding rows moves nothing but the rows** (the owner, 2026-12-25). The table is 15 rows high with none, few or many, and scrolls beyond that. The room of its scrollbar is always kept, so the columns stay as wide as they were
-   (`scrollbarGutter` of gridnova). "Save" has room for its number. That everything was saved is said in a toast, not above the table.
+7. **Adding rows moves nothing but the rows** (the owner, 2026-12-25). The table is 15 rows high with none, few or many, and scrolls beyond that. When the scrollbar comes, it takes its room from the columns, as in
+   AG Grid. Rejected the same day after a trial: always keeping that room, which looked like an empty column. "Save" has room for its number. That everything was saved is said in a toast, not above the table.
 
 The call is `POST /{records}/changes` with `{added: [...], changed: [...]}`, and `deleted: [{id, version}]` where records can be deleted. At most 200 rows of each. It answers the saved records. The fields
 of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].version` with `staleVersion` stands for the whole row. The body is the usual `ApiError`.

@@ -238,7 +238,7 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
   `--grid-current-row` changes the colour: on `:root` for all grids, on an element around a grid for that one, such as
   `className="[--grid-current-row:var(--color-warning-subtle)]"`.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise. `CargoListGrid` gives a list to read the height of its rows, at most 15, and a `table` always that of 15.
-- Every grid keeps the room of its vertical scrollbar (`scrollbarGutter`, given once in `Grid.tsx`), so columns do not change their width when rows come. While nothing scrolls, gridnova draws the last column on over that room. In a narrow window, where the columns scroll sideways, `CargoListGrid` is higher by that scrollbar, so it brings no vertical one.
+- A scrollbar stands in a grid only while the rows or columns do not fit. It takes its room from the columns, which get a little narrower. No room is kept for it: that looked like an empty column. In a narrow window, where the columns scroll sideways, `CargoListGrid` is higher by that scrollbar, so it brings no vertical one.
 - Below every list with pages stands the same `Pager`: on the left the rows on a page (20, 50, 100 or 200) and the number of records, in the middle the numbers of the pages, at most seven
   places. On the right stands where the row that the user is on is in the whole list, such as 101 / 1000; a new row has no such number. A screen gives `onPage`, which gets `{ page, size }`, and puts both in its address. Another number of rows keeps the first row in sight. A new search keeps the number of rows.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
