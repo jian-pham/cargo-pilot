@@ -14,7 +14,8 @@
 
 - **A popup covers its screen.** While it is open no key of the screen works, also one that the popup does not use: `Ctrl+S` in a dialog
   must never save the form behind it. The keys of the application go on.
-- **A question that must be answered covers everything**, until it is answered.
+- **A question in a tab is a popup like the others**: the keys of the application go on, so the user can go to another tab and answer later.
+  Only a question that belongs to no tab, such as the one before signing out, covers everything until it is answered.
 - Within one layer the part that was drawn last wins.
 - A key without Ctrl or Alt does nothing while the user types in a field. Enter and Escape keep their usual meaning.
 - The place where the hook is called decides the layer. Nobody writes a number.

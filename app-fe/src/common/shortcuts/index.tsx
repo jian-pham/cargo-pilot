@@ -5,13 +5,14 @@ import { bind, openPopup, type Shortcuts } from './registry';
 
 const PopupContext = createContext<string | null>(null);
 
-/** Around the content of a dialog or a sheet. A `question` must be answered before anything else works. */
+/** Around the content of a dialog or a sheet. A `question` outside the tabs must be answered before anything else works. */
 export function PopupShortcuts({ question = false, children }: { question?: boolean; children: ReactNode }) {
   const id = useId();
   const tab = useTab();
+  const blocks = question && tab === null;
   const shown = useRef(true);
   useEffect(() => { shown.current = tab?.active ?? true; });
-  useEffect(() => openPopup({ id, question, visible: () => shown.current }), [id, question]);
+  useEffect(() => openPopup({ id, question: blocks, visible: () => shown.current }), [id, blocks]);
   return <PopupContext value={id}>{children}</PopupContext>;
 }
 

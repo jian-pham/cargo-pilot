@@ -56,12 +56,26 @@ The same on both sites: `common/tabs/TabHost.tsx`, which gets the screens from `
 | The address says which tab is active. An open tab stays mounted, so its text survives | Built |
 | At most 10 tabs on each site, asked for by the owner on 2026-12-24, kept for each account over a reload. One more is refused with a message, and the user stays where they are | Built |
 | The same screen can be open more than once: "Duplicate" in the menu of a tab. The copy is named "Customers (2)" and has its own search, record and text. The menu at the side never makes a copy | Built |
-| **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. An open dialog leaves the menu and the other tabs usable; a question that must be answered blocks the page, and waits while its tab is hidden | Built |
+| **A dialog, menu or list belongs to the tab that opened it**, and is hidden with it. It covers that tab only, also when it is a question: see [below](#popups-stay-in-their-tab) | Built |
 | Closing a tab, reloading, signing out, or changing account or language asks first when something is not saved. Every form reports itself through `Frame` | Built |
 | Tabs change places by dragging, or with Ctrl+Shift+Left and Right on the tab. The order survives a reload | Built |
-| The right button on a tab: refresh, duplicate, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text | Built |
+| The right button on a tab: refresh, duplicate, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text, in the first of them or in the one that is shown | Built |
 | Refresh loads the data of that tab's screen again and draws it anew. The other tabs are not touched | Built |
 | Two new records of one kind at once: `ADM_ORG_ROL_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
+
+### Popups stay in their tab
+
+**Built**, on both sites. The owner's rule of 2026-12-25: each tab is a page with actions of its own, so a popup never stops the user from going to another tab.
+
+- A dialog, a sheet and a question (`ConfirmDialog`) cover the tab that opened them. The menu, the strip of tabs and the other tabs stay usable.
+- Whoever goes to another tab and comes back finds the popup as it was left, with what was typed in it. Each tab can have its own at the same time, and answering one changes nothing in another.
+- The question before a tab is closed or refreshed stands in the tab that it is about. Asked from elsewhere, it opens that tab first. If text was typed in another of the tabs to be closed meanwhile, it asks again.
+- The keys of the application, such as those for the next tab, go on while a question is open in a tab ([Shortcuts](shortcuts.md)).
+- **What belongs to no tab covers the page**: the question before signing out, which ends all tabs, and the list of shortcuts.
+- Nothing has to be done for this in a screen: `common/ui` finds the tab by itself (`in-tab.ts`). Never draw a popup into the page by hand.
+- The story "Popups / In tabs" shows it.
+
+Not solved: while a popup is open in the tab that is shown, a screen reader does not see the menu and the strip of tabs. The keys for the next and the previous tab work.
 
 ## Menu
 

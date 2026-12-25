@@ -63,6 +63,31 @@ for (const kind of ['Dialog', 'Sheet']) {
   });
 }
 
+test('a question covers its own tab only', async ({ page }) => {
+  await openScreen(page, 'MDM_CMP_PTN');
+  await page.getByTestId('tab-COMPONENTS').click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toBeVisible();
+  await page.getByTestId('tab-MDM_CMP_PTN').click();
+  await expect(question).toBeHidden();
+  // By role: the question does not hide this tab from a screen reader either.
+  await page.getByRole('searchbox').fill('blue');
+  await page.getByRole('searchbox').press('Enter');
+  await expect(page.getByRole('row')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('tab-COMPONENTS').click();
+  await expect(question).toBeVisible();
+  // The menu works too, while the question is open.
+  await openScreen(page, 'MDM_CMP_PTN');
+  await expect(question).toBeHidden();
+  await page.getByTestId('tab-COMPONENTS').click();
+  await expect(question).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(question).toBeHidden();
+  await expect(page.getByText('Deleted.')).toHaveCount(0);
+});
+
 test('a question waits when the user goes back to another tab', async ({ page }) => {
   await openScreen(page, 'MDM_CMP_PTN');
   await page.getByTestId('tab-COMPONENTS').click();

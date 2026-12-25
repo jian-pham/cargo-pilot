@@ -77,3 +77,22 @@ test('the keys go through the tabs, load one again and close it', async ({ page 
   await expect.poll(() => names(page)).toEqual(['packages']);
   await expect(page).toHaveURL('/system/en/packages');
 });
+
+test('a question covers its own tab only', async ({ page }) => {
+  await open(page, '/system/en/packages?open=new');
+  await page.getByLabel('Name').first().fill('Half typed');
+  await page.keyboard.press('Alt+w');
+  const question = page.getByRole('alertdialog');
+  await expect(question).toBeVisible();
+  await page.getByTestId('menu-customers').click();
+  await expect(page).toHaveURL('/system/en/customers');
+  await expect(question).toBeHidden();
+  await shown(page).getByTestId('search').fill('cust01');
+  await shown(page).getByTestId('search').press('Enter');
+  await expect(page).toHaveURL('/system/en/customers?q=cust01');
+  await page.keyboard.press('Alt+PageUp');
+  await expect(question).toBeVisible();
+  await page.getByTestId('action-cancel').click();
+  await expect(question).toBeHidden();
+  await expect(page.getByLabel('Name').first()).toHaveValue('Half typed');
+});

@@ -116,7 +116,7 @@
   scrollbar-width: none;
 }
 
-/* A dialog opened in a tab covers that tab, not the menu and the other tabs. Outside the layers, so it wins over `fixed`. */
-[data-popups] :is([data-slot='dialog-overlay'], [data-slot='dialog-content'], [data-slot='sheet-overlay'], [data-slot='sheet-content']) {
+/* A dialog or a question opened in a tab covers that tab, not the menu and the other tabs. Outside the layers, so it wins over `fixed`. */
+[data-popups] :is([data-slot='dialog-overlay'], [data-slot='dialog-content'], [data-slot='alert-dialog-overlay'], [data-slot='alert-dialog-content'], [data-slot='sheet-overlay'], [data-slot='sheet-content']) {
   position: absolute;
 }

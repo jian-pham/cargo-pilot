@@ -1,7 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openScreen, signIn } from './session';
 
-const names = (page: Page) => page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
+/** Also while a question is open, which hides them from screen readers. */
+const names = (page: Page) => page.getByRole('tab', { includeHidden: true }).evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
 const choose = async (page: Page, tab: string, action: string) => {
   await page.getByTestId(`tab-${tab}`).click({ button: 'right' });
   await page.getByTestId(`action-${action}`).click();
@@ -33,6 +34,43 @@ test('tabs are closed to the left, to the right, and all together', async ({ pag
   await choose(page, 'ADM_ORG_ROL', 'close-all');
   await expect.poll(() => names(page)).toEqual(['HOME']);
   await expect(page).toHaveURL('/u/0/en');
+});
+
+test('the question before a tab closes stands in that tab, one for each', async ({ page }) => {
+  const question = page.getByRole('alertdialog');
+  await page.getByRole('textbox', { name: 'Name' }).fill('Second');
+  await page.getByTestId('tab-HOME').click();
+  // Asked from elsewhere, it opens the tab that it is about.
+  await choose(page, 'ADM_ORG_ROL_new', 'close');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL_new');
+  await expect(question).toBeVisible();
+  await choose(page, 'ADM_ORG_ROL_new?i=2', 'close');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL_new?i=2');
+  await expect(question).toBeVisible();
+  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await expect(question).toBeHidden();
+  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+  await question.getByTestId('action-confirm').click();
+  await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new?i=2']);
+  // The other question was not answered by that.
+  await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').click();
+  await question.getByTestId('action-cancel').click();
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Second');
+});
+
+test('text typed in another tab after the question is asked about too', async ({ page }) => {
+  const question = page.getByRole('alertdialog');
+  await choose(page, 'ADM_ORG_ROL', 'close-others');
+  await expect(page).toHaveURL('/u/0/en/ADM_ORG_ROL_new');
+  await expect(question).toBeVisible();
+  await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Typed later');
+  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+  await question.getByTestId('action-confirm').click();
+  await expect(question).toBeVisible();
+  await expect.poll(() => names(page)).toHaveLength(4);
+  await question.getByTestId('action-confirm').click();
+  await expect.poll(() => names(page)).toEqual(['ADM_ORG_ROL']);
 });
 
 test('closing the others keeps one tab and shows it', async ({ page }) => {

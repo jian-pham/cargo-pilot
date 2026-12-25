@@ -36,7 +36,7 @@ export function reachable(): Reachable[] {
   const of = (layer: Layer, fits: (entry: Bound) => boolean) =>
     bound.filter((entry) => fits(entry) && entry.visible()).reverse().flatMap((entry) =>
       Object.entries(entry.list()).map(([action, run]) => ({ layer, action: action as Action, run })));
-  // A popup covers its screen, so the keys of the screen rest. A question must be answered first, so all others do.
+  // A popup covers its screen, so the keys of the screen rest. A question about the whole page must be answered first, so all others do.
   return [
     ...(top ? of('popup', (entry) => entry.popup === top.id) : of('screen', (entry) => entry.popup === null && entry.tab !== null)),
     ...(top?.question ? [] : of('app', (entry) => entry.popup === null && entry.tab === null)),

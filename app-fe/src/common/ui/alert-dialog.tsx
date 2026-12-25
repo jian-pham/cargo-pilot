@@ -2,14 +2,16 @@
 
 import * as React from "react"
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 import { PopupShortcuts } from "@/common/shortcuts"
-import { usePopups } from "@/common/ui/in-tab"
+import { useInTab, usePopups } from "@/common/ui/in-tab"
 
 import { Button } from "@/common/ui/button"
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+/** The Root of a dialog, because that of an alert dialog always blocks the whole page. The content says that it is an alert dialog. */
+function AlertDialog({ onOpenChange, ...props }: Omit<DialogPrimitive.Root.Props, "modal" | "disablePointerDismissal">) {
+  return <DialogPrimitive.Root data-slot="alert-dialog" {...useInTab(onOpenChange)} disablePointerDismissal {...props} />
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -52,6 +54,7 @@ function AlertDialogContent({
     <AlertDialogPortal>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Popup
+        role="alertdialog"
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(

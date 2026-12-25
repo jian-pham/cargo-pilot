@@ -36,8 +36,8 @@ type Props = {
   forbidden?: ReactNode;
 };
 
-/** What waits for an answer, and the names of the tabs with text that is not saved. */
-type Asking = { action: 'close' | 'refresh'; keys: string[]; names: string[] };
+/** A question that waits in the tab `host`. `keys` are the tabs that it is about, `unsaved` those of them whose text would be lost. */
+type Asking = { host: string; action: 'close' | 'refresh'; keys: string[]; unsaved: string[]; names: string[] };
 
 const idOf = (tab: Tab) => tabId(tab.path, tab.search);
 
@@ -55,7 +55,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
 
   const here = tabId(path, search);
   const isHere = (tab: Tab) => idOf(tab) === here;
-  const [asking, setAsking] = useState<Asking | null>(null);
+  const [asking, setAsking] = useState<Asking[]>([]);
   const known = site.isKnown(path);
   const allowed = known && site.isAllowed(path);
 
@@ -132,12 +132,26 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
     nav.push(copy.path + copy.search);
   }
 
-  /** Asks first when text in one of these tabs would be lost. */
-  function act(action: Asking['action'], chosen: Tab[]) {
+  const forget = (host: string) => setAsking((all) => all.filter((question) => question.host !== host));
+
+  /**
+   * Asks first when text in one of these tabs would be lost. One question for all of them, in the first of these tabs or in the one that is
+   * shown, so that the user sees what it is about and the other tabs stay usable. `agreed` are the tabs whose text may go.
+   */
+  function act(action: Asking['action'], chosen: Tab[], agreed: string[] = []) {
     const keys = chosen.map((tab) => tab.key);
     const unsaved = chosen.filter((tab) => isUnsaved(tab.key));
-    if (unsaved.length) setAsking({ action, keys, names: unsaved.map(title) });
-    else (action === 'close' ? close : refresh)(keys);
+    if (unsaved.every((tab) => agreed.includes(tab.key))) return (action === 'close' ? close : refresh)(keys);
+    const host = unsaved.find(isHere) ?? unsaved[0]!;
+    setAsking((all) => [...all.filter((question) => question.host !== host.key),
+      { host: host.key, action, keys, unsaved: unsaved.map((tab) => tab.key), names: unsaved.map(title) }]);
+    if (!isHere(host)) nav.push(host.path + host.search);
+  }
+
+  /** The user may have typed in another of these tabs since the question was asked, so it is asked again for that one. */
+  function agree({ host, action, keys, unsaved }: Asking) {
+    forget(host);
+    act(action, tabs.filter((tab) => keys.includes(tab.key)), unsaved);
   }
 
   // The address is ahead of the list for a moment.
@@ -151,25 +165,26 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
       {missing && <div className="min-h-0 flex-1 overflow-auto p-6">{missing}</div>}
       {known && !allowed && !shown.some(isHere) && <div className="min-h-0 flex-1 overflow-auto p-6">{forbidden}</div>}
       {shown.map((tab) => (
-        <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>{site.draw(tab)}</TabPanel>
+        <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>
+          {site.draw(tab)}
+          <LeaveQuestion asking={asking.find(({ host }) => host === tab.key)} onCancel={() => forget(tab.key)} onConfirm={agree} />
+        </TabPanel>
       ))}
-      <ConfirmDialog
-        open={asking !== null}
-        title={t(asking?.action === 'refresh' ? 'refreshTitle' : 'unsavedTitle')}
-        text={t('unsavedText', { name: asking?.names.join(', ') ?? '' })}
-        action={t(asking?.action === 'refresh' ? 'refreshAnyway' : 'discard')}
-        onCancel={() => setAsking(null)}
-        onConfirm={() => {
-          if (asking) (asking.action === 'close' ? close : refresh)(asking.keys);
-          setAsking(null);
-        }}
-      />
     </>
   );
 }
 
+function LeaveQuestion({ asking, onCancel, onConfirm }: { asking?: Asking; onCancel: () => void; onConfirm: (asking: Asking) => void }) {
+  const t = useTranslations('tabs');
+  const refresh = asking?.action === 'refresh';
+  return (
+    <ConfirmDialog open={asking !== undefined} title={t(refresh ? 'refreshTitle' : 'unsavedTitle')} text={t('unsavedText', { name: asking?.names.join(', ') ?? '' })}
+      action={t(refresh ? 'refreshAnyway' : 'discard')} onCancel={onCancel} onConfirm={() => { if (asking) onConfirm(asking); }} />
+  );
+}
+
 /** The screen scrolls; its dialogs and lists stand beside it, so they are not cut off, and are hidden with it. */
-function TabPanel({ place: { key, path, search, active, screen }, children }: { place: Omit<TabPlace, 'popups'>; children: ReactNode }) {
+export function TabPanel({ place: { key, path, search, active, screen }, children }: { place: Omit<TabPlace, 'popups'>; children: ReactNode }) {
   const [popups, setPopups] = useState<HTMLElement | null>(null);
   const place = useMemo(() => ({ key, path, search, active, popups, screen }), [key, path, search, active, popups, screen]);
   return (

@@ -33,7 +33,7 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveCount(0);
 });
 
-test('a popup covers the shortcuts of its screen, and a question covers all', async ({ page }) => {
+test('a popup covers the shortcuts of its screen, also a question, and those of the application go on', async ({ page }) => {
   await openScreen(page, 'MDM_CMP_PTN');
   await page.keyboard.press('Control+/');
   const list = page.getByTestId('shortcuts');
@@ -49,13 +49,14 @@ test('a popup covers the shortcuts of its screen, and a question covers all', as
   await page.keyboard.press('Alt+w');
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.keyboard.press('Alt+PageUp');
-  await page.keyboard.press('Control+k');
-  await expect(page.getByTestId('menu-search')).toBeHidden();
+  await expect(page).toHaveURL('/u/0/en');
+  await expect(page.getByRole('alertdialog')).toBeHidden();
+  await page.keyboard.press('Alt+PageDown');
   await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByTestId('action-cancel').click();
   await expect(page.getByRole('alertdialog')).toBeHidden();
-  await page.keyboard.press('Alt+PageUp');
-  await expect(page).toHaveURL('/u/0/en');
+  await expect(page.getByLabel('Name')).toHaveValue('Half typed');
 });
 
 test('the menu of the account leads to the list of shortcuts', async ({ page }) => {
