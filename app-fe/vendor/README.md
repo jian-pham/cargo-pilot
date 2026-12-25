@@ -5,8 +5,8 @@ kept here ([ADR 0012](../../app-document/02-design/decisions/0012-gridnova-data-
 
 | File | Built from |
 | --- | --- |
-| `gridnova-1.0.0-a8b69f7.tgz` | `packages/core`, commit `a8b69f7` |
-| `gridnova-react-1.0.0-a8b69f7.tgz` | `packages/react`, same commit |
+| `gridnova-1.0.0-762a3b1.tgz` | `packages/core`, commit `762a3b1` |
+| `gridnova-react-1.0.0-762a3b1.tgz` | `packages/react`, same commit |
 
 ## Update
 

@@ -74,6 +74,25 @@ test('new rows and a save move nothing but the rows', async ({ page }) => {
   expect(await places()).toEqual(before);
 });
 
+test('the heading of the chosen column does not flash when a row is added', async ({ page }) => {
+  const { prefix } = await customers(page, 'H', 1);
+  await open(page, `/system/en/customers?q=${prefix}`);
+  await page.getByTestId('action-new').click();
+  await expectChosen(page, 'new-1', 'code');
+  /** The colours that the heading has from the press on, in each frame. */
+  const colours = page.evaluate(async () => {
+    const seen = new Set<string>();
+    for (const start = performance.now(); performance.now() - start < 1000; await new Promise(requestAnimationFrame)) {
+      const heading = document.querySelector('.gn-header-active');
+      seen.add(heading ? getComputedStyle(heading).backgroundColor : 'none');
+    }
+    return [...seen];
+  });
+  await page.getByTestId('action-new').click();
+  await expectChosen(page, 'new-2', 'code');
+  expect(await colours).toHaveLength(1);
+});
+
 test('cells are edited one by one, and all changes are saved together', async ({ page }) => {
   const { prefix, kept } = await customers(page, 'C', 2);
   await open(page, `/system/en/customers?q=${prefix}`);
