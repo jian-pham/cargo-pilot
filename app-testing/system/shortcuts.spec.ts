@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, cellEditor, uniqueCode } from './session';
+import { call, expectChosen, uniqueCode } from './session';
 
 const PASSWORD = 'correct horse battery';
 
@@ -38,6 +38,6 @@ test('an administrator chooses their own keys, which stay with the account', asy
   await mine.reload();
   await expect(mine.getByTestId('action-new')).toBeVisible();
   await mine.keyboard.press('Alt+a');
-  await expect(cellEditor(mine, 'Code')).toBeFocused();
+  await expectChosen(mine, 'new-1', 'code');
   await mine.context().close();
 });

@@ -14,5 +14,7 @@ export default defineConfig({
   reporter: [['list']],
   webServer: { command: 'node mock/system.mjs 8099', port: 8099, reuseExistingServer: true },
   use: { baseURL: process.env.SYSTEM_URL ?? 'http://localhost:3001', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'],
+    // Scrollbars that take room, as on Windows: a table must not move when one appears.
+    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } } }],
 });

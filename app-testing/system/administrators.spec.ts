@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { cell, cellEditor, open, openRow, panel, row as rowOf, typeInto, uniqueCode } from './session';
+import { cell, open, openRow, panel, row as rowOf, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 /** The cells that are marked as wrong. Their reasons are not said again above the table. */
@@ -10,7 +10,7 @@ const links = (page: Page) => page.getByTestId('one-time-link');
 /** Puts a new row in the table, not saved yet. */
 async function draft(page: Page, loginId: string, name = 'Ada Lovelace') {
   await page.getByTestId('action-new').click();
-  await expect(cellEditor(page, 'Login ID')).toBeFocused();
+  await expect(page.locator('[data-row-id^="new-"]').first().locator('[data-col-id="loginId"]')).toHaveClass(/gn-cell-focus/);
   await page.keyboard.type(loginId);
   await page.keyboard.press('Tab');
   await page.keyboard.type(name);

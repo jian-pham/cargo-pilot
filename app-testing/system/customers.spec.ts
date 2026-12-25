@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, cellEditor, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
+import { call, cell, cellEditor, expectChosen, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 const drafts = (page: Page) => page.locator('.gn-pane-center [role=row]:has([data-draft])');
@@ -19,7 +19,7 @@ async function customers(page: Page, letter: string, count: number) {
   return { prefix, made, kept };
 }
 
-test('a new row keeps its open cell when the list arrives after it', async ({ page }) => {
+test('a new row keeps the keyboard when the list arrives after it', async ({ page }) => {
   await open(page, '/system/en/log');
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
@@ -30,7 +30,44 @@ test('a new row keeps its open cell when the list arrives after it', async ({ pa
   await expect(saveTable(page)).toHaveText('Save (1)');
   release();
   await expect(cell(page, 'CUST01', 'name')).toBeVisible();
+  await expectChosen(page, 'new-1', 'code');
+  await page.keyboard.type('X');
   await expect(cellEditor(page, 'Code')).toBeFocused();
+});
+
+test('new rows and a save move nothing but the rows', async ({ page }) => {
+  const { prefix } = await customers(page, 'F', 13);
+  /** Where everything around the rows stands, and how wide the columns are. */
+  const places = () => page.evaluate(() => ['[data-list]', '[data-testid=action-new]', '[data-testid=action-table-discard]', '[data-testid=action-table-save]', '[role=columnheader]']
+    .flatMap((name) => [...document.querySelectorAll(name)].map((e) => { const { x, y, width, height } = e.getBoundingClientRect(); return [name, x, y, width, height].join(' '); })));
+  const scrolls = () => page.locator('.gn-scroller').evaluate((box) => box.scrollHeight > box.clientHeight);
+  // Nothing is found, so the table is empty, and a new row is the first in it.
+  await open(page, `/system/en/customers?q=${prefix}-NONE`);
+  await expect(page.getByText('No customer matches')).toBeVisible();
+  const empty = await places();
+  await page.getByTestId('action-new').click();
+  await expectChosen(page, 'new-1', 'code');
+  expect(await places()).toEqual(empty);
+  await page.getByTestId('action-table-discard').click();
+  await page.getByTestId('action-confirm').click();
+
+  await search(page, prefix);
+  await expect(row(page, `${prefix}1`)).toBeVisible();
+  const before = await places();
+  expect(before).toEqual(empty);
+  expect(await scrolls()).toBe(false);
+  for (let n = 1; n <= 3; n++) {
+    await page.getByTestId('action-new').click();
+    await expect(saveTable(page)).toHaveText(`Save (${n})`);
+    expect(await places()).toEqual(before);
+  }
+  expect(await scrolls()).toBe(true);
+  await page.getByTestId('action-table-discard').click();
+  await page.getByTestId('action-confirm').click();
+  await typeInto(page, `${prefix}1`, 'name', 'Saved');
+  await saveTable(page).click();
+  await expect(page.getByText('1 row saved.')).toBeVisible();
+  expect(await places()).toEqual(before);
 });
 
 test('cells are edited one by one, and all changes are saved together', async ({ page }) => {
@@ -53,7 +90,7 @@ test('cells are edited one by one, and all changes are saved together', async ({
   await typeInto(page, `${prefix}2`, 'contact', 'second@example.com');
 
   await page.getByTestId('action-new').click();
-  await expect(cellEditor(page, 'Code')).toBeFocused();
+  await expectChosen(page, 'new-1', 'code');
   await page.keyboard.type(`${prefix}3`.toLowerCase());
   await page.keyboard.press('Tab');
   await page.keyboard.type('Third');
@@ -240,6 +277,20 @@ test('after a refused save the keyboard goes from one wrong cell to the next', a
   await page.keyboard.press('Control+s');
   await expect(page.getByText('3 rows saved.')).toBeVisible();
   expect(await kept()).toEqual([['Right 1', null], ['Right 2', null], ['Right 3', null]]);
+});
+
+test('another new row takes no message of the refused ones', async ({ page }) => {
+  const { prefix } = await customers(page, 'T', 1);
+  await open(page, `/system/en/customers?q=${prefix}`);
+  await expect(row(page, `${prefix}1`)).toBeVisible();
+  await page.getByTestId('action-new').click();
+  await saveTable(page).click();
+  await expect(tip(page)).toHaveText('Code is required');
+  await page.getByTestId('action-new').click();
+  await expectChosen(page, 'new-2', 'code');
+  await expect(tip(page)).toHaveCount(0);
+  // Those that were refused stay marked.
+  await expect(wrong(page)).toHaveCount(2);
 });
 
 test('no answer: the changes stay', async ({ page }) => {

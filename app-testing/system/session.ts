@@ -103,6 +103,11 @@ export const rowClosed = (page: Page) => expect(page.getByTestId('action-list-sa
 /** In a table whose cells are edited one by one (ADR 0030): a cell by the key of its column, and the editor that is open. */
 export const cell = (page: Page, key: string, column: string) => row(page, key).locator(`[data-col-id="${column}"]`);
 export const cellEditor = (page: Page, column: string) => page.locator('.gn-cell-editing').getByLabel(column, { exact: true });
+/** The cell that the keyboard is on after "New". It is chosen, not opened: typing opens it. */
+export async function expectChosen(page: Page, key: string, column: string) {
+  await expect(cell(page, key, column)).toHaveClass(/gn-cell-focus/);
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+}
 /** Replaces what stands in a cell. */
 export async function typeInto(page: Page, key: string, column: string, text: string) {
   await cell(page, key, column).click();

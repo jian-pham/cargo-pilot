@@ -12,7 +12,7 @@ type Options<T> = {
   table: TableEditing<T> | undefined;
   columns: Column<T>[];
   rows: T[];
-  /** The list has arrived. The rows and columns that come with it would close a cell that was opened before. */
+  /** The list has arrived. The rows and columns that come with it would take the focus from a cell that had it before. */
   ready: boolean;
   grid: GridApi<TableLine<T>> | null;
 };
@@ -53,7 +53,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     });
   }, [grid, bind, rowKey, canEdit, editOf, latest]);
 
-  // The keyboard goes to the first cell of a new row, as soon as the grid has the row and the list is there.
+  // The keyboard goes to the first cell of a new row, as soon as the grid has the row and the list is there. The cell is chosen, not opened: typing opens it.
   const fresh = table?.fresh ?? null;
   const { lines } = shown;
   useEffect(() => {
@@ -62,7 +62,6 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     const first = grid.getState(['columns']).columns?.filter(({ hidden }) => !hidden).findIndex(({ colId }) => at >= 0 && canEdit(lines[at]!, colId)) ?? -1;
     if (at < 0 || first < 0) return;
     grid.setFocusedCell(at, first);
-    grid.startEditing(at, first);
     latest.current.table?.arrived();
   }, [fresh, ready, grid, lines, rowKey, canEdit, latest]);
 

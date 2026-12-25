@@ -14,6 +14,8 @@ export type CargoDataGridProps<T> = Omit<GridNovaProps<T>, 'className' | 'style'
   className?: string;
   /** In pixels, when it depends on the rows. */
   height?: number;
+  /** What to say while there is no row, instead of the grid's own words. */
+  empty?: string;
 };
 
 type Loaded = <T>(props: Omit<CargoDataGridProps<T>, 'className' | 'height'> & { locale: string }) => ReactElement;

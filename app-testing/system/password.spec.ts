@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cellEditor, open, uniqueCode } from './session';
+import { expectChosen, open, uniqueCode } from './session';
 
 const PASSWORD = 'correct horse battery';
 
@@ -7,7 +7,7 @@ test('a new administrator chooses a password with the link and signs in', async 
   await open(page, '/system/en/administrators');
   const loginId = uniqueCode('a');
   await page.getByTestId('action-new').click();
-  await expect(cellEditor(page, 'Login ID')).toBeFocused();
+  await expectChosen(page, 'new-1', 'loginId');
   await page.keyboard.type(loginId);
   await page.keyboard.press('Tab');
   await page.keyboard.type('Ada Lovelace');

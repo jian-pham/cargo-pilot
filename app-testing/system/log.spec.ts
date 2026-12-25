@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, cellEditor, createDatabase, DB_HOST, DB_PASSWORD, open, uniqueCode } from './session';
+import { call, createDatabase, DB_HOST, DB_PASSWORD, expectChosen, open, uniqueCode } from './session';
 
 const line = (id: number, action: string, tenantCode: string | null, before: object | null, after: object | null) =>
   ({ id, at: { epoch: 1784116800123, local: '2026-07-15T08:00:00.123-04:00', zone: 'America/Toronto', offset: '-04:00' }, by: 'ada', action, tenantCode, before, after });
@@ -36,7 +36,7 @@ test('a change shows on the log at once', async ({ page }) => {
   const code = uniqueCode('L').toUpperCase();
   await page.getByTestId('menu-customers').click();
   await page.getByTestId('action-new').click();
-  await expect(cellEditor(page, 'Code')).toBeFocused();
+  await expectChosen(page, 'new-1', 'code');
   await page.keyboard.type(code);
   await page.keyboard.press('Tab');
   await page.keyboard.type('Logged');

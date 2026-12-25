@@ -239,7 +239,8 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 - **The row that the user is on is marked** in every grid, by `grid.css`: a screen does nothing for it.
   `--grid-current-row` changes the colour: on `:root` for all grids, on an element around a grid for that one, such as
   `className="[--grid-current-row:var(--color-warning-subtle)]"`.
-- The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise.
+- The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise. `CargoListGrid` gives a list to read the height of its rows, at most 15, and a `table` always that of 15.
+- Every grid keeps the room of its vertical scrollbar (`scrollbarGutter`, given once in `Grid.tsx`), so columns do not change their width when rows come.
 - Keep `columns` and `rowData` stable, with `useMemo`: a new array replaces the rows.
 - `arrangeable` on a `CargoListGrid` lets each user order, size and hide its columns ([Settings](settings.md)). The columns stand under the code
   of the screen in `settings/<module>.yml` of the backend, with the same names, and the `queries` of the screen include `settingsQuery`.

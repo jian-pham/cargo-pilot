@@ -64,6 +64,7 @@ const FIXED = { ...FREE, movable: false, resizable: false } as const;
 const ROW = 36;
 /** A list higher than this many plain rows scrolls inside the grid, below its heading. */
 const MOST_ROWS = 15;
+const heightOf = (rows: number) => Math.min(rows, ROW * MOST_ROWS) + ROW + 2;
 /** In pixels, the most that the backend keeps. */
 const WIDEST = 2000;
 
@@ -136,7 +137,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
     for (const end of ends) window.addEventListener(end, letGo);
     return () => { for (const end of ends) window.removeEventListener(end, letGo); };
   }, [pressing]);
-  const drawsGrid = held || ((!data || present.length !== 0) && (data !== undefined || error == null));
+  // One whose cells are edited stays also without a row, so that a new one appears in it.
+  const drawsGrid = held || ((!data || table !== undefined || present.length !== 0) && (data !== undefined || error == null));
   // For the same reason it does not follow the arrangement that the user makes in it: it shows that one already. A grid that comes back
   // after nothing was found is a new one, and starts from what is kept by then.
   const now = { headings, ready, drawsGrid, columns: settings?.columns };
@@ -259,10 +261,10 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, editi
       {opened.notices}
       {table && <TableNotices table={table} headers={new Map(columns.map((column) => [fieldOf(column), column.header]))}
         marked={new Set(columns.filter(({ key }) => !hiddenColumns.has(key)).map(fieldOf))} onReload={() => { table.dropStale(); void refetch(); }} />}
-      {data && present.length === 0 && !held && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
+      {data && !drawsGrid && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table ? cells.watch : opened.watch)} onPointerDownCapture={() => { if (!held) setResting(lines); }} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (held) opened.watch.onKeyDownCapture(e); else if (!e.defaultPrevented) openWithKey(e); }}>
-          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading && !held} height={Math.min(rowsHeight, ROW * MOST_ROWS) + ROW + 2}
+          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading && !held} height={heightOf(table ? Infinity : rowsHeight)} empty={table && empty}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               rowValidator={editing ? opened.rowValidator : undefined} onRowEditStop={editing ? opened.onRowEditStop : undefined}
               validationMode={table ? 'highlight' : undefined} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}

@@ -23,7 +23,7 @@ In the table:
 
 1. **Cells are edited one by one, as in a spreadsheet.** Typing on a cell, a double click, Enter or F2 opens the editor of that cell alone; Tab goes to the next one, Enter to the one below, Escape gives up the cell.
    Paste from a spreadsheet, the fill handle, Delete, Ctrl+Z and Ctrl+Y are those of gridnova. A cell that cannot be edited opens the record on a double click or Enter.
-2. **Nothing is sent before Save.** A changed row and its changed cells are marked. "New" puts an empty row on top. "Save (n)" and Ctrl+S send every change in one call, with what stands in the open cell.
+2. **Nothing is sent before Save.** A changed row and its changed cells are marked. "New" puts an empty row on top and chooses its first cell; typing opens it. "Save (n)" and Ctrl+S send every change in one call, with what stands in the open cell.
    "Discard all" asks first; the menu of a row takes back that row alone. There is no "Edit" button, because every cell is ready to be edited.
 3. **Everything is saved, or nothing**, in one transaction. Half a table would leave the user guessing which rows went in.
 4. **A wrong value stays in its cell and is marked**, so nobody is held in a cell. Save checks the rules of the columns first and sends nothing while one is broken. A refusal of the backend names **every** row
@@ -32,6 +32,8 @@ In the table:
    The keyboard goes to the first wrong cell, with the reason in a tooltip. Once that is corrected with Enter or Tab it goes to the next one, until none is left. What concerns a whole row is said at its first cell.
 5. Each changed row carries its `version`. When somebody else was faster, the user can load their version of those rows; the other changes stay.
 6. Another search or page keeps the changes. Rows that the page does not show stand on top, so nothing unsaved is out of sight. Closing the tab asks first. A reload loses them.
+7. **Adding rows moves nothing but the rows** (the owner, 2026-12-25). The table is 15 rows high with none, few or many, and scrolls beyond that. The room of its scrollbar is always kept, so the columns stay as wide as they were
+   (`scrollbarGutter` of gridnova). "Save" has room for its number. That everything was saved is said in a toast, not above the table.
 
 The call is `POST /{records}/changes` with `{added: [...], changed: [...]}`, and `deleted: [{id, version}]` where records can be deleted. At most 200 rows of each. It answers the saved records. The fields
 of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].version` with `staleVersion` stands for the whole row. The body is the usual `ApiError`.
@@ -52,9 +54,12 @@ Pasting changes the rows that are there; it adds none.
 - **The browser sends one call for each row when Save is pressed.** The same half-saved table, and as many calls.
 - **Asking to save or discard before a search or another page.** Discussed first; keeping the changes in sight is less in the way and loses nothing.
 - **One save for everything, also for large records and actions.** A right or a condition of one action would stop the whole table.
+- **Opening the first cell of a new row at once.** Built first; the owner found it in the way. In AG Grid and RevoGrid too, opening an editor is a call of its own; their documents name none that comes with adding a row.
+- **A table as high as its rows**, as lists to read are. Each new row pushed down what is below it.
 
 ## Consequences
 
+- A table that is edited is empty below its last row when it has few.
 - One row that somebody else changed stops the whole save, until the user takes their version or removes the row.
 - Changes are only in the memory of the page. A crash or a reload loses all of them, not one row.
 - Undo reaches back only to the last time that rows came or went, such as after "New", a save or another page, because the grid then gets other rows.

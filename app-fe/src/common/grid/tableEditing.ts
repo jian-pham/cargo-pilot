@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ApiFailure } from '@/common/api/http';
 
 /** A row as the grid holds it. What is typed goes into `typed`, by the key of its column, never into the record of the query cache. */
@@ -31,7 +32,7 @@ type Options<T> = {
   /** Saves everything or nothing, and resolves when the list has the new values. A refusal names its rows: `added[0].code`, `changed[3].name`. */
   submit: (changes: { added: T[]; changed: T[] }) => Promise<unknown>;
 };
-const IDLE = { sending: false, error: null as unknown, saved: null as number | null, refused: {} as Refused };
+const IDLE = { sending: false, error: null as unknown, refused: {} as Refused };
 
 function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
   const refused: Refused = {};
@@ -49,8 +50,9 @@ function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
  * of every table that shows all fields. Give the result to the list as `table`, and to `TableButtons`.
  */
 export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) {
+  const t = useTranslations('common');
   const [drafts, setDrafts] = useState<Draft<T>[]>([]);
-  const [{ sending, error, saved, refused }, setState] = useState(IDLE);
+  const [{ sending, error, refused }, setState] = useState(IDLE);
   /** Another number when rows came or went, so that the grid needs other lines. */
   const [version, setVersion] = useState(0);
   /** A cell has its editor open. */
@@ -72,7 +74,7 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
         const still = next.some((draft) => draft.key === key) ? fields.filter(({ field }) => !settled(key, field)) : [];
         return still.length ? [[key, still]] : [];
       }));
-      return { ...now, saved: null, refused: left, error: Object.keys(left).length ? now.error : null };
+      return { ...now, refused: left, error: Object.keys(left).length ? now.error : null };
     });
   }
   /** Takes rows away, so the grid shows them as the backend has them. */
@@ -119,7 +121,10 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
       kept.current = [];
       setDrafts([]);
       setVersion((now) => now + 1);
-      setState({ ...IDLE, saved: added.length + changed.length });
+      setState(IDLE);
+      // Not above the table, which would move down and up again. Loaded when it is needed, as the shell does.
+      const count = added.length + changed.length;
+      void import('@/common/ui/sonner').then(({ toast }) => toast.success(t('changesSaved', { count })));
     } catch (failure) {
       const refused = refusalsOf(failure, added, changed);
       setState({ ...IDLE, error: failure, refused });
@@ -133,7 +138,7 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
     return [...drafts.filter(({ key }) => !here.has(key)).map(({ line }) => line), ...rows.map((row) => waiting.get(rowKey(row)) ?? { row, typed: {} })];
   }
   return {
-    count: drafts.length, sending, typing, error, saved, version, fresh, rowKey, linesOf, change, add, bind, setTyping,
+    count: drafts.length, sending, typing, error, version, fresh, rowKey, linesOf, change, add, bind, setTyping,
     arrived: () => setFresh(null),
     stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : 'changed' as const); },
     refusals: drafts.flatMap(({ key, row }) => (refused[key] ? [{ key, name: name(row), fields: refused[key] }] : [])),

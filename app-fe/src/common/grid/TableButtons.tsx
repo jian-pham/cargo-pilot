@@ -23,7 +23,8 @@ export function TableButtons<T>({ table }: { table: TableEditing<T> }) {
     <div className="flex gap-2" data-testid="table-buttons">
       <Button data-testid="action-new" disabled={sending} onClick={add}><PlusIcon aria-hidden />{t('new')}</Button>
       <Button variant="outline" data-testid="action-table-discard" disabled={sending || count === 0} onClick={() => setAsking(true)}><Undo2Icon aria-hidden />{t('discardAll')}</Button>
-      <Button data-testid="action-table-save" disabled={!canSave} {...keepFocus} onClick={commit}><CheckIcon aria-hidden />{count ? t('saveCount', { count }) : t('save')}</Button>
+      {/* Wide enough for the number, so that the buttons beside it stay where they are. */}
+      <Button className="min-w-30 tabular-nums" data-testid="action-table-save" disabled={!canSave} {...keepFocus} onClick={commit}><CheckIcon aria-hidden />{count ? t('saveCount', { count }) : t('save')}</Button>
       <ConfirmDialog open={asking} title={t('discardTitle')} text={t('discardText', { count })} action={t('discardAll')}
         onCancel={() => setAsking(false)} onConfirm={() => { discard(); setAsking(false); }} />
     </div>
