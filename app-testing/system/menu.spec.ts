@@ -36,8 +36,8 @@ test('AC-5, AC-14 areas and groups are added at their place, moved and deleted',
   await expect(page.getByText('Contains a character that is not allowed, or starts or ends wrongly.')).toBeVisible();
   await typeInto(page, 'AREA:#1', 'code', area);
   await cell(page, 'AREA:#1', 'icon').dblclick();
-  await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
+  // The last choice, of a list that would not fit below its cell.
+  await page.getByRole('option', { name: 'Star' }).click();
   await expect(cell(page, 'AREA:#1', 'icon')).toHaveText('Star');
   await saveTable(page);
   await expect(row(page, `AREA:${area}`)).toContainText('Tools');
