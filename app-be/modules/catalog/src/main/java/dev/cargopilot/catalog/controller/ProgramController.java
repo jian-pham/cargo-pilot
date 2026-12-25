@@ -2,6 +2,7 @@ package dev.cargopilot.catalog.controller;
 
 import dev.cargopilot.catalog.dto.NewProgram;
 import dev.cargopilot.catalog.dto.ProgramChange;
+import dev.cargopilot.catalog.dto.ProgramChanges;
 import dev.cargopilot.catalog.dto.SystemProgramResponse;
 import dev.cargopilot.catalog.service.ProgramService;
 import dev.cargopilot.common.web.Envelope;
@@ -36,6 +37,11 @@ class ProgramController {
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<SystemProgramResponse> add(@Valid @RequestBody NewProgram body) {
         return Envelope.of(programs.add(body));
+    }
+
+    @PostMapping("/changes")
+    public Envelope<List<SystemProgramResponse>> save(@Valid @RequestBody ProgramChanges body) {
+        return Envelope.of(programs.save(body));
     }
 
     @DeleteMapping("/{code}")

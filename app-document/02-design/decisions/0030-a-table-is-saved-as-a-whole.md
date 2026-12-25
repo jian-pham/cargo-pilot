@@ -19,6 +19,13 @@ Which way a screen takes depends on the record:
 | More fields than the table, or parts of its own such as a history | One record, in its panel or tab (ADR 0026) |
 | An action of the business: suspend, activate, send a link, issue an invoice | Always alone, with a call of its own. It has its own right, conditions and consequences, so it is never part of "Save" |
 
+Two cases inside such a table, decided by the owner on 2026-12-25:
+
+- **A switch such as "on" or "shown" is a value of the row**, so it waits for Save like any other cell. Where it counts for more than its row, Save asks once for the whole table: turning programs
+  off takes them away in every company, so their names stand in the question.
+- **The order is saved at once**, by dragging or "Move up" and "Move down", because the tree itself shows the result. It rests while something waits, and so do Delete and "Back to standard":
+  they would act on what is not saved yet, or make it out of date.
+
 In the table:
 
 1. **Cells are edited one by one, as in a spreadsheet.** Typing on a cell, a double click, Enter or F2 opens the editor of that cell alone; Tab goes to the next one, Enter to the one below, Escape gives up the cell.
@@ -32,6 +39,7 @@ In the table:
    The keyboard goes to the first wrong cell, with the reason in a tooltip. Once that is corrected with Enter or Tab it goes to the next one, until none is left. What concerns a whole row is said at its first cell.
 5. Each changed row carries its `version`. When somebody else was faster, the user can load their version of those rows; the other changes stay.
 6. Another search or page keeps the changes. Rows that the page does not show stand on top, so nothing unsaved is out of sight. Closing the tab asks first. A reload loses them.
+   In a tree they stay where they are, with the levels above them, also when a level is closed or a search leaves them out. A new row stands at its place in the tree.
 7. **Adding rows moves nothing but the rows** (the owner, 2026-12-25). The table is 15 rows high with none, few or many, and scrolls beyond that. The room of its scrollbar is always kept, so the columns stay as wide as they were
    (`scrollbarGutter` of gridnova). "Save" has room for its number. That everything was saved is said in a toast, not above the table.
 
@@ -40,16 +48,18 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 ## State
 
-**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`) and the customers and administrators of `/system`. Whoever is added there gets a link that is shown once: the answer has one for each, and they stand above the table until each is closed.
+**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`), the customers, administrators and programs of `/system`, and the menu on both sites. An administrator who is added gets a link that is shown once: the answer has one for each, and they stand above the table until each is closed.
 
-**Not built:** programs and the two menus still open a whole row and save it alone. They need a call that saves a table first. Deleting in the table: customers have no call that deletes.
+The menu sends its new areas and groups as `added`. Programs are only changed in the table: a new one, and the buttons of an added one, are in the panel, because the table does not show all of them.
+
+**Not built:** deleting as a part of Save. An own entry of a menu and an added program are deleted at once, after a question. A new group cannot go into a new area before that area is saved.
 Pasting changes the rows that are there; it adds none.
 
 ## Rejected alternatives
 
 - **Editors in the whole row.** Built first; the owner chose single cells on 2026-12-24. In a row nothing could be pasted or filled over several rows, and each row had to be opened and closed.
 - **A call for each cell.** As many calls as cells, and rows that are half changed for everybody else.
-- **Saving each row when it is left**, as before. Simple, and at most one row is lost, but slow for many rows and impossible to look over. It remains only on the screens above until they are changed.
+- **Saving each row when it is left**, as before. Simple, and at most one row is lost, but slow for many rows and impossible to look over.
 - **Saving what is right and answering what is not.** The user would have to work out which half went in, and rows that belong together would no longer agree.
 - **The browser sends one call for each row when Save is pressed.** The same half-saved table, and as many calls.
 - **Asking to save or discard before a search or another page.** Discussed first; keeping the changes in sight is less in the way and loses nothing.

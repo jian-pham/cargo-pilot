@@ -2,6 +2,7 @@ package dev.cargopilot.catalog.service;
 
 import dev.cargopilot.catalog.dto.NewProgram;
 import dev.cargopilot.catalog.dto.ProgramChange;
+import dev.cargopilot.catalog.dto.ProgramChanges;
 import dev.cargopilot.catalog.dto.SystemProgramResponse;
 import java.util.List;
 
@@ -15,6 +16,9 @@ public interface ProgramService {
 
     /** Names it, or turns it on or off for every company from the next request. The buttons only of one that was added. */
     SystemProgramResponse change(String code, ProgramChange body);
+
+    /** Saves what was changed in the whole table, or nothing. Answers those programs, in their order. */
+    List<SystemProgramResponse> save(ProgramChanges body);
 
     /** Only one that was added and that no package has. */
     void delete(String code);

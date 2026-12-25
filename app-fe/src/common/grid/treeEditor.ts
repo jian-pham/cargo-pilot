@@ -1,23 +1,12 @@
-import { type EditorFactory, treeLabel, type TreeOption, treeSelectEditor } from 'gridnova';
+import { type EditorFactory, treeSelectEditor } from 'gridnova';
 
+const tree = treeSelectEditor();
 /**
- * gridnova's own `treeselect`, for a row that is edited as a whole. Version 6d32f53 leaves three things open there: a click in the tree
- * neither shows the choice in the box nor closes the tree, a tree opened with the mouse does not scroll to the present choice, and the
- * box is called "Search" instead of the column. Take this away when the package does them itself.
+ * gridnova's own `treeselect`. Version a0012df leaves two things open: its box is called "Search" instead of the column, and a tree opened
+ * with the mouse does not scroll to the present choice. Take this away when the package does them itself.
  */
-export const treeInRow: EditorFactory = (params) => {
-  const { tree } = (params.column.def as { treeSelect: { tree: (row: unknown) => TreeOption[] } }).treeSelect;
-  const editor = treeSelectEditor()({
-    ...params,
-    commit: () => {
-      box.value = '';
-      box.placeholder = treeLabel(tree(params.row), editor.getValue());
-      // Without the focus the tree closes, and the box gets it back at once.
-      box.blur();
-      box.focus();
-      params.commit();
-    },
-  });
+export const treeEditor: EditorFactory = (params) => {
+  const editor = tree(params);
   const box = editor.el.querySelector('input')!;
   box.setAttribute('aria-label', params.column.header);
   editor.el.addEventListener('mousedown', () => {

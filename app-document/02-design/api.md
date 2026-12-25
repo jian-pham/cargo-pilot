@@ -27,6 +27,7 @@ or names another access than the `access-rules` files.
 | GET | `/.well-known/jwks.json` | public | | 200, the public keys of access tokens, as RFC 7517 shapes them and not in an `Envelope` | |
 | GET | `/api/context` | signed-in | | 200, user, tenant with its name, office, time zone, permissions, and the screens in the order of the menu, each with its `area`, its `group`, the `controls` this user has on it, `[{code, name}]`, and `hidden`. `shortcuts` as the user set them | |
 | GET | `/api/menu` | `menu:read` | | 200, every `MenuEntry` of the company in the order of the menu, hidden ones too | |
+| POST | `/api/menu/changes` | `menu:write` | `{added: [...], changed: [...]}`, at most 200 of each. A row is `kind`, `code`, the fields of a `MenuEntry` that change, and its `version` | 200 `[MenuEntry]`, the added ones first. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields` |
 | PUT | `/api/menu/{kind}/{code}` | `menu:write` | The fields of a `MenuEntry` that change, and its `version` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion` |
 | DELETE | `/api/menu/{kind}/{code}` | `menu:write` | | 204. An own area or group is deleted, any other is as the standard again | 404 `notFound`, 409 `menuNotEmpty` |
 | DELETE | `/api/menu` | `menu:write` | | 204, the whole menu is as the standard | |
@@ -84,9 +85,11 @@ or names another access than the `access-rules` files.
 | POST | `/api/system/customers/{id}/activate` | system | | 200 `Customer`. Its tenants stay suspended | 404 `notFound`, 409 `customerState` |
 | GET | `/api/system/programs` | system | | 200, every `Program`: built, added, or `reserved`. Without the reserved ones while no company's database could be opened since the start | |
 | POST | `/api/system/programs` | system | `{code, name, names, controls}`, the last two may be absent. `controls` are `{code, name, names}` | 201 `Program`, at the end of its group and on | 409 `conflict` for a code that is built or was added, 503 `unavailable` while no company's database could be opened since the start |
+| POST | `/api/system/programs/changes` | system | `{changed: [{code, name, names, active, version}]}`, at most 200. As in `PUT`, without the buttons | 200 `[Program]`. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields`, such as `changed[3].active` with `menuNeeded` |
 | PUT | `/api/system/programs/{code}` | system | `{name, names, active, controls, version}`, each but `version` may be absent. `controls` only for an `own` one, all of them | 200 `Program`. In force from the next request, in every company | 404 `notFound`, 409 `menuNeeded`, `programOfProduct`, `staleVersion` |
 | DELETE | `/api/system/programs/{code}` | system | | 204. Only for an `own` one | 404 `notFound`, 409 `programOfProduct`, `programInPackage` |
 | GET | `/api/system/menu` | system | | 200, every `MenuEntry` of the standard | 503 `unavailable` while no company's database could be opened since the start |
+| POST | `/api/system/menu/changes` | system | As `/api/menu/changes` | 200 `[MenuEntry]` | 400 `validation`, 409 `staleVersion`, 503 `unavailable` |
 | PUT | `/api/system/menu/{kind}/{code}` | system | As `/api/menu/{kind}/{code}` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion`, 503 `unavailable` |
 | DELETE | `/api/system/menu/{kind}/{code}` | system | | 204 | 404 `notFound`, 409 `menuNotEmpty`, 503 `unavailable` |
 | GET | `/api/system/starting-roles` | system | | 200 `[{code, name}]`, the roles a new company starts with, without `ADMIN` | |

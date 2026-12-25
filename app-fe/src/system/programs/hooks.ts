@@ -20,6 +20,12 @@ export function useSaveProgram() {
   });
 }
 
+/** Everything or nothing. */
+export function useSavePrograms() {
+  const onSettled = useProgramsChanged();
+  return useMutation({ mutationFn: (changed: (Pick<Program, 'code' | 'version'> & Partial<Program>)[]) => systemApi.post<Program[]>('/programs/changes', { changed }), onSettled });
+}
+
 export function useAddProgram() {
   const onSettled = useProgramsChanged();
   return useMutation({ mutationFn: (program: NewProgram) => systemApi.post<Program>('/programs', program), onSettled });

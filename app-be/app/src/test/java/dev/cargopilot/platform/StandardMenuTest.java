@@ -133,6 +133,72 @@ class StandardMenuTest extends CompanyTest {
         refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\" \",\"version\":%d}".formatted(version + 2));
     }
 
+    /** ADR 0030 */
+    @Test
+    void aTableOfProgramsIsSavedAsAWhole() throws Exception {
+        String path = PROGRAMS + "/changes";
+        String row = "{\"code\":\"%s\",%s,\"version\":%d}";
+        int partners = program("MDM_CMP_PTN").path("version").asInt();
+        int locations = program("MDM_LOC_LCN").path("version").asInt();
+        String viewer = tokenFor("globex", "viewer");
+        try {
+            var saved = done("POST", path, system, "{\"changed\":[%s,%s]}".formatted(row.formatted("MDM_LOC_LCN", "\"name\":\" Ports \"", locations),
+                    row.formatted("MDM_CMP_PTN", "\"name\":\"Clients\",\"active\":false", partners)));
+            assertThat(saved).extracting(one -> one.path("code").asString() + " " + one.path("name").asString() + " " + one.path("active").asBoolean()).containsExactly("MDM_LOC_LCN Ports true", "MDM_CMP_PTN Clients false");
+            assertThat(saved.get(0).path("version").asInt()).isEqualTo(locations + 1);
+            assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("Clients");
+            refused(403, "programOff", "GET", "/api/partners", viewer, null);
+
+            String before = done("GET", PROGRAMS, system, null).toString();
+            int now = program("MDM_CMP_PTN").path("version").asInt();
+            String fine = row.formatted("MDM_LOC_LCN", "\"name\":\"Lost\"", locations + 1);
+            rowsRefused(400, "validation", path, system, "{\"changed\":[%s,%s,%s,%s,%s]}".formatted(fine, fine, row.formatted("OCE_MST_OEM", "\"name\":\"x\"", 0),
+                    row.formatted("ADM_ORG_USR", "\"active\":false", program("ADM_ORG_USR").path("version").asInt()), row.formatted("MDM_CMP_PTN", "\"name\":\" \"", now)),
+                    "changed[1].code invalid", "changed[2].code invalid", "changed[3].active menuNeeded", "changed[4].name NotBlank");
+            rowsRefused(409, "staleVersion", path, system, "{\"changed\":[%s,%s]}".formatted(fine, row.formatted("MDM_CMP_PTN", "\"active\":true", partners)), "changed[1].version staleVersion");
+            refused(400, "validation", "POST", path, system, "{}");
+            assertThat(done("GET", PROGRAMS, system, null).toString()).isEqualTo(before);
+        } finally {
+            change("MDM_CMP_PTN", "\"active\":true");
+            done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
+            done("DELETE", MENU + "/PROGRAM/MDM_LOC_LCN", system, null);
+        }
+        assertThat(call("GET", "/api/partners", viewer, null).status()).isEqualTo(200);
+    }
+
+    /** ADR 0030 */
+    @Test
+    void aTableOfTheStandardMenuIsSavedAsAWhole() throws Exception {
+        String path = MENU + "/changes";
+        String before = done("GET", MENU, system, null).toString();
+        int version = program("MDM_CMP_PTN").path("version").asInt();
+        try {
+            var saved = done("POST", path, system, """
+                    {"added":[{"kind":"GROUP","code":"S_WHOLE","parentCode":"MDM","name":"Whole","sortOrder":1}],
+                     "changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"S_WHOLE","name":"Clients"},{"kind":"GROUP","code":"MDM_CMP","hidden":true}]}""");
+            assertThat(saved).extracting(one -> one.path("code").asString()).containsExactly("S_WHOLE", "MDM_CMP_PTN", "MDM_CMP");
+            assertThat(program("MDM_CMP_PTN").path("version").asInt()).as("its name changed").isEqualTo(version + 1);
+            assertThat(menuNames(tokenFor("globex", "viewer"))).contains("Clients");
+            assertThat(lastLog()).startsWith("CHANGE_MENU");
+            String now = done("GET", MENU, system, null).toString();
+            rowsRefused(409, "staleVersion", path, system, "{\"added\":[],\"changed\":[{\"kind\":\"AREA\",\"code\":\"MDM\",\"name\":\"Lost\"},{\"kind\":\"GROUP\",\"code\":\"MDM_CMP\",\"hidden\":false}]}", "changed[1].version staleVersion");
+            assertThat(done("GET", MENU, system, null).toString()).isEqualTo(now);
+        } finally {
+            for (String entry : List.of("PROGRAM/MDM_CMP_PTN", "GROUP/MDM_CMP", "GROUP/S_WHOLE")) {
+                call("DELETE", MENU + "/" + entry, system, null);
+            }
+        }
+        assertThat(done("GET", MENU, system, null).toString()).isEqualTo(before);
+    }
+
+    private void rowsRefused(int status, String code, String address, String token, String body, String... fields) throws Exception {
+        var reply = call("POST", address, token, body);
+        assertThat(reply.status()).as(reply.body().toString()).isEqualTo(status);
+        assertThat(reply.body().path("code").asString()).isEqualTo(code);
+        assertThat(reply.body().path("fields")).extracting(field -> field.path("name").asString() + " " + field.path("code").asString()).containsExactlyInAnyOrder(fields);
+        assertThat(reply.body().path("fields")).allSatisfy(field -> assertThat(field.path("message").asString()).isNotBlank());
+    }
+
     private List<String> menuNames(String token) throws Exception {
         var names = new ArrayList<String>();
         done("GET", "/api/context", token, null).path("programs").forEach(program -> names.add(program.path("name").asString()));

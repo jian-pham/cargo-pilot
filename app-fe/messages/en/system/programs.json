@@ -7,6 +7,8 @@
   "off": "Off",
   "offTitle": "Turn off {name}?",
   "offText": "It leaves every menu and its calls are refused, in every tenant. {count, plural, =0 {No package has it} one {# package has it} other {# packages have it}}. Data and rights stay.",
+  "offManyTitle": "Turn off {count} programs?",
+  "offManyText": "{names}: they leave every menu and their calls are refused, in every tenant. Data and rights stay.",
   "turnOff": "Turn off",
   "noMatch": "No program matches “{q}”.",
   "everyCompany": "Every company",

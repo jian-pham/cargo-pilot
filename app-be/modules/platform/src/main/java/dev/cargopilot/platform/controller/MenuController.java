@@ -3,6 +3,7 @@ package dev.cargopilot.platform.controller;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.api.MenuChange;
+import dev.cargopilot.platform.api.MenuChanges;
 import dev.cargopilot.platform.api.MenuEntry;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.dto.BoughtProgramResponse;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,6 +34,11 @@ class MenuController {
     @GetMapping("/menu")
     Envelope<List<MenuEntry>> entries() {
         return Envelope.of(menu.entries());
+    }
+
+    @PostMapping("/menu/changes")
+    Envelope<List<MenuEntry>> save(@Valid @RequestBody MenuChanges body, RequestContext caller) {
+        return Envelope.of(menu.save(body, caller));
     }
 
     @PutMapping("/menu/{kind}/{code}")

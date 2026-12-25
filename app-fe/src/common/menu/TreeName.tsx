@@ -9,9 +9,13 @@ import type { Row } from './tree';
 import type { MenuNode } from './types';
 
 /** The name of an area, a group or a screen, as deep as it stands in the tree, with the button that opens what is below it. */
-export function TreeName({ row: { node, depth, children, open }, muted, onFlip }: { row: Row; muted?: boolean; onFlip: (node: MenuNode) => void }) {
+export function TreeName({ row, now, muted, onFlip }: { row: Row; /** The row as the tree has it now. That of a changed one is older, and its name may be another. */ now?: Row; muted?: boolean; onFlip: (node: MenuNode) => void }) {
   const t = useTranslations('menuEditor');
-  const name = nameIn(node, useLocale());
+  const { node } = row;
+  const locale = useLocale();
+  // Whoever types the main name sees that, and not the one in their language.
+  const name = now && now.node.name !== node.name ? node.name : nameIn(node, locale);
+  const { depth, children, open } = now ?? row;
   const Icon = node.kind === 'AREA' ? MENU_ICONS[iconName(node.code, node.icon)] : null;
   return (
     <span className={cn('flex items-center gap-1', depth === 1 && 'pl-6', depth === 2 && 'pl-12')}>

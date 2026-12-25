@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { editor, open, openMenu, row, rowClosed, rowEntry, saveRow, uniqueCode } from './session';
+import { call, cell, cellEditor, expectChosen, open, openMenu, row, rowEntry, saveTable, typeInto, uniqueCode } from './session';
 
 // One menu for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -17,94 +17,146 @@ async function remove(page: Page, code: string) {
 }
 const codes = (page: Page) => page.locator('[data-row-id]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
 
-test('AC-5 an area and a group are added, moved and deleted', async ({ page }) => {
+test('AC-5, AC-14 areas and groups are added at their place, moved and deleted', async ({ page }) => {
   const area = uniqueCode('S_').toUpperCase();
   const group = uniqueCode('S_').toUpperCase();
-  // AC-14: a new entry is typed in a row of the grid. Nothing is chosen, so it is an area at the end.
+  // Nothing is chosen, so it is an area at the end.
   await page.getByTestId('action-new').click();
-  expect((await codes(page)).at(-1)).toBe('NEW');
-  const name = editor(page, 'Name');
-  await expect(name).toBeFocused();
-  await editor(page, 'Code').fill('TOOLS');
-  await saveRow(page);
+  await expect.poll(async () => (await codes(page)).at(-1)).toBe('AREA:#1');
+  await expectChosen(page, 'AREA:#1', 'name');
+  await page.getByTestId('action-table-save').click();
   await expect(page.getByText('Name is required')).toBeVisible();
-  await name.pressSequentially('Tools 1');
-  await saveRow(page);
+  // Only the cells that can be corrected are marked, and not those of other rows.
+  await expect(page.locator('.gn-cell-invalid')).toHaveCount(2);
+  await typeInto(page, 'AREA:#1', 'name', 'Tools');
+  await cell(page, 'AREA:#1', 'code').click();
+  await page.keyboard.type('TOOLS');
+  await page.keyboard.press('Enter');
+  await page.getByTestId('action-table-save').click();
   await expect(page.getByText('Contains a character that is not allowed, or starts or ends wrongly.')).toBeVisible();
-  await editor(page, 'Code').fill(area);
-  await editor(page, 'Icon').click();
-  await page.getByRole('option', { name: 'Star', exact: true }).click();
-  await name.press('End');
-  await name.press('ArrowLeft');
-  await name.press('Backspace');
-  await expect(name).toHaveValue('Tools1');
-  await name.press('Enter');
-  await rowClosed(page);
-  await expect(row(page, `AREA:${area}`)).toContainText('Tools1');
+  await typeInto(page, 'AREA:#1', 'code', area);
+  await cell(page, 'AREA:#1', 'icon').dblclick();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(cell(page, 'AREA:#1', 'icon')).toHaveText('Star');
+  await saveTable(page);
+  await expect(row(page, `AREA:${area}`)).toContainText('Tools');
   await expect(row(page, `AREA:${area}`)).toContainText('Star');
-  expect((await codes(page)).at(-1)).toBe(`AREA:${area}`);
+  await expect.poll(async () => (await codes(page)).at(-1)).toBe(`AREA:${area}`);
 
   await act(page, area, 'up');
   await expect.poll(async () => (await codes(page)).at(-1)).toBe('AREA:ADM');
 
-  // The chosen area gets the new group. The names in other languages are written afterwards.
-  await row(page, `AREA:${area}`).getByRole('gridcell', { name: area }).click();
-  await expect(page.getByTestId('action-new')).toHaveAttribute('title', 'New group in Tools1');
+  // The chosen area gets the new group, which is given up, and then two of them, saved together.
+  await cell(page, `AREA:${area}`, 'code').click();
+  await expect(page.getByTestId('action-new')).toHaveAttribute('title', 'New group in Tools');
   await page.getByTestId('action-new').click();
-  await expect(name).toBeFocused();
-  await name.press('Escape');
-  await rowClosed(page);
+  await expect(cell(page, 'GROUP:#2', 'parentCode')).toHaveText('Tools');
+  await page.getByTestId('action-list-delete').click();
+  await expect(row(page, 'GROUP:#2')).toHaveCount(0);
+  await cell(page, `AREA:${area}`, 'code').click();
   await page.getByTestId('action-new').click();
-  await expect(editor(page, 'Area or group')).toHaveAttribute('placeholder', 'Tools1');
-  await editor(page, 'Code').fill(group);
-  await name.fill('Lists');
-  await saveRow(page);
-  // The level that holds it opens by itself.
-  await expect(row(page, `GROUP:${group}`)).toContainText('Lists');
+  await typeInto(page, 'GROUP:#3', 'name', 'Second');
+  await typeInto(page, 'GROUP:#3', 'code', `${group}B`);
+  await cell(page, `AREA:${area}`, 'code').click();
+  await page.getByTestId('action-new').click();
+  await typeInto(page, 'GROUP:#4', 'name', 'Third');
+  await typeInto(page, 'GROUP:#4', 'code', group);
+  // They stay in sight below their area when that is closed.
+  await page.getByTestId(`fold-${area}`).click();
+  await expect(row(page, 'GROUP:#4')).toBeVisible();
+  await saveTable(page);
+  // The level that holds them opens by itself.
+  await expect.poll(async () => (await codes(page)).filter((key) => key?.startsWith(`GROUP:${group}`))).toEqual([`GROUP:${group}B`, `GROUP:${group}`]);
 
   await remove(page, area);
   await expect(page.getByText('This still holds something.')).toBeVisible();
-  for (const [kind, code] of [['GROUP', group], ['AREA', area]]) {
-    await remove(page, code);
+  for (const [kind, code] of [['GROUP', group], ['GROUP', `${group}B`], ['AREA', area]]) {
+    await remove(page, code!);
     await expect(row(page, `${kind}:${code}`)).toHaveCount(0);
   }
   await expect(page.getByText('This still holds something.')).toHaveCount(0);
 });
 
-test('an entry of the product is renamed and hidden, and goes back to standard', async ({ page }) => {
+test('entries of the product are renamed and hidden in one save, and go back to standard', async ({ page }) => {
   await page.getByTestId('fold-MDM').click();
   const companies = row(page, 'GROUP:MDM_CMP');
-  await companies.getByRole('gridcell').first().dblclick();
-  await editor(page, 'Name').fill('Business partners');
-  await page.keyboard.press('Enter');
-  await rowClosed(page);
-  await expect(companies).toContainText('Business partners');
-  await page.getByTestId('shown-MDM_CMP').click();
-  await expect(page.getByTestId('shown-MDM_CMP')).not.toBeChecked();
+  const saved: unknown[] = [];
+  page.on('request', (one) => { if (one.url().endsWith('/api/system/menu/changes')) saved.push(one.postDataJSON()); });
+  await typeInto(page, 'GROUP:MDM_CMP', 'name', 'Business partners');
+  const shown = page.getByTestId('shown-MDM_CMP');
+  await shown.click();
+  await expect(shown).not.toBeChecked();
+  // Space on the cell does the same.
+  await page.keyboard.press('Space');
+  await expect(shown).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(shown).not.toBeChecked();
+  await page.getByTestId('shown-MDM_LOC').click();
+  await expect(page.getByTestId('action-table-save')).toHaveText('Save (2)');
+  expect(saved).toEqual([]);
+
+  // What saves at once rests meanwhile, and a closed level does not hide what waits.
+  await openMenu(page, companies);
+  for (const entry of ['up', 'down']) await expect(rowEntry(page, entry)).toHaveClass(/disabled/);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('fold-MDM').click();
+  await expect(companies).toBeVisible();
+  await expect(row(page, 'GROUP:MDM_FIN')).toHaveCount(0);
+
+  await saveTable(page);
+  expect(saved).toHaveLength(1);
+  expect((saved[0] as { changed: object[] }).changed).toEqual([
+    { kind: 'GROUP', code: 'MDM_CMP', version: null, name: 'Business partners', hidden: true }, { kind: 'GROUP', code: 'MDM_LOC', version: null, hidden: true },
+  ]);
   await page.reload();
   await page.getByTestId('fold-MDM').click();
   await expect(companies).toContainText('Business partners');
-  await act(page, 'MDM_CMP', 'standard');
+  await expect(shown).not.toBeChecked();
+  for (const code of ['MDM_CMP', 'MDM_LOC']) {
+    await act(page, code, 'standard');
+    await expect(page.getByTestId(`shown-${code}`)).toBeChecked();
+  }
   await expect(companies).toContainText('Companies');
-  await expect(page.getByTestId('shown-MDM_CMP')).toBeChecked();
+});
+
+test('a row that somebody else changed first is named, and nothing is saved', async ({ page }) => {
+  await page.getByTestId('fold-MDM').click();
+  await typeInto(page, 'GROUP:MDM_CMP', 'name', 'Mine');
+  await typeInto(page, 'GROUP:MDM_LOC', 'name', 'Also mine');
+  await call(page, 'put', '/menu/GROUP/MDM_LOC', { version: null, name: 'Theirs' });
+  await page.getByTestId('action-table-save').click();
+  await expect(page.getByTestId('table-refusals')).toContainText('Also mine');
+  await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Mine');
+  await page.getByRole('button', { name: 'Load the new version' }).click();
+  await page.getByTestId('action-confirm').click();
+  await expect(row(page, 'GROUP:MDM_LOC')).toContainText('Theirs');
+  await expect(page.getByTestId('action-table-save')).toHaveText('Save (1)');
+  await saveTable(page);
+  // One after the other: the menu of a row keeps the state it was opened in, and it is grey while something is saved.
+  await act(page, 'MDM_CMP', 'standard');
+  await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Companies');
+  await act(page, 'MDM_LOC', 'standard');
+  await expect(row(page, 'GROUP:MDM_LOC')).toContainText('Places');
 });
 
 test('AC-16 an entry opens beside the tree to read', async ({ page }) => {
   const area = uniqueCode('S_').toUpperCase();
   await page.getByTestId('action-new').click();
-  await editor(page, 'Code').fill(area);
-  await editor(page, 'Name').fill('Panel');
-  await saveRow(page);
-  await rowClosed(page);
+  await typeInto(page, 'AREA:#1', 'name', 'Panel');
+  await typeInto(page, 'AREA:#1', 'code', area);
+  await saveTable(page);
   await act(page, area, 'view');
   await expect(page).toHaveURL(new RegExp(`/menu\\?open=AREA\\.${area}$`));
   await expect(page.getByTestId('record-panel')).toContainText('Main name');
-  await page.getByTestId('action-edit').click();
-  await expect(page.getByTestId('record-panel')).toHaveCount(0);
-  await editor(page, 'Names in other languages').fill('Khung');
+  // It is only read: everything it has can be changed in the table.
+  await expect(page.getByTestId('action-edit')).toHaveCount(0);
+  await page.getByTestId('action-close-panel').click();
+  await cell(page, `AREA:${area}`, 'names').dblclick();
+  await cellEditor(page, 'Names in other languages').fill('Khung');
   await page.keyboard.press('Enter');
-  await rowClosed(page);
-  await expect(row(page, `AREA:${area}`)).toContainText('vi: Khung');
+  await expect(cell(page, `AREA:${area}`, 'names')).toHaveText('vi: Khung');
+  await saveTable(page);
   await act(page, area, 'view');
   await expect(page.getByTestId('record-panel')).toContainText('vi: Khung');
   // The state of an entry is for developers only.
@@ -152,22 +204,22 @@ test('AC-15 a row is dragged to another place of its level, and into another gro
 
 test('AC-16 the group of a screen is chosen in a tree of areas, with the mouse or the search', async ({ page }) => {
   await open(page, '/system/en/menu?open=PROGRAM.MDM_FIN_BNK');
-  await page.getByTestId('action-edit').click();
-  const group = editor(page, 'Area or group');
-  await group.click();
+  await page.getByTestId('action-close-panel').click();
+  const holder = cell(page, 'PROGRAM:MDM_FIN_BNK', 'parentCode');
+  await holder.dblclick();
   const node = (name: string) => page.getByRole('treeitem', { name, exact: true });
   // The area that holds it is open already, the others are not. An area itself cannot be chosen.
   await expect(node('Money')).toHaveAttribute('aria-selected', 'true');
   await expect(node('Logs')).toHaveCount(0);
   await node('Administration').click();
   await node('Organisation').click();
-  await expect(group).toHaveAttribute('placeholder', 'Organisation');
-  await group.click();
-  await group.fill('places');
+  await expect(holder).toHaveText('Organisation');
+  await holder.dblclick();
+  await cellEditor(page, 'Area or group').fill('places');
   await expect(page.getByRole('treeitem')).toHaveCount(2);
   await node('Places').click();
-  await saveRow(page);
-  await rowClosed(page);
+  await expect(holder).toHaveText('Places');
+  await saveTable(page);
   const keys = async () => (await codes(page)).filter((key) => key?.startsWith('PROGRAM:MDM_FIN_BNK') || /^GROUP:MDM_(CMP|LOC|FIN)$/.test(key ?? ''));
   // The group that has it now opened by itself, and it stands last there.
   await expect.poll(keys).toEqual(['GROUP:MDM_CMP', 'GROUP:MDM_LOC', 'PROGRAM:MDM_FIN_BNK', 'GROUP:MDM_FIN']);

@@ -8,6 +8,7 @@ import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.mapping.TextCleaner;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -107,6 +108,58 @@ public final class MenuLayer {
         return wanted;
     }
 
+    /**
+     * What to store for each row of a whole table, those that are added first. Every row counts for those after it. One answer names
+     * every row that is wrong.
+     *
+     * @param versions the version of what is stored for an entry, or null
+     */
+    public List<MenuValues> changed(MenuChanges body, BiFunction<MenuKind, String, Integer> versions) {
+        var wanted = new ArrayList<MenuValues>();
+        var wrong = new ArrayList<FieldError>();
+        var stale = new ArrayList<FieldError>();
+        var seen = new HashSet<List<Object>>();
+        var now = this;
+        for (var list : List.of(body.added(), body.changed())) {
+            boolean adds = list == body.added();
+            for (int i = 0; i < list.size(); i++) {
+                var row = list.get(i);
+                String name = (adds ? "added[" : "changed[") + i + "]";
+                if (tree.find(row.kind(), row.code()).isPresent() == adds || !seen.add(List.of(row.kind(), row.code()))) {
+                    wrong.add(FieldError.of(name + ".code", adds ? FieldError.IN_USE : FieldError.INVALID));
+                } else if (!Objects.equals(row.version(), versions.apply(row.kind(), row.code()))) {
+                    stale.add(FieldError.of(name + ".version", FieldError.STALE));
+                } else {
+                    try {
+                        var values = now.changed(row.kind(), row.code(), row.change());
+                        wanted.add(values);
+                        now = now.with(values);
+                    } catch (Problem refused) {
+                        wrong.addAll(refused.inRow(name, adds ? "code" : Boolean.TRUE.equals(row.hidden()) ? "hidden" : "parentCode"));
+                    }
+                }
+            }
+        }
+        if (!wrong.isEmpty()) {
+            throw Problem.fields(wrong);
+        }
+        if (!stale.isEmpty()) {
+            throw Problem.stale(stale);
+        }
+        return wanted;
+    }
+
+    private MenuLayer with(MenuValues values) {
+        return new MenuLayer(before, storedWith(values), prefix, languages);
+    }
+
+    private List<MenuValues> storedWith(MenuValues values) {
+        var layer = new ArrayList<>(stored);
+        layer.removeIf(value -> value.kind() == values.kind() && value.code().equals(values.code()));
+        layer.add(values);
+        return layer;
+    }
+
     /** The code of an entry that nobody has yet. A program is not made in the menu, but on the screen Programs. */
     private void requireNewCode(MenuKind kind, String code) {
         if (kind == MenuKind.PROGRAM) {
@@ -149,10 +202,7 @@ public final class MenuLayer {
 
     /** Also by hiding what holds them, and by moving them into something hidden. What was so before this change does not count. */
     private void requireNeededStayInSight(MenuValues wanted, boolean hides) {
-        var layer = new ArrayList<>(stored);
-        layer.removeIf(value -> value.kind() == wanted.kind() && value.code().equals(wanted.code()));
-        layer.add(wanted);
-        var after = before.with(layer, prefix);
+        var after = before.with(storedWith(wanted), prefix);
         var hidden = after.neededButHidden();
         hidden.removeAll(tree.neededButHidden());
         if (!hidden.isEmpty() || hides && after.find(wanted.kind(), wanted.code()).filter(after::isNeeded).isPresent()) {

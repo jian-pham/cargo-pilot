@@ -1,4 +1,4 @@
-import type { ColumnEdit } from '@/common/grid/rowEditing';
+import type { ColumnEdit } from '@/common/grid/columnEdit';
 import type { SupportedLanguage } from '@/common/languages/types';
 
 /** One main name, and the names in other languages where somebody wrote them (ADR 0028). */

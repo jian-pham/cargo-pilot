@@ -175,9 +175,9 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit" |
 | `PanelButtons` | Whatever else a part of the panel can do, drawn in the row at its bottom right, the main button last. Write it where the action belongs, also in a form: `form.Buttons` uses it |
 | `CargoListGrid` with `actions` | `open` is what a double click or Enter does, `of` the entries of the menu of a right click, drawn by gridnova with `data-id="action-row-{key}"`. `useRecordActions` gives both for a panel: view and history; `more` adds those of the screen |
-| `useRowEditing`, `CargoListGrid` with `editing` | The older way, for the screens that are not changed yet. A record is added or changed in its row. A column says with `edit` how: text, `options`, `tree` or `names` (a name for each language), with `required`, `most` and `check`. `save(row, typed, isNew)` calls the backend and resolves when the list has the new values. A double click then opens the editors, unless `canEdit(row)` says no |
-| `useTableEditing`, `CargoListGrid` with `table`, `TableButtons` | Cells are edited one by one, wait in the table, and "Save (n)" sends all in one call ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)). **The way of every new table that is edited.** A column says with `edit` how; `names` and `tree` are not ready for it. `blank(n)` makes a new record, `submit({added, changed})` calls the backend. `CustomerList.tsx` is the example |
-| `EditButtons` | New, Edit, Delete, and Cancel and Save while a row is open, given to `SearchForm` as its children. They act on `editing.chosen`, the row that the user is on. `remove(row)` gives the question before a record is deleted. No such button is ever drawn in the grid |
+| `useTableEditing`, `CargoListGrid` with `table`, `TableButtons` | Cells are edited one by one, wait in the table, and "Save (n)" sends all in one call ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)). **The way of every table that is edited.** A column says with `edit` how: text, `options`, `tree`, `names` (a name for each language) or `toggle` (drawn with `CellSwitch`), with `required`, `most`, `check` and `when`. `blank(n)` makes a new record, `submit({added, changed, before})` calls the backend, and `question` may ask once before it. `CustomerList.tsx` is the example |
+| `TableButtons` with `add` and `remove` | A "New" that does something else, such as a row at a place in a tree, and "Delete" for the row that the user is on, `table.chosen`. `remove.of(row)` gives the question. No such button is ever drawn in the grid |
+| `useTreeRows` | The rows of a tree with `table`: what waits stays in its place, also below a closed level. `MenuEditor.tsx` and the programs use it |
 | `opened` in the `index.ts` of a page | The server loads the open record too |
 | `form.Fields`, `form.Buttons` | The fields rest while they are saved; Cancel and Save |
 | `useRecordTab` | The title and address of a record in a tab |
@@ -186,13 +186,11 @@ Offices, users and partners are in panels, roles in tabs. At `/system`, tenants 
 `useSystemPanel(page)` in place of `useRecordPanel`. The menus of both sites, and the programs, customers and administrators of `/system`, are changed in the list;
 their panel is for reading, and for actions such as suspend. The trial page `RECORD_TRIAL` shows one record both ways.
 
-What to know about a row that is edited (`useOpenRow.tsx`):
+What to know about a table that is edited:
 
-- gridnova saves or gives up an open row whenever it gets other rows, columns or options. So the list keeps its rows as they were until the row is closed, and shows
-  the new ones then. `scope` tells it what the list shows, such as the search: when that changes, the row is left, after a question if something was typed.
-- What is typed goes into copies (`Line`), never into the objects of the query cache.
-- `treeEditor.ts` completes the tree of gridnova 6d32f53 for a whole row: there, a click neither shows the choice nor closes the tree.
-- A letter typed on a row that is not open does nothing. gridnova would start with that letter, but its call that opens a row takes none.
+- gridnova closes an open cell and forgets its undo whenever it gets other rows, columns or options. So `useTableCells` gives it new rows only after the cell is closed, and a row that waits stays the same object.
+- What is typed goes into copies (`TableLine`), never into the objects of the query cache.
+- A switch in a cell only shows the value. The grid turns it over, so it is undone, pasted and filled like any other cell.
 
 ## Components
 

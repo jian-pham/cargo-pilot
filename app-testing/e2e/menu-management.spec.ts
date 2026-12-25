@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { closePanel, editor, expectButtonsOutside, openMenu as openRowMenu, rowClosed, rowEntry, signIn } from './session';
+import { closePanel, openMenu as openRowMenu, rowEntry, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -12,6 +12,19 @@ async function openMenu(page: Page) {
   await expect(row(page, 'AREA:ADM')).toBeVisible();
 }
 const row = (page: Page, key: string) => page.locator(`[role=tabpanel]:not([hidden]) .gn-pane-center [data-row-id="${key}"]`);
+const cell = (page: Page, key: string, column: string) => row(page, key).locator(`[data-col-id="${column}"]`);
+/** Replaces what stands in a cell. */
+async function typeInto(page: Page, key: string, column: string, text: string) {
+  await cell(page, key, column).click();
+  await page.keyboard.type(text);
+  await page.keyboard.press('Enter');
+  await expect(cell(page, key, column)).toHaveText(text);
+}
+async function saveTable(page: Page) {
+  await page.getByTestId('action-table-save').click();
+  await expect(page.getByTestId('action-table-save')).toHaveText('Save');
+  await expect(page.getByTestId('action-table-discard')).toBeDisabled();
+}
 async function toStandard(page: Page) {
   await closePanel(page);
   await page.getByTestId('action-standard-all').click();
@@ -22,14 +35,12 @@ async function toStandard(page: Page) {
 test('AC-1, AC-6 a renamed group is seen in this company only, and goes back to standard with the whole menu', async ({ page, browser, baseURL }) => {
   await openMenu(page);
   await page.getByTestId('fold-MDM').click();
-  await row(page, 'GROUP:MDM_CMP').getByRole('gridcell').first().dblclick();
-  await editor(page, 'Name').fill('Given up');
-  await page.keyboard.press('Escape');
+  await typeInto(page, 'GROUP:MDM_CMP', 'name', 'Given up');
+  await page.getByTestId('action-table-discard').click();
+  await page.getByTestId('action-confirm').click();
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Companies');
-  await row(page, 'GROUP:MDM_CMP').getByRole('gridcell').first().dblclick();
-  await editor(page, 'Name').fill('Business partners');
-  await page.keyboard.press('Enter');
-  await rowClosed(page);
+  await typeInto(page, 'GROUP:MDM_CMP', 'name', 'Business partners');
+  await saveTable(page);
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Business partners');
   await page.getByTestId('area-MDM').click();
   await expect(page.getByRole('heading', { name: 'Business partners' })).toBeVisible();
@@ -52,6 +63,7 @@ test('AC-3 a hidden screen leaves the menu, and its address still opens', async 
   await page.getByTestId('fold-MDM_CMP').click();
   await page.getByTestId('shown-MDM_CMP_PTN').click();
   await expect(page.getByTestId('shown-MDM_CMP_PTN')).not.toBeChecked();
+  await saveTable(page);
   await page.getByTestId('action-menu-search').click();
   await page.getByTestId('menu-search').fill('MDM_CMP_PTN');
   await expect(page.getByTestId('menu-MDM_CMP_PTN')).toHaveCount(0);
@@ -97,25 +109,38 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await openMenu(page);
   await openRowMenu(page, row(page, 'AREA:MDM'));
   await rowEntry(page, 'add-group').click();
-  await expect(editor(page, 'Name')).toBeFocused();
-  await expectButtonsOutside(page);
-  await editor(page, 'Name').fill('Own lists');
-  await page.keyboard.press('Enter');
+  await expect(cell(page, 'GROUP:#1', 'name')).toHaveClass(/gn-cell-focus/);
+  await typeInto(page, 'GROUP:#1', 'name', 'Own lists');
+  await page.getByTestId('action-table-save').click();
   await expect(page.getByText('Contains a character that is not allowed, or starts or ends wrongly.')).toBeVisible();
-  await editor(page, 'Code').fill('X_LISTS');
-  await page.route('**/api/menu/GROUP/X_LISTS', (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()));
-  await page.keyboard.press('Enter');
+  await typeInto(page, 'GROUP:#1', 'code', 'X_LISTS');
+  await page.getByTestId('shown-MDM').click();
+  const path = '**/api/menu/changes';
+  await page.route(path, (route) => route.abort());
+  await page.getByTestId('action-table-save').click();
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
-  await expect(editor(page, 'Name')).toHaveValue('Own lists');
-  await page.unroute('**/api/menu/GROUP/X_LISTS');
-  await page.keyboard.press('Enter');
-  await rowClosed(page);
+  await expect(cell(page, 'GROUP:#1', 'name')).toHaveText('Own lists');
+  await page.unroute(path);
+  await saveTable(page);
   await expect(row(page, 'GROUP:X_LISTS')).toContainText('Own lists');
-  // The buttons above the list act on the row that was edited last.
-  await page.getByTestId('action-list-edit').click();
-  await expect(editor(page, 'Name')).toHaveValue('Own lists');
-  await page.getByTestId('action-list-cancel').click();
+  await expect(page.getByTestId('shown-MDM')).not.toBeChecked();
+
+  // The backend names the row that somebody else has now, and nothing is saved.
+  await cell(page, 'GROUP:X_LISTS', 'code').click();
+  await page.getByTestId('action-new').click();
+  await typeInto(page, 'GROUP:#2', 'name', 'Twice');
+  await typeInto(page, 'GROUP:#2', 'code', 'X_TWICE');
+  await page.route(path, (route) => route.continue({ postData: route.request().postData()!.replace('X_TWICE', 'X_LISTS') }));
+  await page.getByTestId('action-table-save').click();
+  await expect(page.getByText('Already in use.')).toBeVisible();
+  await page.unroute(path);
+  await cell(page, 'GROUP:#2', 'code').click();
+  await page.getByTestId('action-list-delete').click();
+  await expect(row(page, 'GROUP:#2')).toHaveCount(0);
+
+  await cell(page, 'GROUP:X_LISTS', 'code').click();
   await page.getByTestId('action-list-delete').click();
   await page.getByTestId('action-confirm').click();
   await expect(row(page, 'GROUP:X_LISTS')).toHaveCount(0);
+  await toStandard(page);
 });

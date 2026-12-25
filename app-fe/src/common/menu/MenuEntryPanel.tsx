@@ -10,16 +10,9 @@ import { type MenuApi, useMenuNodes } from './hooks';
 import { iconName } from './icons';
 import { nameIn, namesLine } from './names';
 import { idOf, parentOf } from './tree';
-import type { MenuNode } from './types';
 
-type Props = {
-  panel: PanelState; api: MenuApi;
-  /** Opens its row, where it is changed. Leave it out for whoever may only read. */
-  onEdit?: (node: MenuNode) => void;
-};
-
-/** An entry of the menu beside the tree. The menu comes whole, so the entry is taken from it. */
-export function MenuEntryPanel({ panel, api, onEdit }: Props) {
+/** An entry of the menu beside the tree, only to read: it is changed in the table (ADR 0030). The menu comes whole, so the entry is taken from it. */
+export function MenuEntryPanel({ panel, api }: { panel: PanelState; api: MenuApi }) {
   const t = useTranslations('menuEditor');
   const common = useTranslations('common');
   const locale = useLocale();
@@ -37,7 +30,7 @@ export function MenuEntryPanel({ panel, api, onEdit }: Props) {
   const levels = [];
   for (let level = parentOf(nodes, node); level; level = parentOf(nodes, level)) levels.unshift(nameIn(level, locale));
   return (
-    <RecordPanel panel={panel} title={node.code} note={nameIn(node, locale)} onEdit={onEdit && (() => onEdit(node))}>
+    <RecordPanel panel={panel} title={node.code} note={nameIn(node, locale)}>
       <DetailList items={[
         { label: common('mainName'), value: node.name },
         { label: common('otherNames'), value: namesLine(node.names) || null },

@@ -1,6 +1,5 @@
 'use client';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect } from 'react';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
@@ -20,26 +19,19 @@ type Props = {
   panel: PanelState; nodes: MenuNode[];
   /** What a new one starts with. */
   proposal: NewProgram;
-  /** Opens the row of one of the product, where it is changed. One that was added has a form here. */
-  onEdit?: () => void;
-  /** The one whose form the list asks for. It says so once. */
-  asked: string | null; onAsked: () => void;
 };
 
-/** A program beside the list. The list comes whole, so the record is taken from it. */
-export function ProgramPanel({ panel, nodes, proposal, onEdit, asked, onAsked }: Props) {
+/**
+ * A program beside the list. The list comes whole, so the record is taken from it. One of the product is only read here, because the table
+ * has all of it that can be changed. One that was added has a form, for its buttons.
+ */
+export function ProgramPanel({ panel, nodes, proposal }: Props) {
   const t = useTranslations('programs');
   const locale = useLocale();
   const common = useTranslations('common');
   const { data, error, refetch } = usePrograms();
   const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
   const programs = data?.data;
-  const wanted = asked !== null && asked === panel.id;
-  useEffect(() => {
-    if (!wanted) return;
-    onAsked();
-    edit();
-  });
   if (programs && panel.id === 'new') {
     return (
       <RecordPanel panel={panel} title={t('newProgram')}>
@@ -56,7 +48,7 @@ export function ProgramPanel({ panel, nodes, proposal, onEdit, asked, onAsked }:
     );
   }
   return (
-    <RecordPanel panel={panel} title={program.code} note={nameIn(program, locale)} status={<StateLabel program={program} />} onEdit={editing || program.reserved ? undefined : program.own ? edit : onEdit}>
+    <RecordPanel panel={panel} title={program.code} note={nameIn(program, locale)} status={<StateLabel program={program} />} onEdit={program.own && !editing ? edit : undefined}>
       {editing ? <ProgramForm key={round} record={program} start={program} programs={programs!} nodes={nodes} onReload={reload} onCancel={cancel} onSaved={done} /> : (
         <>
           {saved && <Notice tone="success">{common('saved')}</Notice>}

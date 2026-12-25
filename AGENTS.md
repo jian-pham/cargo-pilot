@@ -28,9 +28,9 @@ and state of each feature.
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.
 - Where the table shows every field that can be changed, it is edited **cell by cell like a spreadsheet and saved as a whole** (ADR 0030): `useTableEditing`, given to
-  `CargoListGrid` as `table` and to `TableButtons`, `edit` on its columns, and `POST /{records}/changes` in the backend, all or nothing. Customers and administrators of `/system` are the examples.
+  `CargoListGrid` as `table` and to `TableButtons`, `edit` on its columns, and `POST /{records}/changes` in the backend, all or nothing. Customers of `/system` are the example, the menu that of a tree.
   Never editors in a whole row, never a call for each cell or row. The editors are gridnova's, never inputs of our own in a cell.
-  Programs and menus still use the older `useRowEditing` with `EditButtons` (ADR 0026); use it for nothing new. Actions such as suspend keep a call of their own.
+  A switch in a cell waits for Save too. The order of a tree is saved at once, and rests while something waits. Actions such as suspend keep a call of their own.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   A double click edits the cell, or opens the record where it cannot be edited; a right click opens its menu (`actions` of the list, `useRecordActions`), one click only chooses it.
   New, Edit, Save, Discard, Cancel and Delete stand above the table, in the line of the search box, or in the panel, never in a cell or a menu.

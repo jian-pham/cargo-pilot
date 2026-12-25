@@ -4,8 +4,10 @@ import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.api.AddedProgram;
 import dev.cargopilot.platform.api.MenuChange;
+import dev.cargopilot.platform.api.MenuChanges;
 import dev.cargopilot.platform.api.MenuEntry;
 import dev.cargopilot.platform.api.MenuKind;
+import dev.cargopilot.platform.api.MenuValues;
 import dev.cargopilot.platform.api.StandardMenu;
 import dev.cargopilot.platform.dto.BoughtProgramResponse;
 import dev.cargopilot.platform.entity.MenuSetting;
@@ -15,6 +17,7 @@ import dev.cargopilot.platform.repository.MenuSettingRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.service.MenuService;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -45,27 +48,47 @@ class MenuServiceImpl implements MenuService {
     @Override
     public List<MenuEntry> entries() {
         var own = settings.findAll();
+        return menu.with(own).entries(versions(own));
+    }
+
+    private static BiFunction<MenuKind, String, Integer> versions(List<MenuSetting> own) {
         var versions = own.stream().collect(Collectors.toMap(row -> List.of(row.values().kind(), row.values().code()), MenuSetting::getVersion));
-        return menu.with(own).entries((kind, code) -> versions.get(List.of(kind, code)));
+        return (kind, code) -> versions.get(List.of(kind, code));
     }
 
     @Override
     @Transactional
     public MenuEntry change(MenuKind kind, String code, MenuChange body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        var row = settings.findByKindAndCode(kind, code);
-        MenuChange.checkVersion(body.version(), row.map(MenuSetting::getVersion).orElse(null));
-        var wanted = menu.with(settings.findAll()).changed(kind, code, body);
-        Integer version = null;
-        if (wanted.isEmpty()) {
-            row.ifPresent(settings::delete);
-        } else {
-            var changed = row.orElseGet(() -> new MenuSetting(kind, code));
-            changed.set(wanted);
-            version = settings.saveAndFlush(changed).getVersion();
+        MenuChange.checkVersion(body.version(), settings.findByKindAndCode(kind, code).map(MenuSetting::getVersion).orElse(null));
+        return store(List.of(menu.with(settings.findAll()).changed(kind, code, body))).getFirst();
+    }
+
+    @Override
+    @Transactional
+    public List<MenuEntry> save(MenuChanges body, RequestContext caller) {
+        packages.requireSaving(caller.tenant());
+        var own = settings.findAll();
+        return store(menu.with(own).changed(body, versions(own)));
+    }
+
+    private List<MenuEntry> store(List<MenuValues> wanted) {
+        for (MenuValues values : wanted) {
+            var row = settings.findByKindAndCode(values.kind(), values.code());
+            if (values.isEmpty()) {
+                row.ifPresent(settings::delete);
+            } else {
+                var changed = row.orElseGet(() -> new MenuSetting(values.kind(), values.code()));
+                changed.set(values);
+                settings.save(changed);
+            }
         }
+        // Flushed here so that the answer carries the new versions.
         settings.flush();
-        return menu.with(settings.findAll()).entry(kind, code, version);
+        var own = settings.findAll();
+        var layer = menu.with(own);
+        var versions = versions(own);
+        return wanted.stream().map(one -> layer.entry(one.kind(), one.code(), versions.apply(one.kind(), one.code()))).toList();
     }
 
     @Override

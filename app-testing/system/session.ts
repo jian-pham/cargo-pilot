@@ -59,9 +59,6 @@ export async function openRow(page: Page, key: string, entry = 'view') {
   await rowEntry(page, entry).click();
 }
 
-/** Opens the editors of that row. */
-export const editRow = (page: Page, key: string) => row(page, key).getByRole('gridcell').first().dblclick();
-
 /** The record that is open over its list. */
 export const panel = (page: Page) => page.getByTestId('record-panel');
 
@@ -94,12 +91,6 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
   }).toPass();
 }
 
-/** The editor of a column in the row that is open. gridnova names it after the heading. */
-export const editor = (page: Page, column: string) => page.locator('.gn-cell-row-editing').getByLabel(column, { exact: true });
-export const saveRow = (page: Page) => page.getByTestId('action-list-save').filter({ visible: true }).click();
-/** Saved or given up. */
-export const rowClosed = (page: Page) => expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(0);
-
 /** In a table whose cells are edited one by one (ADR 0030): a cell by the key of its column, and the editor that is open. */
 export const cell = (page: Page, key: string, column: string) => row(page, key).locator(`[data-col-id="${column}"]`);
 export const cellEditor = (page: Page, column: string) => page.locator('.gn-cell-editing').getByLabel(column, { exact: true });
@@ -116,9 +107,9 @@ export async function typeInto(page: Page, key: string, column: string, text: st
   await expect(cell(page, key, column)).toHaveText(text);
 }
 
-/** The buttons of a list stand above it, never in it (ADR 0026). Asked while a row is open. */
-export async function expectButtonsOutside(page: Page) {
-  await expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(1);
-  await expect(page.getByRole('grid').filter({ visible: true }).getByRole('button', { name: /^(Save|Cancel|Edit|Delete)$/ })).toHaveCount(0);
+/** Sends what waits in the table, and waits until nothing does. */
+export async function saveTable(page: Page) {
+  await page.getByTestId('action-table-save').filter({ visible: true }).click();
+  await expect(page.getByTestId('action-table-save').filter({ visible: true })).toHaveText('Save');
+  await expect(page.getByTestId('action-table-discard').filter({ visible: true })).toBeDisabled();
 }
-

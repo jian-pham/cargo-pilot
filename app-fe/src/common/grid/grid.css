@@ -52,9 +52,6 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
 }
 
-/* The star that says "must be filled in" always stands over a table whose cells are edited. In any other list it matters only while a row is open. */
-[data-list]:not([data-table]) .gn-root:not(:has(.gn-row-editing)) .gn-required { display: none; }
-
 /* A table that is saved as a whole: the rows that wait, and the cells that the backend refused (ADR 0030). */
 .gn-root.cp-grid [role='row']:has([data-draft='added']) {
   background-color: var(--gn-added-bg);

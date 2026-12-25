@@ -47,6 +47,18 @@ public class Problem extends RuntimeException {
         return new Problem(CommonError.VALIDATION, fields.stream().map(field -> field.name() + " " + field.code()).collect(Collectors.joining(", ")), List.copyOf(fields));
     }
 
+    /**
+     * The same refusal, said of one row of a whole table: {@code changed[3].name}.
+     *
+     * @param otherwise the field that a refusal without one is said of
+     */
+    public List<FieldError> inRow(String row, String otherwise) {
+        if (fields.isEmpty()) {
+            return List.of(FieldError.of(row + "." + otherwise, error.code(), values));
+        }
+        return fields.stream().map(field -> new FieldError(row + "." + field.name(), field.code(), field.values())).toList();
+    }
+
     /** Several records at once: the fields say which of them somebody else changed first. */
     public static Problem stale(List<FieldError> rows) {
         return new Problem(CommonError.STALE_VERSION, rows.size() + " of the records were changed by someone else", List.copyOf(rows));

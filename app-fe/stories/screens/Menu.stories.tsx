@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent } from 'storybook/test';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { ADMINISTRATION } from './administration';
 import { refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
@@ -19,13 +19,23 @@ export const MasterMenuUnfolded: Story = {
 };
 /** An entry beside the tree, to read first. */
 export const MasterMenuEntry: Story = { parameters: at('ADM_MNU_MST', { open: 'PROGRAM.MDM_CMP_PTN' }) };
-/** The group is chosen in a tree of areas. */
+const cellOf = (canvasElement: HTMLElement, row: string, column: string) => canvasElement.querySelector<HTMLElement>(`[data-row-id="${row}"] [data-col-id="${column}"]`)!;
+/** The group of a screen is chosen in its cell, in a tree of areas. */
 export const MasterMenuEntryEdit: Story = {
-  parameters: at('ADM_MNU_MST', { open: 'PROGRAM.MDM_CMP_PTN' }),
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByTestId('action-edit'));
-    await userEvent.click(await canvas.findByTestId('field-parentCode'));
+  play: async ({ canvas, canvasElement }) => {
+    for (const code of ['MDM', 'MDM_CMP']) await userEvent.click(await canvas.findByTestId(`fold-${code}`));
+    await waitFor(() => expect(cellOf(canvasElement, 'PROGRAM:MDM_CMP_PTN', 'parentCode')).toBeVisible());
+    await userEvent.dblClick(cellOf(canvasElement, 'PROGRAM:MDM_CMP_PTN', 'parentCode'));
     await expect(await screen.findByRole('tree')).toBeVisible();
+  },
+};
+/** A new area and a hidden one wait to be saved together. The changed row stays in sight, and what saves at once rests. */
+export const MasterMenuUnsaved: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('shown-MDM'));
+    await expect(await canvas.findByTestId('shown-MDM')).not.toBeChecked();
+    await userEvent.click(await canvas.findByTestId('action-new'));
+    await expect(await canvas.findByTestId('action-table-save')).toHaveTextContent('Save (2)');
   },
 };
 export const MasterMenuLoading: Story = { parameters: { backend: { ...ADMINISTRATION, 'GET /menu': 'never' } } };

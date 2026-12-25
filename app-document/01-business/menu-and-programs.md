@@ -70,7 +70,7 @@ The owner asked for these points on 2026-12-24, and approved the wording and the
 2. **Main name and other names.** Every area, group and program has one main name, and may have names in other languages. A user sees
    the name in the language they chose, and the main name when there is none for that language. A new language needs no change of the tables.
    This replaces "names in English and Vietnamese" above.
-3. **Programs.** The system administrator turns a program on or off in its row. Only turning it off asks first. One of administration is locked (rule 5).
+3. **Programs.** The system administrator turns a program on or off in its row. It is saved with the table, and only turning off asks first (the owner, 2026-12-25). One of administration is locked (rule 5).
 4. **Between the lists.** A program leads to its place in the menu, and an entry of the menu leads to its program.
 5. **Arranging.** A row is dragged to another place of its level, or into another area or group, and that is saved at once. "Move up" and "Move
    down" do the same without a mouse.
@@ -82,7 +82,7 @@ The owner asked for these points on 2026-12-24, and approved the wording and the
 - **AC-11** Given a program that is moved to the first place of its group, then it is the first there in the menu and in the list of programs.
 - **AC-12** Given a program in the list, when the administrator chooses its place in the menu, then the menu opens with it, and the way back leads to
   the program.
-- **AC-13** Given a program that is on, when it is turned off in its row, then a question comes first; turning it on asks nothing.
+- **AC-13** Given a program that is on, when it is turned off in its row and the table is saved, then a question comes first; turning it on asks nothing.
 - **AC-14** Given a chosen area, when a new entry is added, then a row to type in appears in that area; with nothing chosen it is a new area at the end.
 - **AC-15** Given a program that is dragged into another group, then it stands there after the page is loaded again.
 - **AC-16** Given an entry of the menu, when "View" is chosen, then it opens beside the tree, to read first.

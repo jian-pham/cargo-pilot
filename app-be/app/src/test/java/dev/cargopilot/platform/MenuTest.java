@@ -143,6 +143,7 @@ class MenuTest extends CompanyTest {
         assertThat(done("GET", "/api/menu", reader, null)).hasSizeGreaterThan(200);
         assertThat(done("GET", "/api/programs", reader, null)).isNotEmpty();
         refused(403, "forbidden", "PUT", "/api/menu/GROUP/MDM_CMP", reader, "{\"name\":\"x\"}");
+        refused(403, "forbidden", "POST", "/api/menu/changes", reader, "{\"added\":[],\"changed\":[]}");
         refused(403, "forbidden", "DELETE", "/api/menu/GROUP/MDM_CMP", reader, null);
         refused(403, "forbidden", "DELETE", "/api/menu", reader, null);
         String nobody = token("acme", "ops");
@@ -175,6 +176,46 @@ class MenuTest extends CompanyTest {
         refused(400, "validation", "PUT", "/api/menu/GROUP/MDM_CMP", admin, "{\"sortOrder\":-1}");
         assertThat(call("PUT", "/api/menu/SCREEN/MDM_CMP", admin, "{\"name\":\"x\"}").status()).isEqualTo(400);
         assertThat(TenantContext.call("acme", () -> jdbc.sql("select count(*) from platform.menu_setting").query(Integer.class).single())).isZero();
+    }
+
+    /** ADR 0030 */
+    @Test
+    void theWholeTableIsSavedOrNothing() throws Exception {
+        String admin = token("acme", "admin");
+        String path = "/api/menu/changes";
+        String before = done("GET", "/api/menu", admin, null).toString();
+        String area = "{\"kind\":\"AREA\",\"code\":\"X_WHOLE\",\"name\":\"Whole\",\"sortOrder\":1}";
+        // The group goes into the area of the row before it, and a program into that group.
+        var saved = done("POST", path, admin, """
+                {"added":[%s,{"kind":"GROUP","code":"X_PART","parentCode":"X_WHOLE","name":"Part","sortOrder":10}],
+                 "changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"X_PART","sortOrder":10},{"kind":"GROUP","code":"MDM_CMP","name":" Firms ","hidden":true}]}""".formatted(area));
+        assertThat(saved).extracting(one -> one.path("code").asString()).containsExactly("X_WHOLE", "X_PART", "MDM_CMP_PTN", "MDM_CMP");
+        assertThat(saved).allSatisfy(one -> assertThat(one.path("version").asInt(-1)).isZero());
+        assertThat(saved.get(3).path("name").asString()).isEqualTo("Firms");
+        assertThat(program(admin, "MDM_CMP_PTN").path("area").path("code").asString()).isEqualTo("X_WHOLE");
+
+        String now = done("GET", "/api/menu", admin, null).toString();
+        String fine = "{\"kind\":\"AREA\",\"code\":\"MDM\",\"name\":\"Lost\"}";
+        rowsRefused(400, "validation", path, admin, "{\"added\":[%s,{\"kind\":\"AREA\",\"code\":\"S_WRONG\",\"name\":\"x\",\"sortOrder\":1}],\"changed\":[%s,%s,%s,%s,%s]}".formatted(area, fine, fine,
+                "{\"kind\":\"GROUP\",\"code\":\"NOPE\",\"name\":\"x\"}", "{\"kind\":\"AREA\",\"code\":\"ADM\",\"hidden\":true}", "{\"kind\":\"GROUP\",\"code\":\"MDM_CMP\",\"name\":\" \",\"version\":0}"),
+                "added[0].code inUse", "added[1].code Pattern", "changed[1].code invalid", "changed[2].code invalid", "changed[3].hidden menuNeeded", "changed[4].name NotBlank");
+        rowsRefused(409, "staleVersion", path, admin, "{\"added\":[],\"changed\":[%s,{\"kind\":\"GROUP\",\"code\":\"MDM_CMP\",\"name\":\"Late\"}]}".formatted(fine), "changed[1].version staleVersion");
+        refused(400, "validation", "POST", path, admin, "{\"added\":[],\"changed\":[{\"code\":\"MDM\"}]}");
+        assertThat(done("GET", "/api/menu", admin, null).toString()).isEqualTo(now);
+
+        // As the standard says it: the rows are gone, and the answer has no version.
+        String name = entry("/api/menu", token("globex", "admin"), "MDM_CMP").path("name").asString();
+        assertThat(done("POST", path, admin, "{\"added\":[],\"changed\":[{\"kind\":\"GROUP\",\"code\":\"MDM_CMP\",\"name\":\"%s\",\"hidden\":false,\"version\":0}]}".formatted(name)).get(0).path("version").isNull()).isTrue();
+        restore(admin);
+        assertThat(done("GET", "/api/menu", admin, null).toString()).isEqualTo(before);
+    }
+
+    private void rowsRefused(int status, String code, String address, String token, String body, String... fields) throws Exception {
+        var reply = call("POST", address, token, body);
+        assertThat(reply.status()).as(reply.body().toString()).isEqualTo(status);
+        assertThat(reply.body().path("code").asString()).isEqualTo(code);
+        assertThat(reply.body().path("fields")).extracting(field -> field.path("name").asString() + " " + field.path("code").asString()).containsExactlyInAnyOrder(fields);
+        assertThat(reply.body().path("fields")).allSatisfy(field -> assertThat(field.path("message").asString()).isNotBlank());
     }
 
     /** AC-2, and what the company did not touch goes on following, also in an entry that it changed. */
@@ -261,6 +302,7 @@ class MenuTest extends CompanyTest {
         open("menulapsed", 9, LocalDate.now(ZoneId.of("America/Toronto")).minusDays(2));
         String admin = token("menulapsed", "admin");
         assertThat(done("GET", "/api/menu", admin, null)).isNotEmpty();
+        refused(403, "subscriptionReadOnly", "POST", "/api/menu/changes", admin, "{\"added\":[],\"changed\":[]}");
         for (var call : List.of(List.of("PUT", "/api/menu/GROUP/MDM_CMP"), List.of("DELETE", "/api/menu/GROUP/MDM_CMP"), List.of("DELETE", "/api/menu"))) {
             refused(403, "subscriptionReadOnly", call.getFirst(), call.getLast(), admin, call.getFirst().equals("PUT") ? "{\"name\":\"x\"}" : null);
         }

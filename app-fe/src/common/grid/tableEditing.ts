@@ -22,15 +22,22 @@ type Cells = {
   show: (refused: Refused) => void;
 };
 
+/** What must be answered before something is saved. */
+export type Question = { title: string; text: string; action: string };
+/** Everything that waits. `before` has the rows of `changed` as the backend has them. */
+export type TableChanges<T> = { added: T[]; changed: T[]; before: T[] };
+
 type Options<T> = {
   /** Must be the same function at every drawing. A row from `asNew` needs a key of its own too. */
   rowKey: (row: T) => string;
   /** What messages call the row. */
   name: (row: T) => string;
-  /** An empty record that `rowKey` can tell from the others by its number. */
-  blank: (n: number) => T;
+  /** An empty record that `rowKey` can tell from the others by its number. Leave it out where "New" does something else. */
+  blank?: (n: number) => T;
   /** Saves everything or nothing, and resolves when the list has the new values. A refusal names its rows: `added[0].code`, `changed[3].name`. */
-  submit: (changes: { added: T[]; changed: T[] }) => Promise<unknown>;
+  submit: (changes: TableChanges<T>) => Promise<unknown>;
+  /** Asked once for the whole table, when what is saved counts for more than its rows. */
+  question?: (changes: TableChanges<T>) => Question | undefined;
 };
 const IDLE = { sending: false, error: null as unknown, refused: {} as Refused };
 
@@ -49,7 +56,7 @@ function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
  * The cells of a `CargoListGrid` are edited like those of a spreadsheet. Changes wait in the table and are saved together (ADR 0030). The way
  * of every table that shows all fields. Give the result to the list as `table`, and to `TableButtons`.
  */
-export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) {
+export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Options<T>) {
   const t = useTranslations('common');
   const [drafts, setDrafts] = useState<Draft<T>[]>([]);
   const [{ sending, error, refused }, setState] = useState(IDLE);
@@ -59,6 +66,10 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
   const [typing, setTyping] = useState(false);
   /** The new row that the keyboard goes to. */
   const [fresh, setFresh] = useState<string | null>(null);
+  /** The row that the user is on. */
+  const [chosen, choose] = useState<string | null>(null);
+  /** The question before saving. It stays for the text while its window closes. */
+  const [asked, setAsked] = useState<Question & { open: boolean } | null>(null);
   /** The same as `drafts`, for what runs before the next drawing. */
   const kept = useRef(drafts);
   const count = useRef(0);
@@ -95,16 +106,16 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
     }
     keep(next, (key, field) => fields.get(key)?.includes(field) === true);
   }
-  function add() {
+  function add(make: (n: number) => T) {
     if (sending) return;
     cells.current?.close();
-    const row = blank(++count.current);
+    const row = make(++count.current);
     const key = rowKey(row);
     keep([{ key, line: { row, typed: {}, isNew: true }, row }, ...kept.current], () => false);
     setVersion((now) => now + 1);
     setFresh(key);
   }
-  async function commit() {
+  async function commit(answered = false) {
     if (sending) return;
     cells.current?.close();
     if (!kept.current.length) return;
@@ -115,9 +126,12 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
     }
     const added = kept.current.filter(({ line }) => line.isNew);
     const changed = kept.current.filter(({ line }) => !line.isNew);
+    const changes = { added: added.map(({ row }) => row), changed: changed.map(({ row }) => row), before: changed.map(({ line }) => line.row) };
+    const first = answered ? undefined : question?.(changes);
+    if (first) return setAsked({ ...first, open: true });
     setState({ ...IDLE, sending: true });
     try {
-      await submit({ added: added.map(({ row }) => row), changed: changed.map(({ row }) => row) });
+      await submit(changes);
       kept.current = [];
       setDrafts([]);
       setVersion((now) => now + 1);
@@ -138,11 +152,18 @@ export function useTableEditing<T>({ rowKey, name, blank, submit }: Options<T>) 
     return [...drafts.filter(({ key }) => !here.has(key)).map(({ line }) => line), ...rows.map((row) => waiting.get(rowKey(row)) ?? { row, typed: {} })];
   }
   return {
-    count: drafts.length, sending, typing, error, version, fresh, rowKey, linesOf, change, add, bind, setTyping,
+    count: drafts.length, chosen, choose, sending, typing, error, version, fresh, rowKey, linesOf, change, bind, setTyping,
+    /** An empty row, chosen by the keyboard. Undefined where "New" does something else. */
+    add: blank && (() => add(blank)),
+    /** The same for a table whose new rows differ, such as by their place. */
+    addRow: add,
+    /** What waits, by the key of its row. `row` is as it was read, or as it was added. For a list that decides itself which rows it shows. */
+    waiting: drafts.map(({ key, line }) => ({ key, row: line.row, isNew: line.isNew === true })),
     arrived: () => setFresh(null),
     stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : 'changed' as const); },
     refusals: drafts.flatMap(({ key, row }) => (refused[key] ? [{ key, name: name(row), fields: refused[key] }] : [])),
     commit: () => void commit(),
+    asked, answer: (yes: boolean) => { setAsked((now) => now && { ...now, open: false }); if (yes) void commit(true); },
     discard: () => drop(() => true),
     undo: (key: string) => drop((draft) => draft.key === key),
     /** Gives up the rows that somebody else changed first. The others stay. */

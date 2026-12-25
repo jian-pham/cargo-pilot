@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import type { ListColumn } from './CargoListGrid';
-import type { ColumnEdit } from './rowEditing';
+import type { ColumnEdit } from './columnEdit';
 
 /** The fields of a row that can be shown as they are. */
 type Plain<T> = { [K in keyof T]-?: T[K] extends string | number | null | undefined ? K : never }[keyof T] & string;

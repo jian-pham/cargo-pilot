@@ -11,14 +11,17 @@ import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.platform.api.MenuChange;
+import dev.cargopilot.platform.api.MenuChanges;
 import dev.cargopilot.platform.api.MenuEntry;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.MenuTree;
+import dev.cargopilot.platform.api.MenuValues;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,26 +49,48 @@ class StandardMenuServiceImpl implements StandardMenuService {
     @Override
     public List<MenuEntry> entries() {
         var stored = settings.findAll();
+        return layer(stored).entries(versionsOf(stored));
+    }
+
+    private static BiFunction<MenuKind, String, Integer> versionsOf(List<MenuSetting> stored) {
         var versionOf = stored.stream().collect(Collectors.toMap(row -> List.of(row.values().kind(), row.values().code()), MenuSetting::getVersion));
-        return layer(stored).entries((kind, code) -> versionOf.get(List.of(kind, code)));
+        return (kind, code) -> versionOf.get(List.of(kind, code));
     }
 
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public MenuEntry change(MenuKind kind, String code, MenuChange body) {
-        var row = settings.findByKindAndCode(kind, code);
-        MenuChange.checkVersion(body.version(), row.map(MenuSetting::getVersion).orElse(null));
+        MenuChange.checkVersion(body.version(), settings.findByKindAndCode(kind, code).map(MenuSetting::getVersion).orElse(null));
         var had = layer(settings.findAll());
-        var wanted = had.changed(kind, code, body);
-        Integer version = null;
-        if (wanted.isEmpty()) {
-            row.ifPresent(settings::delete);
-        } else {
-            var changed = row.orElseGet(() -> new MenuSetting(kind, code));
-            changed.set(wanted);
-            version = settings.saveAndFlush(changed).getVersion();
+        return store(had, List.of(had.changed(kind, code, body))).getFirst();
+    }
+
+    @Override
+    @Transactional(CatalogDatabase.TRANSACTIONS)
+    public List<MenuEntry> save(MenuChanges body) {
+        var stored = settings.findAll();
+        var had = layer(stored);
+        return store(had, had.changed(body, versionsOf(stored)));
+    }
+
+    private List<MenuEntry> store(MenuLayer had, List<MenuValues> wanted) {
+        for (MenuValues values : wanted) {
+            var row = settings.findByKindAndCode(values.kind(), values.code());
+            if (values.isEmpty()) {
+                row.ifPresent(settings::delete);
+            } else {
+                var changed = row.orElseGet(() -> new MenuSetting(values.kind(), values.code()));
+                changed.set(values);
+                settings.save(changed);
+            }
         }
-        return record(kind, code, had).entry(kind, code, version);
+        // Flushed here so that the answer carries the new versions.
+        settings.flush();
+        var stored = settings.findAll();
+        var has = layer(stored);
+        var versions = versionsOf(stored);
+        wanted.forEach(one -> record(one.kind(), one.code(), had, has));
+        return wanted.stream().map(one -> has.entry(one.kind(), one.code(), versions.apply(one.kind(), one.code()))).toList();
     }
 
     @Override
@@ -75,14 +100,13 @@ class StandardMenuServiceImpl implements StandardMenuService {
         had.requireRemovable(kind, code);
         settings.findByKindAndCode(kind, code).ifPresent(row -> {
             settings.delete(row);
-            record(kind, code, had);
+            settings.flush();
+            record(kind, code, had, layer(settings.findAll()));
         });
     }
 
-    /** Answers the menu as it is now. Nothing is written to the log when it is as before. */
-    private MenuLayer record(MenuKind kind, String code, MenuLayer had) {
-        settings.flush();
-        var has = layer(settings.findAll());
+    /** Nothing is written to the log when the entry is as before. */
+    private void record(MenuKind kind, String code, MenuLayer had, MenuLayer has) {
         var before = had.tree().find(kind, code).orElse(null);
         var after = has.tree().find(kind, code).orElse(null);
         if (!Objects.equals(before, after)) {
@@ -92,7 +116,6 @@ class StandardMenuServiceImpl implements StandardMenuService {
             programs.findByCode(code).ifPresent(versions::increase);
         }
         copy.loadAfterCommit();
-        return has;
     }
 
     private static boolean sameNames(MenuNode one, MenuNode other) {

@@ -75,16 +75,3 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
     expect(frame.y + frame.height - main.y - main.height).toBeLessThan(30);
   }).toPass();
 }
-
-/** The editor of a column in the row that is open. gridnova names it after the heading. */
-export const editor = (page: Page, column: string) => page.locator('.gn-cell-row-editing').getByLabel(column, { exact: true });
-export const saveRow = (page: Page) => page.getByTestId('action-list-save').filter({ visible: true }).click();
-/** Saved or given up. */
-export const rowClosed = (page: Page) => expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(0);
-
-/** The buttons of a list stand above it, never in it (ADR 0026). Asked while a row is open. */
-export async function expectButtonsOutside(page: Page) {
-  await expect(page.getByTestId('action-list-save').filter({ visible: true })).toHaveCount(1);
-  await expect(page.getByRole('grid').filter({ visible: true }).getByRole('button', { name: /^(Save|Cancel|Edit|Delete)$/ })).toHaveCount(0);
-}
-

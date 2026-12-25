@@ -66,21 +66,31 @@ export function dropped(rows: Row[], nodes: MenuNode[], node: MenuNode, target: 
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
 
 export type Row = { node: MenuNode; depth: number; children: number; open: boolean };
-/** The lines to draw. A search opens every level that leads to a match, and `sees` leaves out programs and what is then empty. */
-export function rowsOf(nodes: MenuNode[], open: ReadonlySet<string>, search: string, sees: ((node: MenuNode) => boolean) | null): Row[] {
+/**
+ * The lines to draw. A search opens every level that leads to a match, and `sees` leaves out programs and what is then empty. Those of
+ * `kept`, which wait to be saved, are drawn in any case, with what holds them, also below a closed level.
+ */
+export function rowsOf(nodes: MenuNode[], open: ReadonlySet<string>, search: string, sees: ((node: MenuNode) => boolean) | null, kept: ReadonlySet<string>): Row[] {
   const words = plain(search).split(/\s+/).filter(Boolean);
   const matches = (node: MenuNode) => { const names = plain([node.code, node.name, ...Object.values(node.names)].join(' ')); return words.every((word) => names.includes(word)); };
   const byParent = new Map<string | null, MenuNode[]>();
   for (const node of nodes) byParent.set(parentKeyOf(node), [...(byParent.get(parentKeyOf(node)) ?? []), node]);
   for (const list of byParent.values()) list.sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+  /** Those that are kept, and what leads to them. */
+  const lead = new Set<string>();
+  for (const node of nodes) {
+    if (!kept.has(keyOf(node))) continue;
+    for (let level: MenuNode | undefined = node; level && !lead.has(keyOf(level)); level = parentOf(nodes, level)) lead.add(keyOf(level));
+  }
   const draw = (parent: string | null, depth: number, all: boolean): Row[] => (byParent.get(parent) ?? []).flatMap((node) => {
-    if (sees && (node.hidden || (node.kind === 'PROGRAM' && !sees(node)))) return [];
+    const key = keyOf(node);
+    const unseen = sees !== null && (node.hidden || (node.kind === 'PROGRAM' && !sees(node)));
+    if (unseen && !lead.has(key)) return [];
     const whole = all || matches(node);
-    const below = draw(keyOf(node), depth + 1, whole);
-    if (!whole && below.length === 0) return [];
-    if (sees && node.kind !== 'PROGRAM' && below.length === 0) return [];
-    const shown = open.has(keyOf(node)) || (words.length > 0 && below.some((row) => matches(row.node)));
-    return [{ node, depth, children: byParent.get(keyOf(node))?.length ?? 0, open: shown }, ...(shown ? below : [])];
+    const below = draw(key, depth + 1, whole);
+    if (below.length === 0 && !lead.has(key) && (!whole || (sees && node.kind !== 'PROGRAM'))) return [];
+    const shown = open.has(key) || (words.length > 0 && below.some((row) => matches(row.node)));
+    return [{ node, depth, children: byParent.get(key)?.length ?? 0, open: shown }, ...(shown && !unseen ? below : below.filter((row) => lead.has(keyOf(row.node))))];
   });
   return draw(null, 0, words.length === 0);
 }

@@ -3,16 +3,15 @@ import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEf
 import { useTranslations } from 'next-intl';
 import { pressed, useKeys } from '@/common/shortcuts/registry';
 import type { ColumnDef, GridApi } from './CargoDataGrid';
-import type { ColumnEdit } from './rowEditing';
+import type { ColumnEdit, EditLook } from './columnEdit';
 import { type Changed, type TableEditing, type TableLine, useLatest } from './tableEditing';
-import type { EditLook } from './useOpenRow';
 
 type Column<T> = { key: string; edit?: ColumnEdit<T> };
 type Options<T> = {
   table: TableEditing<T> | undefined;
   columns: Column<T>[];
   rows: T[];
-  /** The list has arrived. The rows and columns that come with it would take the focus from a cell that had it before. */
+  /** The list has arrived, and the grid has these rows: during a press it keeps the old ones. Other rows and columns take the focus from a cell. */
   ready: boolean;
   grid: GridApi<TableLine<T>> | null;
 };
@@ -40,10 +39,14 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     return bind({
       close: () => { grid.stopEditing(); },
       check: () => {
+        // Not `grid.validate`: that marks every row, also cells that this row does not have, such as the area of an area.
         const wrong: Record<string, { field: string; code: string; message: string }[]> = {};
-        for (const { rowId, colId, message } of grid.validate({ focus: false })) {
-          const line = latest.current.lines.find((one) => rowKey(one.row) === rowId);
-          if (line && latest.current.table?.stateOf(rowId) && canEdit(line, colId)) (wrong[rowId] ??= []).push({ field: editOf(colId).field ?? colId, code: 'invalid', message });
+        for (const line of latest.current.lines) {
+          const rowId = rowKey(line.row);
+          if (!latest.current.table?.stateOf(rowId)) continue;
+          for (const [colId, message] of Object.entries(grid.validateRow(line))) {
+            if (canEdit(line, colId)) (wrong[rowId] ??= []).push({ field: editOf(colId).field ?? colId, code: 'invalid', message });
+          }
         }
         return wrong;
       },
@@ -66,7 +69,13 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
   }, [fresh, ready, grid, lines, rowKey, canEdit, latest]);
 
   /** What makes a column of the grid one whose cells can be edited. A wrong value is written and marked, and said when the table is saved. */
-  const editorOf = useCallback((key: string, { kind, required, most, upperCase }: EditLook): Partial<ColumnDef<TableLine<T>>> => ({
+  const editorOf = useCallback((key: string, { kind, required, most, upperCase, names }: EditLook): Partial<ColumnDef<TableLine<T>>> => (kind === 'toggle' ? {
+    // Without an editor: the grid turns the value over by itself.
+    type: 'boolean',
+    editable: ({ row: line }) => canEdit(line, key),
+    valueGetter: ({ row, typed }) => (typed[key] ?? editOf(key).value(row)) === 'true',
+    valueSetter: (line, to) => { line.typed[key] = String(to === true); },
+  } : {
     editor: kind, required, rules: most ? [{ type: 'maxLength', value: most }] : undefined,
     editable: ({ row: line }) => canEdit(line, key),
     valueGetter: ({ row, typed }) => typed[key] ?? editOf(key).value(row),
@@ -76,7 +85,9 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
       return wrong && latest.current.fieldErrors(wrong);
     },
     ...(kind === 'text' && { parser: (text: string) => (upperCase ? text.trim().toUpperCase() : text.trim()) }),
-    ...(kind === 'select' && { options: (line: TableLine<T>) => editOf(key).options!(line.row) }),
+    ...(names !== undefined && { languageLabel: names }),
+    ...((kind === 'select' || kind === 'names') && { options: (line: TableLine<T>) => editOf(key).options!(line.row) }),
+    ...(kind === 'treeselect' && { treeSelect: { leafOnly: true, tree: (line: TableLine<T>) => editOf(key).tree!(line.row).map(({ options, ...branch }) => ({ ...branch, children: options })) } }),
   }), [canEdit, editOf, latest]);
 
   /** Once for each edit, paste, fill, clearing or undo. */
@@ -89,7 +100,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
       return {
         line, fields: keys.map((key) => editOf(key).field ?? key),
         same: typed.every(({ key, edit }) => line.typed[key] === edit!.value(line.row)),
-        row: typed.reduce((row, { key, edit }) => edit!.put!(row, line.typed[key]!), line.row),
+        row: typed.reduce((row, { key, edit }) => edit!.put(row, line.typed[key]!), line.row),
       };
     }));
   }, [editOf, latest]);
@@ -98,7 +109,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
   function shownTyped(key: string, line: TableLine<T>, cell: (row: T) => ReactNode): ReactNode | undefined {
     const typed = line.typed[key];
     const edit = columns.find((column) => column.key === key)?.edit;
-    return typed === undefined || !edit?.put ? undefined : cell(edit.put(line.row, typed));
+    return typed === undefined || !edit ? undefined : cell(edit.put(line.row, typed));
   }
   const isEdited = (key: string, line: TableLine<T>) => key in line.typed && line.typed[key] !== columns.find((column) => column.key === key)?.edit?.value(line.row);
   /** For the element around the grid. The editors keep their keys from the page, so the shortcut that saves is caught on its way in. */

@@ -264,6 +264,23 @@ const ROUTES = [
     for (const role of db.roles) role.given = role.given.filter((code) => !old.controls.some((c) => c.code === code));
     return [204];
   }],
+  ['POST', '/programs/changes', ({ body: { changed } }) => {
+    const one = (code) => programs().find((p) => p.code === code && !p.reserved);
+    const wrong = changed.flatMap((row, i) => [
+      ...(one(row.code) ? [] : [['code', 'invalid']]), ...(row.name !== undefined && !row.name?.trim() ? [['name', 'NotBlank']] : []), ...(one(row.code)?.fixed && row.active === false ? [['active', 'menuNeeded']] : []),
+    ].map(([field, code]) => ({ name: `changed[${i}].${field}`, code })));
+    if (wrong.length) throw new Refusal(400, 'validation', wrong);
+    const stale = changed.flatMap((row, i) => (one(row.code).version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
+    if (stale.length) throw new Refusal(409, 'staleVersion', stale);
+    changed.forEach((row, i) => checkNames(`changed[${i}].names`, row.names, one(row.code).names));
+    for (const { code, name, names, active, version } of changed) {
+      const old = one(code);
+      setMenu('PROGRAM', code, { name, names });
+      db.off.set(code, { active: active ?? old.active, version: version + 1 });
+      add('CHANGE_PROGRAM', null, programFacts(old), programFacts(one(code)));
+    }
+    return [200, changed.map(({ code }) => one(code))];
+  }],
   ['PUT', '/programs/:id', ({ id, body }) => {
     const one = () => find(programs(), (p) => p.code === id && !p.reserved);
     fresh(one(), body);
@@ -280,6 +297,19 @@ const ROUTES = [
     return [200, one()];
   }],
   ['GET', '/menu', () => [200, menu()]],
+  ['POST', '/menu/changes', ({ body: { added, changed } }) => {
+    const old = ({ kind, code }) => menu().find((n) => n.kind === kind && n.code === code);
+    const wrong = [
+      ...added.flatMap((row, i) => (old(row) ? [{ name: `added[${i}].code`, code: 'inUse' }] : !/^S_[A-Z0-9]{2,20}$/.test(row.code) ? [{ name: `added[${i}].code`, code: 'Pattern' }] : !row.name?.trim() ? [{ name: `added[${i}].name`, code: 'NotBlank' }] : [])),
+      ...changed.flatMap((row, i) => (!old(row) ? [{ name: `changed[${i}].code`, code: 'invalid' }] : old(row).fixed && row.hidden ? [{ name: `changed[${i}].hidden`, code: 'menuNeeded' }] : [])),
+    ];
+    if (wrong.length) throw new Refusal(400, 'validation', wrong);
+    const stale = changed.flatMap((row, i) => (old(row).version === (row.version ?? null) ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
+    if (stale.length) throw new Refusal(409, 'staleVersion', stale);
+    for (const [list, rows] of Object.entries({ added, changed })) rows.forEach((row, i) => checkNames(`${list}[${i}].names`, row.names, old(row)?.names));
+    for (const { kind, code, ...row } of [...added, ...changed]) setMenu(kind, code, row);
+    return [200, [...added, ...changed].map(({ kind, code }) => node(kind, code))];
+  }],
   ['PUT', '/menu/:kind/:id', ({ kind, id, body }) => {
     const old = menu().find((n) => n.kind === kind && n.code === id);
     if ((old?.version ?? null) !== body.version) refuse(409, 'staleVersion');

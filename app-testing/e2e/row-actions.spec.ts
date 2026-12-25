@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { editor, expectOverTheList, openMenu, openRow, openScreen, panel, rowOf, search, signIn } from './session';
+import { expectOverTheList, openMenu, openRow, openScreen, panel, rowOf, search, signIn } from './session';
 
 const entries = (page: Page) => page.getByRole('menuitem');
 
@@ -69,18 +69,22 @@ test('a role opens in its tab by a double click, and is deleted there after a qu
   await expect(cell).toHaveCount(0);
 });
 
-test('a double click edits a row of the menu, and a right click then keeps what was typed', async ({ page }) => {
+test('a double click edits a cell of the menu, a right click in the editor keeps what was typed, and Escape gives it up', async ({ page }) => {
   await page.goto('/login?redirect=/ADM_MNU_MST');
   await signIn(page, 'acme', 'admin');
-  const row = (key: string) => page.locator(`[data-row-id="${key}"]`).getByRole('gridcell').first();
-  await row('AREA:MDM').dblclick();
-  const name = editor(page, 'Name');
+  const cell = page.locator('[data-row-id="AREA:MDM"] [data-col-id="name"]');
+  await cell.dblclick();
+  const name = page.locator('.gn-cell-editing').getByLabel('Name', { exact: true });
   await name.fill('Half typed');
-  await row('AREA:ADM').click({ button: 'right' });
+  // There the browser has its own menu, to paste.
+  await name.click({ button: 'right' });
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(name).toHaveValue('Half typed');
+  // Save and Delete stand above the table, never in it (ADR 0026).
+  await expect(page.getByRole('grid').filter({ visible: true }).getByRole('button', { name: /^(Save|Cancel|Edit|Delete)/ })).toHaveCount(0);
   await name.press('Escape');
-  await expect(row('AREA:MDM')).not.toContainText('Half typed');
+  await expect(cell).not.toContainText('Half typed');
+  await expect(page.getByTestId('action-table-save')).toBeDisabled();
 });
 
 test('a record lies over the list, with its buttons at the bottom right, to read and to change', async ({ page }) => {

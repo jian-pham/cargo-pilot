@@ -75,9 +75,11 @@ not start when they differ.
 | GET, PUT | `/api/system/programs`, `/api/system/programs/{code}` | System token | Names, on or off, how many packages have it |
 | POST, DELETE | `/api/system/programs`, `/api/system/programs/{code}` | System token | Add a program; delete an added one |
 | GET | `/api/system/menu` | System token | The standard tree, hidden entries too |
+| POST | `/api/system/menu/changes`, `/api/system/programs/changes` | System token | Save the whole table, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) |
 | PUT, DELETE | `/api/system/menu/{kind}/{code}` | System token | Set one entry; remove the setting |
 | GET, PUT | `/api/system/starting-roles/{code}/controls` | System token | The table of one starting role |
 | GET | `/api/menu` | `menu:read` | The tenant's tree with, for each entry, what is its own |
+| POST | `/api/menu/changes` | `menu:write` | Save the whole table, or nothing |
 | PUT, DELETE | `/api/menu/{kind}/{code}` | `menu:write` | Set one entry; back to standard |
 | DELETE | `/api/menu` | `menu:write` | The whole menu back to standard |
 | GET, PUT | `/api/roles/{id}/controls` | `role:read`, `role:write` | Already in [roles and controls](roles-and-controls.md) |
@@ -137,25 +139,27 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 
 **As built in the frontend**, which differs from the above:
 
-- An entry is added and changed in its row ([ADR 0026](decisions/0026-where-a-record-opens.md)), with the editors of gridnova: name, other names, the group, and the icon of an area. "View"
+- Entries are added and changed in the cells of the table, which is saved as a whole ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)), with the editors of gridnova: name, other names, the group, and the icon of an area. "View"
   opens it in the side panel, only to read: `menu?open=PROGRAM.MDM_CMP_PTN`, with the kind in front because an area and a group could share a code. A program does so too:
   `programs?open=MDM_CMP_PTN`. The levels above an entry that a link asks for are opened.
 - The group of a program is chosen in a tree of areas, in the cell, which the owner asked for on 2026-12-24. For a group the same editor shows the areas only.
 - No list and no panel shows a number for the order: the tree is enough. The owner removed it on 2026-12-24. The order is changed in the menu only.
 - **Programs are a tree too**, area, group, program, for both administrators (`program-tree.ts`, and `TreeName` and `useLevels`, which the menu uses as well). An area or group is only a heading there, and one
   without programs is left out. A search opens the levels that lead to a match.
-- Shown or hidden is a switch in the row. Dragging a row, "Move up" and "Move down"
-  save the `sortOrder` between the new neighbours; only when no number is
+- Shown or hidden is a switch in the row, saved with the table. Dragging a row, "Move up" and "Move down"
+  save the `sortOrder` at once, and rest while something waits. They write it between the new neighbours; only when no number is
   left there are the others of that level numbered anew (`src/common/menu/tree.ts`).
-- A new area or group is an empty row at its place in the tree (`new-entry.ts`). It is there only in the browser until it is saved.
+- A new area or group is an empty row at its place in the tree (`new-entry.ts`). It is there only in the browser until it is saved. Several can wait. `tableChanges` gives
+  each its number then, and one that was moved to another level stands last there.
+- A changed or new row stays in sight in its place when its level is closed, or a search or a role leaves it out (`useTreeRows.ts`).
 - Rows cannot be dragged while a search or a role leaves some out: nobody could see where one lands.
 - A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
 - Other names are written one language at a time: a select of the language and the name beside it, in one cell (`namesEditor.ts`), as the owner decided on 2026-12-24. The languages come from
   the backend (`useLanguages`, [ADR 0029](decisions/0029-languages-by-configuration.md)).
 - **Programs** shows every code of the product; one that is only reserved is grey and says "Not built". "New" opens a form in the side panel, because
   the table does not show all of a program: code, names and buttons. It starts with the code and names of the chosen reserved program, or the beginning of a
-  code in the chosen area or group. One that was added is also changed there; one of the product keeps its editors in the row, for its names
-  (`form` of `useRowEditing`). "Delete" stands above the list and works only for an added one.
+  code in the chosen area or group. The buttons of one that was added are changed there too; one of the product is only read in the panel. Name, other names and on or off are cells of the table
+  for both. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.

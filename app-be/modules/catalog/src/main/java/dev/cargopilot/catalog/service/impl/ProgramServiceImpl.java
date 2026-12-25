@@ -7,6 +7,7 @@ import dev.cargopilot.catalog.constant.CatalogError;
 import dev.cargopilot.catalog.dto.NewProgram;
 import dev.cargopilot.catalog.dto.PackageUses;
 import dev.cargopilot.catalog.dto.ProgramChange;
+import dev.cargopilot.catalog.dto.ProgramChanges;
 import dev.cargopilot.catalog.dto.SystemProgramResponse;
 import dev.cargopilot.catalog.entity.MenuSetting;
 import dev.cargopilot.catalog.entity.Program;
@@ -28,10 +29,14 @@ import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.MenuTree;
+import dev.cargopilot.platform.api.MenuValues;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -81,17 +86,67 @@ class ProgramServiceImpl implements ProgramService {
     public SystemProgramResponse change(String code, ProgramChange body) {
         var program = programs.findByCode(code).orElseThrow(() -> Problem.notFound("program", code));
         Problem.checkVersion(body.version(), program.getVersion());
+        apply(program, body);
+        return answers(List.of(program)).getFirst();
+    }
+
+    @Override
+    @Transactional(CatalogDatabase.TRANSACTIONS)
+    public List<SystemProgramResponse> save(ProgramChanges body) {
+        var known = programs.findAllByOrderByName().stream().collect(Collectors.toMap(Program::getCode, Function.identity()));
+        check(body, known);
+        body.changed().forEach(row -> apply(known.get(row.code()), row.change()));
+        return answers(body.changed().stream().map(row -> known.get(row.code())).toList());
+    }
+
+    /** Before anything is written, so that one answer names every row that is wrong. */
+    private void check(ProgramChanges body, Map<String, Program> known) {
+        var wrong = new ArrayList<FieldError>();
+        var stale = new ArrayList<FieldError>();
+        var seen = new HashSet<String>();
+        for (int i = 0; i < body.changed().size(); i++) {
+            var row = body.changed().get(i);
+            var program = known.get(row.code());
+            String name = "changed[" + i + "]";
+            if (program == null || !seen.add(row.code())) {
+                wrong.add(FieldError.of(name + ".code", FieldError.INVALID));
+            } else if (program.getVersion() != row.version()) {
+                stale.add(FieldError.of(name + ".version", FieldError.STALE));
+            } else {
+                try {
+                    wanted(program, settings.findByKindAndCode(MenuKind.PROGRAM, row.code()), row.change());
+                } catch (Problem refused) {
+                    wrong.addAll(refused.inRow(name, "active"));
+                }
+            }
+        }
+        if (!wrong.isEmpty()) {
+            throw Problem.fields(wrong);
+        }
+        if (!stale.isEmpty()) {
+            throw Problem.stale(stale);
+        }
+    }
+
+    /** The names to store, once the change is allowed. */
+    private MenuValues wanted(Program program, Optional<MenuSetting> row, ProgramChange body) {
+        String code = program.getCode();
         if (Boolean.FALSE.equals(body.active()) && program.isFixed()) {
             throw Problem.of(CommonError.MENU_NEEDED, code + " cannot be turned off: a company needs it to manage itself");
         }
         if (body.controls() != null && !program.isOwn()) {
             throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "the buttons of " + code + " come with a release");
         }
+        return layer(program, row).changed(MenuKind.PROGRAM, code, MenuChange.ofNames(body.name(), body.names()));
+    }
+
+    private void apply(Program program, ProgramChange body) {
+        String code = program.getCode();
         var row = settings.findByKindAndCode(MenuKind.PROGRAM, code);
+        var wanted = wanted(program, row, body);
         var named = named(program, row);
         var before = AuditTrail.ProgramFacts.of(program, named, controls.findByProgramCodeOrderBySortOrderAscIdAsc(code));
 
-        var wanted = layer(program, row).changed(MenuKind.PROGRAM, code, MenuChange.ofNames(body.name(), body.names()));
         if (wanted.isEmpty()) {
             row.ifPresent(settings::delete);
             row = Optional.empty();
@@ -116,7 +171,6 @@ class ProgramServiceImpl implements ProgramService {
             audit.add(AuditAction.CHANGE_PROGRAM, null, before, after);
             copy.loadAfterCommit();
         }
-        return answers(List.of(program)).getFirst();
     }
 
     @Override
