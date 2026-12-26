@@ -50,7 +50,7 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 ## State
 
-**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`), the customers, administrators and programs of `/system`, and the menu on both sites. An administrator who is added gets a link that is shown once: the answer has one for each, and they stand above the table until each is closed.
+**Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`), the customers, packages, administrators and programs of `/system`, and the menu on both sites. An administrator who is added gets a link that is shown once: the answer has one for each, and they stand above the table until each is closed.
 
 The menu sends its new areas and groups as `added`. Programs are only changed in the table: a new one, and the buttons of an added one, are in the panel, because the table does not show all of them.
 

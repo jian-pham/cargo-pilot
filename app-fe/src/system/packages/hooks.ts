@@ -2,27 +2,29 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
-import type { Package, PackageInput } from './types';
+import type { Package } from './types';
 
 const KEY = ['system', 'packages'];
 
 export const usePackages = (query: PageQuery) =>
   useQuery({ queryKey: [...KEY, 'list', query], queryFn: () => systemApi.get<Package[]>('/packages', query), placeholderData: keepPreviousData });
 
-/** Forgotten when its page closes: an edit starts from the version the backend holds now. */
+/** Forgotten when its panel closes, so that it is always read anew. */
 export const usePackage = (id: string) =>
-  useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Package>(`/packages/${id}`), enabled: id !== 'new', gcTime: 0 });
+  useQuery({ queryKey: [...KEY, 'one', id], queryFn: () => systemApi.get<Package>(`/packages/${id}`), gcTime: 0 });
 
-/** Creates without a `saved`, otherwise changes that one. A new name also shows in the tenants. */
-export function useSavePackage(saved: Package | null) {
+/** Everything or nothing. A new name also shows in the tenants, and the programs count their packages. */
+export function useSavePackages() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ code, ...rest }: PackageInput) =>
-      (saved ? systemApi.put<Package>(`/packages/${saved.id}`, { ...rest, version: saved.version }) : systemApi.post<Package>('/packages', { code, ...rest })),
-    onSuccess: (answer) => {
-      client.setQueryData([...KEY, 'one', String(answer.data.id)], answer);
-      void client.invalidateQueries({ queryKey: [...KEY, 'list'] });
-      void client.invalidateQueries({ queryKey: ['system', 'tenants'] });
+    mutationFn: ({ added, changed }: { added: Package[]; changed: Package[] }) => systemApi.post<Package[]>('/packages/changes', {
+      added: added.map(({ code, name, maxUsers, programs }) => ({ code, name, maxUsers, programs })),
+      changed: changed.map(({ id, name, maxUsers, programs, version }) => ({ id, name, maxUsers, programs, version })),
+    }),
+    // Resolves when the list has it too.
+    onSuccess: () => {
+      for (const queryKey of [['system', 'tenants'], ['system', 'programs'], [...KEY, 'one']]) void client.invalidateQueries({ queryKey });
+      return client.invalidateQueries({ queryKey: [...KEY, 'list'] });
     },
   });
 }

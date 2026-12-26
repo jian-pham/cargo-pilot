@@ -153,8 +153,50 @@ class SystemCallsTest extends RunningApplication {
         assertThat(ok(200, "POST", "/customers/changes", body.formatted("", ""))).isEmpty();
     }
 
+    @Test
+    void aTableOfPackagesIsSavedAsAWhole() throws Exception {
+        String added = "{\"code\":\"%s\",\"name\":\"New\",\"maxUsers\":%d,\"programs\":[%s]}";
+        String row = "{\"id\":%d,\"name\":\"%s\",\"maxUsers\":%d,\"programs\":[%s],\"version\":%d}";
+        String body = "{\"added\":[%s],\"changed\":[%s]}";
+        String partners = "\"MDM_CMP_PTN\"";
+        var made = ok(200, "POST", "/packages/changes", body.formatted(added.formatted("TABLE-1", 1, partners) + "," + added.formatted("TABLE-2", 2, ""), ""));
+        long first = made.get(0).path("id").asLong();
+        long second = made.get(1).path("id").asLong();
+
+        customer("TABLED");
+        ok(201, "POST", "/tenants", mexican("tabled", "TABLED", nowhere("tabled")).replace("BASIC", "TABLE-1"));
+        // Only the programs of the second differ: that is a change of it as well.
+        var saved = ok(200, "POST", "/packages/changes",
+                body.formatted(added.formatted("TABLE-3", 3, ""), row.formatted(second, "New", 2, partners, 0) + "," + row.formatted(first, " One ", 9, "", 0)));
+        assertThat(saved).extracting(one -> one.path("code").asString()).containsExactly("TABLE-3", "TABLE-2", "TABLE-1");
+        assertThat(saved.get(1).path("programs").toString()).isEqualTo("[" + partners + "]");
+        assertThat(saved.get(1).path("version").asInt()).isEqualTo(1);
+        assertThat(saved.get(2).path("name").asString()).isEqualTo("One");
+        assertThat(saved.get(2).path("maxUsers").asInt()).isEqualTo(9);
+        assertThat(saved.get(2).path("programs")).isEmpty();
+        assertThat(saved.get(2).path("tenants").asInt()).isEqualTo(1);
+        assertThat(ok(200, "GET", "/log?size=3", null)).extracting(entry -> entry.path("action").asString())
+                .containsExactly("CHANGE_PACKAGE", "CHANGE_PACKAGE", "CREATE_PACKAGE");
+
+        String before = ok(200, "GET", "/packages?q=TABLE-", null).toString();
+        rowsRefused("/packages/changes", 400, "validation",
+                body.formatted(added.formatted("TABLE-4", 1, "") + "," + added.formatted("TABLE-1", 1, "") + "," + added.formatted("TABLE-4", 1, "\"NOPE\""),
+                        row.formatted(first, "Lost", 1, "\"ADM_ORG_USR\"", 1) + "," + row.formatted(999999, "x", 1, "", 0)),
+                "added[1].code inUse", "added[2].code inUse", "added[2].programs invalid", "changed[0].programs invalid", "changed[1].id invalid");
+        rowsRefused("/packages/changes", 409, "staleVersion",
+                body.formatted(added.formatted("TABLE-4", 1, ""), row.formatted(first, "Lost", 1, "", 1) + "," + row.formatted(second, "Lost", 1, "", 0)),
+                "changed[1].version staleVersion");
+        rowsRefused("/packages/changes", 400, "validation", body.formatted("", row.formatted(first, "", 0, "", 1)), "changed[0].name NotBlank", "changed[0].maxUsers Min");
+        assertThat(ok(200, "GET", "/packages?q=TABLE-", null).toString()).isEqualTo(before);
+        assertThat(ok(200, "POST", "/packages/changes", body.formatted("", ""))).isEmpty();
+    }
+
     private void rowsRefused(int status, String code, String body, String... fields) throws Exception {
-        var reply = system("POST", "/customers/changes", body).body();
+        rowsRefused("/customers/changes", status, code, body, fields);
+    }
+
+    private void rowsRefused(String path, int status, String code, String body, String... fields) throws Exception {
+        var reply = system("POST", path, body).body();
         assertThat(reply.path("status").asInt()).as(reply.toString()).isEqualTo(status);
         assertThat(reply.path("code").asString()).isEqualTo(code);
         assertThat(reply.path("fields")).extracting(field -> field.path("name").asString() + " " + field.path("code").asString()).containsExactlyInAnyOrder(fields);

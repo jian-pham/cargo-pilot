@@ -175,7 +175,7 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit" |
 | `PanelButtons` | Whatever else a part of the panel can do, drawn in the row at its bottom right, the main button last. Write it where the action belongs, also in a form: `form.Buttons` uses it |
 | `CargoListGrid` with `actions` | `open` is what a double click or Enter does, `of` the entries of the menu of a right click, drawn by gridnova with `data-id="action-row-{key}"`. `useRecordActions` gives both for a panel: view and history; `more` adds those of the screen |
-| `useTableEditing`, `CargoListGrid` with `table`, `TableButtons` | Cells are edited one by one, wait in the table, and "Save (n)" sends all in one call ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)). **The way of every table that is edited.** A column says with `edit` how: text, `options`, `tree`, `names` (a name for each language) or `toggle` (drawn with `CellSwitch`), with `required`, `most`, `check` and `when`. `blank(n)` makes a new record, `submit({added, changed, before})` calls the backend, and `question` changes what is [asked before it](#the-question-before-saving). `CustomerList.tsx` is the example |
+| `useTableEditing`, `CargoListGrid` with `table`, `TableButtons` | Cells are edited one by one, wait in the table, and "Save (n)" sends all in one call ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)). **The way of every table that is edited.** A column says with `edit` how: text, `number`, `options` (with `several` for any number of them), `tree`, `names` (a name for each language) or `toggle` (drawn with `CellSwitch`), with `required`, `most`, `check` and `when`. `blank(n)` makes a new record, `submit({added, changed, before})` calls the backend, and `question` changes what is [asked before it](#the-question-before-saving). `CustomerList.tsx` is the example |
 | `TableButtons` with `add` and `remove` | A "New" that does something else, such as a row at a place in a tree, and "Delete" for the row that the user is on, `table.chosen`. `remove.of(row)` gives the question. No such button is ever drawn in the grid |
 | `useTreeRows` | The rows of a tree with `table`: what waits stays in its place, also below a closed level. `MenuEditor.tsx` and the programs use it |
 | `opened` in the `index.ts` of a page | The server loads the open record too |
@@ -200,8 +200,8 @@ A screen changes only what it wants to say, with `confirm` of the frame or `ques
 
 There is one question, never two: a screen that has a warning puts it into this one.
 
-Offices, users and partners are in panels, roles in tabs. At `/system`, tenants and packages are in panels, with
-`useSystemPanel(page)` in place of `useRecordPanel`. The menus of both sites, and the programs, customers and administrators of `/system`, are changed in the list;
+Offices, users and partners are in panels, roles in tabs. At `/system`, tenants are in panels, with
+`useSystemPanel(page)` in place of `useRecordPanel`. The menus of both sites, and the programs, customers, packages and administrators of `/system`, are changed in the list;
 their panel is for reading, and for actions such as suspend. The trial page `RECORD_TRIAL` shows one record both ways.
 
 What to know about a table that is edited:

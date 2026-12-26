@@ -47,6 +47,7 @@ How the first system administrator of a real environment is made is not designed
 | GET | `/packages` | page | 200, a page of `Package` |
 | GET | `/packages/{id}` | | 200 `Package` |
 | POST | `/packages` | `{code, name, maxUsers, programs}` | 201 `Package` |
+| POST | `/packages/changes` | `{added: [{code, name, maxUsers, programs}], changed: [{id, name, maxUsers, programs, version}]}` | 200 `[Package]`. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) |
 | PUT | `/packages/{id}` | `{name, maxUsers, programs, version}` | 200 `Package` |
 
 - `Customer`: `{id, code, name, contact, state, tenants, version}`. `state` is `ACTIVE` or `SUSPENDED`; `tenants` counts them.

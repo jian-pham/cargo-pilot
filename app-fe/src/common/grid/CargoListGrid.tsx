@@ -94,7 +94,8 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
   const wrap = column?.wrap;
   const key = keyOf(line);
   const text = useRef<HTMLSpanElement>(null);
-  useEffect(() => { if (wrap) drawn(key, text.current!.offsetHeight); }, [wrap, drawn, key, line]);
+  const typed = line.typed[name];
+  useEffect(() => { if (wrap) drawn(key, text.current!.offsetHeight); }, [wrap, drawn, key, line, typed]);
   const content = column && (shownTyped(name, line, column.cell) ?? (line.isNew && !column.onNew ? null : column.cell(line.row)));
   const refused = refusal(line, name);
   // The grid draws the row itself, so its cells say that the record is open, or not saved yet (grid.css).

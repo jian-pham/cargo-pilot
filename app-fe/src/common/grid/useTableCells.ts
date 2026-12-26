@@ -3,7 +3,7 @@ import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEf
 import { useTranslations } from 'next-intl';
 import { pressed, useKeys } from '@/common/shortcuts/registry';
 import type { ColumnDef, GridApi } from './CargoDataGrid';
-import type { ColumnEdit, EditLook } from './columnEdit';
+import { type ColumnEdit, type EditLook, severalOf, severalText } from './columnEdit';
 import { type Changed, type TableEditing, type TableLine, useLatest } from './tableEditing';
 
 type Column<T> = { key: string; edit?: ColumnEdit<T> };
@@ -80,7 +80,24 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     editable: ({ row: line }) => canEdit(line, key),
     valueGetter: ({ row, typed }) => (typed[key] ?? editOf(key).value(row)) === 'true',
     valueSetter: (line, to) => { line.typed[key] = String(to === true); },
+  } : kind === 'multiselect' ? {
+    editor: 'multiselect', required,
+    editable: ({ row: line }) => canEdit(line, key),
+    options: ({ row }: TableLine<T>) => editOf(key).options!(row),
+    valueGetter: ({ row, typed }) => { const chosen = severalOf(typed[key] ?? editOf(key).value(row)); return chosen.length ? chosen : null; },
+    // Pasted text has the names, as they were copied.
+    valueSetter: (line, to) => {
+      const values = Array.isArray(to) ? to.map(String) : severalOf(String(to ?? '')).map((name) => name.trim()).filter(Boolean);
+      const options = editOf(key).options!(line.row);
+      line.typed[key] = severalText([...new Set(values.map((name) => options.find(({ value, label }) => value === name || label === name)?.value ?? name))]);
+    },
+    validator: (to, { row }) => {
+      const options = editOf(key).options!(row);
+      return Array.isArray(to) && to.some((one) => !options.some(({ value }) => value === one)) ? latest.current.fieldErrors('invalid') : undefined;
+    },
   } : {
+    // Beside texts, so not at the other side as the grid has numbers.
+    ...(kind === 'number' && { type: 'number', align: 'left', numberInput: { decimals: 0, min: 0 } }),
     editor: kind, required, rules: most ? [{ type: 'maxLength', value: most }] : undefined,
     editable: ({ row: line }) => canEdit(line, key),
     valueGetter: ({ row, typed }) => typed[key] ?? editOf(key).value(row),

@@ -1,9 +1,13 @@
 type Choice = { value: string; label: string };
-/** How gridnova edits a column. Text, unless `options`, `tree`, `names` or `toggle` says otherwise. */
+/** How gridnova edits a column. Text, unless `options`, `tree`, `names`, `number` or `toggle` says otherwise. */
 export type ColumnEdit<T> = {
   /** What the editor starts with. */
   value: (row: T) => string;
   options?: (row: T) => Choice[];
+  /** Any number of `options`. The value is `severalText` of theirs. */
+  several?: true;
+  /** Whole numbers, zero or more. The value is its digits. */
+  number?: true;
   /** Two levels, of which only the lower one can be chosen. A branch without `options` can be chosen itself. */
   tree?: (row: T) => (Choice & { options?: Choice[] })[];
   /** The value is `namesText`: a name for each language of `options`. This is what the select of the languages is called. */
@@ -25,6 +29,10 @@ export type ColumnEdit<T> = {
 };
 
 /** The part of a `ColumnEdit` that the grid must know when its columns are made. */
-export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase' | 'names'> & { kind: 'text' | 'select' | 'treeselect' | 'names' | 'toggle' };
-export const lookOf = <T,>({ required, most, upperCase, names, options, tree, toggle }: ColumnEdit<T>): EditLook =>
-  ({ required, most, upperCase, names, kind: toggle ? 'toggle' : names ? 'names' : tree ? 'treeselect' : options ? 'select' : 'text' });
+export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase' | 'names'> & { kind: 'text' | 'number' | 'select' | 'multiselect' | 'treeselect' | 'names' | 'toggle' };
+export const lookOf = <T,>({ required, most, upperCase, names, options, several, number, tree, toggle }: ColumnEdit<T>): EditLook =>
+  ({ required, most, upperCase, names, kind: toggle ? 'toggle' : names ? 'names' : tree ? 'treeselect' : options ? (several ? 'multiselect' : 'select') : number ? 'number' : 'text' });
+
+/** Several values as one text, always in the same order, so that choosing the same ones again is no change. */
+export const severalText = (values: string[]) => values.toSorted().join(',');
+export const severalOf = (text: string) => text.split(',').filter(Boolean);

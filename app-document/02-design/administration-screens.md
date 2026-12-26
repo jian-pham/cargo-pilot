@@ -21,11 +21,11 @@ The levels, sign-ins, checks and calls are in [Three levels](three-levels.md). T
 | `/tenants/new` | Customer, company, connection with a test button, package and start date |
 | `/tenants?open={code}` | The same facts, with a tab each for the connection and the subscriptions, and a link to its log. Buttons: activate, suspend, change the connection, new subscription, link for the first administrator |
 | `/customers` | List and entry. The panel of a customer has two tabs: its details, and the table of its tenants, where a code opens that tenant |
-| `/packages` | List and entry: programs to tick, most users. Shows how many tenants a change reaches |
+| `/packages` | List, with most users and the programs to tick in its cells. Save says how many tenants a change reaches, and which screens they lose |
 | `/administrators` | List and entry. Button: new password link |
 | `/log` | Who did what, with a filter by tenant |
 
-Tenants, customers, packages and administrators open in a side panel over their list ([ADR 0026](decisions/0026-where-a-record-opens.md)). Customers and administrators are added and changed
+Tenants, customers, packages and administrators open in a side panel over their list ([ADR 0026](decisions/0026-where-a-record-opens.md)). Customers, packages and administrators are added and changed
 cell by cell and saved together ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)); the link for the password of each new administrator then stands above the table. A new tenant
 has too many fields for it, so it has a tab, which closes when the tenant is saved. The forms of a tenant, for its connection, a subscription and the first administrator, stand in
 its panel too, one at a time. The buttons of each part are in the bottom right corner of the panel.

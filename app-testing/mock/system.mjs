@@ -345,6 +345,26 @@ const ROUTES = [
     db.packages.unshift(p);
     return [201, showPackage(p)];
   }],
+  ['POST', '/packages/changes', ({ body: { added, changed } }) => {
+    const sold = (codes) => codes.every((code) => programs().some((p) => p.code === code && p.sold));
+    const wrongIn = (list, name) => list.flatMap((row, i) => [
+      ...['code', 'name'].filter((key) => key in row && !String(row[key] ?? '').trim()).map((key) => [key, 'NotBlank']), ...(row.maxUsers >= 1 ? [] : [['maxUsers', 'invalid']]), ...(sold(row.programs) ? [] : [['programs', 'invalid']]),
+      ...(name === 'added' && (db.packages.some((p) => p.code === row.code) || list.findIndex((one) => one.code === row.code) < i) ? [['code', 'inUse']] : []),
+    ].map(([field, code]) => ({ name: `${name}[${i}].${field}`, code })));
+    const wrong = [...wrongIn(added, 'added'), ...wrongIn(changed, 'changed')];
+    if (wrong.length) throw new Refusal(400, 'validation', wrong);
+    const known = changed.map((row) => find(db.packages, (p) => p.id === row.id));
+    const stale = changed.flatMap((row, i) => (known[i].version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
+    if (stale.length) throw new Refusal(409, 'staleVersion', stale);
+    const made = added.map(({ code, name, maxUsers, programs }) => ({ id: db.next++, code, name, maxUsers, programs, version: 0 }));
+    db.packages.unshift(...made);
+    changed.forEach(({ name, maxUsers, programs }, i) => {
+      const p = known[i];
+      add('CHANGE_PACKAGE', null, { code: p.code, programs: p.programs.join(', ') }, { code: p.code, programs: programs.join(', ') });
+      Object.assign(p, { name, maxUsers, programs, version: p.version + 1 });
+    });
+    return [200, [...made, ...known].map(showPackage)];
+  }],
   ['PUT', '/packages/:id', ({ id, body }) => {
     const p = find(db.packages, (x) => x.id === Number(id));
     need(body, 'name', 'maxUsers');

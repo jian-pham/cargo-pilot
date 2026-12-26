@@ -322,7 +322,19 @@ test('AC-26 a reserved program is listed as not built, and is added with its cod
   await page.getByTestId('action-confirm').click();
   await expect(line).toContainText('Not built');
   // Nobody can put one in a package.
-  await page.goto('/system/en/packages?open=new');
-  await expect(panel(page).getByTestId('field-programs-MDM_CMP_PTN')).toBeVisible();
-  await expect(panel(page).getByTestId(`field-programs-${reserved.code}`)).toHaveCount(0);
+  await page.goto('/system/en/packages?q=BASIC');
+  await cell(page, 'BASIC', 'programs').dblclick();
+  await expect(page.getByRole('option', { name: 'Trade partners', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: reserved.name, exact: true })).toHaveCount(0);
+});
+
+test('closing a record asks first when its form is not saved', async ({ page }) => {
+  await open(page, '/system/en/programs?open=new');
+  await field(page, 'name').fill('Half typed');
+  await page.getByTestId('action-close-panel').click();
+  await page.getByTestId('action-cancel').click();
+  await expect(field(page, 'name')).toHaveValue('Half typed');
+  await page.getByTestId('action-close-panel').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(page).toHaveURL('/system/en/programs');
 });

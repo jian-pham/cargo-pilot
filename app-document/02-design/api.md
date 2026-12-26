@@ -100,6 +100,7 @@ or names another access than the `access-rules` files.
 | GET | `/api/system/packages` | system | `?q=&page=0&size=50` | 200, one page of `Package` | |
 | GET | `/api/system/packages/{id}` | system | | 200 `Package` | 404 `notFound` |
 | POST | `/api/system/packages` | system | `{code, name, maxUsers, programs}` | 201 `Package` | 409 `conflict` |
+| POST | `/api/system/packages/changes` | system | `{added: [{code, name, maxUsers, programs}], changed: [{id, name, maxUsers, programs, version}]}`, at most 200 of each | 200 `[Package]`, the added ones first. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)). In force from the next request | 400 `validation`, 409 `staleVersion`, both with the rows in `fields`, such as `added[0].code` or `changed[3].programs` |
 | PUT | `/api/system/packages/{id}` | system | `{name, maxUsers, programs, version}` | 200 `Package`. In force from the next request | 404 `notFound`, 409 `staleVersion` |
 | GET | `/api/system/tenants` | system | `?q=&page=0&size=50&state=&customer=`, the code of a customer | 200, one page of `TenantRow` | |
 | GET | `/api/system/tenants/{code}` | system | | 200 `Tenant` | 404 `notFound` |

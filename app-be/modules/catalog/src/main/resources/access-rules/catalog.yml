@@ -30,6 +30,7 @@ rules:
   - { method: GET, path: "/api/system/packages", access: system }
   - { method: GET, path: "/api/system/packages/{id}", access: system }
   - { method: POST, path: "/api/system/packages", access: system }
+  - { method: POST, path: "/api/system/packages/changes", access: system }
   - { method: PUT, path: "/api/system/packages/{id}", access: system }
   - { method: GET, path: "/api/system/tenants", access: system }
   - { method: GET, path: "/api/system/tenants/{code}", access: system }

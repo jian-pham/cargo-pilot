@@ -1,7 +1,8 @@
 {
-  "new": "New package", "one": "Package", "maxUsers": "Most users", "programs": "Programs", "tenants": "Tenants", "empty": "No packages yet.",
+  "one": "Package", "maxUsers": "Most users", "programs": "Programs", "tenants": "Tenants", "empty": "No packages yet.",
   "noMatch": "No package matches “{q}”.",
-  "reach": "{count, plural, one {# tenant has} other {# tenants have}} this package today. A change reaches them from their next request.",
+  "reach": "{count, plural, one {# tenant has} other {# tenants have}} what you changed. It reaches them from their next request.",
   "takeTitle": "Take programs away?", "take": "Take away and save",
-  "takeText": "{count, plural, one {# tenant loses} other {# tenants lose}} the screens of: {programs}. Their data stays."
+  "takeText": "{count, plural, one {# tenant loses} other {# tenants lose}} the screens of: {programs}. Their data stays.",
+  "takeOf": "{programs} ({code})"
 }

@@ -79,8 +79,8 @@ test('the keys go through the tabs, load one again and close it', async ({ page 
 });
 
 test('a question covers its own tab only', async ({ page }) => {
-  await open(page, '/system/en/packages?open=new');
-  await page.getByLabel('Name').first().fill('Half typed');
+  await open(page, '/system/en/programs?open=new');
+  await page.getByTestId('field-name').fill('Half typed');
   await page.keyboard.press('Alt+w');
   const question = page.getByRole('alertdialog');
   await expect(question).toBeVisible();
@@ -94,7 +94,7 @@ test('a question covers its own tab only', async ({ page }) => {
   await expect(question).toBeVisible();
   await page.getByTestId('action-cancel').click();
   await expect(question).toBeHidden();
-  await expect(page.getByLabel('Name').first()).toHaveValue('Half typed');
+  await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
 });
 
 test('a tab fades in each time it is shown, unless less motion is asked for', async ({ page }) => {
