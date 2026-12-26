@@ -13,11 +13,9 @@ export type RowAction = {
 };
 /** What can be done with the record of a row, besides the buttons above the list and in the side panel (ADR 0026). */
 export type RowActions<T> = {
-  /** The menu of a right click. An entry that this user may not use, or that makes no sense for this record, is left out. */
+  /** The menu of a right click, with the way to the record: no double click opens one. An entry that this user may not use, or that makes no sense for this record, is left out. */
   of: (row: T) => RowAction[];
-  /** A double click, or Enter. Leave it out where nothing opens; a list with `editing` opens the editors of the row instead. */
-  open?: (row: T) => void;
-  /** For a row that only holds others: the same then opens or closes what is below it, as gridnova does in a tree of its own. Ours are flat lists to it. */
+  /** For a row that only holds others: a double click, or Enter, opens or closes what is below it, as gridnova does in a tree of its own. Ours are flat lists to it. */
   flip?: (row: T) => (() => void) | undefined;
   /** Whether the record is open beside the list: its row is then marked. */
   isOpen?: (row: T) => boolean;

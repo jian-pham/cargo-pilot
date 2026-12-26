@@ -201,7 +201,7 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
   await panel(page).getByTestId('action-close-panel').click();
   await typeInto(page, code, 'name', 'Tours');
   await saveTable(page);
-  await cell(page, code, 'code').dblclick();
+  await openRow(page, code);
   await panel(page).getByTestId('action-edit').click();
   await expect(field(page, 'code')).toBeDisabled();
   await expect(field(page, 'name')).toHaveValue('Tours');

@@ -221,7 +221,7 @@ test('changes stay in sight in another search, and closing the page asks first',
   await expect(row(page, `${prefix}1`)).toContainText('Keptkept@example.com');
 });
 
-test('the keys open the menu of a row, its cells, and its record', async ({ page }) => {
+test('the keys open the menu of a row and its cells, and neither they nor a double click its record', async ({ page }) => {
   await open(page, '/system/en/customers?q=DEMO');
   await cell(page, 'DEMO', 'code').click();
   await page.keyboard.press('Shift+F10');
@@ -238,6 +238,12 @@ test('the keys open the menu of a row, its cells, and its record', async ({ page
   }
   await cell(page, 'DEMO', 'code').click();
   await page.keyboard.press('Enter');
+  await cell(page, 'DEMO', 'code').dblclick();
+  // An address is pushed a moment later, so what must not come is waited for.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/customers\?q=DEMO$/);
+  await expect(panel(page)).toHaveCount(0);
+  await openRow(page, 'DEMO');
   await expect(panel(page).getByRole('heading', { name: 'DEMO' })).toBeVisible();
 });
 

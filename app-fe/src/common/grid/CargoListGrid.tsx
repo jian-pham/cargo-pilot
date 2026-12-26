@@ -42,7 +42,7 @@ type Props<T> = {
   rowKey: (row: T) => string | number;
   /** What to say when there is no row. */
   empty: string;
-  /** What a double click and a right click on a row do. A single click only chooses it. */
+  /** The menu of a right click on a row, the only way to its record. A click only chooses the row, a double click opens no record. */
   actions?: RowActions<T>;
   /** Its cells are edited, and the changes saved together (ADR 0030). The columns say with `edit` which. */
   table?: TableEditing<T>;
@@ -220,26 +220,22 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
     if (row >= 0 && at >= 0) grid.current.setFocusedCell(row, at);
   }, [lines]);
 
-  /** A double click, or Enter, on a cell that cannot be edited: the record, or what is below a heading. Whether something was there to open. */
-  function openRow(line: Line<T>, column: string) {
+  /** A double click, or Enter, on a heading of a tree: opens or closes what is below it. Never a record. Whether it was a heading. */
+  function flipRow(line: Line<T>, column: string) {
     // A cell that can be edited opens by itself.
     if (table && cells.canEdit(line, column)) return false;
     if (table?.stateOf(String(keyOf(line))) === 'added') return false;
     const flip = actions?.flip?.(line.row);
-    if (flip) {
-      flipped.current = { key: String(keyOf(line)), column };
-      flip();
-      return true;
-    }
-    if (!actions?.open) return false;
-    actions.open(line.row);
+    if (!flip) return false;
+    flipped.current = { key: String(keyOf(line)), column };
+    flip();
     return true;
   }
-  function openWithKey(e: KeyboardEvent) {
+  function flipWithKey(e: KeyboardEvent) {
     if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || (e.target as Element).closest('a, button, [role=switch], [role=menu]')) return;
     const cell = grid.current?.getFocusedCell();
     const line = cell && lines.find((one) => String(keyOf(one)) === cell.rowId);
-    if (!line || !openRow(line, cell.colId)) return;
+    if (!line || !flipRow(line, cell.colId)) return;
     e.preventDefault();
     e.stopPropagation();
   }
@@ -275,8 +271,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   const fieldOf = ({ key, edit }: ListColumn<T>) => edit?.field ?? key;
   const hiddenColumns = new Set(settings?.columns.filter(({ hidden }) => hidden).map(({ name }) => name));
   const paged = onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
-  // Nothing on a row shows what a double click and a right click do, and the owner wants no button there.
-  const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : actions.open ? 'openHint' : 'menuHint')}</p>;
+  // Nothing on a row shows what a right click does, and the owner wants no button there.
+  const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
   return (
     <>
       {error != null && (
@@ -287,13 +283,13 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
         marked={new Set(columns.filter(({ key }) => !hiddenColumns.has(key)).map(fieldOf))} onReload={() => { table.dropStale(); void refetch(); }} />}
       {data && !drawsGrid && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
-        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table && cells.watch)} onPointerDownCapture={() => setResting(lines)} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (!e.defaultPrevented) openWithKey(e); }}>
+        <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table && cells.watch)} onPointerDownCapture={() => setResting(lines)} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (!e.defaultPrevented) flipWithKey(e); }}>
           <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={heightOf(table ? Infinity : rowsHeight) + bar} empty={table && empty}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               validationMode={table ? 'highlight' : undefined} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
               onEditStart={table && (() => table.setTyping(true))} onEditStop={table && (() => table.setTyping(false))}
               onCellClick={({ row: line, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(line.row); }}
-              onCellDoubleClick={({ row: line, column, event }) => { if (!(event.target as Element).closest('a, button, [role=switch]')) openRow(line, column.colId); }}
+              onCellDoubleClick={({ row: line, column, event }) => { if (!(event.target as Element).closest('a, button, [role=switch]')) flipRow(line, column.colId); }}
               cellMenu={hasMenu ? cellMenu : undefined}
               onFocusChanged={table && (() => table.choose(grid.current?.getFocusedCell()?.rowId ?? null))}
               onBeforeRowMove={(e) => {

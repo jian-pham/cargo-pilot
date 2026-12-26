@@ -29,7 +29,7 @@ Two cases inside such a table, decided by the owner on 2026-12-25:
 In the table:
 
 1. **Cells are edited one by one, as in a spreadsheet.** Typing on a cell, a double click, Enter or F2 opens the editor of that cell alone; Tab goes to the next one, Enter to the one below, Escape gives up the cell.
-   Paste from a spreadsheet, the fill handle, Delete, Ctrl+Z and Ctrl+Y are those of gridnova. A cell that cannot be edited opens the record on a double click or Enter.
+   Paste from a spreadsheet, the fill handle, Delete, Ctrl+Z and Ctrl+Y are those of gridnova. On a cell that cannot be edited, a double click does nothing and Enter goes to the one below: the record is opened from the menu of a right click ([ADR 0026](0026-where-a-record-opens.md)).
 2. **Nothing is sent before Save.** A changed row and its changed cells are marked. "New" puts an empty row on top and chooses its first cell; typing opens it. "Save (n)" and Ctrl+S send every change in one call, with what stands in the open cell.
    "Discard all" asks first; the menu of a row takes back that row alone. There is no "Edit" button, because every cell is ready to be edited.
 3. **Everything is saved, or nothing**, in one transaction. Half a table would leave the user guessing which rows went in.

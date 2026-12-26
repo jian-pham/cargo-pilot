@@ -12,10 +12,12 @@ several records opens and closes a tab for each.
 
 1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its full
    width in every window. Only the cross closes it: a click beside it does not. Asked for by the owner on 2026-12-24.
-   **A double click on a row opens it, and a right click opens its menu.** One click only chooses the row, because a panel at every click disturbed the owner. The menu is that of gridnova,
+   **A right click on a row opens its menu, and "View" there opens the record**, in the panel or in its tab. A double click opens no record, on any screen of both sites: the owner took it back on 2026-12-26,
+   because in a table that is edited the same double click opened an editor in one cell and the panel in the next. On a heading of a tree it still opens or closes what is below.
+   One click only chooses the row, because a panel at every click disturbed the owner. The menu is that of gridnova,
    with our entries first: view, history, then what the screen adds. Edit and Delete are not among them: they stand in the panel or above the table. What the user may not do, or what the
    record does not allow, is left out. There is no column for actions. The owner decided all this on 2026-12-24, and took back the button at the end of each row, which was built first.
-   With the keys, Enter opens the chosen row, and Shift+F10 or the Menu key its menu. A click marks the row, in every table of both sites, and the mark follows the arrow keys. The owner asked for that on the same day.
+   With the keys, Shift+F10 or the Menu key opens the menu of the chosen row. Enter opens no record either: it goes to the cell below, as in a spreadsheet. A click marks the row, in every table of both sites, and the mark follows the arrow keys. The owner asked for that on the same day.
 2. **A record that is too large for it opens in a tab of its own**: many fields, or a table inside. Among the present ones only roles, for
    their table of rights; later shipments and invoices.
 3. **A small window in the middle is only for a question**, or for one or two fields.
@@ -100,6 +102,7 @@ As built, and confirmed by the owner on 2026-12-24.
   head of the table or in the panel, not in its cells.
 - **One click anywhere on the row**, and a link on its code. Built first; refused by the owner on 2026-12-24. Whoever selects cells or only looks
   at the list opened panels without wanting to.
+- **A double click, or Enter, on the row.** Built first; taken back by the owner on 2026-12-26 (point 1).
 - **A panel at the left.** The menu is there.
 - **A click beside the panel closes it.** Considered with the owner on 2026-12-24 and left out.
 - **Buttons in the head of the panel, or after the last field.** Built first. They stood in another place in every panel, and those below a long form were out of sight.
@@ -108,7 +111,7 @@ As built, and confirmed by the owner on 2026-12-24.
 
 ## Consequences
 
-- Nothing on the row shows that a double click or a right click does something. A quiet line below each list says it, beside the number of records where there is one.
+- Nothing on the row shows that a right click does something. A quiet line below each list says it, beside the number of records where there is one.
 - An entry of the menu has no address, so a record cannot be opened in another tab of the browser from there.
 - Only roles, and the own areas and groups of a menu, have a call that deletes. Partners, offices, users, tenants, customers and packages are made inactive or suspended instead, so
   their screens offer no "Delete".
