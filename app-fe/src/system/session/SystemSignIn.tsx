@@ -40,7 +40,7 @@ export function SystemSignIn({ redirect }: { redirect: string }) {
   });
   return (
     <form.AppForm>
-      <form.Frame method="post" className="grid gap-4">
+      <form.Frame confirm={false} method="post" className="grid gap-4">
         <h1 className="text-xl font-semibold">{t('title')}</h1>
         {error && <Notice tone="error">{error}</Notice>}
         <form.AppField name="loginId" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={t('loginId')} autoComplete="username" autoFocus />}</form.AppField>

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { closePanel, openMenu as openRowMenu, rowEntry, signIn } from './session';
+import { closePanel, confirmSave, openMenu as openRowMenu, rowEntry, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -22,6 +22,7 @@ async function typeInto(page: Page, key: string, column: string, text: string) {
 }
 async function saveTable(page: Page) {
   await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
   await expect(page.getByTestId('action-table-save')).toHaveText('Save');
   await expect(page.getByTestId('action-table-discard')).toBeDisabled();
 }
@@ -118,6 +119,7 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   const path = '**/api/menu/changes';
   await page.route(path, (route) => route.abort());
   await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
   await expect(cell(page, 'GROUP:#1', 'name')).toHaveText('Own lists');
   await page.unroute(path);
@@ -132,6 +134,7 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await typeInto(page, 'GROUP:#2', 'code', 'X_TWICE');
   await page.route(path, (route) => route.continue({ postData: route.request().postData()!.replace('X_TWICE', 'X_LISTS') }));
   await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
   await expect(page.getByText('Already in use.')).toBeVisible();
   await page.unroute(path);
   await cell(page, 'GROUP:#2', 'code').click();

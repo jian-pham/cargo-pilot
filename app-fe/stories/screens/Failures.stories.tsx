@@ -24,6 +24,7 @@ const save = async (canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'],
   await userEvent.click(await canvas.findByTestId('action-edit'));
   await userEvent.type(await canvas.findByTestId(field), '1');
   await userEvent.click(canvas.getByTestId('action-submit'));
+  await userEvent.click(await canvas.findByTestId('action-confirm'));
 };
 
 export const NotBuiltYet: Story = {

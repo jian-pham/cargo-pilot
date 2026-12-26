@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, cellEditor, open, openMenu, openRow, panel, programCode, row, rowEntry, saveTable, typeInto } from './session';
+import { call, cell, cellEditor, confirmSave, open, openMenu, openRow, panel, programCode, row, rowEntry, saveTable, typeInto } from './session';
 
 // They change the same programs, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -180,6 +180,7 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
   await field(page, 'name').fill('Visits');
   await field(page, 'names').fill('Thăm khách');
   await submit(page);
+  await confirmSave(page);
   await expect(page).toHaveURL(new RegExp(`open=${code}$`));
   await expect(panel(page)).toContainText('No company sees an added program until one of its packages has it.');
   await expect(panel(page)).toContainText('vi: Thăm khách');
@@ -198,6 +199,7 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
   await expect(field(page, 'name')).toHaveValue('Tours');
   await field(page, 'name').fill('Calls');
   await submit(page);
+  await confirmSave(page);
   await expect(panel(page).getByRole('status')).toHaveText('Saved.');
   await expect(row(page, code)).toContainText('Calls');
 
@@ -274,6 +276,7 @@ test('AC-24 the buttons of an added program are checked, and one of the product 
   await button(0, 'code').fill(`${thing}:read`);
   await button(1, 'code').fill(`${thing}:write`);
   await submit(page);
+  await confirmSave(page);
   await expect(panel(page)).toContainText(`Plan ${thing}:write`);
   await expect(row(page, code)).toContainText('Open, Plan');
   // One is taken away, the other one stays as it is.
@@ -281,6 +284,7 @@ test('AC-24 the buttons of an added program are checked, and one of the product 
   await expect(button(1, 'names')).toHaveValue('Lên lịch');
   await panel(page).getByTestId('action-remove-control-1').click();
   await submit(page);
+  await confirmSave(page);
   await expect(panel(page).getByRole('status')).toHaveText('Saved.');
   expect((await found(page, code)).controls).toEqual([{ code: `${thing}:read`, name: 'Open', names: {} }]);
   await call(page, 'delete', `/programs/${code}`);
@@ -309,6 +313,7 @@ test('AC-26 a reserved program is listed as not built, and is added with its cod
   await expect(field(page, 'code')).toHaveValue(reserved.code);
   await expect(field(page, 'name')).toHaveValue(reserved.name);
   await submit(page);
+  await confirmSave(page);
   await expect(panel(page)).toContainText('No company sees an added program');
   await expect(page.getByTestId(`on-${reserved.code}`)).toBeChecked();
   await panel(page).getByTestId('action-close-panel').click();

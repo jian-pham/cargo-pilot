@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, CODE_IN_USE, open, panel, uniqueCode } from './session';
+import { call, CODE_IN_USE, confirmSave, open, panel, uniqueCode } from './session';
 
 /** The catalog sells a program only once it is built, so the real one may not have these yet. */
 async function needPrograms(page: Page, ...codes: string[]) {
@@ -24,9 +24,11 @@ test('a package is checked, added, found and changed', async ({ page }) => {
   await page.getByTestId('field-maxUsers').fill('10');
   await page.getByTestId('field-programs-SHIPMENT').click();
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page).toHaveURL(/\/system\/en\/packages\?open=\d+$/);
   await expect(panel(page)).toContainText('Shipments');
   await page.getByTestId('action-edit').click();
@@ -37,6 +39,7 @@ test('a package is checked, added, found and changed', async ({ page }) => {
   await page.getByTestId('field-programs-SHIPMENT').click();
   await page.getByTestId('field-programs-FREIGHT').click();
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByRole('status')).toHaveText('Saved.');
   await page.getByTestId('menu-packages').click();
   await page.getByTestId('search').fill(code);
@@ -76,6 +79,7 @@ test('taking a program away from a package in use asks first', async ({ page }) 
   await page.getByTestId('action-edit').click();
   await page.getByTestId('field-programs-INVOICE').click();
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect.poll(programs).toEqual(['INVOICE', 'MDM_CMP_PTN']);
 });
 

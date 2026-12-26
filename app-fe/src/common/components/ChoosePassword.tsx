@@ -64,7 +64,7 @@ function PasswordForm({ send, signIn }: { send: (password: string) => Promise<un
   }
   return (
     <form.AppForm>
-      <form.Frame method="post" refusal={refusal} className="grid gap-4">
+      <form.Frame confirm={false} method="post" refusal={refusal} className="grid gap-4">
         <p className="text-muted-foreground">{t('rule')}</p>
         {refusal !== null && <Notice tone="error">{errorText.message(refusal)}</Notice>}
         <form.AppField name="password" validators={{ onSubmit: newPassword }}>

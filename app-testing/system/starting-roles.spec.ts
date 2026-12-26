@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, openRow } from './session';
+import { confirmSave, open, openRow } from './session';
 
 test('the rights of a starting role are changed and kept', async ({ page }) => {
   await open(page, '/system/en/starting-roles');
@@ -15,6 +15,7 @@ test('the rights of a starting role are changed and kept', async ({ page }) => {
   // Changing something includes opening its screen.
   await expect(read).toBeChecked();
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.reload();
   await expect(write).toBeChecked();
@@ -22,5 +23,6 @@ test('the rights of a starting role are changed and kept', async ({ page }) => {
   await read.click();
   await expect(write).not.toBeChecked();
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByText('Saved.')).toBeVisible();
 });

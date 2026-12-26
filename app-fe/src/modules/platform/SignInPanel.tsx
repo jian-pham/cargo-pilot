@@ -96,7 +96,7 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
 
   return (
     <form.AppForm>
-      <form.Frame method="post" className="grid gap-4">
+      <form.Frame confirm={false} method="post" className="grid gap-4">
         <h1 className="text-xl font-semibold">{t('title')}</h1>
         {error && <Notice tone="error">{error}</Notice>}
         {account ? (

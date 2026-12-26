@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, createDatabase, DB_HOST, DB_PASSWORD, open, panel, programCode, uniqueCode } from './session';
+import { call, confirmSave, createDatabase, DB_HOST, DB_PASSWORD, open, panel, programCode, uniqueCode } from './session';
 
 const PASSWORD = 'a long password';
 const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
@@ -45,6 +45,7 @@ test('AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given to st
   await panel(page).getByTestId(`right-${write.code}`).click();
   await expect(panel(page).getByTestId(`right-${read.code}`)).toBeChecked();
   await panel(page).getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(panel(page).getByText('Saved.')).toBeVisible();
 
   // A company that is activated later, with a package that has the program.
@@ -79,6 +80,7 @@ test('AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given to st
   await shown(company).getByTestId(`right-${write.code}`).click();
   await expect(shown(company).getByTestId(`right-${read.code}`)).toBeChecked();
   await shown(company).getByTestId('action-submit').click();
+  await confirmSave(company);
   await expect(company).toHaveURL(/ADM_ORG_ROL_\d+$/);
   const [office] = await anna('GET', '/offices');
   const bob = await anna('POST', '/users', { loginId: 'bob', displayName: 'Bob', email: 'bob@example.com', office: office.code, roles: ['VISITOR'], language: 'en' });

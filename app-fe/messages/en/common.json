@@ -21,6 +21,7 @@
   "recordMissingText": "It may have been removed, or the link is wrong.",
   "recordForbidden": "You do not have access to this record",
   "askAdministrator": "If you need it for your work, ask the administrator of your company.",
+  "saveTitle": "Save?", "saveText": "What you entered will be saved.", "saveRowsText": "{count, plural, one {# row} other {# rows}} will be saved.",
   "saveCount": "Save ({count})", "discardAll": "Discard all", "discardTitle": "Discard all changes?",
   "discardText": "{count, plural, one {# row} other {# rows}} that you changed and did not save will be lost.",
   "changesSaved": "{count, plural, one {# row} other {# rows}} saved.", "nothingSaved": "Nothing was saved. Correct these rows and save again.",

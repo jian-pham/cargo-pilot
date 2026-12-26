@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, cellEditor, DB_HOST, DB_PASSWORD, expectChosen, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
+import { call, cell, cellEditor, confirmSave, DB_HOST, DB_PASSWORD, expectChosen, expectOverTheList, open, openMenu, openRow, panel, row, rowEntry, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 const drafts = (page: Page) => page.locator('.gn-pane-center [role=row]:has([data-draft])');
@@ -72,6 +72,7 @@ test('new rows and a save move nothing but the rows', async ({ page }) => {
   await page.getByTestId('action-confirm').click();
   await typeInto(page, `${prefix}1`, 'name', 'Saved');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('1 row saved.')).toBeVisible();
   expect(await places()).toEqual(before);
 });
@@ -127,6 +128,7 @@ test('cells are edited one by one, and all changes are saved together', async ({
   let calls = 0;
   page.on('request', (request) => { if (request.method() !== 'GET' && request.url().includes('/customers')) calls++; });
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('3 rows saved.')).toBeVisible();
   await expect(drafts(page)).toHaveCount(0);
   await expect(row(page, `${prefix}3`)).toContainText('Third');
@@ -137,10 +139,12 @@ test('cells are edited one by one, and all changes are saved together', async ({
   await cell(page, `${prefix}1`, 'name').dblclick();
   await cellEditor(page, 'Name').fill('By button');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('1 row saved.')).toBeVisible();
   await cell(page, `${prefix}2`, 'name').dblclick();
   await cellEditor(page, 'Name').fill('By key');
   await page.keyboard.press('Control+s');
+  await confirmSave(page);
   await expect.poll(async () => (await kept()).map(([name]) => name)).toEqual(['By button', 'By key', 'Third']);
   await expect(drafts(page)).toHaveCount(0);
 });
@@ -162,6 +166,7 @@ test('cells are pasted from a spreadsheet, cleared and undone', async ({ page, c
   await cell(page, `${prefix}1`, 'contact').click();
   await page.keyboard.press('Delete');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('2 rows saved.')).toBeVisible();
   expect(await kept()).toEqual([['One', null], ['Two', 'two@example.com'], ['Customer 3', null]]);
 });
@@ -210,6 +215,7 @@ test('changes stay in sight in another search, and closing the page asks first',
   await page.getByTestId('action-cancel').click();
   await expect(drafts(page)).toHaveCount(1);
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('1 row saved.')).toBeVisible();
   await search(page, prefix);
   await expect(row(page, `${prefix}1`)).toContainText('Keptkept@example.com');
@@ -254,6 +260,7 @@ test('one refused row stops all, and is marked at its cell', async ({ page }) =>
   await page.keyboard.press('Enter');
   await expect(wrong(page)).toHaveCount(0);
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(tip(page)).toHaveText('Already in use.');
   await expect(wrong(page)).toHaveCount(1);
   await expect(refusals(page)).toHaveCount(0);
@@ -269,6 +276,7 @@ test('one refused row stops all, and is marked at its cell', async ({ page }) =>
   // Somebody else was faster with one of them: only that row takes their values.
   await call(page, 'put', `/customers/${made[0].id}`, { name: 'Theirs', contact: null, version: made[0].version });
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(refusals(page)).toHaveText([`${prefix}1: Someone else changed this record.`]);
   await expect(tip(page)).toHaveText('Someone else changed this record.');
   await page.getByTestId('action-reload').click();
@@ -279,6 +287,7 @@ test('one refused row stops all, and is marked at its cell', async ({ page }) =>
   await expect(row(page, `${prefix}1`)).toContainText('Theirs');
   await expect(row(page, `${prefix}2`)).toContainText('Mine 2');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('1 row saved.')).toBeVisible();
 });
 
@@ -304,11 +313,13 @@ test('a save that is refused or fails shakes the table, one that works does not'
   // The backend cannot be reached: no cell is wrong.
   await page.route('**/customers/changes', (route) => route.abort());
   await saveTable(page).click();
+  await confirmSave(page);
   await shaken(2);
   await expect(wrong(page)).toHaveCount(0);
   await expect(drafts(page)).toHaveCount(1);
   await page.unroute('**/customers/changes');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('1 row saved.')).toBeVisible();
   await shaken(2);
 });
@@ -331,6 +342,7 @@ test('after a refused save the keyboard goes from one wrong cell to the next', a
   }
   await expect(tip(page)).toHaveCount(0);
   await page.keyboard.press('Control+s');
+  await confirmSave(page);
   await expect(page.getByText('3 rows saved.')).toBeVisible();
   expect(await kept()).toEqual([['Right 1', null], ['Right 2', null], ['Right 3', null]]);
 });
@@ -355,10 +367,12 @@ test('no answer: the changes stay', async ({ page }) => {
   await page.route('**/api/system/customers/changes', (route) => route.abort());
   await typeInto(page, `${prefix}1`, 'name', 'Offline');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
   await expect(drafts(page)).toContainText('Offline');
   await page.unroute('**/api/system/customers/changes');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('1 row saved.')).toBeVisible();
 });
 

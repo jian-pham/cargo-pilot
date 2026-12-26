@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openRow, panel, signIn } from './session';
+import { confirmSave, openRow, panel, signIn } from './session';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
@@ -111,11 +111,13 @@ test('a refusal shows the text of the backend', async ({ page }) => {
   await page.getByTestId('action-new').click();
   await page.getByLabel('Code').fill('BLUEOCEAN');
   await page.getByLabel('Name').fill('Taken');
-  const [answer] = await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/api/partners')), page.getByTestId('action-submit').click()]);
+  await page.getByTestId('action-submit').click();
+  const [answer] = await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/api/partners')), confirmSave(page)]);
   expect(answer.status()).toBe(409);
   const { message } = (await answer.json()) as { message: string };
   await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
   await page.route('**/api/partners', (route) => route.abort());
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByText('The server does not answer.')).toBeVisible();
 });

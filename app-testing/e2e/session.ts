@@ -75,3 +75,8 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
     expect(frame.y + frame.height - main.y - main.height).toBeLessThan(30);
   }).toPass();
 }
+
+/** Answers the question that comes before every save (`form.Frame`, `useTableEditing`). One with a message of its own is answered where it is tested. */
+export async function confirmSave(page: Page) {
+  await page.getByRole('alertdialog').filter({ visible: true }).getByTestId('action-confirm').click();
+}

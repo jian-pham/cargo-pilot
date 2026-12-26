@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { choose, openRow, openScreen, panel, signIn } from './session';
+import { choose, confirmSave, openRow, openScreen, panel, signIn } from './session';
 
 const uniqueCode = () => `E2E-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -46,6 +46,7 @@ test('a new record stays beside its list, survives a reload, and unsaved text su
   await expect(page.getByLabel('Name')).toHaveValue('Half typed');
 
   await page.getByRole('button', { name: 'Save' }).click();
+  await confirmSave(page);
   await expect(page.getByRole('status')).toHaveText('Saved.');
   await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN\?open=\d+$/);
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();

@@ -21,6 +21,7 @@
   "recordMissingText": "Bản ghi có thể đã bị xóa, hoặc đường dẫn bị sai.",
   "recordForbidden": "Bạn không có quyền xem bản ghi này",
   "askAdministrator": "Nếu cần cho công việc, hãy liên hệ quản trị viên của công ty bạn.",
+  "saveTitle": "Lưu lại?", "saveText": "Những gì bạn đã nhập sẽ được lưu.", "saveRowsText": "{count, plural, other {# dòng}} sẽ được lưu.",
   "saveCount": "Lưu ({count})", "discardAll": "Bỏ hết", "discardTitle": "Bỏ hết thay đổi?",
   "discardText": "{count, plural, other {# dòng}} bạn đã sửa mà chưa lưu sẽ bị mất.",
   "changesSaved": "Đã lưu {count, plural, other {# dòng}}.", "nothingSaved": "Chưa lưu gì cả. Hãy sửa các dòng sau rồi lưu lại.",

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { expectOverTheList, openMenu, openRow, openScreen, panel, rowOf, search, signIn } from './session';
+import { confirmSave, expectOverTheList, openMenu, openRow, openScreen, panel, rowOf, search, signIn } from './session';
 
 const entries = (page: Page) => page.getByRole('menuitem');
 
@@ -50,6 +50,7 @@ test('a role opens in its tab by a double click, and is deleted there after a qu
   await page.getByTestId('field-code').fill(code);
   await page.getByTestId('field-name').fill('To delete');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
   const address = page.url();
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');

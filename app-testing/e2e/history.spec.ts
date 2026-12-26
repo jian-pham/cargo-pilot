@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openMenu, openScreen, panel, rowEntry, signIn } from './session';
+import { confirmSave, openMenu, openScreen, panel, rowEntry, signIn } from './session';
 
 const uniqueCode = () => `HIS-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 
@@ -19,6 +19,7 @@ const edit = (page: Page) => page.getByTestId('action-edit').click();
 async function save(page: Page) {
   const answer = page.waitForResponse((r) => r.url().includes('/api/partners') && r.request().method() !== 'GET');
   await page.getByRole('button', { name: 'Save' }).click();
+  await confirmSave(page);
   return (await answer).status();
 }
 

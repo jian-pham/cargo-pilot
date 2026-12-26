@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { confirmSave, openScreen, signIn } from './session';
 
 /** Calls the backend as this user, the way the screens of roles and users will. */
 async function caller(request: APIRequestContext, loginId: string) {
@@ -31,6 +31,7 @@ test('roles AC-3, AC-5: a control that is taken away in the middle of work hides
 
   const { role: changed } = await call('PUT', `/roles/${role.id}/controls`, { controls: ['partner:read'], version: role.version });
   await page.getByRole('button', { name: 'Save' }).click();
+  await confirmSave(page);
   await expect(page.getByText('You can view this record but not change it.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
   await expect(page.getByLabel('Name')).toHaveValue('Half typed');

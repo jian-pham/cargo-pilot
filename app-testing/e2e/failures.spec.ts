@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './session';
+import { confirmSave, signIn } from './session';
 
 test('409: a record that somebody else saved first is loaded again, after a question', async ({ page, context }) => {
   await page.goto(`/login?redirect=${encodeURIComponent('/MDM_CMP_PTN?open=new')}`);
@@ -7,6 +7,7 @@ test('409: a record that somebody else saved first is loaded again, after a ques
   await page.getByLabel('Code').fill(`E2E-${Date.now().toString(36)}`);
   await page.getByLabel('Name').fill('First');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page).toHaveURL(/MDM_CMP_PTN\?open=\d+$/);
   await page.getByTestId('action-edit').click();
 
@@ -15,10 +16,12 @@ test('409: a record that somebody else saved first is loaded again, after a ques
   await other.getByTestId('action-edit').click();
   await other.getByLabel('Name').fill('By somebody else');
   await other.getByTestId('action-submit').click();
+  await confirmSave(other);
   await expect(other.getByText('Saved.')).toBeVisible();
 
   await page.getByLabel('Name').fill('Mine');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByTestId('status-code')).toHaveText('409');
   await page.getByTestId('action-reload').click();
   await page.getByTestId('action-cancel').click();
@@ -29,6 +32,7 @@ test('409: a record that somebody else saved first is loaded again, after a ques
 
   await page.getByLabel('Name').fill('Mine again');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByText('Saved.')).toBeVisible();
 });
 

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, cellEditor, expectChosen, open, openMenu, row, rowEntry, saveTable, typeInto, uniqueCode } from './session';
+import { call, cell, cellEditor, confirmSave, expectChosen, open, openMenu, row, rowEntry, saveTable, typeInto, uniqueCode } from './session';
 
 // One menu for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -126,6 +126,7 @@ test('a row that somebody else changed first is named, and nothing is saved', as
   await typeInto(page, 'GROUP:MDM_LOC', 'name', 'Also mine');
   await call(page, 'put', '/menu/GROUP/MDM_LOC', { version: null, name: 'Theirs' });
   await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
   await expect(page.getByTestId('table-refusals')).toContainText('Also mine');
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Mine');
   await page.getByRole('button', { name: 'Load the new version' }).click();

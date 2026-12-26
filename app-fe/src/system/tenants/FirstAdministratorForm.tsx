@@ -26,7 +26,7 @@ export function FirstAdministratorForm({ code, onMade, onReload, onCancel }: Pro
   });
   return (
     <form.AppForm>
-      <form.Frame refusal={make.error} className="grid gap-4" data-testid="form-first-administrator">
+      <form.Frame confirm={false} refusal={make.error} className="grid gap-4" data-testid="form-first-administrator">
         <h3 className="font-semibold">{t('firstAdministrator')}</h3>
         <p className="text-muted-foreground">{t('firstAdministratorText')}</p>
         <form.Fields canWrite>

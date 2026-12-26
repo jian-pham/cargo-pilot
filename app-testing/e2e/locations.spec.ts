@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { choose, openRow, panel, signIn } from './session';
+import { choose, confirmSave, openRow, panel, signIn } from './session';
 
 /** AC numbers: app-document/01-business/locations.md. */
 const letters = (length: number) => Array.from({ length }, () => 'ABCDEFGHJKLMNPQRSTUVWYZ'[Math.floor(Math.random() * 23)]).join('');
@@ -15,6 +15,7 @@ async function open(page: Page, user: string, search = '') {
 async function save(page: Page) {
   const answer = page.waitForResponse((r) => r.url().includes('/api/locations') && r.request().method() !== 'GET');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   return (await answer).status();
 }
 

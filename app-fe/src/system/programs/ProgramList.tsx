@@ -59,14 +59,14 @@ export function ProgramList() {
   const nodes = menu.data?.data ?? (menu.isError ? NONE : undefined);
   const levels = useLevels(nodes, nodes?.find(({ kind, code }) => kind === 'PROGRAM' && code === panel.id));
   const { open } = levels;
-  /** Turning one off counts for every company at once, so it is asked before the table is saved. Turning one on asks nothing. */
+  /** Turning one off counts for every company at once, so the question before saving says it. */
   const question = ({ changed, before }: TableChanges<Row>) => {
     const off = changed.flatMap(({ program }, i) => (!program!.active && before[i]!.program!.active ? [program!] : []));
     if (!off[0]) return undefined;
     const names = off.map((program) => nameIn(program, locale)).join(', ');
     return {
       title: off.length > 1 ? t('offManyTitle', { count: off.length }) : t('offTitle', { name: names }),
-      text: off.length > 1 ? t('offManyText', { names }) : off[0].sold ? t('offText', { count: off[0].packages }) : t('offEveryText'), action: t('turnOff'),
+      text: off.length > 1 ? t('offManyText', { names }) : off[0].sold ? t('offText', { count: off[0].packages }) : t('offEveryText'), action: t('turnOff'), danger: true,
     };
   };
   const table = useTableEditing<Row>({

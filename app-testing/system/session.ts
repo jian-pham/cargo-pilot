@@ -130,6 +130,12 @@ export async function typeInto(page: Page, key: string, column: string, text: st
 /** Sends what waits in the table, and waits until nothing does. */
 export async function saveTable(page: Page) {
   await page.getByTestId('action-table-save').filter({ visible: true }).click();
+  await confirmSave(page);
   await expect(page.getByTestId('action-table-save').filter({ visible: true })).toHaveText('Save');
   await expect(page.getByTestId('action-table-discard').filter({ visible: true })).toBeDisabled();
+}
+
+/** Answers the question that comes before every save (`form.Frame`, `useTableEditing`). One with a message of its own is answered where it is tested. */
+export async function confirmSave(page: Page) {
+  await page.getByRole('alertdialog').filter({ visible: true }).getByTestId('action-confirm').click();
 }

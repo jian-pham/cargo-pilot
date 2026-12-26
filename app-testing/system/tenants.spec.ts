@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, createDatabase, DB_HOST, DB_PASSWORD, open, openRow, panel, uniqueCode } from './session';
+import { CODE_IN_USE, confirmSave, createDatabase, DB_HOST, DB_PASSWORD, open, openRow, panel, uniqueCode } from './session';
 
 const field = (page: Page, name: string) => page.getByTestId(`field-${name}`);
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`).first();
@@ -31,6 +31,7 @@ async function addTenant(page: Page, host = DB_HOST) {
   await choose(page, 'packageCode', 'Basic');
   await field(page, 'startsOn').fill('01/01/2026');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page).toHaveURL(`/system/en/tenants?open=${code}`);
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
   await expect(panel(page)).toContainText('Northwind Canada');
@@ -85,6 +86,7 @@ test('a code in use is refused', async ({ page }) => {
   await choose(page, 'packageCode', 'Basic');
   await field(page, 'startsOn').fill('01/01/2026');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByText(CODE_IN_USE)).toBeVisible();
 });
 
@@ -112,6 +114,7 @@ test('AC-7: a failed activation shows its reason, and works after the connection
   await expect(form.getByText('Required', { exact: true })).toBeVisible();
   await form.getByTestId('field-connection.password').fill(DB_PASSWORD);
   await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
+  await confirmSave(page);
   await expect(form).toBeHidden();
   await expect(page.getByText(`${DB_HOST}:5432`)).toBeVisible();
 
@@ -151,6 +154,7 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await page.getByTestId('action-edit').click();
   await field(page, 'name').fill('Northwind Toronto');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(page.getByRole('status')).toHaveText('Saved.');
   await expect(panel(page)).toContainText('Northwind Toronto');
   await page.getByTestId('view-subscriptions').click();
@@ -160,9 +164,11 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await choose(page, 'packageCode', 'Professional');
   await field(page, 'startsOn').fill('01/01/2026');
   await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
+  await confirmSave(page);
   await expect(form.getByText('The company already has a subscription on one of these days. An open-ended one is only closed by one that starts after it.')).toBeVisible();
   await field(page, 'startsOn').fill('01/01/2030');
   await panel(page).getByTestId('action-submit').filter({ visible: true }).click();
+  await confirmSave(page);
   await expect(form).toBeHidden();
   await expect(panel(page).getByText('31/12/2029')).toBeVisible();
   await expect(panel(page).getByText('01/01/2030')).toBeVisible();

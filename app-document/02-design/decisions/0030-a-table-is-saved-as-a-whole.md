@@ -33,6 +33,7 @@ In the table:
 2. **Nothing is sent before Save.** A changed row and its changed cells are marked. "New" puts an empty row on top and chooses its first cell; typing opens it. "Save (n)" and Ctrl+S send every change in one call, with what stands in the open cell.
    "Discard all" asks first; the menu of a row takes back that row alone. There is no "Edit" button, because every cell is ready to be edited.
 3. **Everything is saved, or nothing**, in one transaction. Half a table would leave the user guessing which rows went in.
+   Save asks first (the owner, 2026-12-26), once for the whole table and after the rules of the columns ([the question](../frontend.md#the-question-before-saving)).
 4. **A wrong value stays in its cell and is marked**, so nobody is held in a cell. Save checks the rules of the columns first and sends nothing while one is broken. A refusal of the backend names **every** row
    that is wrong, with its field. Nothing that was typed is lost.
    Each wrong cell is marked and says its reason itself, so it is not said again above the table (the owner, 2026-12-25). Only what no cell shows is listed there: a whole row, or a hidden column.

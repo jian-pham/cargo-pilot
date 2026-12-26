@@ -19,6 +19,7 @@ export const OfficeInUse: Story = {
     await userEvent.click(await canvas.findByTestId('action-edit'));
     await userEvent.click(await canvas.findByTestId('field-active'));
     await userEvent.click(canvas.getByTestId('action-submit'));
+    await userEvent.click(await canvas.findByTestId('action-confirm'));
     await expect(await canvas.findByText(/still has active users/)).toBeVisible();
   },
 };

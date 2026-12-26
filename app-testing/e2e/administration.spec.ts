@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openRow, openScreen, panel, search, signIn } from './session';
+import { confirmSave, openRow, openScreen, panel, search, signIn } from './session';
 
 const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 /** The panel of the open tab. The others stay in the page, hidden. */
@@ -30,6 +30,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await choose(page, 'field-timeZone', 'vancou', 'America/Vancouver');
   await expect(shown(page).getByTestId('time-there')).toContainText(/\d\d:\d\d/);
   await save(page);
+  await confirmSave(page);
   await expect(page).toHaveURL(/ADM_ORG_OFC\?open=\d+$/);
   await expect(shown(page).getByRole('heading', { name: code })).toBeVisible();
 
@@ -41,6 +42,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await shown(page).getByTestId('right-partner:write').click();
   await expect(shown(page).getByTestId('right-partner:read')).toBeChecked();
   await save(page);
+  await confirmSave(page);
   await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
 
   await openScreen(page, 'ADM_ORG_USR', 'ADM');
@@ -54,6 +56,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await choose(page, 'field-office', code, `Office ${code}`);
   await shown(page).getByTestId(`field-roles-${code}`).click();
   await save(page);
+  await confirmSave(page);
   const link = await shown(page).getByTestId('link').inputValue();
   expect(link).toContain('/password#acme.');
   await expect(page).toHaveURL(/ADM_ORG_USR\?open=\d+$/);
@@ -85,6 +88,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await panel(page).getByTestId('action-edit').click();
   await shown(page).getByTestId('field-active').click();
   await save(page);
+  await confirmSave(page);
   await expect(shown(page).getByText('This office still has active users (1). Move them to another office first.')).toBeVisible();
 
   // AC-3. The form is loaded anew: choosing the password was a change of the user.
@@ -127,12 +131,17 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await expect(shown(page).getByTestId('right-partner:write')).not.toBeChecked();
   await shown(page).getByTestId('right-activity:read').click();
   await save(page);
+  await confirmSave(page);
   await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
 
   // Name and rights are two calls; both arrive.
   await shown(page).getByTestId('field-name').fill('Renamed');
   await shown(page).getByTestId('right-office:read').click();
   await save(page);
+  // "Saved." still stands there from the first time.
+  const both = page.waitForResponse((answer) => /\/api\/roles\/\d+\/controls$/.test(answer.url()) && answer.request().method() === 'PUT' && answer.ok());
+  await confirmSave(page);
+  await both;
   await expect(shown(page).getByText('Saved.')).toBeVisible();
   await page.reload();
   await expect(shown(page).getByTestId('field-name')).toHaveValue('Renamed');
@@ -158,6 +167,7 @@ test('offices: another time zone is asked about first, and in Vietnamese the scr
   await shown(page).getByTestId('field-name').fill('Moves');
   await choose(page, 'field-timeZone', 'Toronto', 'America/Toronto');
   await save(page);
+  await confirmSave(page);
   await expect(page).toHaveURL(/ADM_ORG_OFC\?open=\d+$/);
   await panel(page).getByTestId('action-edit').click();
   await choose(page, 'field-timeZone', 'Halifax', 'America/Halifax');

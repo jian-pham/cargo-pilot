@@ -11,6 +11,7 @@ const change = async (canvas: { findByTestId: (id: string) => Promise<HTMLElemen
   await userEvent.click(await canvas.findByTestId('action-edit'));
   await userEvent.type(await canvas.findByTestId(field), text);
   await userEvent.click(await canvas.findByTestId('action-submit'));
+  await userEvent.click(await canvas.findByTestId('action-confirm'));
 };
 
 export const New: Story = { parameters: at('MDM_CMP_PTN', { open: 'new' }) };

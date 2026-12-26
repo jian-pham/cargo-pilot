@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiFailure } from '@/common/api/http';
+import { type Question, type SaveQuestion, useSaveQuestion } from '@/common/components/saveQuestion';
 
 /** A row as the grid holds it. What is typed goes into `typed`, by the key of its column, never into the record of the query cache. */
 export type TableLine<T> = { row: T; typed: Record<string, string>; isNew?: true };
@@ -22,8 +23,6 @@ type Cells = {
   show: (refused: Refused) => void;
 };
 
-/** What must be answered before something is saved. */
-export type Question = { title: string; text: string; action: string };
 /** Everything that waits. `before` has the rows of `changed` as the backend has them. */
 export type TableChanges<T> = { added: T[]; changed: T[]; before: T[] };
 
@@ -36,8 +35,8 @@ type Options<T> = {
   blank?: (n: number) => T;
   /** Saves everything or nothing, and resolves when the list has the new values. A refusal names its rows: `added[0].code`, `changed[3].name`. */
   submit: (changes: TableChanges<T>) => Promise<unknown>;
-  /** Asked once for the whole table, when what is saved counts for more than its rows. */
-  question?: (changes: TableChanges<T>) => Question | undefined;
+  /** Another question before saving than the usual one, which comes when this gives nothing. Asked once for the whole table. */
+  question?: SaveQuestion | ((changes: TableChanges<T>) => SaveQuestion | undefined);
 };
 const IDLE = { sending: false, error: null as unknown, refused: {} as Refused };
 
@@ -58,6 +57,7 @@ function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
  */
 export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Options<T>) {
   const t = useTranslations('common');
+  const complete = useSaveQuestion();
   const [drafts, setDrafts] = useState<Draft<T>[]>([]);
   const [{ sending, error, refused }, setState] = useState(IDLE);
   /** Another number when rows came or went, so that the grid needs other lines. */
@@ -70,6 +70,8 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
   const [chosen, choose] = useState<string | null>(null);
   /** The question before saving. It stays for the text while its window closes. */
   const [asked, setAsked] = useState<Question & { open: boolean } | null>(null);
+  /** The question was answered with yes. Sent once its window is gone, because a refusal takes the keyboard to a cell. */
+  const agreed = useRef(false);
   /** The same as `drafts`, for what runs before the next drawing. */
   const kept = useRef(drafts);
   const count = useRef(0);
@@ -127,8 +129,7 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
     const added = kept.current.filter(({ line }) => line.isNew);
     const changed = kept.current.filter(({ line }) => !line.isNew);
     const changes = { added: added.map(({ row }) => row), changed: changed.map(({ row }) => row), before: changed.map(({ line }) => line.row) };
-    const first = answered ? undefined : question?.(changes);
-    if (first) return setAsked({ ...first, open: true });
+    if (!answered) return setAsked({ ...complete(typeof question === 'function' ? question(changes) : question, added.length + changed.length), open: true });
     setState({ ...IDLE, sending: true });
     try {
       await submit(changes);
@@ -163,7 +164,8 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
     stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : 'changed' as const); },
     refusals: drafts.flatMap(({ key, row }) => (refused[key] ? [{ key, name: name(row), fields: refused[key] }] : [])),
     commit: () => void commit(),
-    asked, answer: (yes: boolean) => { setAsked((now) => now && { ...now, open: false }); if (yes) void commit(true); },
+    asked, answer: (yes: boolean) => { setAsked((now) => now && { ...now, open: false }); agreed.current = yes; },
+    answered: () => { if (agreed.current) { agreed.current = false; void commit(true); } },
     discard: () => drop(() => true),
     undo: (key: string) => drop((draft) => draft.key === key),
     /** Gives up the rows that somebody else changed first. The others stay. */

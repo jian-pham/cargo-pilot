@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openRow, panel, signIn } from './session';
+import { confirmSave, openRow, panel, signIn } from './session';
 
 // Both ways to open a record (ADR 0026). Only in a build with NEXT_PUBLIC_TRIAL=on; see components.spec.ts.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
@@ -19,6 +19,7 @@ test('a record is read beside its list, changed with its button, and opened in a
   await panel(page).getByTestId('action-edit').click();
   await panel(page).getByLabel('Vessel').fill('Changed 001');
   await panel(page).getByTestId('action-submit').click();
+  await confirmSave(page);
   await expect(panel(page)).toContainText('Changed 001');
   await panel(page).getByTestId('action-open-tab').click();
   await expect(page).toHaveURL('/u/0/en/RECORD_TRIAL_3');

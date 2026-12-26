@@ -24,7 +24,7 @@ export function TableButtons<T>({ table, add, remove }: Props<T>) {
   const t = useTranslations('common');
   const [asking, setAsking] = useState(false);
   const [removal, setRemoval] = useState<Removal & { open: boolean } | null>(null);
-  const { count, sending, typing, commit, discard, chosen, asked, answer } = table;
+  const { count, sending, typing, commit, discard, chosen, asked, answer, answered } = table;
   const canSave = !sending && (count > 0 || typing);
   const run = add ? add.run : table.add;
   const canAdd = run && !sending && !add?.disabled;
@@ -50,7 +50,7 @@ export function TableButtons<T>({ table, add, remove }: Props<T>) {
         <ConfirmDialog open={removal.open} title={removal.title} text={removal.text} action={t('delete')}
           onCancel={() => setRemoval({ ...removal, open: false })} onConfirm={() => { removal.run(); setRemoval({ ...removal, open: false }); }} />
       )}
-      {asked && <ConfirmDialog open={asked.open} title={asked.title} text={asked.text} action={asked.action} onCancel={() => answer(false)} onConfirm={() => answer(true)} />}
+      {asked && <ConfirmDialog {...asked} onCancel={() => answer(false)} onConfirm={() => answer(true)} onClosed={answered} />}
     </div>
   );
 }

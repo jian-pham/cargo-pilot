@@ -33,6 +33,7 @@ and state of each feature.
   A switch in a cell waits for Save too. The order of a tree is saved at once, and rests while something waits. Actions such as suspend keep a call of their own.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   A double click edits the cell, or opens the record where it cannot be edited; a right click opens its menu (`actions` of the list, `useRecordActions`), one click only chooses it.
+  Every save asks first, by itself: a screen gives at most another message, with `confirm` of `form.Frame` or `question` of `useTableEditing`, never a dialog of its own.
   New, Edit, Save, Discard, Cancel and Delete stand above the table, in the line of the search box, or in the panel, never in a cell or a menu.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
   An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `AppLink` or `useNavigate`, and it opens in

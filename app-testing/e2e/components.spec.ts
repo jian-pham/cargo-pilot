@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openRow, openScreen, signIn } from './session';
+import { confirmSave, openRow, openScreen, signIn } from './session';
 
 // The trial page exists only in a build with NEXT_PUBLIC_TRIAL=on. TRIAL=on says that this is one.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
@@ -36,6 +36,7 @@ test('every kind of field is filled and gives its value', async ({ page }) => {
   await page.getByRole('gridcell', { name: '28' }).first().click();
   await expect(departure).toHaveValue('28/12/2026');
   await page.getByTestId('action-submit').click();
+  await confirmSave(page);
   expect(JSON.parse(await page.getByTestId('saved').innerText())).toEqual({
     reference: 'REF-1', note: 'Fragile', mode: 'SEA', port: 'VNHPH', departure: '2026-12-28', terms: 'COLLECT', insured: true, notify: true,
   });

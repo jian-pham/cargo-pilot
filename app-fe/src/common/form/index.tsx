@@ -3,8 +3,10 @@ import { createFormHook } from '@tanstack/react-form';
 import dynamic from 'next/dynamic';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, createContext, type ReactNode, useContext, useId } from 'react';
+import { type ComponentProps, createContext, type ReactNode, useContext, useId, useState } from 'react';
+import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PanelButtons } from '@/common/components/PanelButtons';
+import { type Question, type SaveQuestion, useSaveQuestion } from '@/common/components/saveQuestion';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
 import { FieldSet } from '@/common/ui/field';
@@ -18,8 +20,8 @@ function ReportUnsaved({ changed }: { changed: boolean }) {
   return null;
 }
 
-/** The form that a button sends. In a side panel the button is drawn outside of it. */
-const FormId = createContext<string | undefined>(undefined);
+/** The form that a button sends, and how. In a side panel the button is drawn outside of it. */
+const Sending = createContext<{ id?: string; send: () => void }>({ send: () => {} });
 
 /** The shortcut that saves, where a form has a button to send it. */
 function SubmitShortcut({ send }: { send: () => void }) {
@@ -30,29 +32,47 @@ function SubmitShortcut({ send }: { send: () => void }) {
 /**
  * The frame of every form: it submits through the form, gives the fields the backend's last refusal, and tells the tab
  * whether something is not saved. For that, a form that stays open after saving calls `form.reset` with what was saved.
+ *
+ * It asks before every save, once the fields are in order. `confirm` changes that question: a message, more of it, or a function that looks at
+ * what is saved and gives one of these, or nothing for the usual question. False for a form that saves no record, such as signing in.
  */
-function Frame({ refusal, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit'> & { refusal?: unknown; children: ReactNode }) {
+function Frame({ refusal, confirm, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit'> & {
+  refusal?: unknown; confirm?: false | SaveQuestion | (() => SaveQuestion | undefined); children: ReactNode;
+}) {
   const form = useFormContext();
   const id = useId();
+  const complete = useSaveQuestion();
+  /** It stays for the text while its window closes. */
+  const [asked, setAsked] = useState<Question & { open: boolean } | null>(null);
+  const close = () => setAsked((now) => now && { ...now, open: false });
+  async function send() {
+    if (form.state.isSubmitting || asked?.open) return;
+    if (confirm !== false) {
+      await form.validateAllFields('submit');
+      if (form.state.isFieldsValid) return setAsked({ ...complete(typeof confirm === 'function' ? confirm() : confirm), open: true });
+    }
+    await form.handleSubmit();
+  }
   return (
-    <FormId value={id}><RefusalContext value={refusal}>
-      <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit(); }} {...props}>
+    <Sending value={{ id, send: () => void send() }}><RefusalContext value={refusal}>
+      <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); void send(); }} {...props}>
         {children}
         <form.Subscribe selector={(state) => !state.isDefaultValue}>{(changed) => <ReportUnsaved changed={changed} />}</form.Subscribe>
       </form>
-    </RefusalContext></FormId>
+      {asked && <ConfirmDialog {...asked} onCancel={close} onConfirm={() => { close(); void form.handleSubmit(); }} />}
+    </RefusalContext></Sending>
   );
 }
 
 function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
   const form = useFormContext();
-  const id = useContext(FormId);
+  const { id, send } = useContext(Sending);
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
       {(busy) => (
         <>
           <Button type="submit" form={id} data-testid="action-submit" {...props} disabled={busy || props.disabled}>{children}</Button>
-          {!busy && !props.disabled && <SubmitShortcut send={() => void form.handleSubmit()} />}
+          {!busy && !props.disabled && <SubmitShortcut send={send} />}
         </>
       )}
     </form.Subscribe>

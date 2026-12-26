@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { cell, open, openRow, panel, row as rowOf, typeInto, uniqueCode } from './session';
+import { cell, confirmSave, open, openRow, panel, row as rowOf, typeInto, uniqueCode } from './session';
 
 const saveTable = (page: Page) => page.getByTestId('action-table-save');
 /** The cells that are marked as wrong. Their reasons are not said again above the table. */
@@ -21,6 +21,7 @@ async function draft(page: Page, loginId: string, name = 'Ada Lovelace') {
 async function add(page: Page, loginId: string) {
   await draft(page, loginId);
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByTestId('link')).toHaveValue(/\/password#.+/);
   return page.getByTestId('link').inputValue();
 }
@@ -38,6 +39,7 @@ test('an administrator is added, and the link is shown once and copied', async (
   await expect(page.getByText('gets a link to choose a password')).toBeVisible();
   await draft(page, 'sysadmin', 'Somebody');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(wrong(page)).toHaveCount(1);
   await expect(tip(page)).toHaveText('Already in use.');
   await expect(links(page)).toHaveCount(0);
@@ -80,6 +82,7 @@ test('several are added and changed at once, each new one with a link of their o
   await draft(page, `${loginId}-3`, 'Three');
   await expect(saveTable(page)).toHaveText('Save (3)');
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(page.getByText('3 rows saved.')).toBeVisible();
   await expect(rowOf(page, `${loginId}-1`)).toContainText('Grace HopperInactive');
   await expect(links(page)).toHaveCount(2);
@@ -98,6 +101,7 @@ test('nobody makes their own account inactive, and the panel only shows it', asy
   await cell(page, 'sysadmin', 'state').dblclick();
   await page.getByRole('option', { name: 'Inactive', exact: true }).click();
   await saveTable(page).click();
+  await confirmSave(page);
   await expect(tip(page)).toHaveText('You cannot make your own account inactive.');
   await expect(cell(page, 'sysadmin', 'state').locator('[data-refused]')).toHaveCount(1);
   await page.getByTestId('action-table-discard').click();
