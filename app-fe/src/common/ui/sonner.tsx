@@ -8,6 +8,10 @@ export { toast } from "sonner"
 // Without next-themes: our colours already follow the theme by themselves.
 const Toaster = ({ ...props }: ToasterProps) => (
   <Sonner
+    position="top-right"
+    // Below the header, so that the menu of the account stays in reach.
+    offset={{ top: 56, right: 16 }}
+    mobileOffset={{ top: 56 }}
     icons={{
       success: <CircleCheckIcon className="size-4 text-success" />,
       info: <InfoIcon className="size-4 text-info" />,

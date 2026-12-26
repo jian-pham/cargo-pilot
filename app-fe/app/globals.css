@@ -126,3 +126,9 @@ html:has([data-animations='off']) {
   & *, & ::before, & ::after { transition: none !important; }
   & :not(.animate-spin, .animate-pulse, .gn-loading-spinner, .gn-cell-validating, .gn-skeleton) { animation: none !important; }
 }
+
+/* Toasts come in from the right and leave there. Sonner knows only up and down, so this sets the place it moves them from and to. */
+[data-sonner-toast][data-x-position='right'][data-y-position='top'] {
+  &[data-mounted='false'], &[data-removed='true'][data-front='true'][data-swipe-out='false'] { --y: translateX(calc(100% + 1rem)); }
+  &[data-removed='true'][data-front='false'][data-expanded='true'][data-swipe-out='false'] { --y: translateY(calc(var(--lift) * var(--offset))) translateX(calc(100% + 1rem)); }
+}
