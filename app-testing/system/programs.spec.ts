@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, cellEditor, confirmSave, open, openMenu, openRow, panel, programCode, row, rowEntry, saveTable, typeInto } from './session';
+import { call, cell, confirmSave, expectChosen, open, openMenu, openRow, panel, programCode, row, rowEntry, saveTable, typeInto } from './session';
 
 // They change the same programs, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -150,12 +150,12 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
   await open(page, '/system/en/programs?q=MDM_CMP');
   await row(page, 'GROUP:MDM_CMP').getByRole('gridcell').nth(1).click();
   await page.getByTestId('action-new').click();
-  await expect(field(page, 'code')).toHaveValue('MDM_CMP_');
-  await field(page, 'code').fill(code.toLowerCase());
-  await field(page, 'name').fill('Visits');
-  await submit(page);
-  await confirmSave(page);
-  await expect(page).toHaveURL(new RegExp(`open=${code}$`));
+  await typeInto(page, '#1', 'name', 'Visits');
+  await cell(page, '#1', 'code').click();
+  await page.keyboard.type(code.toLowerCase());
+  await page.keyboard.press('Enter');
+  await saveTable(page);
+  await openRow(page, code);
   await expect(panel(page)).toContainText('No company sees an added program until one of its packages has it and the standard menu shows it.');
   await expect(row(page, code)).toContainText('Visits');
   await expect(page.getByTestId(`on-${code}`)).toBeChecked();
@@ -189,18 +189,86 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
 });
 
 test('AC-18 a code that is wrong or in use is refused at the code', async ({ page }) => {
-  await open(page, '/system/en/programs?open=new');
-  const refused = async (code: string, text: string) => {
-    await field(page, 'code').fill(code);
-    await submit(page);
-    await expect(panel(page).getByText(text)).toBeVisible();
-  };
-  await submit(page);
-  await expect(panel(page).getByText('Required', { exact: true })).toHaveCount(2);
-  await field(page, 'name').fill('Visits');
-  await refused('MDM_CMP', 'Area, group and screen of three capital letters each');
-  await refused('ZZZ_CMP_ONE', 'The menu of the product has no such area and group.');
-  await refused('MDM_CMP_PTN', 'This code is already used.');
+  await open(page, '/system/en/programs?q=MDM_CMP');
+  const reason = page.locator('.gn-tooltip-error');
+  const save = page.getByTestId('action-table-save');
+  await page.getByTestId('action-new').click();
+  await save.click();
+  await expect(reason).toHaveText('Main name is required');
+  await typeInto(page, '#1', 'name', 'Visits');
+  for (const [code, text] of [
+    ['MDM_CMP', 'Area, group and screen of three capital letters each'], ['ZZZ_CMP_ONE', 'The menu of the product has no such area and group.'], ['MDM_CMP_PTN', 'This code is already used.'],
+  ] as const) {
+    await typeInto(page, '#1', 'code', code);
+    await save.click();
+    await expect(reason).toContainText(text);
+  }
+  // Two new ones with one code: only the backend compares them, and it names the row.
+  const code = programCode();
+  await typeInto(page, '#1', 'code', code);
+  await page.getByTestId('action-new').click();
+  await typeInto(page, '#2', 'name', 'Twice');
+  await typeInto(page, '#2', 'code', code);
+  await save.click();
+  await confirmSave(page);
+  await expect(cell(page, '#1', 'code')).toHaveClass(/gn-cell-invalid/);
+  expect(await found(page, code)).toBeUndefined();
+});
+
+test('AC-34 programs are typed right below the chosen line, or at the end, and saved together', async ({ page }) => {
+  const [first, second, third] = [programCode(), programCode('MDM_LOC'), programCode('MDM_FIN')];
+  const keys = () => page.locator('.gn-pane-center [data-row-id]').evaluateAll((rows) => rows.map((one) => one.getAttribute('data-row-id')));
+  const below = async (key: string) => { const all = await keys(); return all[all.indexOf(key) + 1]; };
+  await open(page, '/system/en/programs');
+  await page.getByTestId('fold-MDM').click();
+  await page.getByTestId('fold-MDM_CMP').click();
+  // Beside a program, with the beginning of its code.
+  await cell(page, 'MDM_CMP_PTN', 'name').click();
+  await page.getByTestId('action-new').click();
+  await expectChosen(page, '#1', 'name');
+  await expect(page.getByTestId('record-panel')).toHaveCount(0);
+  expect(await below('MDM_CMP_PTN')).toBe('#1');
+  await expect(cell(page, '#1', 'code')).toHaveText('MDM_CMP_');
+  await typeInto(page, '#1', 'name', 'Visits');
+  await typeInto(page, '#1', 'code', first);
+  // Below a closed group, and below an area with only its part of the code.
+  await cell(page, 'GROUP:MDM_LOC', 'code').click();
+  await page.getByTestId('action-new').click();
+  expect(await below('GROUP:MDM_LOC')).toBe('#2');
+  await expect(cell(page, '#2', 'code')).toHaveText('MDM_LOC_');
+  await typeInto(page, '#2', 'name', 'Ports of call');
+  await typeInto(page, '#2', 'code', second);
+  await cell(page, 'AREA:MDM', 'code').click();
+  await page.getByTestId('action-new').click();
+  expect(await below('AREA:MDM')).toBe('#3');
+  await expect(cell(page, '#3', 'code')).toHaveText('MDM_');
+  await page.getByTestId('action-list-delete').click();
+  await expect(row(page, '#3')).toHaveCount(0);
+  // It stays in sight below its line when the area is closed.
+  await page.getByTestId('fold-MDM').click();
+  await expect(row(page, '#1')).toBeVisible();
+  let calls = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().includes('/system/programs')) calls++; });
+  await saveTable(page);
+  expect(calls).toBe(1);
+  // Their levels are open, and the one that was typed first is in sight.
+  await expect(row(page, first)).toBeInViewport();
+  await find(page, second);
+  await expect(row(page, second)).toContainText('Ports of call');
+  await find(page, '');
+
+  // Nothing is chosen after a reload: at the end, below nothing, and saved it goes where its code says.
+  await page.reload();
+  await expect(row(page, 'AREA:MDM')).toBeVisible();
+  await page.getByTestId('action-new').click();
+  await expect.poll(async () => (await keys()).at(-1)).toBe('#1');
+  await expect(cell(page, '#1', 'code')).toHaveText('');
+  await typeInto(page, '#1', 'name', 'Payments');
+  await typeInto(page, '#1', 'code', third);
+  await saveTable(page);
+  await expect(row(page, third)).toBeInViewport();
+  expect((await call(page, 'get', '/menu')).find((one: { code: string }) => one.code === third).parentCode).toBe('MDM_FIN');
+  for (const code of [first, second, third]) await call(page, 'delete', `/programs/${code}`);
 });
 
 test('AC-20 a program that a package has is not deleted', async ({ page }) => {
@@ -222,9 +290,10 @@ test('AC-20 a program that a package has is not deleted', async ({ page }) => {
 test('AC-24 the buttons of an added program are checked, and one of the product keeps its own', async ({ page }) => {
   const code = programCode();
   const thing = code.slice(-3).toLowerCase();
-  await open(page, `/system/en/programs?open=new&q=${code}`);
-  await field(page, 'code').fill(code);
-  await field(page, 'name').fill('Visits');
+  await open(page, `/system/en/programs?q=${code}`);
+  await call(page, 'post', '/programs', { code, name: 'Visits' });
+  await page.goto(`/system/en/programs?q=${code}&open=${code}`);
+  await panel(page).getByTestId('action-edit').click();
   const button = (i: number, what: string) => field(page, `controls[${i}].${what}`);
   const add = panel(page).getByTestId('action-add-control');
   await add.click();
@@ -285,13 +354,10 @@ test('AC-26 a reserved program is listed without a page and a state, and is adde
   await expect(page.locator('.gn-editor')).toHaveCount(0);
   await expect(page.getByTestId('action-list-delete')).toBeDisabled();
   await page.getByTestId('action-new').click();
-  await expect(field(page, 'code')).toHaveValue(reserved.code);
-  await expect(field(page, 'name')).toHaveValue(reserved.name);
-  await submit(page);
-  await confirmSave(page);
-  await expect(panel(page)).toContainText('No company sees an added program');
+  await expect(cell(page, '#1', 'code')).toHaveText(reserved.code);
+  await expect(cell(page, '#1', 'name')).toHaveText(reserved.name);
+  await saveTable(page);
   await expect(page.getByTestId(`on-${reserved.code}`)).toBeChecked();
-  await panel(page).getByTestId('action-close-panel').click();
   await line.getByRole('gridcell').nth(1).click();
   await page.getByTestId('action-list-delete').click();
   await page.getByTestId('action-table-save').click();
@@ -389,7 +455,11 @@ test('AC-27, AC-29 an added program is out of the menu until it is shown there, 
 });
 
 test('closing a record asks first when its form is not saved', async ({ page }) => {
-  await open(page, '/system/en/programs?open=new');
+  const code = programCode();
+  await open(page, '/system/en/programs');
+  await call(page, 'post', '/programs', { code, name: 'Visits' });
+  await page.goto(`/system/en/programs?open=${code}`);
+  await panel(page).getByTestId('action-edit').click();
   await field(page, 'name').fill('Half typed');
   await page.getByTestId('action-close-panel').click();
   await page.getByTestId('action-cancel').click();
@@ -397,4 +467,5 @@ test('closing a record asks first when its form is not saved', async ({ page }) 
   await page.getByTestId('action-close-panel').click();
   await page.getByTestId('action-confirm').click();
   await expect(page).toHaveURL('/system/en/programs');
+  await call(page, 'delete', `/programs/${code}`);
 });

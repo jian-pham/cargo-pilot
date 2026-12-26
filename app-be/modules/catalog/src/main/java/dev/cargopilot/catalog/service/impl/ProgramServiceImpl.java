@@ -4,6 +4,7 @@ import dev.cargopilot.catalog.config.CatalogCopy;
 import dev.cargopilot.catalog.constant.AuditAction;
 import dev.cargopilot.catalog.constant.CatalogDatabase;
 import dev.cargopilot.catalog.constant.CatalogError;
+import dev.cargopilot.catalog.dto.NewControl;
 import dev.cargopilot.catalog.dto.NewProgram;
 import dev.cargopilot.catalog.dto.PackageUses;
 import dev.cargopilot.catalog.dto.ProgramChange;
@@ -92,8 +93,9 @@ class ProgramServiceImpl implements ProgramService {
         var known = programs.findAllByOrderByName().stream().collect(Collectors.toMap(Program::getCode, Function.identity()));
         check(body, known);
         body.changed().forEach(row -> apply(known.get(row.code()), row.change()));
+        var added = body.added().reversed().stream().map(row -> insert(row.code(), row.name(), List.of())).toList();
         body.deleted().forEach(row -> remove(known.get(row.code())));
-        return answers(body.changed().stream().map(row -> known.get(row.code())).toList());
+        return answers(Stream.concat(added.reversed().stream(), body.changed().stream().map(row -> known.get(row.code()))).toList());
     }
 
     /** Before anything is written, so that one answer names every row that is wrong. */
@@ -120,6 +122,18 @@ class ProgramServiceImpl implements ProgramService {
                 } catch (Problem refused) {
                     wrong.addAll(refused.inRow(name, row.newCode() == null ? "active" : "newCode"));
                 }
+            }
+        }
+        for (int i = 0; i < body.added().size(); i++) {
+            var row = body.added().get(i);
+            String name = "added[" + i + "]";
+            try {
+                requireGroup("code", row.code());
+                if (!codes.add(row.code())) {
+                    wrong.add(FieldError.of(name + ".code", FieldError.IN_USE));
+                }
+            } catch (Problem refused) {
+                wrong.addAll(refused.inRow(name, "code"));
             }
         }
         for (int i = 0; i < body.deleted().size(); i++) {
@@ -236,8 +250,10 @@ class ProgramServiceImpl implements ProgramService {
     /** The place after the last program of the group that the code names. */
     private int endOf(String code) {
         String group = AddedProgram.groupOf(code);
-        return copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && group.equals(node.parentCode()) && !node.code().equals(code))
-                .mapToInt(MenuNode::sortOrder).max().orElse(0) + STEP;
+        var inMenu = copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && group.equals(node.parentCode()) && !node.code().equals(code)).map(MenuNode::sortOrder);
+        // The menu in memory does not know those that the same save has added.
+        var added = programs.findAllByOrderByName().stream().filter(one -> one.isOwn() && !one.getCode().equals(code) && group.equals(AddedProgram.groupOf(one.getCode()))).map(Program::getSortOrder);
+        return Stream.concat(inMenu, added).mapToInt(Integer::intValue).max().orElse(0) + STEP;
     }
 
     private AuditTrail.ProgramFacts factsOf(Program program) {
@@ -247,16 +263,19 @@ class ProgramServiceImpl implements ProgramService {
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public SystemProgramResponse add(NewProgram body) {
-        String code = body.code();
+        return answers(List.of(insert(body.code(), body.name(), Objects.requireNonNullElse(body.controls(), List.of())))).getFirst();
+    }
+
+    private Program insert(String code, String name, List<NewControl> its) {
         requireGroup("code", code);
         requireFree(code);
         // What was typed now counts.
         forget(code);
-        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(body.name()), endOf(code)));
-        buttons.replace(code, Objects.requireNonNullElse(body.controls(), List.of()));
+        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(name), endOf(code)));
+        buttons.replace(code, its);
         audit.add(AuditAction.ADD_PROGRAM, null, null, factsOf(added));
         copy.loadAfterCommit();
-        return answers(List.of(added)).getFirst();
+        return added;
     }
 
     @Override

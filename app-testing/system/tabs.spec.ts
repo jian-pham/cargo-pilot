@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { cell, open, typeInto } from './session';
+import { call, cell, open, programCode, typeInto } from './session';
 
 const names = (page: Page) => page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
 const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
@@ -79,7 +79,11 @@ test('the keys go through the tabs, load one again and close it', async ({ page 
 });
 
 test('a question covers its own tab only', async ({ page }) => {
-  await open(page, '/system/en/programs?open=new');
+  const code = programCode();
+  await open(page, '/system/en/programs');
+  await call(page, 'post', '/programs', { code, name: 'Visits' });
+  await page.goto(`/system/en/programs?open=${code}`);
+  await page.getByTestId('action-edit').click();
   await page.getByTestId('field-name').fill('Half typed');
   await page.keyboard.press('Alt+w');
   const question = page.getByRole('alertdialog');
@@ -95,6 +99,7 @@ test('a question covers its own tab only', async ({ page }) => {
   await page.getByTestId('action-cancel').click();
   await expect(question).toBeHidden();
   await expect(page.getByTestId('field-name')).toHaveValue('Half typed');
+  await call(page, 'delete', `/programs/${code}`);
 });
 
 test('a tab fades in each time it is shown, unless less motion is asked for', async ({ page }) => {

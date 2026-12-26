@@ -8,12 +8,13 @@ import { type TableChanges, useTableEditing } from '@/common/grid/tableEditing';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import type { RowActions } from '@/common/grid/rowActions';
 import { useRecordActions } from '@/common/grid/useRecordActions';
+import { Notice } from '@/common/components/Notice';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { nameIn } from '@/common/menu/names';
-import { holding, programKey, type ProgramRow, programRows } from '@/common/menu/program-tree';
-import { idOf } from '@/common/menu/tree';
+import { holding, programKey, programRows } from '@/common/menu/program-tree';
+import { idOf, keyOf, PROGRAM_CODE } from '@/common/menu/tree';
 import { TreeName } from '@/common/menu/TreeName';
 import type { MenuNode } from '@/common/menu/types';
 import { useLevels } from '@/common/menu/useLevels';
@@ -26,15 +27,12 @@ import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSavePrograms } from './hooks';
 import { CodeCell, codeLock } from './CodeCell';
-import { proposalFor, wrongProgramCode } from './new-program';
+import { blankProgram, type EditedRow as Row, isNewProgram, withNew, wrongProgramCode } from './new-program';
 import { PageOf } from './PageOf';
 import { ProgramPanel } from './ProgramPanel';
-import type { NewProgram, Program } from './types';
+import type { Program } from './types';
 
 const NONE: MenuNode[] = [];
-const OPENED = /^(?:new|[A-Z][A-Z0-9_]*)$/;
-/** With the code that is typed, until it is saved. */
-type Row = ProgramRow<Program & { newCode?: string }>;
 
 /** Every program there is, below its area and group. The list comes whole, so it is searched here. */
 export function ProgramList() {
@@ -47,14 +45,15 @@ export function ProgramList() {
   const query = usePrograms();
   const menu = useMenuNodes(systemApi);
   const save = useSavePrograms();
-  const panel = useSystemPanel('programs', OPENED);
-  /** What the next new one starts with. */
-  const [proposal, propose] = useState<NewProgram>(() => proposalFor(undefined));
+  const panel = useSystemPanel('programs', PROGRAM_CODE);
   const all = query.data?.data;
   // Without the menu the programs are still there, only not as a tree.
   const nodes = menu.data?.data ?? (menu.isError ? NONE : undefined);
   const levels = useLevels(nodes, nodes?.find(({ kind, code }) => kind === 'PROGRAM' && code === panel.id));
   const { open } = levels;
+  /** The program that was just added, to scroll to. Forgotten once the lines change again, which would scroll back to it. */
+  const [landed, land] = useState<string>();
+  const flip = (node: MenuNode) => { land(undefined); levels.flip(node); };
   /** Turning one off counts for every company at once, so the question before saving says it. */
   const question = ({ changed, before }: TableChanges<Row>) => {
     const off = changed.flatMap(({ program }, i) => (!program!.active && before[i]!.program!.active ? [program!] : []));
@@ -66,15 +65,21 @@ export function ProgramList() {
     };
   };
   const table = useTableEditing<Row>({
-    rowKey: programKey, name: ({ node }) => node.code, question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
-    submit: async ({ changed, before, deleted }) => {
-      await save.mutateAsync({ deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
+    rowKey: programKey, name: ({ node, program }) => program?.newCode ?? node.code, question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
+    submit: async ({ added, changed, before, deleted }) => {
+      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
       const [now, was] = [program!, before[i]!.program!];
       // Only what was changed.
       return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== now.code && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }) };
       }) });
       // Nothing has the old code any more.
       if ([...deleted, ...changed.filter(({ program }) => program!.newCode !== undefined && program!.newCode !== program!.code)].some(({ program }) => program!.code === panel.id)) panel.close();
+      land(added.at(-1)?.program!.newCode);
+      // Each went to the end of the group that its code names, and is not lost from sight.
+      for (const { program } of added) {
+        const group = nodes?.find(({ kind, code }) => kind === 'GROUP' && code === program!.newCode!.slice(0, 7));
+        if (group) { levels.lead(group); levels.add([keyOf(group)]); }
+      }
     },
   });
   // The place is that of the menu, and the name that of the program: the menu may call it otherwise.
@@ -83,7 +88,9 @@ export function ProgramList() {
     const names = new Map(all.map(({ code, name }) => [code, name]));
     return holding(nodes, all).map((node) => (node.kind === 'PROGRAM' ? { ...node, name: names.get(node.code) ?? node.name, names: {}, icon: null } : node));
   }, [all, nodes]);
-  const draw = useCallback((kept: ReadonlySet<string>) => (all && shown ? programRows(all, shown, open, q, kept) : []), [all, shown, open, q]);
+  const draw = useCallback((kept: ReadonlySet<string>, added: Row[]) => (
+    all && shown ? withNew(programRows(all, shown, open, q, new Set([...kept, ...added.flatMap(({ after }) => after ?? [])])), added) : []
+  ), [all, shown, open, q]);
   const tree = useTreeRows({ table, draw });
   const rows = shown && { data: tree.rows, meta: null };
   const put = (row: Row, fields: Partial<Program>): Row => ({ ...row, node: { ...row.node, ...(fields.name !== undefined && { name: fields.name }) }, program: { ...row.program!, ...fields } });
@@ -91,13 +98,13 @@ export function ProgramList() {
   const built = ({ program }: Row) => program !== undefined && !program.reserved;
   const columns: ListColumn<Row>[] = [
     {
-      key: 'name', header: common('mainName'), minWidth: 210, cell: (row) => <TreeName row={row} now={tree.now(row)} muted={row.program?.reserved} onFlip={levels.flip} />,
+      key: 'name', header: common('mainName'), minWidth: 210, onNew: true, cell: (row) => <TreeName row={row} now={tree.now(row)} muted={row.program?.reserved} onFlip={flip} />,
       edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, when: built, put: (row, name) => put(row, { name }) },
     },
     {
-      key: 'code', header: system('code'), width: 160, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
+      key: 'code', header: system('code'), width: 160, onNew: true, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
       edit: {
-        value: ({ program }) => program?.newCode ?? program?.code ?? '', field: 'newCode', required: true, most: 15, upperCase: true, when: ({ program }) => program !== undefined && !codeLock(program),
+        value: ({ program }) => program?.newCode ?? program?.code ?? '', required: true, most: 15, upperCase: true, when: ({ program }) => program !== undefined && !codeLock(program),
         check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
       },
     },
@@ -105,24 +112,25 @@ export function ProgramList() {
     { key: 'controls', header: t('controls'), width: 140, wrap: true, cell: ({ program }) => program?.controls.map((control) => nameIn(control, locale)).join(', ') },
     { key: 'state', header: system('state'), width: 100, cell: ({ program }) => program && !program.reserved && (
       <CellSwitch checked={program.active} disabled={program.fixed || table.sending} aria-label={t('turn', { name: program.name })} data-testid={`on-${program.code}`} />
-    ), edit: { toggle: true, field: 'active', value: ({ program }) => String(program?.active ?? false), when: (row) => built(row) && !row.program!.fixed, put: (row, active) => put(row, { active: active === 'true' }) } },
+    ), edit: { toggle: true, field: 'active', value: ({ program }) => String(program?.active ?? false), when: (row) => built(row) && !row.program!.fixed && !isNewProgram(row), put: (row, active) => put(row, { active: active === 'true' }) } },
   ];
   const inMenu = (code: string) => `menu${withOpen('', idOf({ kind: 'PROGRAM', code }))}`;
   const record = useRecordActions<Row>(panel, { id: ({ node }) => node.code,
     more: ({ node: { code } }) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(code)) }],
   });
-  const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => levels.flip(node)), of: (row) => (row.program ? record.of(row) : []) };
+  const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => flip(node)), of: (row) => (row.program ? record.of(row) : []) };
   const chosen = rows?.data.find((row) => programKey(row) === table.chosen);
-  const add = () => { propose(proposalFor(chosen)); panel.open('new'); };
+  const add = () => { land(undefined); table.addRow((n) => blankProgram(chosen, n)); };
   return (
-    <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} proposal={proposal} />}>
+    <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} />}>
       <Page title={system('programs')}>
         <SearchForm q={q} onSearch={(next) => change({ q: next })}>
           <TableButtons table={table} rows={rows?.data}
-            add={{ run: add, disabled: !all, hint: chosen?.program?.reserved ? t('newWith', { code: chosen.program.code }) : undefined }} />
+            add={{ run: add, disabled: !rows, hint: chosen?.program?.reserved ? t('newWith', { code: chosen.program.code }) : undefined }} />
         </SearchForm>
+        {tree.added.length > 0 && <Notice tone="info">{t('newText')}</Notice>}
         <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table} fillHandle={false}
-          toRow={panel.id || undefined} empty={t('noMatch', { q })} />
+          toRow={panel.id || landed} empty={t('noMatch', { q })} />
       </Page>
     </ListWithPanel>
   );

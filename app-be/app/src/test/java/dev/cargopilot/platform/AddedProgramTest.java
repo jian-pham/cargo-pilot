@@ -206,6 +206,30 @@ class AddedProgramTest extends CompanyTest {
         assertThat(lastLog()).startsWith("DELETE_PROGRAM sysadmin {").endsWith("} -");
     }
 
+    /** Two of one group keep the order in which they were typed, and one that is wrong stops the whole table. */
+    @Test
+    void ac34ProgramsAreAddedWithTheRestOfTheTable() throws Exception {
+        String path = PROGRAMS + "/changes";
+        String other = "MDM_CMP_ZZZ_002";
+        String body = "{\"added\":[{\"code\":\"%s\",\"name\":\"Second\"},{\"code\":\"%s\",\"name\":\"First\"}],\"changed\":[]}";
+        refusedField("added[1].code", "POST", path, body.formatted(other, "MDM_CMP_PTN"));
+        refusedField("added[1].code", "POST", path, body.formatted(other, other));
+        refusedField("added[1].code", "POST", path, body.formatted(other, "ZZZ_CMP_ONE"));
+        refusedField("added[0].name", "POST", path, "{\"added\":[{\"code\":\"%s\",\"name\":\" \"}],\"changed\":[]}".formatted(CODE));
+        assertThat(find(PROGRAMS, other).isNull()).isTrue();
+        try {
+            var added = done("POST", path, system, body.formatted(other, CODE));
+            assertThat(added.findValuesAsString("name")).containsExactly("Second", "First");
+            assertThat(find(MENU, CODE).path("hidden").asBoolean()).isTrue();
+            assertThat(find(MENU, CODE).path("sortOrder").asInt()).isLessThan(find(MENU, other).path("sortOrder").asInt());
+            assertThat(lastLog()).startsWith("ADD_PROGRAM sysadmin - {");
+        } finally {
+            for (String code : List.of(CODE, other)) {
+                call("DELETE", PROGRAMS + "/" + code, system, null);
+            }
+        }
+    }
+
     @Test
     void ac18WrongCodesAreRefusedAndReservedOnesAreNot() throws Exception {
         for (String code : List.of("mdm_cmp_zzz", "MDM_CMP", "MDM_CMP_ZZZZ", "MDM_CMP_NEW", "MDM_CMP_ZZZ_001", "MDM_CMP_ZZZ_2", "MDM_CMP_ZZZ_100", "MDM_ZZZ_ONE", "ZZZ_CMP_ONE")) {

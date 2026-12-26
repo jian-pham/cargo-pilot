@@ -197,6 +197,15 @@ function changeProgram(id, { newCode = id, name, active, version }) {
   add('CHANGE_PROGRAM', null, programFacts(old), programFacts(made));
   return made;
 }
+function addProgram({ code, name, controls = [] }) {
+  const parentCode = code.slice(0, 7), sortOrder = endOf(parentCode);
+  db.settings.delete(`PROGRAM:${code}`);
+  db.off.delete(code);
+  db.added.push({ kind: 'PROGRAM', code, parentCode, name: name.trim(), names: {}, icon: null, sortOrder, hidden: true, fixed: false, controls });
+  const made = programs().find((p) => p.code === code);
+  add('ADD_PROGRAM', null, null, programFacts(made));
+  return made;
+}
 const endSessions = (id) => { for (const [token, owner] of db.sessions) if (owner === id) db.sessions.delete(token); };
 function subscribe(t, body) {
   need(body, 'packageCode', 'startsOn');
@@ -273,18 +282,10 @@ const ROUTES = [
   ['GET', '/programs', () => [200, programs()]],
   ['POST', '/programs', ({ body }) => {
     need(body, 'code', 'name');
-    const parentCode = body.code.slice(0, 7);
     const wrong = wrongCode(body.code);
     if (wrong) invalid('code', wrong);
     unique(programs().filter((p) => !p.reserved), 'code', body.code);
-    const controls = buttonsOf(body.code, body.controls ?? []);
-    const sortOrder = endOf(parentCode);
-    db.settings.delete(`PROGRAM:${body.code}`);
-    db.off.delete(body.code);
-    db.added.push({ kind: 'PROGRAM', code: body.code, parentCode, name: body.name.trim(), names: {}, icon: null, sortOrder, hidden: true, fixed: false, controls });
-    const made = programs().find((p) => p.code === body.code);
-    add('ADD_PROGRAM', null, null, programFacts(made));
-    return [201, made];
+    return [201, addProgram({ ...body, controls: buttonsOf(body.code, body.controls ?? []) })];
   }],
   ['DELETE', '/programs/:id', ({ id }) => {
     const old = find(programs(), (p) => p.code === id && !p.reserved);
@@ -293,19 +294,26 @@ const ROUTES = [
     deleteProgram(id);
     return [204];
   }],
-  ['POST', '/programs/changes', ({ body: { changed, deleted = [] } }) => {
+  ['POST', '/programs/changes', ({ body: { added = [], changed, deleted = [] } }) => {
     const one = (code) => programs().find((p) => p.code === code && !p.reserved);
     const wrong = changed.flatMap((row, i) => [
       ...(one(row.code) ? [] : [['code', 'invalid']]), ...(row.name !== undefined && !row.name?.trim() ? [['name', 'NotBlank']] : []), ...(one(row.code)?.fixed && row.active === false ? [['active', 'menuNeeded']] : []),
       ...(one(row.code) && row.newCode && row.newCode !== row.code && wrongNewCode(one(row.code), row.newCode) ? [['newCode', wrongNewCode(one(row.code), row.newCode)]] : []),
     ].map(([field, code]) => ({ name: `changed[${i}].${field}`, code })));
     deleted.forEach(({ code }, i) => { const p = one(code); const why = !p ? 'invalid' : !p.own ? 'programOfProduct' : p.packages ? 'programInPackage' : null; if (why) wrong.push({ name: `deleted[${i}].code`, code: why }); });
+    added.forEach(({ code, name }, i) => {
+      const why = wrongCode(code) ?? (one(code) || added.findIndex((other) => other.code === code) < i ? 'inUse' : undefined);
+      if (why) wrong.push({ name: `added[${i}].code`, code: why });
+      if (!name?.trim()) wrong.push({ name: `added[${i}].name`, code: 'NotBlank' });
+    });
     if (wrong.length) throw new Refusal(400, 'validation', wrong);
     const stale = changed.flatMap((row, i) => (one(row.code).version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
     if (stale.length) throw new Refusal(409, 'staleVersion', stale);
     const made = changed.map(({ code, ...row }) => changeProgram(code, row));
+    // The newest stands first in the table.
+    const typed = added.toReversed().map(addProgram).toReversed();
     for (const { code } of deleted) deleteProgram(code);
-    return [200, made];
+    return [200, [...typed, ...made]];
   }],
   ['PUT', '/programs/:id', ({ id, body }) => {
     const one = () => find(programs(), (p) => p.code === id && !p.reserved);

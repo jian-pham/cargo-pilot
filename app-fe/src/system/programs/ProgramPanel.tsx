@@ -16,36 +16,22 @@ import { usePrograms } from './hooks';
 import { PageOf } from './PageOf';
 import { ProgramForm } from './ProgramForm';
 import { StateLabel } from './StateLabel';
-import type { NewProgram } from './types';
-
-type Props = {
-  panel: PanelState; nodes: MenuNode[];
-  /** What a new one starts with. */
-  proposal: NewProgram;
-};
 
 /**
  * A program beside the list. The list comes whole, so the record is taken from it. One of the product is only read here, because the table
  * has all of it that can be changed. One that was added has a form, for its buttons.
  */
-export function ProgramPanel({ panel, nodes, proposal }: Props) {
+export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuNode[] }) {
   const t = useTranslations('programs');
   const locale = useLocale();
   const common = useTranslations('common');
   const { data, error, refetch } = usePrograms();
   const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
   const programs = data?.data;
-  if (programs && panel.id === 'new') {
-    return (
-      <RecordPanel panel={panel} title={t('newProgram')}>
-        <ProgramForm start={proposal} programs={programs} nodes={nodes} onReload={() => {}} onSaved={(code) => { panel.saved(code); done(); }} />
-      </RecordPanel>
-    );
-  }
   const program = programs?.find(({ code }) => code === panel.id);
   if (!program) {
     return (
-      <RecordPanel panel={panel} title={panel.id === 'new' ? t('newProgram') : panel.id}>
+      <RecordPanel panel={panel} title={panel.id}>
         {error ? <PageFailure error={error} onRetry={() => void refetch()} /> : data ? <RecordMissing /> : <Loading />}
       </RecordPanel>
     );
@@ -53,7 +39,7 @@ export function ProgramPanel({ panel, nodes, proposal }: Props) {
   const hidden = !program.reserved && nodes.some(({ kind, code, hidden: out }) => kind === 'PROGRAM' && code === program.code && out);
   return (
     <RecordPanel panel={panel} title={program.code} note={program.name} status={program.reserved ? undefined : <StateLabel program={program} />} onEdit={program.own && !editing ? edit : undefined}>
-      {editing ? <ProgramForm key={round} record={program} start={program} programs={programs!} nodes={nodes} onReload={reload} onCancel={cancel} onSaved={done} /> : (
+      {editing ? <ProgramForm key={round} record={program} programs={programs!} onReload={reload} onCancel={cancel} onSaved={done} /> : (
         <>
           {saved && <Notice tone="success">{common('saved')}</Notice>}
           {program.reserved && <Notice tone="info">{t('reservedText')}</Notice>}

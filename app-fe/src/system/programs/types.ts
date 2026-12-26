@@ -19,4 +19,3 @@ export type Program = {
   /** Null for a reserved one. */
   version: number | null;
 };
-export type NewProgram = Pick<Program, 'code' | 'name' | 'controls'>;

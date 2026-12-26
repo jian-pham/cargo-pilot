@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { nameIn } from '@/common/menu/names';
 import { systemApi } from '../session/client';
-import type { NewProgram, Program } from './types';
+import type { Program } from './types';
 
 export const usePrograms = () => useQuery({ queryKey: ['system', 'programs'], queryFn: () => systemApi.get<Program[]>('/programs') });
 
@@ -39,10 +39,5 @@ export function useSaveProgram() {
 /** Everything or nothing. */
 export function useSavePrograms() {
   const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (changes: { changed: (Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active'>> & { newCode?: string })[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
-}
-
-export function useAddProgram() {
-  const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (program: NewProgram) => systemApi.post<Program>('/programs', program), onSettled });
+  return useMutation({ mutationFn: (changes: { added: Pick<Program, 'code' | 'name'>[]; changed: (Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active'>> & { newCode?: string })[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
 }

@@ -174,6 +174,16 @@ The screen **Programs** says what a screen of the application is. The **standard
 - **AC-32** Given a program with a page, then Programs shows where the page is; given one without, then it shows "No page yet".
 - **AC-33** Given a package, when its tab "Programs" is opened, then its programs stand there as a tree of area, group and program.
 
+The owner asked on 2026-12-27 that a new program is typed in the table instead of a form at the side, and agreed to these points:
+
+1. The empty line stands right below the chosen one, with the beginning of the code of that area or group. A chosen reserved code is taken over with its name.
+   With nothing chosen the line stands at the end, below no group.
+2. Its code says where it belongs: once saved, it is at the end of that group. A code of a group that does not exist is refused at the cell.
+3. Several can wait, and are saved together with every other change. The buttons are added afterwards, in the panel of the program.
+
+- **AC-34** Given a chosen line of the programs, when "New" is pressed, then an empty line stands right below it; given none, then at the end; given that it is saved, then the
+  program is at the end of the group that its code names.
+
 ## Answered by the owner on 2026-12-24
 
 1. A tenant may add areas and groups of its own. Renaming alone is often not enough, and they touch nobody else.

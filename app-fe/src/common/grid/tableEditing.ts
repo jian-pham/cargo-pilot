@@ -50,7 +50,8 @@ function refusalsOf<T>(error: unknown, lists: Record<string, Draft<T>[]>) {
   for (const { name, code, message } of error.error.fields) {
     const [, list, at, field] = /^(added|changed|deleted)\[(\d+)\]\.(\w+)$/.exec(name) ?? [];
     const draft = list && lists[list]![Number(at)];
-    if (draft) (refused[draft.key] ??= []).push({ field: field!, code, message });
+    // The code that a row shall get is typed where its code stands.
+    if (draft) (refused[draft.key] ??= []).push({ field: field === 'newCode' ? 'code' : field!, code, message });
   }
   return refused;
 }

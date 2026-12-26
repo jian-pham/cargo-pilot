@@ -114,6 +114,7 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | `PUT /api/system/programs/{code}` | `version` and those of `{newCode, name, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded`. `newCode` only for an added one that no package has |
 | `POST /api/system/programs` | `{code, name, controls}`, the last may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
 | `PUT /api/system/programs/{code}` | Also `controls` for an added one: all of them, in their order. Absent: they stay. For one of the product 409 `programOfProduct` as soon as they are sent |
+| `POST /api/system/programs/changes` | `added` `[{code, name}]`, `changed` and `deleted`. Of several in one group, the last of `added` stands first, because the table has the newest first |
 | `DELETE /api/system/programs/{code}` | 204, also when the standard menu had changed it. 409 `programOfProduct` for one that a release brought, 409 `programInPackage` while a package has it |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
@@ -156,9 +157,9 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
 - Other names are written one language at a time: a select of the language and the name beside it, in one cell (`namesEditor.ts`), as the owner decided on 2026-12-24. The languages come from
   the backend (`useLanguages`, [ADR 0029](decisions/0029-languages-by-configuration.md)).
-- **Programs** shows every code of the product; one that is only reserved is grey, has no state and says "No page yet". "New" opens a form in the side panel, because
-  the table does not show all of a program: code, name and buttons. It starts with the code and name of the chosen reserved program, or the beginning of a
-  code in the chosen area or group. The buttons of one that was added are changed there too; one of the product is only read in the panel. Name and on or off are cells of the table
+- **Programs** shows every code of the product; one that is only reserved is grey, has no state and says "No page yet". "New" puts an empty line right below the
+  chosen one (`blankProgram` and `withNew` in `new-program.ts`), with the code and name of a chosen reserved program, or the beginning of a code in the chosen area or group. Without a chosen
+  line it is the last one. Saved, the program stands in the group that its code names, and the table scrolls to it. Buttons have no room in the table: those of one that was added are typed in its panel, one of the product is only read there. Name and on or off are cells of the table
   for both, and the code of an added one that no package has. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
@@ -184,7 +185,7 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 
 | Screen | Changes |
 | --- | --- |
-| Programs | Columns: name, code, page, buttons, state. The code is edited in its cell where it may be changed. Any other has a lock, which says why when the mouse rests on the cell. The form for a new one loses the other names and says that the program must be shown in the menu |
+| Programs | Columns: name, code, page, buttons, state. The code is edited in its cell where it may be changed. Any other has a lock, which says why when the mouse rests on the cell. A new one is typed in a line of the table, and a note says that it must be shown in the menu |
 | Standard menu, and the menu of a company | The icon can be chosen in every row. The rest is as built |
 | Packages | `RecordPanel` gets the tabs "Details" and "Programs". The second is the tree of `program-tree.ts`, only to read. Which programs a package has is still changed in the cell of the list |
 
