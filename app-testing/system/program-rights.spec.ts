@@ -30,7 +30,7 @@ async function signIn(page: Page, tenant: string, loginId: string) {
   await page.locator('[data-ready=true]').first().waitFor();
 }
 
-test('AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given to starting roles and to the roles of a company, and taken away', async ({ page, browser, baseURL }) => {
+test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given to starting roles and to the roles of a company, and taken away', async ({ page, browser, baseURL }) => {
   test.skip(!process.env.SYSTEM_DB_CONTAINER, 'the mock has no companies to sign in to');
   test.slow();
   const code = programCode();
@@ -38,6 +38,8 @@ test('AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given to st
   const [read, write] = [{ code: `${thing}:read`, name: 'Open' }, { code: `${thing}:write`, name: 'Plan visits' }];
   await open(page, '/system/en/programs');
   await call(page, 'post', '/programs', { code, name: 'Visits', controls: [read, write] });
+  // menu AC-27: nobody sees it before the standard menu shows it.
+  await call(page, 'put', `/menu/PROGRAM/${code}`, { version: null, hidden: false });
 
   // A starting role, on the screen.
   await page.goto('/system/en/starting-roles?open=VIEWER');

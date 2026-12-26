@@ -92,6 +92,8 @@ class StartingRoleServiceImpl implements StartingRoleService {
     /** In the order of the standard menu, as far as it is known. */
     private StartingRightsResponse answer(StartingRole role, Locale locale) {
         var names = programs.list().stream().collect(Collectors.toMap(SystemProgramResponse::code, SystemProgramResponse::name));
+        // As the menu calls them, once it is known.
+        menu.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM).forEach(node -> names.put(node.code(), node.nameIn(locale)));
         var order = menu.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM).map(MenuNode::code).toList();
         var given = role.getControlCodes();
         return new StartingRightsResponse(mapper.toResponse(role), controls.findAllByOrderBySortOrderAscIdAsc().stream()

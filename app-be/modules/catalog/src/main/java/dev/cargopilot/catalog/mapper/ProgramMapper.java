@@ -16,16 +16,12 @@ import org.mapstruct.Mapping;
 
 @Mapper
 public interface ProgramMapper {
-    /** @param named the program with the names that count */
-    @Mapping(target = "code", source = "program.code")
-    @Mapping(target = "name", source = "named.name")
-    @Mapping(target = "names", source = "named.names")
     @Mapping(target = "reserved", constant = "false")
-    SystemProgramResponse toResponse(Program program, MenuNode named, long packages, List<ProgramControl> controls);
+    SystemProgramResponse toResponse(Program program, long packages, List<ProgramControl> controls);
 
     /** @param program from the menu, because the catalog has no row for it */
     default SystemProgramResponse toReserved(MenuNode program) {
-        return new SystemProgramResponse(program.code(), program.name(), program.names(), false, false, false, true, false, 0, List.of(), null);
+        return new SystemProgramResponse(program.code(), program.name(), false, false, false, true, false, 0, List.of(), null);
     }
 
     ButtonResponse toButton(ProgramControl control);

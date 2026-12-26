@@ -163,7 +163,8 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | A line without a program | Opens for nobody: the right comes from the program |
 | One page for two codes | Allowed, as `ADM_MNU_ROL` and `ADM_ORG_ROL` |
 
-`scripts/spec-check.mjs` reads the index, and asks for a design and a story for each code in it.
+After a change of the index, `node scripts/page-folders.mjs` writes `src/common/navigation/page-folders.json`, from which `/system` shows where the page of a program is.
+`pnpm run check` fails when that was forgotten. `scripts/spec-check.mjs` reads the index, and asks for a design and a story for each code in it.
 
 ## Where a record opens
 

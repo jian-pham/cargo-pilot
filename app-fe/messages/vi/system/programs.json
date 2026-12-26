@@ -1,6 +1,7 @@
 {
   "controls": "Các nút",
-  "packages": "Số gói",
+  "page": "Trang",
+  "noPage": "Chưa có trang",
   "inMenu": "Mở trong menu chuẩn",
   "turn": "Bật hoặc tắt {name}",
   "on": "Bật",
@@ -11,18 +12,17 @@
   "offManyText": "{names}: các màn hình này biến mất khỏi mọi menu và mọi lệnh gọi bị từ chối, ở tất cả công ty. Dữ liệu và quyền vẫn giữ nguyên.",
   "turnOff": "Tắt",
   "noMatch": "Không có màn hình nào khớp với “{q}”.",
-  "everyCompany": "Mọi công ty",
   "offEveryText": "Màn hình biến mất khỏi mọi menu và mọi lệnh gọi bị từ chối, ở tất cả công ty. Dữ liệu và quyền vẫn giữ nguyên.",
-  "notBuilt": "Chưa làm",
   "newProgram": "Màn hình mới",
   "newWith": "Thêm {code}",
-  "codeText": "Khu vực, nhóm và màn hình, như ACC_OPR_INV. Mã không bao giờ đổi.",
+  "codeText": "Khu vực, nhóm và màn hình, như ACC_OPR_INV. Có thể đổi mã khi chưa gói nào có màn hình này.",
   "controlsText": "Mọi mã bắt đầu bằng cùng một từ, và phải có một mã “read” để mở màn hình: invoice:read, invoice:write. Nút chỉ có tác dụng khi phiên bản đang chạy có hỏi đến mã của nó.",
   "openName": "Mở",
   "addControl": "Thêm nút",
   "removeControl": "Bỏ nút này",
-  "needsPackage": "Chưa công ty nào thấy màn hình được thêm cho đến khi gói của họ có nó.",
+  "needsPackage": "Chưa công ty nào thấy màn hình được thêm cho đến khi gói của họ có nó và menu chuẩn cho hiện.",
+  "notShown": "Menu chuẩn đang không hiện màn hình này.",
   "toPackages": "Đến các gói",
   "reservedText": "Sản phẩm giữ mã này cho một màn hình chưa làm. Chọn dòng của nó rồi bấm “Thêm mới” để thêm ngay.",
-  "deleteText": "Màn hình rời khỏi menu chuẩn và các vai trò ban đầu mất các nút của nó. Nếu sản phẩm giữ mã này, nó lại hiện là chưa làm."
+  "deleteText": "Màn hình rời khỏi menu chuẩn và các vai trò ban đầu mất các nút của nó. Nếu sản phẩm giữ mã này, mã đó lại được giữ chỗ."
 }

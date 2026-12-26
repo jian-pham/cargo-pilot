@@ -6,10 +6,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Component;
 
-/**
- * The names of a program are part of the menu, so they are changed on two screens. A program therefore gets a new version when only
- * its names changed: whoever read the old ones is told.
- */
+/** The buttons of a program are rows of their own. It gets a new version when only they changed: whoever read the old ones is told. */
 @Component
 class ProgramVersions {
     @PersistenceContext(unitName = "catalog")

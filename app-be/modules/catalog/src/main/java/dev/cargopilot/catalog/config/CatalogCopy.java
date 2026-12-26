@@ -97,8 +97,12 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     /** @param sold only a package gives it to a company */
     record ProgramState(boolean sold, boolean active) {}
 
-    /** Everything that was read at one moment. */
-    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
+    /**
+     * Everything that was read at one moment.
+     *
+     * @param names the main name of each program of the product, which the system administrator may have changed
+     */
+    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
 
     /** What releases brought, for the comparison with each company's database. */
     private record Release(Set<String> programs, Set<ProgramButton> buttons) {}
@@ -109,7 +113,7 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     private final SoldControlRepository controls;
     private final StandardMenuRepository settings;
     private final TransactionTemplate tx;
-    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of());
+    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of());
     /** The menu of the product, from the first company's database that was opened. Every one has the same: one release wrote them all. */
     private volatile List<MenuNode> released;
     /** The same with the programs that the system administrator added. */
@@ -210,7 +214,8 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
 
     private void merge() {
         if (released != null) {
-            var nodes = new ArrayList<>(released);
+            var nodes = new ArrayList<MenuNode>();
+            released.forEach(node -> nodes.add(node.kind() == MenuKind.PROGRAM && now.names().containsKey(node.code()) ? node.named(now.names().get(node.code())) : node));
             // After the others: one with a code that the product reserves takes the place of that entry.
             now.added().stream().map(AddedProgram::toNode).filter(node -> released.stream().anyMatch(group -> group.kind() == MenuKind.GROUP && group.code().equals(node.parentCode())))
                     .forEach(nodes::add);
@@ -227,13 +232,14 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
                     .collect(Collectors.toUnmodifiableMap(Tenant::getCode, t -> Company.of(t, byTenant.getOrDefault(t.getId(), List.of()))));
             var all = programs.findAllByOrderByName();
             var states = all.stream().collect(Collectors.toUnmodifiableMap(Program::getCode, p -> new ProgramState(p.isSold(), p.isActive())));
+            var names = all.stream().filter(p -> !p.isOwn()).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getName));
             var buttons = controls.findAllByOrderBySortOrderAscIdAsc().stream().collect(Collectors.groupingBy(ProgramControl::getProgramCode));
             var release = new Release(all.stream().filter(p -> !p.isOwn()).map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
                     all.stream().filter(p -> !p.isOwn()).flatMap(p -> buttons.getOrDefault(p.getCode(), List.of()).stream())
                             .map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet()));
             var added = all.stream().filter(Program::isOwn).map(p -> new AddedProgram(p.getCode(), p.getName(), p.getNames(), p.getSortOrder(), buttons.getOrDefault(p.getCode(), List.of())
                     .stream().map(c -> new MenuControl(c.getProgramCode(), c.getCode(), c.getName(), c.getNames())).toList())).toList();
-            return new Snapshot(companies, states, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
+            return new Snapshot(companies, states, names, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
         });
         merge();
         outdated = false;

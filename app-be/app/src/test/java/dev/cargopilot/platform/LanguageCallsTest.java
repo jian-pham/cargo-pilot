@@ -74,21 +74,18 @@ class LanguageCallsTest extends CompanyTest {
         }
     }
 
-    /** The standard menu, a program and its buttons follow the same rule. */
+    /** The standard menu and the buttons of a program follow the same rule. */
     @Test
     void theSameCountsForTheStandardMenuAndPrograms() throws Exception {
         String system = systemToken("sysadmin");
         refusedLanguage("names", "PUT", "/api/system/menu/GROUP/ADM_LOG", system, "{\"names\":{\"ko\":\"x\"}}");
-        String body = "{\"code\":\"MDM_CMP_LNG\",\"name\":\"x\",\"names\":{\"%s\":\"x\"},\"controls\":[{\"code\":\"tongue:read\",\"name\":\"x\",\"names\":{\"%s\":\"y\"}}]}";
-        refusedLanguage("names", "POST", "/api/system/programs", system, body.formatted("ko", "ja"));
-        refusedLanguage("controls[0].names", "POST", "/api/system/programs", system, body.formatted("ja", "ko"));
+        String body = "{\"code\":\"MDM_CMP_LNG\",\"name\":\"x\",\"controls\":[{\"code\":\"tongue:read\",\"name\":\"x\",\"names\":{\"%s\":\"y\"}}]}";
+        refusedLanguage("controls[0].names", "POST", "/api/system/programs", system, body.formatted("ko"));
         String path = "/api/system/programs/MDM_CMP_LNG";
-        done("POST", "/api/system/programs", system, body.formatted("ja", "ja"));
+        done("POST", "/api/system/programs", system, body.formatted("ja"));
         try {
             JdbcClient.create(catalog).sql("update catalog.program_control set names = '{\"ko\": \"z\"}' where code = 'tongue:read'").update();
-            JdbcClient.create(catalog).sql("update catalog.program set names = '{\"ko\": \"z\"}' where code = 'MDM_CMP_LNG'").update();
-            var kept = done("PUT", path, system, "{\"names\":{\"vi\":\"v\"},\"controls\":[{\"code\":\"tongue:read\",\"name\":\"n\"}],\"version\":0}");
-            assertThat(kept.path("names").toString()).isEqualTo("{\"ko\":\"z\",\"vi\":\"v\"}");
+            var kept = done("PUT", path, system, "{\"controls\":[{\"code\":\"tongue:read\",\"name\":\"n\"}],\"version\":0}");
             assertThat(kept.path("controls").toString()).isEqualTo("[{\"code\":\"tongue:read\",\"name\":\"n\",\"names\":{\"ko\":\"z\"}}]");
         } finally {
             done("DELETE", path, system, null);

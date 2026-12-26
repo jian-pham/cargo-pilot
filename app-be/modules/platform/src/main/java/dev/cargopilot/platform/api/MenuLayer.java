@@ -61,17 +61,24 @@ public final class MenuLayer {
     private MenuEntry entry(MenuNode node, Integer version) {
         var old = before.find(node.kind(), node.code());
         return new MenuEntry(node.kind(), node.code(), node.parentCode(), node.name(), node.names(), node.icon(), node.sortOrder(), tree.isHidden(node),
-                old.isEmpty(), old.map(was -> changed(was, node)).orElse(List.of()), tree.isNeeded(node), version);
+                old.isEmpty(), old.map(was -> changed(was, node, showsPrograms(node.kind()))).orElse(List.of()), tree.isNeeded(node), version);
     }
 
-    private static List<String> changed(MenuNode was, MenuNode is) {
+    /** Only the standard says whether a program is in the menu. Nothing before it does, so there is nothing to go back to. */
+    private boolean showsPrograms(MenuKind kind) {
+        return kind == MenuKind.PROGRAM && prefix.equals(STANDARD_PREFIX);
+    }
+
+    private static List<String> changed(MenuNode was, MenuNode is, boolean ownHidden) {
         var names = new ArrayList<String>();
         add(names, "parentCode", MenuNode::parentCode, was, is);
         add(names, "name", MenuNode::name, was, is);
         add(names, "names", MenuNode::names, was, is);
         add(names, "icon", MenuNode::icon, was, is);
         add(names, "sortOrder", MenuNode::sortOrder, was, is);
-        add(names, "hidden", MenuNode::hidden, was, is);
+        if (!ownHidden) {
+            add(names, "hidden", MenuNode::hidden, was, is);
+        }
         return names;
     }
 
@@ -93,9 +100,6 @@ public final class MenuLayer {
                 : Names.checked("names", change.names(), tree.find(kind, code).map(MenuNode::names).orElse(Map.of()), languages);
         if (change.parentCode() != null && (kind == MenuKind.AREA || tree.find(kind.parent(), change.parentCode()).isEmpty())) {
             throw Problem.field("parentCode", FieldError.INVALID);
-        }
-        if (change.icon() != null && kind != MenuKind.AREA) {
-            throw Problem.field("icon", FieldError.INVALID);
         }
         var wanted = new MenuValues(kind, code,
                 kept(change.parentCode(), had.parentCode(), old, MenuNode::parentCode), kept(name, had.name(), old, MenuNode::name),
@@ -246,6 +250,13 @@ public final class MenuLayer {
         if (before.find(kind, code).isEmpty() && tree.holdsSomething(node)) {
             throw Problem.of(CommonError.MENU_NOT_EMPTY, kind + " " + code + " still holds something");
         }
+    }
+
+    /** What is left of an entry that goes back to the menu before. Empty when nothing is, as always for an own one. */
+    public MenuValues reset(MenuKind kind, String code) {
+        requireRemovable(kind, code);
+        var hidden = showsPrograms(kind) ? stored.stream().filter(value -> value.kind() == kind && value.code().equals(code)).findFirst().map(MenuValues::hidden).orElse(null) : null;
+        return new MenuValues(kind, code, null, null, null, null, null, hidden);
     }
 
     private MenuNode existing(MenuKind kind, String code) {

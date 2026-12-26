@@ -30,6 +30,7 @@
   "nothingSeen": "This role sees nothing in the menu.",
   "noMatch": "Nothing matches “{q}”.",
   "icons": {
+    "none": "No icon",
     "folder": "Folder",
     "handshake": "Handshake",
     "ship": "Ship",

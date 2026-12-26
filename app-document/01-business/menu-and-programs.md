@@ -13,8 +13,8 @@ fits it to their own company and decides which role sees what.
 
 | Screen | System administrator, for all tenants | Tenant administrator, for their own tenant |
 | --- | --- | --- |
-| **Program Management** | The list of all programs with their buttons: names in both languages, and on or off | Reads the programs the tenant has bought |
-| **Master Menu** | The standard menu: areas, groups, the place and order of each program | The same tree, changed for this tenant: name, order, place, hidden |
+| **Program Management** | The list of all programs with their buttons: the main name, the page, and on or off | Reads the programs the tenant has bought |
+| **Master Menu** | The standard menu: areas, groups, the place and order of each program | The same tree, changed for this tenant: name, icon, order, place, hidden |
 | **Menu Role Management** | The rights that the starting roles of a *new* tenant get | Which programs and buttons each role has, by the rules in [Roles](roles-and-permissions.md) |
 
 ## Not included
@@ -27,9 +27,9 @@ release. Adding the *program* on a screen was in this list too, until the owner 
 
 | Object | Fields and rules |
 | --- | --- |
-| Area, group | Code (unique, never changes), names in English and Vietnamese, order; an area also an icon from a fixed list |
-| Program | Code and buttons come from the code. Names, group, order, and on or off can be set |
-| Change of a tenant | Only what differs from the standard: a name, an order, a group, hidden |
+| Area, group | Code (unique, never changes), names in English and Vietnamese, order, and an icon from a fixed list; an area always has one |
+| Program | Code and buttons come from the code. Name, and on or off can be set; the menu sets how it is shown: [What a program is](#what-a-program-is-and-how-it-is-shown) |
+| Change of a tenant | Only what differs from the standard: a name, an icon, an order, a group, hidden |
 
 ## States and rules
 
@@ -39,7 +39,7 @@ release. Adding the *program* on a screen was in this list too, until the owner 
 4. Hiding tidies the menu and is **not** a right. Only a role or the package refuses a call.
 5. A program that the system administrator turns off is out of every menu, and its calls are refused, until it is on again. Its data
    and the rights of roles stay. The programs for administration cannot be turned off.
-6. A program is seen when it is on, in the package, given by a role, and not hidden.
+6. A program is seen when it is on, shown in the standard menu, in the package, given by a role, and not hidden.
 7. An area or group that still holds something cannot be deleted. One of the standard can only be hidden by a tenant.
 8. The programs for administration cannot be hidden from a tenant administrator, or nobody could undo it.
 9. Changing the starting roles does not touch tenants that already exist: their roles are their own.
@@ -97,13 +97,13 @@ A program that a release brought is one of the **product**. One that was added o
 | Subject | Rule |
 | --- | --- |
 | Who may add | Only the system administrator, for every company at once. A company cannot |
-| What is entered | The code, the main name, names in other languages if there are any, and the buttons |
+| What is entered | The code, the main name, and the buttons. Names in other languages are entered in the menu |
 | Form of the code | `{area}_{group}_{screen}`, three capital letters each, such as `ACC_OPR_INV`, and `_002` to `_099` for a further version ([ADR 0025](../02-design/decisions/0025-screen-codes.md)). No part is `NEW`. The area and the group must be ones of the product |
-| Change of the code | Never. The names, the buttons, the place in the menu, and on or off can be changed |
+| Change of the code | Only until a package has it: [What a program is](#what-a-program-is-and-how-it-is-shown), point 3. The main name, the buttons, and on or off can always be changed |
 | Duplicates | A code that the product has built, or that was added before, is refused |
-| Reserved codes | The product reserves codes for screens that are not built. The list shows them too, marked as reserved and off. They cannot be changed, turned on, deleted or put in a package there; in the standard menu they can be named and moved. Adding one makes it an added program; that is no duplicate. When that one is deleted, the code is reserved again |
-| Place | At the end of its group, visible and on. From there it is arranged like any other |
-| Who sees it | It is sold: only a company whose package has it. There its `ADMIN` sees it, and whoever has a role with its `read`. Until a package has it, nobody in a company sees it |
+| Reserved codes | The product reserves codes for screens that are not built. The list shows them too, in grey and without a state. They cannot be changed, turned on, deleted or put in a package there; in the standard menu they can be named and moved. Adding one makes it an added program; that is no duplicate. When that one is deleted, the code is reserved again |
+| Place | At the end of its group, on, and hidden until the standard menu shows it. From there it is arranged like any other |
+| Who sees it | It is sold: only a company whose package has it, once the standard menu shows it. There its `ADMIN` sees it, and whoever has a role with its `read`. Until a package has it, nobody in a company sees it |
 | Its page | The version that runs decides which code opens which page. A code without a page opens "This screen is not built yet". Nothing about the page is entered ([rules](../02-design/frontend.md#which-page-a-program-opens)) |
 | Deletion | Only of an added one that no package has. One of the product is refused: it can be turned off or hidden |
 | A later release brings the same code | The program of the release takes over, with its name, its buttons and its place, and is on. The packages that had it keep it. What the administrator changed after adding it (a name, the place) goes on counting. A role keeps the buttons that the release has too |
@@ -123,7 +123,7 @@ Its buttons:
 | Effect | A button has an effect only when the version that runs has code that asks for its code. Entering one never opens a call: each call names its right in the list of the version ([ADR 0010](../02-design/decisions/0010-access-rules.md)), and no code of that list can be entered |
 
 - **AC-17** Given a code of the right form in a group of the product, when the system administrator adds it, then it is in the list of programs and
-  at the end of its group in the standard menu; given a package that has it, then the administrator of that company sees it, and no other company does.
+  at the end of its group in the standard menu; given a package that has it and a standard menu that shows it, then the administrator of that company sees it, and no other company does.
 - **AC-18** Given a code of a wrong form, or whose area or group does not exist, then it is refused at the code; given one that is built or was added, then it is refused as in use.
 - **AC-19** Given an added program, when it is renamed, moved or turned off, then every company that has it sees that, as for a program of the product.
 - **AC-20** Given an added program, when it is deleted, then it is gone from the list and every menu, or reserved as before; given one that a package has, or one of the product, then
@@ -135,15 +135,14 @@ Its buttons:
 - **AC-24** Given the code of a button that the product or another program has, when it is entered for an added program, then it is refused; given a program of the product,
   then its buttons cannot be changed.
 - **AC-25** Given a button that roles have, when it is removed from its program, then nobody has it from the next request.
-- **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it as reserved, with the name of the standard menu, and it
+- **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it without a state and with "No page yet", and it
   can be neither changed, deleted nor put in a package until it is added. Asked for and approved by the owner on 2026-12-24, after the others.
 
 Not decided: whether other records, such as partners and offices, can be deleted, and what happens to one that is in use. Today they are made inactive.
 
 ## What a program is, and how it is shown
 
-**Proposed on 2026-12-26, not approved yet, not built.** The owner described the split and agreed to it in conversation. Once approved, it replaces what the
-table at its end names; until then the sections above are what is built.
+The owner described the split on 2026-12-26 and approved this section with its criteria the same day. It is built. The sections above were changed where it replaces them.
 
 The screen **Programs** says what a screen of the application is. The **standard menu** says how it is shown. Each value is set in one of them only.
 
@@ -152,7 +151,7 @@ The screen **Programs** says what a screen of the application is. The **standard
 | Code, main name, buttons, on or off | Programs | The code: see "Change of a code" below. More for the buttons comes later and is no part of this |
 | Page | Nowhere, Programs shows it | Read from the running version of the frontend, such as `modules/master/partner`, or "No page yet" |
 | Name shown, names in other languages | Menu | For area, group and program alike. Without a name of its own, a program is shown with the main name from Programs |
-| Icon | Menu | For area, group and program alike, from the fixed list. Until now only an area had one |
+| Icon | Menu | For area, group and program alike, from the fixed list. An area always has one, the others only when it is chosen |
 | Place, order, shown or hidden | Menu | As today, for all three levels |
 | Which packages have it | Packages | No column of Programs any more. The side panel of a package gets a tab with its programs as a tree, to read |
 
@@ -174,15 +173,6 @@ The screen **Programs** says what a screen of the application is. The **standard
   or one of the product, then it is refused.
 - **AC-32** Given a program with a page, then Programs shows where the page is; given one without, then it shows "No page yet".
 - **AC-33** Given a package, when its tab "Programs" is opened, then its programs stand there as a tree of area, group and program.
-
-| Replaced when approved | By |
-| --- | --- |
-| "The three screens", Program Management: names in both languages | Main name only |
-| "Data": an icon for an area only | An icon on every level |
-| "Adding a program": names in other languages are entered | Entered in the menu |
-| "Adding a program", change of the code: never | Point 3 |
-| "Adding a program", place: visible, and AC-17 | Point 1: hidden at first |
-| AC-26: shown as reserved | Point 4 |
 
 ## Answered by the owner on 2026-12-24
 

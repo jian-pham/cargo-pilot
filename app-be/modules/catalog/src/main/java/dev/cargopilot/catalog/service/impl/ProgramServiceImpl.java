@@ -16,26 +16,22 @@ import dev.cargopilot.catalog.mapper.ProgramMapper;
 import dev.cargopilot.catalog.repository.SoldControlRepository;
 import dev.cargopilot.catalog.repository.SoldProgramRepository;
 import dev.cargopilot.catalog.repository.StandardMenuRepository;
+import dev.cargopilot.catalog.repository.StartingRoleRepository;
 import dev.cargopilot.catalog.repository.SubscriptionPackageRepository;
 import dev.cargopilot.catalog.service.ProgramService;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
-import dev.cargopilot.common.i18n.Languages;
-import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.platform.api.AddedProgram;
-import dev.cargopilot.platform.api.MenuChange;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuNode;
-import dev.cargopilot.platform.api.MenuTree;
 import dev.cargopilot.platform.api.MenuValues;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -51,25 +47,25 @@ class ProgramServiceImpl implements ProgramService {
     private final SoldControlRepository controls;
     private final StandardMenuRepository settings;
     private final SubscriptionPackageRepository packages;
+    private final StartingRoleRepository roles;
     private final OwnButtons buttons;
     private final ProgramVersions versions;
     private final CatalogCopy copy;
     private final AuditTrail audit;
     private final ProgramMapper mapper;
-    private final Languages languages;
 
     ProgramServiceImpl(SoldProgramRepository programs, SoldControlRepository controls, StandardMenuRepository settings, SubscriptionPackageRepository packages,
-            OwnButtons buttons, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper, Languages languages) {
+            StartingRoleRepository roles, OwnButtons buttons, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.settings = settings;
         this.packages = packages;
+        this.roles = roles;
         this.buttons = buttons;
         this.versions = versions;
         this.copy = copy;
         this.audit = audit;
         this.mapper = mapper;
-        this.languages = languages;
     }
 
     @Override
@@ -105,6 +101,8 @@ class ProgramServiceImpl implements ProgramService {
         var wrong = new ArrayList<FieldError>();
         var stale = new ArrayList<FieldError>();
         var seen = new HashSet<String>();
+        // Also those that other rows of this table take.
+        var codes = new HashSet<>(known.keySet());
         for (int i = 0; i < body.changed().size(); i++) {
             var row = body.changed().get(i);
             var program = known.get(row.code());
@@ -115,9 +113,12 @@ class ProgramServiceImpl implements ProgramService {
                 stale.add(FieldError.of(name + ".version", FieldError.STALE));
             } else {
                 try {
-                    wanted(program, settings.findByKindAndCode(MenuKind.PROGRAM, row.code()), row.change());
+                    check(program, row.change());
+                    if (row.newCode() != null && !codes.add(row.newCode()) && !row.newCode().equals(row.code())) {
+                        wrong.add(FieldError.of(name + ".newCode", FieldError.IN_USE));
+                    }
                 } catch (Problem refused) {
-                    wrong.addAll(refused.inRow(name, "active"));
+                    wrong.addAll(refused.inRow(name, row.newCode() == null ? "active" : "newCode"));
                 }
             }
         }
@@ -145,44 +146,43 @@ class ProgramServiceImpl implements ProgramService {
         }
     }
 
-    /** The names to store, once the change is allowed. */
-    private MenuValues wanted(Program program, Optional<MenuSetting> row, ProgramChange body) {
+    private void check(Program program, ProgramChange body) {
         String code = program.getCode();
+        MenuLayer.name(body.name());
         if (Boolean.FALSE.equals(body.active()) && program.isFixed()) {
             throw Problem.of(CommonError.MENU_NEEDED, code + " cannot be turned off: a company needs it to manage itself");
         }
         if (body.controls() != null && !program.isOwn()) {
             throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "the buttons of " + code + " come with a release");
         }
-        return layer(program, row).changed(MenuKind.PROGRAM, code, MenuChange.ofNames(body.name(), body.names()));
+        if (body.newCode() != null && !body.newCode().equals(code)) {
+            requireRemovable(program);
+            requireGroup("newCode", body.newCode());
+        }
     }
 
     private void apply(Program program, ProgramChange body) {
-        String code = program.getCode();
-        var row = settings.findByKindAndCode(MenuKind.PROGRAM, code);
-        var wanted = wanted(program, row, body);
-        var named = named(program, row);
-        var before = AuditTrail.ProgramFacts.of(program, named, controls.findByProgramCodeOrderBySortOrderAscIdAsc(code));
-
-        if (wanted.isEmpty()) {
-            row.ifPresent(settings::delete);
-            row = Optional.empty();
-        } else {
-            var changed = row.orElseGet(() -> new MenuSetting(MenuKind.PROGRAM, code));
-            changed.set(wanted);
-            row = Optional.of(settings.saveAndFlush(changed));
+        check(program, body);
+        var before = factsOf(program);
+        int version = program.getVersion();
+        if (body.newCode() != null && !body.newCode().equals(program.getCode())) {
+            requireFree(body.newCode());
+            rename(program, body.newCode());
+        }
+        if (body.name() != null) {
+            program.setName(MenuLayer.name(body.name()));
         }
         if (body.active() != null) {
             program.setActive(body.active());
         }
-        if (body.controls() != null) {
-            buttons.replace(code, body.controls());
-        }
         // Flushed here so that the answer carries the new version.
         programs.flush();
-        var after = AuditTrail.ProgramFacts.of(program, named(program, row), controls.findByProgramCodeOrderBySortOrderAscIdAsc(code));
+        if (body.controls() != null) {
+            buttons.replace(program.getCode(), body.controls());
+        }
+        var after = factsOf(program);
         if (!after.equals(before)) {
-            if (after.active() == before.active()) {
+            if (program.getVersion() == version) {
                 versions.increase(program);
             }
             audit.add(AuditAction.CHANGE_PROGRAM, null, before, after);
@@ -190,25 +190,71 @@ class ProgramServiceImpl implements ProgramService {
         }
     }
 
+    /** With its buttons, what starting roles have of it, and its place in the standard menu. */
+    private void rename(Program program, String code) {
+        String had = program.getCode();
+        var its = controls.findByProgramCodeOrderBySortOrderAscIdAsc(had);
+        boolean moves = !AddedProgram.groupOf(code).equals(AddedProgram.groupOf(had));
+        program.rename(code, moves ? endOf(code) : program.getSortOrder());
+        // Before the buttons: their key follows that of the program.
+        programs.flush();
+        its.forEach(control -> control.setProgramCode(code));
+        roles.findAll().forEach(role -> role.renameProgram(had, code));
+        forget(code);
+        settings.findByKindAndCode(MenuKind.PROGRAM, had).ifPresent(row -> {
+            var values = row.values();
+            settings.delete(row);
+            var moved = new MenuSetting(MenuKind.PROGRAM, code);
+            // An order among the others of the old group says nothing in the new one.
+            var order = moves && values.parentCode() == null ? null : values.sortOrder();
+            moved.set(new MenuValues(MenuKind.PROGRAM, code, values.parentCode(), values.name(), values.names(), values.icon(), order, values.hidden()));
+            if (!moved.values().isEmpty()) {
+                settings.save(moved);
+            }
+        });
+    }
+
+    /** What the standard menu had set for a code that the product reserves, or for one that was deleted. */
+    private void forget(String code) {
+        settings.findByKindAndCode(MenuKind.PROGRAM, code).ifPresent(settings::delete);
+        settings.flush();
+    }
+
+    private void requireFree(String code) {
+        if (programs.findByCode(code).isPresent()) {
+            throw Problem.of(CommonError.CONFLICT, "there is a program " + code);
+        }
+    }
+
+    private void requireGroup(String field, String code) {
+        var product = copy.product().orElseThrow(() -> Problem.of(CommonError.UNAVAILABLE, "no database of a company could be opened since the start, and only those have the groups"));
+        if (product.find(MenuKind.GROUP, AddedProgram.groupOf(code)).isEmpty()) {
+            throw Problem.field(field, FieldError.INVALID);
+        }
+    }
+
+    /** The place after the last program of the group that the code names. */
+    private int endOf(String code) {
+        String group = AddedProgram.groupOf(code);
+        return copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && group.equals(node.parentCode()) && !node.code().equals(code))
+                .mapToInt(MenuNode::sortOrder).max().orElse(0) + STEP;
+    }
+
+    private AuditTrail.ProgramFacts factsOf(Program program) {
+        return AuditTrail.ProgramFacts.of(program, controls.findByProgramCodeOrderBySortOrderAscIdAsc(program.getCode()));
+    }
+
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public SystemProgramResponse add(NewProgram body) {
         String code = body.code();
-        String group = AddedProgram.groupOf(code);
-        var product = copy.product().orElseThrow(() -> Problem.of(CommonError.UNAVAILABLE, "no database of a company could be opened since the start, and only those have the groups"));
-        if (product.find(MenuKind.GROUP, group).isEmpty()) {
-            throw Problem.field("code", FieldError.INVALID);
-        }
-        if (programs.findByCode(code).isPresent()) {
-            throw Problem.of(CommonError.CONFLICT, "there is a program " + code);
-        }
-        // Set for a code that the product reserves, or before one of this code was deleted. What was typed now counts.
-        settings.findByKindAndCode(MenuKind.PROGRAM, code).ifPresent(settings::delete);
-        int last = copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && group.equals(node.parentCode()) && !node.code().equals(code))
-                .mapToInt(MenuNode::sortOrder).max().orElse(0);
-        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(body.name()), Names.checked("names", Objects.requireNonNullElse(body.names(), Map.of()), Map.of(), languages), last + STEP));
-        var its = buttons.replace(code, Objects.requireNonNullElse(body.controls(), List.of()));
-        audit.add(AuditAction.ADD_PROGRAM, null, null, AuditTrail.ProgramFacts.of(added, named(added, Optional.empty()), its));
+        requireGroup("code", code);
+        requireFree(code);
+        // What was typed now counts.
+        forget(code);
+        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(body.name()), endOf(code)));
+        buttons.replace(code, Objects.requireNonNullElse(body.controls(), List.of()));
+        audit.add(AuditAction.ADD_PROGRAM, null, null, factsOf(added));
         copy.loadAfterCommit();
         return answers(List.of(added)).getFirst();
     }
@@ -233,9 +279,8 @@ class ProgramServiceImpl implements ProgramService {
 
     private void remove(Program program) {
         String code = program.getCode();
-        var row = settings.findByKindAndCode(MenuKind.PROGRAM, code);
-        audit.add(AuditAction.DELETE_PROGRAM, null, AuditTrail.ProgramFacts.of(program, named(program, row), controls.findByProgramCodeOrderBySortOrderAscIdAsc(code)), null);
-        row.ifPresent(settings::delete);
+        audit.add(AuditAction.DELETE_PROGRAM, null, factsOf(program), null);
+        forget(code);
         buttons.replace(code, List.of());
         programs.delete(program);
         programs.flush();
@@ -243,23 +288,8 @@ class ProgramServiceImpl implements ProgramService {
     }
 
     private List<SystemProgramResponse> answers(List<Program> some) {
-        var rows = settings.findAll().stream().filter(row -> row.values().kind() == MenuKind.PROGRAM).collect(Collectors.toMap(row -> row.values().code(), row -> row));
         var buttons = controls.findAllByOrderBySortOrderAscIdAsc().stream().collect(Collectors.groupingBy(ProgramControl::getProgramCode));
         var uses = programs.countPackages().stream().collect(Collectors.toMap(PackageUses::program, PackageUses::packages));
-        return some.stream().map(program -> mapper.toResponse(program, named(program, Optional.ofNullable(rows.get(program.getCode()))),
-                uses.getOrDefault(program.getCode(), 0L), buttons.getOrDefault(program.getCode(), List.of()))).toList();
-    }
-
-    private MenuNode named(Program program, Optional<MenuSetting> row) {
-        return layer(program, row).tree().find(MenuKind.PROGRAM, program.getCode()).orElseThrow();
-    }
-
-    /**
-     * The program alone, without its place in the menu, which is known only after a company's database was opened. A place that was
-     * set stays stored: this changes the names only.
-     */
-    private MenuLayer layer(Program program, Optional<MenuSetting> row) {
-        var product = new MenuNode(MenuKind.PROGRAM, program.getCode(), null, program.getName(), program.getNames(), null, 0, false);
-        return new MenuLayer(MenuTree.of(List.of(product)), row.map(MenuSetting::values).stream().toList(), MenuLayer.STANDARD_PREFIX, languages);
+        return some.stream().map(program -> mapper.toResponse(program, uses.getOrDefault(program.getCode(), 0L), buttons.getOrDefault(program.getCode(), List.of()))).toList();
     }
 }

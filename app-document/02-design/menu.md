@@ -16,18 +16,18 @@
   screen without a group and a circle.
 - The backend owns the names of all levels, a main one and others by language ([ADR 0028](decisions/0028-names-by-language.md)), and their order. The tables are the product; the system
   administrator and then the company change it on top ([Menu and programs](menu-management.md)).
-- The backend may name an icon for an area, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
-  which also has one for each area of the product. An area without either gets a folder.
+- The backend may name an icon for an area, a group or a screen, which an administrator chose. The pictures belong to the frontend, in `src/common/menu/icons.ts`,
+  which also has one for each area of the product. An area without either gets a folder, a group or a screen without one gets none.
 - A user sees a screen when the role holds its permission. One that is not built has none: only a role of the system has it
-  ([ADR 0025](decisions/0025-screen-codes.md)), and it is hidden, by the owner's wish of 2026-12-24. An administrator can show it in Master menu, in grey. It
-  comes into the menu by itself once it is built. An area or group without any such screen is not shown.
+  ([ADR 0025](decisions/0025-screen-codes.md)), and it is hidden, by the owner's wish of 2026-12-24. An administrator can show it in Master menu, in grey. Once
+  it is built, the standard menu still has to show it, as every screen but those for administration (the owner, 2026-12-26). An area or group without any such screen is not shown.
 
 ## The call
 
 `GET /api/context` lists the screens in the order of the menu. Each names the levels above it, and the frontend makes the tree.
 
 ```json
-{ "code": "MDM_CMP_PTN", "name": "Trade partners", "area": { "code": "MDM", "name": "Master data", "icon": null }, "group": { "code": "MDM_CMP", "name": "Companies" }, "hidden": false }
+{ "code": "MDM_CMP_PTN", "name": "Trade partners", "icon": null, "area": { "code": "MDM", "name": "Master data", "icon": null }, "group": { "code": "MDM_CMP", "name": "Companies", "icon": null }, "hidden": false }
 ```
 
 The code of a group has its area in front: a group can move to another area, where its own code may be taken. A `hidden` screen is
@@ -87,5 +87,5 @@ panel and a search: there are eight pages and no areas.
 
 A new screen names its group in the migration that adds the program, and its code is `{area}_{group}_{screen}`, such as
 `ACC_OPR_INV` ([ADR 0025](decisions/0025-screen-codes.md)). One that is built also
-gets a row in `program` of the catalog. A new area or group is a row in its table, and a new area
+gets a row in `program` of the catalog, and one in `menu_setting` there with `hidden` false if companies shall see it at once. A new area or group is a row in its table, and a new area
 also gets an icon in `src/common/menu/icons.ts`.

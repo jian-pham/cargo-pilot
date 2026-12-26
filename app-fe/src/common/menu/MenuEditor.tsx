@@ -19,7 +19,7 @@ import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { type MenuApi, useMenuChanges, useMenuNodes } from './hooks';
-import { iconName, MENU_ICONS } from './icons';
+import { iconOf, MENU_ICONS, NO_ICON } from './icons';
 import { MenuEntryPanel } from './MenuEntryPanel';
 import { nameIn, namesEdit, namesLine } from './names';
 import { blankRow, intoLevel, isNewNode, type NewEntry, newEntryAt, tableChanges, wrongCode } from './new-entry';
@@ -137,8 +137,9 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
       },
     },
     {
-      key: 'icon', header: t('icon'), width: 110, onNew: true, cell: ({ node }) => node.kind === 'AREA' && t(`icons.${iconName(node.code, node.icon)}`),
-      edit: { value: ({ node }) => iconName(node.code, node.icon), required: true, when: ({ node }) => !busy && node.kind === 'AREA', put: (row, icon) => put(row, { icon }), options: () => Object.keys(MENU_ICONS).map((name) => ({ value: name, label: t(`icons.${name}`) })) },
+      key: 'icon', header: t('icon'), width: 110, onNew: true, cell: ({ node }) => iconOf(node) !== NO_ICON && t(`icons.${iconOf(node)}`),
+      // An area always has one.
+      edit: { value: ({ node }) => iconOf(node), required: true, when: free, put: (row, icon) => put(row, { icon }), options: ({ node }) => [...(node.kind === 'AREA' ? [] : [NO_ICON]), ...Object.keys(MENU_ICONS)].map((name) => ({ value: name, label: t(`icons.${name}`) })) },
     },
     {
       key: 'code', header: t('code'), width: 130, onNew: true, cell: ({ node }) => (isNewNode(node) ? <span className="

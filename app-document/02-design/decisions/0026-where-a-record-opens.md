@@ -70,7 +70,7 @@ Since 2026-12-25 no screen follows those points any more; they stay as the recor
 
 | Screen | In its row | Why |
 | --- | --- | --- |
-| Programs (`/system`) | Built, cell by cell and saved as a whole (ADR 0030) | Name, other names, on or off |
+| Programs (`/system`) | Built, cell by cell and saved as a whole (ADR 0030) | Name, on or off, and the code of an added one |
 | Standard menu, master menu | Built, cell by cell and saved as a whole (ADR 0030) | Name, other names, the group, the icon, and shown or hidden |
 | Customers (`/system`) | Built, cell by cell and saved as a whole (ADR 0030) | Code, name, contact |
 | Administrators (`/system`) | Built. Since [ADR 0030](0030-a-table-is-saved-as-a-whole.md) saved as a table, with the links for the passwords above it | Sign-in name, name, active |

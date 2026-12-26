@@ -268,6 +268,82 @@ test('a press on a row still counts when the rows get another order meanwhile', 
   await expect.poll(() => codes(page)).toEqual(before);
 });
 
+test('AC-10 a name is written in a chosen language, and shown in the language of the reader, or else the main one', async ({ page }) => {
+  // One that no other test reads by its name.
+  const bank = 'PROGRAM:MDM_FIN_BNK';
+  const find = async () => { await page.getByTestId('search').fill('MDM_FIN_BNK'); await page.getByTestId('search').press('Enter'); };
+  await find();
+  const standard = (await cell(page, bank, 'names').textContent())!;
+  await call(page, 'put', '/menu/PROGRAM/MDM_FIN_BNK', { version: null, names: { vi: 'Ngân hàng' } });
+  await page.reload();
+  await find();
+  const names = cell(page, bank, 'names');
+  await names.dblclick();
+  const name = cellEditor(page, 'Names in other languages');
+  const language = cellEditor(page, 'Language');
+  const choose = async (one: string) => { await language.click(); await page.getByRole('option', { name: one, exact: true }).click(); };
+  await expect(language).toHaveText('Tiếng Việt');
+  await expect(name).toHaveValue('Ngân hàng');
+  await name.fill('Quỹ');
+  // Each keeps its text while the other one is shown, and one save takes both.
+  await choose('English');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('');
+  await name.fill('Funds');
+  await choose('Tiếng Việt');
+  await expect(name).toHaveValue('Quỹ');
+  // The same with the keys only.
+  await page.keyboard.press('Shift+Tab');
+  await expect(language).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Enter');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Funds');
+  await page.keyboard.press('Enter');
+  await saveTable(page);
+  for (const part of ['vi: Quỹ', 'en: Funds']) await expect(row(page, bank)).toContainText(part);
+  await names.dblclick();
+  await choose('English');
+  await name.fill('');
+  await page.keyboard.press('Enter');
+  await saveTable(page);
+  await expect(row(page, bank)).not.toContainText('en:');
+  await expect(row(page, bank)).toContainText('Bank accounts');
+  await page.goto('/system/vi/menu?open=PROGRAM.MDM_FIN_BNK');
+  await expect(row(page, bank)).toContainText('Quỹ');
+  await call(page, 'delete', '/menu/PROGRAM/MDM_FIN_BNK');
+  await page.reload();
+  // The own names are gone, so that of the product counts again.
+  await expect(cell(page, bank, 'names')).toHaveText(standard);
+});
+
+test('AC-30 a group and a screen have an icon only when one is chosen', async ({ page }) => {
+  await open(page, '/system/en/menu?open=PROGRAM.MDM_FIN_BNK');
+  await page.getByTestId('action-close-panel').click();
+  const entries = ['GROUP:MDM_FIN', 'PROGRAM:MDM_FIN_BNK'];
+  const choose = async (key: string, name: string) => { await cell(page, key, 'icon').dblclick(); await page.getByRole('option', { name, exact: true }).click(); };
+  const drawn = (key: string) => cell(page, key, 'name').locator('svg.lucide-star');
+  for (const key of entries) {
+    await expect(cell(page, key, 'icon')).toHaveText('');
+    await choose(key, 'Star');
+    await expect(cell(page, key, 'icon')).toHaveText('Star');
+  }
+  await saveTable(page);
+  for (const key of entries) await expect(drawn(key)).toHaveCount(1);
+  await choose('GROUP:MDM_FIN', 'No icon');
+  await saveTable(page);
+  await page.reload();
+  await page.getByTestId('fold-MDM').click();
+  await page.getByTestId('fold-MDM_FIN').click();
+  await expect(drawn('PROGRAM:MDM_FIN_BNK')).toHaveCount(1);
+  await expect(drawn('GROUP:MDM_FIN')).toHaveCount(0);
+  // An area always has one.
+  await cell(page, 'AREA:MDM', 'icon').dblclick();
+  await expect(page.getByRole('option', { name: 'Star', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'No icon', exact: true })).toHaveCount(0);
+  for (const key of entries) await call(page, 'delete', `/menu/${key.replace(':', '/')}`);
+});
+
 test('what administration needs cannot be hidden', async ({ page }) => {
   await expect(page.getByTestId('shown-ADM')).toBeDisabled();
   await expect(page.getByTestId('shown-MDM')).toBeEnabled();

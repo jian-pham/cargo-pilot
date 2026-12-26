@@ -9,9 +9,9 @@ const thingOf = (code: string) => code.split(':')[0]!;
 
 /** What a new program starts with: a chosen reserved one as it is, otherwise the beginning of a code in the chosen area or group. */
 export function proposalFor(row: ProgramRow<Program> | undefined): NewProgram {
-  if (row?.program?.reserved) return { code: row.program.code, name: row.program.name, names: row.program.names, controls: [] };
+  if (row?.program?.reserved) return { code: row.program.code, name: row.program.name, controls: [] };
   const level = row && (row.node.kind === 'PROGRAM' ? row.node.parentCode : row.node.code);
-  return { code: level && /^[A-Z]{3}(?:_[A-Z]{3})?$/.test(level) ? `${level}_` : '', name: '', names: {}, controls: [] };
+  return { code: level && /^[A-Z]{3}(?:_[A-Z]{3})?$/.test(level) ? `${level}_` : '', name: '', controls: [] };
 }
 
 /** A key of `fieldErrors`. The backend checks the same again. */

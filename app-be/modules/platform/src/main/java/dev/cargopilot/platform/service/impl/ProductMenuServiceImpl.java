@@ -2,6 +2,7 @@ package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuNode;
+import dev.cargopilot.platform.api.NeededPrograms;
 import dev.cargopilot.platform.api.ProductMenuService;
 import dev.cargopilot.platform.api.ProgramButton;
 import dev.cargopilot.platform.entity.MenuEntry;
@@ -38,8 +39,8 @@ class ProductMenuServiceImpl implements ProductMenuService {
         // The areas and then the groups are in the session by now, so nothing here asks the database again.
         groups.findAll().forEach(group -> menu.add(node(MenuKind.GROUP, group, codeOf(group), group.getMenuArea().getCode(), false)));
         var all = programs.findAll();
-        // Out of the menu until it is built. An administrator can still show it, and nothing has to be changed when it is.
-        all.forEach(program -> menu.add(node(MenuKind.PROGRAM, program, program.getCode(), codeOf(program.getMenuGroup()), !program.isBuilt())));
+        // Out of the menu until the standard shows it, built or not. Without the needed ones nobody could.
+        all.forEach(program -> menu.add(node(MenuKind.PROGRAM, program, program.getCode(), codeOf(program.getMenuGroup()), !NeededPrograms.contains(program.getCode()))));
         return new Product(menu, all.stream().filter(Program::isBuilt).map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
                 controls.findAll().stream().filter(control -> control.getProgramCode() != null)
                         .map(control -> new ProgramButton(control.getProgramCode(), control.getCode())).collect(Collectors.toUnmodifiableSet()));

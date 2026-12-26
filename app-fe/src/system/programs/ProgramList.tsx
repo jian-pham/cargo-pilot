@@ -11,8 +11,7 @@ import { useRecordActions } from '@/common/grid/useRecordActions';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useMenuNodes } from '@/common/menu/hooks';
-import { useLanguages } from '@/common/languages/hooks';
-import { nameIn, namesEdit, namesLine, namesText } from '@/common/menu/names';
+import { nameIn } from '@/common/menu/names';
 import { holding, programKey, type ProgramRow, programRows } from '@/common/menu/program-tree';
 import { idOf } from '@/common/menu/tree';
 import { TreeName } from '@/common/menu/TreeName';
@@ -26,14 +25,15 @@ import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSavePrograms } from './hooks';
-import { proposalFor } from './new-program';
+import { proposalFor, wrongProgramCode } from './new-program';
+import { PageOf } from './PageOf';
 import { ProgramPanel } from './ProgramPanel';
-import { StateLabel } from './StateLabel';
 import type { NewProgram, Program } from './types';
 
 const NONE: MenuNode[] = [];
 const OPENED = /^(?:new|[A-Z][A-Z0-9_]*)$/;
-type Row = ProgramRow<Program>;
+/** With the code that is typed, until it is saved. */
+type Row = ProgramRow<Program & { newCode?: string }>;
 
 /** Every program there is, below its area and group. The list comes whole, so it is searched here. */
 export function ProgramList() {
@@ -42,7 +42,6 @@ export function ProgramList() {
   const [{ q }, change] = useListSearch();
   const common = useTranslations('common');
   const locale = useLocale();
-  const languages = useLanguages();
   const nav = useNavigate();
   const query = usePrograms();
   const menu = useMenuNodes(systemApi);
@@ -59,7 +58,7 @@ export function ProgramList() {
   const question = ({ changed, before }: TableChanges<Row>) => {
     const off = changed.flatMap(({ program }, i) => (!program!.active && before[i]!.program!.active ? [program!] : []));
     if (!off[0]) return undefined;
-    const names = off.map((program) => nameIn(program, locale)).join(', ');
+    const names = off.map(({ name }) => name).join(', ');
     return {
       title: off.length > 1 ? t('offManyTitle', { count: off.length }) : t('offTitle', { name: names }),
       text: off.length > 1 ? t('offManyText', { names }) : off[0].sold ? t('offText', { count: off[0].packages }) : t('offEveryText'), action: t('turnOff'), danger: true,
@@ -70,13 +69,19 @@ export function ProgramList() {
     submit: async ({ changed, before, deleted }) => {
       await save.mutateAsync({ deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
       const [now, was] = [program!, before[i]!.program!];
-      // What nobody touched is left out, and goes on following the product.
-      return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(namesText(now.names) !== namesText(was.names) && { names: now.names }), ...(now.active !== was.active && { active: now.active }) };
+      // Only what was changed.
+      return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== now.code && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }) };
       }) });
-      if (deleted.some(({ program }) => program!.code === panel.id)) panel.close();
+      // Nothing has the old code any more.
+      if ([...deleted, ...changed.filter(({ program }) => program!.newCode !== undefined && program!.newCode !== program!.code)].some(({ program }) => program!.code === panel.id)) panel.close();
     },
   });
-  const shown = useMemo(() => all && nodes && holding(nodes, all), [all, nodes]);
+  // The place is that of the menu, and the name that of the program: the menu may call it otherwise.
+  const shown = useMemo(() => {
+    if (!all || !nodes) return undefined;
+    const names = new Map(all.map(({ code, name }) => [code, name]));
+    return holding(nodes, all).map((node) => (node.kind === 'PROGRAM' ? { ...node, name: names.get(node.code) ?? node.name, names: {}, icon: null } : node));
+  }, [all, nodes]);
   const draw = useCallback((kept: ReadonlySet<string>) => (all && shown ? programRows(all, shown, open, q, kept) : []), [all, shown, open, q]);
   const tree = useTreeRows({ table, draw });
   const rows = shown && { data: tree.rows, meta: null };
@@ -85,18 +90,24 @@ export function ProgramList() {
   const built = ({ program }: Row) => program !== undefined && !program.reserved;
   const columns: ListColumn<Row>[] = [
     {
-      key: 'name', header: common('name'), minWidth: 210, cell: (row) => <TreeName row={row} now={tree.now(row)} muted={row.program?.reserved} onFlip={levels.flip} />,
+      key: 'name', header: common('mainName'), minWidth: 210, cell: (row) => <TreeName row={row} now={tree.now(row)} muted={row.program?.reserved} onFlip={levels.flip} />,
       edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, when: built, put: (row, name) => put(row, { name }) },
     },
-    { key: 'names', header: common('otherNames'), width: 230, cell: ({ program }) => program && namesLine(program.names), edit: { ...namesEdit<Row>(languages, common('language'), ({ program }) => program?.names ?? {}, (row, names) => put(row, { names })), when: built } },
-    { key: 'code', header: system('code'), width: 160, cell: ({ node, program }) => <span className={program?.reserved ? `
-      text-muted-foreground
-    ` : undefined}>{node.code}</span> },
+    {
+      key: 'code', header: system('code'), width: 160, cell: ({ node, program }) => <span className={program?.reserved ? `
+        text-muted-foreground
+      ` : undefined}>{program?.newCode ?? node.code}</span>,
+      // Packages, rights and bookmarks hold the code of any other.
+      edit: {
+        value: ({ program }) => program?.newCode ?? program?.code ?? '', field: 'newCode', required: true, most: 15, upperCase: true, when: ({ program }) => program?.own === true && program.packages === 0,
+        check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
+      },
+    },
+    { key: 'page', header: t('page'), width: 220, cell: ({ program }) => program && <PageOf code={program.code} /> },
     { key: 'controls', header: t('controls'), width: 140, wrap: true, cell: ({ program }) => program?.controls.map((control) => nameIn(control, locale)).join(', ') },
-    { key: 'packages', header: t('packages'), width: 90, cell: ({ program }) => program && !program.reserved && (program.sold ? program.packages : t('everyCompany')) },
-    { key: 'state', header: system('state'), width: 100, cell: ({ program }) => program && (program.reserved ? <StateLabel program={program} /> : (
-      <CellSwitch checked={program.active} disabled={program.fixed || table.sending} aria-label={t('turn', { name: nameIn(program, locale) })} data-testid={`on-${program.code}`} />
-    )), edit: { toggle: true, field: 'active', value: ({ program }) => String(program?.active ?? false), when: (row) => built(row) && !row.program!.fixed, put: (row, active) => put(row, { active: active === 'true' }) } },
+    { key: 'state', header: system('state'), width: 100, cell: ({ program }) => program && !program.reserved && (
+      <CellSwitch checked={program.active} disabled={program.fixed || table.sending} aria-label={t('turn', { name: program.name })} data-testid={`on-${program.code}`} />
+    ), edit: { toggle: true, field: 'active', value: ({ program }) => String(program?.active ?? false), when: (row) => built(row) && !row.program!.fixed, put: (row, active) => put(row, { active: active === 'true' }) } },
   ];
   const inMenu = (code: string) => `menu${withOpen('', idOf({ kind: 'PROGRAM', code }))}`;
   const record = useRecordActions<Row>(panel, { id: ({ node }) => node.code,

@@ -45,8 +45,8 @@ flowchart LR
 - The comparison at the start is between what releases brought only.
 - A reserved code (a row in `platform.program` without a permission) is not in the catalog's table, so it can be added. `GET /api/system/programs` takes these
   from the standard menu in memory and marks them `reserved`; packages and starting roles read the table and never see one. Until the database of a company was opened
-  since the start, the menu is not known and only the catalog's own rows come. The menu then shows it at the end of its
-  group with the name that was typed. What the standard menu had set for that code before is removed.
+  since the start, the menu is not known and only the catalog's own rows come. The menu then has it at the end of its
+  group with the name that was typed, hidden. What the standard menu had set for that code before is removed.
 - **Entering a button cannot hand out a right of the product.** Refused are the codes in `program_control` and every code in the access rules of the running version. All
   buttons of one program share the part before the colon and one is `read`, so `user:something` is refused too: its `read` would be that of the users. The package
   is checked for an added right as for any other.
@@ -72,7 +72,7 @@ not start when they differ.
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| GET, PUT | `/api/system/programs`, `/api/system/programs/{code}` | System token | Names, on or off, how many packages have it |
+| GET, PUT | `/api/system/programs`, `/api/system/programs/{code}` | System token | Main name, on or off, code of an added one, how many packages have it |
 | POST, DELETE | `/api/system/programs`, `/api/system/programs/{code}` | System token | Add a program; delete an added one |
 | GET | `/api/system/menu` | System token | The standard tree, hidden entries too |
 | POST | `/api/system/menu/changes`, `/api/system/programs/changes` | System token | Save the whole table, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) |
@@ -95,9 +95,9 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | --- | --- |
 | `kind`, `code` | `AREA` `ADM`, `GROUP` `ADM_ORG`, `PROGRAM` `ADM_ORG_ROL`. The code of a group has its area in front, because a group's own code is unique in its area only ([ADR 0025](decisions/0025-screen-codes.md)). It stays when the group moves |
 | `parentCode` | The area of a group, the group of a program, null for an area |
-| `name`, `names`, `icon`, `sortOrder`, `hidden` | As they count now, all layers applied. `name` is the main one, `names` those by language, `{"vi": "Đối tác"}`. `icon` only for an area |
+| `name`, `names`, `icon`, `sortOrder`, `hidden` | As they count now, all layers applied. `name` is the main one, `names` those by language, `{"vi": "Đối tác"}`. `icon` is null where none was chosen |
 | `own` | Made by this administrator. Only such an entry can be deleted |
-| `changed` | Names of the fields in which this layer differs from the one before, such as `["name"]` |
+| `changed` | Names of the fields in which this layer differs from the one before, such as `["name"]`. The standard never names `hidden` of a program: nothing before it says whether one is shown, so "back to standard" keeps that |
 | `fixed` | Cannot be hidden (rule 8) |
 | `version` | Of the setting in this layer, null while there is none |
 
@@ -106,19 +106,19 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
   row without any goes. `names` are sent whole; a language that is left out follows the layer before again, and one that is not supported is refused, or kept if it is stored ([ADR 0029](decisions/0029-languages-by-configuration.md)). The answer is the entry. A code nobody has makes an own area or group: it
   starts with `S_` in the standard and with `X_` in a tenant.
 - `DELETE` answers 204. For an own entry it deletes it, or refuses with `menuNotEmpty`; for any other it goes back to the layer before.
-- `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder. The backend checks only the form.
+- `icon` is a name such as `ship`. The frontend has the list; one it does not know is a folder for an area, and no icon for the others. `none` takes the icon of a group or program away. The backend checks only the form.
 
 | Call | Body or answer |
 | --- | --- |
-| `GET /api/system/programs` | As today, and for each `name`, `names`, `active`, `fixed`, `packages` (how many have it), `own`, `reserved`, `sold`, `controls` `[{code, name, names}]`, `version`. A `reserved` one has `active`, `own` and `sold` false, `packages` 0, no `controls`, and `version` null. PUT and DELETE answer 404 for it |
-| `PUT /api/system/programs/{code}` | `version` and those of `{name, names, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded` |
-| `POST /api/system/programs` | `{code, name, names, controls}`, the last two may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
+| `GET /api/system/programs` | For each program `code`, `name` (the main one), `active`, `fixed`, `packages` (how many have it), `own`, `reserved`, `sold`, `controls` `[{code, name, names}]`, `version`. A `reserved` one has `active`, `own` and `sold` false, `packages` 0, no `controls`, and `version` null. PUT and DELETE answer 404 for it |
+| `PUT /api/system/programs/{code}` | `version` and those of `{newCode, name, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded`. `newCode` only for an added one that no package has |
+| `POST /api/system/programs` | `{code, name, controls}`, the last may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
 | `PUT /api/system/programs/{code}` | Also `controls` for an added one: all of them, in their order. Absent: they stay. For one of the product 409 `programOfProduct` as soon as they are sent |
 | `DELETE /api/system/programs/{code}` | 204, also when the standard menu had changed it. 409 `programOfProduct` for one that a release brought, 409 `programInPackage` while a package has it |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
 | `GET /api/programs` | `menu:read`. What the tenant bought: `[{code, name, area, group, controls}]` as in `GET /api/context` |
-| `GET /api/context` | Each program also has `hidden`, true when it, its group or its area is hidden: its address still opens (AC-3). Each `area` also has `icon` |
+| `GET /api/context` | Each program also has `hidden`, true when it, its group or its area is hidden: its address still opens (AC-3). It, its `area` and its `group` also have `icon` |
 
 ## Screens
 
@@ -139,7 +139,7 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 
 **As built in the frontend**, which differs from the above:
 
-- Entries are added and changed in the cells of the table, which is saved as a whole ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)), with the editors of gridnova: name, other names, the group, and the icon of an area. "Detail"
+- Entries are added and changed in the cells of the table, which is saved as a whole ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)), with the editors of gridnova: name, other names, the group and the icon. "Detail"
   opens it in the side panel, only to read: `menu?open=PROGRAM.MDM_CMP_PTN`, with the kind in front because an area and a group could share a code. A program does so too:
   `programs?open=MDM_CMP_PTN`. The levels above an entry that a link asks for are opened.
 - The group of a program is chosen in a tree of areas, in the cell, which the owner asked for on 2026-12-24. For a group the same editor shows the areas only.
@@ -156,10 +156,10 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
 - Other names are written one language at a time: a select of the language and the name beside it, in one cell (`namesEditor.ts`), as the owner decided on 2026-12-24. The languages come from
   the backend (`useLanguages`, [ADR 0029](decisions/0029-languages-by-configuration.md)).
-- **Programs** shows every code of the product; one that is only reserved is grey and says "Not built". "New" opens a form in the side panel, because
-  the table does not show all of a program: code, names and buttons. It starts with the code and names of the chosen reserved program, or the beginning of a
-  code in the chosen area or group. The buttons of one that was added are changed there too; one of the product is only read in the panel. Name, other names and on or off are cells of the table
-  for both. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
+- **Programs** shows every code of the product; one that is only reserved is grey, has no state and says "No page yet". "New" opens a form in the side panel, because
+  the table does not show all of a program: code, name and buttons. It starts with the code and name of the chosen reserved program, or the beginning of a
+  code in the chosen area or group. The buttons of one that was added are changed there too; one of the product is only read in the panel. Name and on or off are cells of the table
+  for both, and the code of an added one that no package has. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.
@@ -169,7 +169,7 @@ answers the calls of the system administrator too.
 
 ## What a program is, and how it is shown
 
-**Proposed on 2026-12-26, not approved yet, not built.** Business: [the section of the same name](../01-business/menu-and-programs.md#what-a-program-is-and-how-it-is-shown).
+Approved by the owner on 2026-12-26, and built. Business: [the section of the same name](../01-business/menu-and-programs.md#what-a-program-is-and-how-it-is-shown).
 
 | Subject | Design |
 | --- | --- |
@@ -179,7 +179,7 @@ answers the calls of the system administrator too.
 | Icon | The check that allows an `icon` for an `AREA` only goes, in `menu_setting` of both databases, and with it the refusal in `MenuLayer`. `GET /api/context` also gives the `icon` of the group and of the program. The panel draws one only where it was chosen |
 | Change of a code | The row in `POST /api/system/programs/changes`, and the body of `PUT`, may have `newCode`. One transaction changes `program`, `program_control`, `starting_role_control` and `menu_setting` of the catalog. If the new code is of another group, the program goes to the end of that group, unless the menu had moved it |
 | Refusals of it | As for a new code; 409 `programOfProduct`, `programInPackage`. A company's own setting for the old code stays behind without effect, as for a deleted program |
-| Page | A script reads `src/shell/pages.ts`, the only index, and writes the folder of each code to a file in `src/common/navigation`, because `/system` may not import the shell. `scripts/check.sh` fails when the file is out of date. Pages of the trial are left out |
+| Page | `scripts/page-folders.mjs` reads `src/shell/pages.ts`, the only index, and writes the folder of each code to `src/common/navigation/page-folders.json`, because `/system` may not import the shell. `pnpm run check` fails when the file is out of date. Pages of the trial are left out |
 | Calls | `names` leaves the bodies of `/api/system/programs`. `packages` stays in the answer: the question before turning one off needs it |
 
 | Screen | Changes |
@@ -197,11 +197,11 @@ answers the calls of the system administrator too.
 
 **Tasks**
 
-- [ ] 6. Names and hidden at first: the two sources, the migration, the merge (AC-27, AC-28, AC-29)
-- [ ] 7. Icons on every level, both sites (AC-30)
-- [ ] 8. Change of a code (AC-31)
-- [ ] 9. The page, and the columns of Programs (AC-32)
-- [ ] 10. The tab of a package (AC-33)
+- [x] 6. Names and hidden at first: the two sources, the migration, the merge (AC-27, AC-28, AC-29)
+- [x] 7. Icons on every level, both sites (AC-30)
+- [x] 8. Change of a code (AC-31)
+- [x] 9. The page, and the columns of Programs (AC-32)
+- [x] 10. The tab of a package (AC-33)
 
 ## Rejected alternatives
 

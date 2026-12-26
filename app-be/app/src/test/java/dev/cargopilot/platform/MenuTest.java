@@ -65,14 +65,15 @@ class MenuTest extends CompanyTest {
     void aProgramMovedToAnOwnGroupIsThereInTheMenuOfAUser() throws Exception {
         String admin = token("acme", "admin");
         done("PUT", "/api/menu/AREA/X_WORK", admin, "{\"name\":\"Work\",\"names\":{\"vi\":\"Viec\"},\"sortOrder\":0,\"icon\":\"star\"}");
-        done("PUT", "/api/menu/GROUP/X_DAILY", admin, "{\"name\":\"Daily\",\"names\":{\"vi\":\"Hang ngay\"},\"sortOrder\":1,\"parentCode\":\"X_WORK\"}");
-        done("PUT", "/api/menu/PROGRAM/ADM_ORG_USR", admin, "{\"parentCode\":\"X_DAILY\",\"name\":\"Staff\"}");
+        done("PUT", "/api/menu/GROUP/X_DAILY", admin, "{\"name\":\"Daily\",\"names\":{\"vi\":\"Hang ngay\"},\"sortOrder\":1,\"parentCode\":\"X_WORK\",\"icon\":\"users\"}");
+        done("PUT", "/api/menu/PROGRAM/ADM_ORG_USR", admin, "{\"parentCode\":\"X_DAILY\",\"name\":\"Staff\",\"icon\":\"globe\"}");
         var first = done("GET", "/api/context", admin, null).path("programs").get(0);
         assertThat(first.path("code").asString()).isEqualTo("ADM_ORG_USR");
         assertThat(first.path("path").asString()).isEqualTo("/users");
         assertThat(first.path("name").asString()).isEqualTo("Staff");
         assertThat(first.path("area").toString()).isEqualTo("{\"code\":\"X_WORK\",\"name\":\"Work\",\"icon\":\"star\"}");
-        assertThat(first.path("group").toString()).isEqualTo("{\"code\":\"X_DAILY\",\"name\":\"Daily\"}");
+        assertThat(first.path("group").toString()).isEqualTo("{\"code\":\"X_DAILY\",\"name\":\"Daily\",\"icon\":\"users\"}");
+        assertThat(first.path("icon").asString()).as("AC-30").isEqualTo("globe");
         // The table of a role follows the same order and names.
         var controls = done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null).path("controls");
         assertThat(controls.get(0).path("programName").asString()).isEqualTo("Staff");

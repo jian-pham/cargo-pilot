@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/common/ui/button';
-import { iconName, MENU_ICONS } from './icons';
+import { iconOf, MENU_ICONS } from './icons';
 import { nameIn } from './names';
 import type { Row } from './tree';
 import type { MenuNode } from './types';
@@ -16,7 +16,7 @@ export function TreeName({ row, now, muted, onFlip }: { row: Row; /** The row as
   // Whoever types the main name sees that, and not the one in their language.
   const name = now && now.node.name !== node.name ? node.name : nameIn(node, locale);
   const { depth, children, open } = now ?? row;
-  const Icon = node.kind === 'AREA' ? MENU_ICONS[iconName(node.code, node.icon)] : null;
+  const Icon = MENU_ICONS[iconOf(node)];
   return (
     <span className={cn('flex items-center gap-1', depth === 1 && 'pl-6', depth === 2 && 'pl-12')}>
       {children > 0

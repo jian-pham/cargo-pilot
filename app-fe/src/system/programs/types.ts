@@ -3,8 +3,10 @@ import type { Named } from '@/common/menu/names';
 /** What can be done on the screen. `code` is the right to it, such as `invoice:write`. */
 export type Control = Named & { code: string };
 /** `fixed` cannot be turned off: the screens of administration. */
-export type Program = Named & {
-  code: string; active: boolean; fixed: boolean;
+export type Program = {
+  code: string;
+  /** The main one. The standard menu may call it otherwise, also in other languages. */
+  name: string; active: boolean; fixed: boolean;
   /** In packages. Any other belongs to every company. */
   sold: boolean;
   /** How many packages have it. */
@@ -17,4 +19,4 @@ export type Program = Named & {
   /** Null for a reserved one. */
   version: number | null;
 };
-export type NewProgram = Named & Pick<Program, 'code' | 'controls'>;
+export type NewProgram = Pick<Program, 'code' | 'name' | 'controls'>;

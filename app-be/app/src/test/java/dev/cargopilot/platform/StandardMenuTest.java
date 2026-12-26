@@ -64,7 +64,7 @@ class StandardMenuTest extends CompanyTest {
 
     /** Also a program that no package sells, and the token is the same all the way. */
     @Test
-    void ac4AProgramThatIsOffIsRefusedInEveryCompanyFromTheNextRequest() throws Exception {
+    void ac4AndAc28AProgramThatIsOffIsRefusedInEveryCompanyFromTheNextRequest() throws Exception {
         for (var one : List.of(List.of("MDM_CMP_PTN", "/api/partners", "viewer", "partner:read"), List.of("ADM_LOG_ACT", "/api/activities", "admin", "activity:read"))) {
             String code = one.get(0);
             var tokens = List.of(token("acme", one.get(2)), tokenFor("globex", one.get(2)));
@@ -100,7 +100,7 @@ class StandardMenuTest extends CompanyTest {
     @Test
     void aProgramTellsWhatItIsAndCanBeNamed() throws Exception {
         var partners = program("MDM_CMP_PTN");
-        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "names", "active", "fixed", "own", "reserved", "sold", "packages", "controls", "version");
+        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "name", "active", "fixed", "own", "reserved", "sold", "packages", "controls", "version");
         assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\",\"names\":{\"vi\":\"Mở\"}},{\"code\":\"partner:write\",\"name\":\"Save\",\"names\":{\"vi\":\"Lưu\"}}]");
         assertThat(partners.path("sold").asBoolean()).isTrue();
         assertThat(partners.path("packages").asInt()).isPositive();
@@ -113,21 +113,25 @@ class StandardMenuTest extends CompanyTest {
         try {
             var named = change("MDM_CMP_PTN", "\"name\":\" Clients \"");
             assertThat(named.path("name").asString()).isEqualTo("Clients");
-            assertThat(named.path("names")).isEqualTo(partners.path("names"));
             assertThat(named.path("version").asInt()).isEqualTo(version + 1);
             assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 1);
             assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("\"name\":\"Clients\"");
             refused(409, "staleVersion", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\"x\",\"version\":%d}".formatted(version));
-            // The menu screen has the same name, and changing it there counts here.
+            // AC-29: the menu follows, until it has a name of its own.
             assertThat(entry("MDM_CMP_PTN").path("name").asString()).isEqualTo("Clients");
             assertThat(menuNames(tokenFor("globex", "viewer"))).containsExactly("Clients", "Locations");
+            arrange("MDM_CMP_PTN", "\"name\":\"Firms\"");
+            assertThat(menuNames(tokenFor("globex", "viewer"))).containsExactly("Firms", "Locations");
+            assertThat(program("MDM_CMP_PTN").path("name").asString()).isEqualTo("Clients");
+            assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 1);
         } finally {
             done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
+            assertThat(entry("MDM_CMP_PTN").path("hidden").asBoolean()).as("AC-27: back to the product, and still shown").isFalse();
+            change("MDM_CMP_PTN", "\"name\":\"Trade partners\"");
         }
-        assertThat(program("MDM_CMP_PTN").path("name").asString()).isEqualTo("Trade partners");
+        assertThat(entry("MDM_CMP_PTN").path("name").asString()).isEqualTo("Trade partners");
         assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 2);
 
-        refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"names\":{\"vi\":\"\"},\"version\":%d}".formatted(version + 2));
         refused(409, "menuNeeded", "PUT", PROGRAMS + "/ADM_ORG_USR", system, "{\"active\":false,\"version\":0}");
         refused(404, "notFound", "PUT", PROGRAMS + "/OCE_MST_OEM", system, "{\"active\":false,\"version\":0}");
         refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\" \",\"version\":%d}".formatted(version + 2));
@@ -159,9 +163,8 @@ class StandardMenuTest extends CompanyTest {
             refused(400, "validation", "POST", path, system, "{}");
             assertThat(done("GET", PROGRAMS, system, null).toString()).isEqualTo(before);
         } finally {
-            change("MDM_CMP_PTN", "\"active\":true");
-            done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
-            done("DELETE", MENU + "/PROGRAM/MDM_LOC_LCN", system, null);
+            change("MDM_CMP_PTN", "\"active\":true,\"name\":\"Trade partners\"");
+            change("MDM_LOC_LCN", "\"name\":\"Locations\"");
         }
         assertThat(call("GET", "/api/partners", viewer, null).status()).isEqualTo(200);
     }
@@ -170,14 +173,15 @@ class StandardMenuTest extends CompanyTest {
     @Test
     void aTableOfTheStandardMenuIsSavedAsAWhole() throws Exception {
         String path = MENU + "/changes";
-        String before = done("GET", MENU, system, null).toString();
+        String before = unversioned();
         int version = program("MDM_CMP_PTN").path("version").asInt();
+        int place = entry("MDM_CMP_PTN").path("version").asInt();
         try {
             var saved = done("POST", path, system, """
                     {"added":[{"kind":"GROUP","code":"S_WHOLE","parentCode":"MDM","name":"Whole","sortOrder":1}],
-                     "changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"S_WHOLE","name":"Clients"},{"kind":"GROUP","code":"MDM_CMP","hidden":true}]}""");
+                     "changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"S_WHOLE","name":"Clients","version":%d},{"kind":"GROUP","code":"MDM_CMP","hidden":true}]}""".formatted(place));
             assertThat(saved).extracting(one -> one.path("code").asString()).containsExactly("S_WHOLE", "MDM_CMP_PTN", "MDM_CMP");
-            assertThat(program("MDM_CMP_PTN").path("version").asInt()).as("its name changed").isEqualTo(version + 1);
+            assertThat(program("MDM_CMP_PTN").path("version").asInt()).as("only the menu changed").isEqualTo(version);
             assertThat(menuNames(tokenFor("globex", "viewer"))).contains("Clients");
             assertThat(lastLog()).startsWith("CHANGE_MENU");
             String now = done("GET", MENU, system, null).toString();
@@ -185,7 +189,7 @@ class StandardMenuTest extends CompanyTest {
             assertThat(done("GET", MENU, system, null).toString()).isEqualTo(now);
             // Emptied and deleted in one save.
             var left = done("POST", path, system, """
-                    {"added":[],"changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"MDM_CMP","version":0}],"deleted":[{"kind":"GROUP","code":"S_WHOLE","version":0}]}""");
+                    {"added":[],"changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"MDM_CMP","version":%d}],"deleted":[{"kind":"GROUP","code":"S_WHOLE","version":0}]}""".formatted(place + 1));
             assertThat(left).extracting(one -> one.path("code").asString()).containsExactly("MDM_CMP_PTN");
             assertThat(entry("S_WHOLE").isNull()).isTrue();
             assertThat(lastLog()).startsWith("CHANGE_MENU").endsWith("} -");
@@ -194,7 +198,15 @@ class StandardMenuTest extends CompanyTest {
                 call("DELETE", MENU + "/" + entry, system, null);
             }
         }
-        assertThat(done("GET", MENU, system, null).toString()).isEqualTo(before);
+        assertThat(unversioned()).isEqualTo(before);
+    }
+
+    private String unversioned() throws Exception {
+        return done("GET", MENU, system, null).toString().replaceAll("\"version\":[^}]*", "");
+    }
+
+    private JsonNode arrange(String program, String fields) throws Exception {
+        return done("PUT", MENU + "/PROGRAM/" + program, system, "{%s,\"version\":%s}".formatted(fields, entry(program).path("version")));
     }
 
     private void rowsRefused(int status, String code, String address, String token, String body, String... fields) throws Exception {
@@ -225,9 +237,8 @@ class StandardMenuTest extends CompanyTest {
         var made = done("PUT", MENU + "/GROUP/S_FULL", system, "{\"parentCode\":\"MDM\",\"name\":\"Full\",\"names\":{\"vi\":\"Day\"},\"sortOrder\":1}");
         assertThat(made.path("own").asBoolean()).isTrue();
         assertThat(lastLog()).startsWith("CHANGE_MENU sysadmin - {").contains("S_FULL");
-        done("PUT", MENU + "/PROGRAM/MDM_CMP_PTN", system, "{\"parentCode\":\"S_FULL\"}");
-        // A name set on the other screen keeps the place.
-        change("MDM_CMP_PTN", "\"name\":\"Firms\"");
+        arrange("MDM_CMP_PTN", "\"parentCode\":\"S_FULL\"");
+        arrange("MDM_CMP_PTN", "\"name\":\"Firms\"");
         assertThat(entry("MDM_CMP_PTN").path("changed").toString()).isEqualTo("[\"parentCode\",\"name\"]");
         refused(409, "menuNotEmpty", "DELETE", MENU + "/GROUP/S_FULL", system, null);
         done("DELETE", MENU + "/PROGRAM/MDM_CMP_PTN", system, null);
@@ -309,6 +320,18 @@ class StandardMenuTest extends CompanyTest {
         assertThat(sql.sql(menu).query(String.class).single()).isEqualTo(programs);
         assertThat(sql.sql("select code || ' ' || path || ' ' || permission from platform.program where code like 'ADM\\_MNU\\_%' and path is not null order by code").query(String.class).list())
                 .containsExactly("ADM_MNU_MST /menu menu:read", "ADM_MNU_PGM /programs menu:read", "ADM_MNU_ROL /menu-roles role:read");
+    }
+
+    @Test
+    void ac27AnUpgradeKeepsWhatIsShown() throws Exception {
+        var sql = JdbcClient.create(database("shown_catalog"));
+        flyway("shown_catalog", "catalog", "20");
+        sql.sql("insert into catalog.program (code, name, own, sort_order, created_by, created_at, updated_by, updated_at) values ('MDM_CMP_ZZZ', 'Added', true, 90, 'a', now(), 'a', now())").update();
+        sql.sql("insert into catalog.menu_setting (kind, code, name, hidden, created_by, created_at, updated_by, updated_at) values "
+                + "('PROGRAM', 'MDM_CMP_PTN', 'Firms', null, 'a', now(), 'a', now()), ('PROGRAM', 'ADM_LOG_ACT', null, true, 'a', now(), 'a', now())").update();
+        flyway("shown_catalog", "catalog", "21");
+        assertThat(sql.sql("select code || ' ' || coalesce(name, '-') || ' ' || hidden from catalog.menu_setting order by code").query(String.class).list())
+                .containsExactly("ADM_LOG_ACT - true", "ADM_SYS_OPT - false", "MDM_CMP_PTN Firms false", "MDM_CMP_ZZZ - false", "MDM_LOC_LCN - false");
     }
 
     /** The names of the two languages, in the columns of before, are all kept. */

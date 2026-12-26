@@ -81,19 +81,14 @@ class AuditTrail {
         }
     }
 
-    /** The names are those that count, whoever set them. */
-    record ProgramFacts(String code, String name, String names, boolean active, String controls) {
-        static ProgramFacts of(Program program, MenuNode named, List<ProgramControl> controls) {
-            return new ProgramFacts(program.getCode(), named.name(), text(named.names()), program.isActive(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")));
+    record ProgramFacts(String code, String name, boolean active, String controls) {
+        static ProgramFacts of(Program program, List<ProgramControl> controls) {
+            return new ProgramFacts(program.getCode(), program.getName(), program.isActive(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")));
         }
 
         private static String text(ProgramControl control) {
             String names = AuditTrail.text(control.getNames());
             return control.getCode() + " (" + control.getName() + (names.isEmpty() ? "" : "; " + names) + ")";
-        }
-
-        private static String text(Map<String, String> names) {
-            return AuditTrail.text(names);
         }
     }
 

@@ -11,10 +11,10 @@ public interface ProgramService {
     /** Then those that the product reserves, as soon as the menu of the product is known. */
     List<SystemProgramResponse> list();
 
-    /** At the end of its group in the standard menu, on, and in no package yet. */
+    /** At the end of its group in the standard menu, on, in no package yet, and hidden until that menu shows it. */
     SystemProgramResponse add(NewProgram body);
 
-    /** Names it, or turns it on or off for every company from the next request. The buttons only of one that was added. */
+    /** Names it, or turns it on or off for every company from the next request. The code and the buttons only of one that was added. */
     SystemProgramResponse change(String code, ProgramChange body);
 
     /** Saves what was changed in the whole table, or nothing. Answers the changed programs, in their order. */

@@ -30,15 +30,15 @@ export function ProgramForm({ record, start, programs, nodes, onSaved, onReload,
   const system = useTranslations('system');
   const errors = useTranslations('fieldErrors');
   // What the form started from. Its version tells the backend whether somebody else was faster.
-  const [{ version, values }] = useState({ version: record?.version ?? null, values: { code: start.code, name: start.name, names: start.names, controls: start.controls } });
+  const [{ version, values }] = useState({ version: record?.version ?? null, values: { code: start.code, name: start.name, controls: start.controls } });
   const add = useAddProgram();
   const change = useSaveProgram();
   const save = record ? change : add;
   const others = programs.filter(({ code }) => code !== record?.code);
   const form = useAppForm({
     defaultValues: values,
-    onSubmit: async ({ value: { code, name, names, controls } }) => {
-      const typed = { code, name: name.trim(), names: tidyNames(names), controls: controls.map((one) => ({ code: one.code, name: one.name.trim(), names: tidyNames(one.names) })) };
+    onSubmit: async ({ value: { code, name, controls } }) => {
+      const typed = { code, name: name.trim(), controls: controls.map((one) => ({ code: one.code, name: one.name.trim(), names: tidyNames(one.names) })) };
       try {
         await (record ? change.mutateAsync({ ...typed, version }) : add.mutateAsync(typed));
         onSaved(code);
@@ -54,7 +54,6 @@ export function ProgramForm({ record, start, programs, nodes, onSaved, onReload,
           </form.AppField>
           {!record && <p className="-mt-2 text-xs text-muted-foreground">{t('codeText')}</p>}
           <form.AppField name="name" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={common('mainName')} maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
-          <form.AppField name="names">{(field) => <field.NamesInput label={common('otherNames')} />}</form.AppField>
           <form.Field name="controls" mode="array" validators={{ onSubmit: ({ value }) => (lacksRead(value) ? 'buttonRead' : undefined) }}>
             {(list) => (
               <section className="grid gap-3" data-testid="program-controls">

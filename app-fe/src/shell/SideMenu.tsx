@@ -69,6 +69,12 @@ export function SideMenu({ programs, path, here, initialWide }: { programs: Prog
   );
 }
 
+/** Groups and screens have an icon only when an administrator chose one. */
+function Chosen({ icon }: { icon?: string | null }) {
+  const Icon = icon ? MENU_ICONS[icon] : undefined;
+  return Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null;
+}
+
 /** `area` is the one to show; null shows all. A search always looks in all. */
 function Panel({ programs, current, here, area: wanted, onDone }: { programs: Program[]; current?: Program; here: string; area: string | null; onDone: () => void }) {
   const t = useTranslations();
@@ -108,13 +114,13 @@ function Panel({ programs, current, here, area: wanted, onDone }: { programs: Pr
             <div className="flex flex-wrap">
               {area.groups.map((group) => (
                 <div key={group.code} className="w-64 p-2">
-                  <h3 className="mx-2 my-1.5 border-l-3 border-primary pl-2 font-medium">{group.name}</h3>
+                  <h3 className="mx-2 my-1.5 flex items-center gap-2 border-l-3 border-primary pl-2 font-medium"><Chosen icon={group.icon} />{group.name}</h3>
                   {group.programs.map((p) => (
                     <AppLink key={p.code} href={target(p.code)} onClick={onDone} data-testid={`menu-${p.code}`} aria-current={p === current ? 'page' : undefined}
                       className={cn(`
-                        block rounded-md px-2 py-1.5
+                        flex items-center gap-2 rounded-md px-2 py-1.5
                         focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
-                      `, p === current ? SELECTED : 'hover:bg-muted', p !== current && !isBuilt(p.code) && 'text-muted-foreground')}>{p.name}</AppLink>
+                      `, p === current ? SELECTED : 'hover:bg-muted', p !== current && !isBuilt(p.code) && 'text-muted-foreground')}><Chosen icon={p.icon} />{p.name}</AppLink>
                   ))}
                 </div>
               ))}

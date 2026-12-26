@@ -24,6 +24,7 @@ and state of each feature.
   frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.
 - A new screen: a row in `platform.program` with its `menu_group` (migration), an `index.ts` in the folder of the page, and one line with
   the program's code in `src/shell/pages.ts`, the only index of pages. The database never says where a page is.
+  Then `node scripts/page-folders.mjs` in `app-fe`. Companies see the screen only once the standard menu shows it: a row in `menu_setting` of the catalog.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.

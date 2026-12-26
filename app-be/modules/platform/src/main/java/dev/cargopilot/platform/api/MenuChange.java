@@ -30,9 +30,4 @@ public record MenuChange(
             throw Problem.of(CommonError.STALE_VERSION, "version " + sent + " was sent, the entry is at " + stored);
         }
     }
-
-    /** Only names, for a screen that knows nothing of the menu. */
-    public static MenuChange ofNames(String name, Map<String, String> names) {
-        return new MenuChange(null, name, names, null, null, null, null);
-    }
 }

@@ -17,8 +17,8 @@ public record AddedProgram(String code, String name, Map<String, String> names, 
         return code.substring(0, LETTERS_OF_GROUP);
     }
 
-    /** In sight: whoever adds one wants it to be seen. */
+    /** Out of the menu until the standard shows it, like every program. */
     public MenuNode toNode() {
-        return new MenuNode(MenuKind.PROGRAM, code, groupOf(code), name, names, null, sortOrder, false);
+        return new MenuNode(MenuKind.PROGRAM, code, groupOf(code), name, names, null, sortOrder, true);
     }
 }

@@ -7,7 +7,7 @@ import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { type MenuApi, useMenuNodes } from './hooks';
-import { iconName } from './icons';
+import { iconOf } from './icons';
 import { nameIn, namesLine } from './names';
 import { idOf, parentOf } from './tree';
 
@@ -34,7 +34,8 @@ export function MenuEntryPanel({ panel, api }: { panel: PanelState; api: MenuApi
       <DetailList items={[
         { label: common('mainName'), value: node.name },
         { label: common('otherNames'), value: namesLine(node.names) || null },
-        ...(node.kind === 'AREA' ? [{ label: t('icon'), value: t(`icons.${iconName(node.code, node.icon)}`) }] : [{ label: t('place'), value: levels.join(' › ') || null }]),
+        ...(node.kind === 'AREA' ? [] : [{ label: t('place'), value: levels.join(' › ') || null }]),
+        { label: t('icon'), value: t(`icons.${iconOf(node)}`) },
         { label: t('shown'), value: t(node.hidden ? 'hidden' : 'visible') },
       ]} />
     </RecordPanel>

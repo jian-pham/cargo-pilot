@@ -1,5 +1,5 @@
 {
-  "one": "Package", "maxUsers": "Most users", "programs": "Programs", "tenants": "Tenants", "empty": "No packages yet.",
+  "one": "Package", "maxUsers": "Most users", "programs": "Programs", "tenants": "Tenants", "empty": "No packages yet.", "noPrograms": "This package has no programs.",
   "noMatch": "No package matches “{q}”.",
   "reach": "{count, plural, one {# tenant has} other {# tenants have}} what you changed. It reaches them from their next request.",
   "takeTitle": "Take programs away?", "take": "Take away and save",

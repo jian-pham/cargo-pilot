@@ -4,7 +4,6 @@ import dev.cargopilot.catalog.config.CatalogCopy;
 import dev.cargopilot.catalog.constant.AuditAction;
 import dev.cargopilot.catalog.constant.CatalogDatabase;
 import dev.cargopilot.catalog.entity.MenuSetting;
-import dev.cargopilot.catalog.repository.SoldProgramRepository;
 import dev.cargopilot.catalog.repository.StandardMenuRepository;
 import dev.cargopilot.catalog.service.StandardMenuService;
 import dev.cargopilot.common.error.CommonError;
@@ -15,7 +14,6 @@ import dev.cargopilot.platform.api.MenuChanges;
 import dev.cargopilot.platform.api.MenuEntry;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
-import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.MenuTree;
 import dev.cargopilot.platform.api.MenuValues;
 import java.util.Collection;
@@ -30,17 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, readOnly = true)
 class StandardMenuServiceImpl implements StandardMenuService {
     private final StandardMenuRepository settings;
-    private final SoldProgramRepository programs;
-    private final ProgramVersions versions;
     private final CatalogCopy copy;
     private final AuditTrail audit;
     private final Languages languages;
 
-    StandardMenuServiceImpl(StandardMenuRepository settings, SoldProgramRepository programs, ProgramVersions versions, CatalogCopy copy, AuditTrail audit,
-            Languages languages) {
+    StandardMenuServiceImpl(StandardMenuRepository settings, CatalogCopy copy, AuditTrail audit, Languages languages) {
         this.settings = settings;
-        this.programs = programs;
-        this.versions = versions;
         this.copy = copy;
         this.audit = audit;
         this.languages = languages;
@@ -98,9 +91,13 @@ class StandardMenuServiceImpl implements StandardMenuService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public void remove(MenuKind kind, String code) {
         var had = layer(settings.findAll());
-        had.requireRemovable(kind, code);
+        var left = had.reset(kind, code);
         settings.findByKindAndCode(kind, code).ifPresent(row -> {
-            settings.delete(row);
+            if (left.isEmpty()) {
+                settings.delete(row);
+            } else {
+                row.set(left);
+            }
             settings.flush();
             record(kind, code, had, layer(settings.findAll()));
         });
@@ -113,14 +110,7 @@ class StandardMenuServiceImpl implements StandardMenuService {
         if (!Objects.equals(before, after)) {
             audit.add(AuditAction.CHANGE_MENU, null, AuditTrail.MenuFacts.of(before), AuditTrail.MenuFacts.of(after));
         }
-        if (kind == MenuKind.PROGRAM && !sameNames(before, after)) {
-            programs.findByCode(code).ifPresent(versions::increase);
-        }
         copy.loadAfterCommit();
-    }
-
-    private static boolean sameNames(MenuNode one, MenuNode other) {
-        return one.name().equals(other.name()) && one.names().equals(other.names());
     }
 
     private MenuLayer layer(Collection<MenuSetting> stored) {

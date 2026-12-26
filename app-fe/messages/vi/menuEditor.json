@@ -30,6 +30,7 @@
   "nothingSeen": "Vai trò này không thấy gì trong menu.",
   "noMatch": "Không có gì khớp với “{q}”.",
   "icons": {
+    "none": "Không có",
     "folder": "Thư mục",
     "handshake": "Bắt tay",
     "ship": "Tàu",

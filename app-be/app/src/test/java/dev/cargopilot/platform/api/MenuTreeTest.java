@@ -177,7 +177,23 @@ class MenuTreeTest {
         refusedField("parentCode", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", change("OCE_JOB", null, null, null, null)));
         refusedField("parentCode", () -> layer.changed(MenuKind.AREA, "OCE", change("ADM", null, null, null, null)));
         refusedField("name", () -> layer.changed(MenuKind.AREA, "OCE", change(null, "  ", null, null, null)));
-        refusedField("icon", () -> layer.changed(MenuKind.GROUP, "OCE_JOB", new MenuChange(null, null, null, "ship", null, null, null)));
+    }
+
+    @Test
+    void ac30EveryLevelMayHaveAnIcon() {
+        var layer = new MenuLayer(PRODUCT, List.of(), COMPANY, LANGUAGES);
+        for (var one : List.of(List.of(MenuKind.AREA, "OCE"), List.of(MenuKind.GROUP, "OCE_JOB"), List.of(MenuKind.PROGRAM, "OCE_JOB_ONE"))) {
+            assertThat(layer.changed((MenuKind) one.get(0), (String) one.get(1), new MenuChange(null, null, null, "ship", null, null, null)).icon()).isEqualTo("ship");
+        }
+    }
+
+    /** Going back to the product does not take a program out of the menu of every company. */
+    @Test
+    void ac27OnlyTheStandardSaysThatAProgramIsShown() {
+        var stored = List.of(new MenuValues(MenuKind.PROGRAM, "OCE_JOB_ONE", null, "Mine", null, null, null, false));
+        assertThat(new MenuLayer(PRODUCT, stored, MenuLayer.STANDARD_PREFIX, LANGUAGES).reset(MenuKind.PROGRAM, "OCE_JOB_ONE"))
+                .isEqualTo(new MenuValues(MenuKind.PROGRAM, "OCE_JOB_ONE", null, null, null, null, null, false));
+        assertThat(new MenuLayer(PRODUCT, stored, COMPANY, LANGUAGES).reset(MenuKind.PROGRAM, "OCE_JOB_ONE").isEmpty()).isTrue();
     }
 
     @Test

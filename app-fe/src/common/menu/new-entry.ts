@@ -1,4 +1,4 @@
-import { iconName } from './icons';
+import { iconOf } from './icons';
 import { namesText } from './names';
 import { changeOf, childrenOf, keyOf, parentKeyOf, parentOf, type Row } from './tree';
 import type { MenuChange, MenuNode } from './types';
@@ -63,13 +63,13 @@ export function tableChanges(nodes: MenuNode[], { added, changed, before, delete
   const numbers = new Map([...new Set([...loose].map(parentKeyOf))].flatMap((parent) => numbered(childrenOf(all, parent), loose)));
   const known = new Set([...added, ...changed]);
   return {
-    added: added.map((node) => changeOf(node, { parentCode: node.parentCode, name: node.name, names: node.names, hidden: node.hidden, sortOrder: numbers.get(node), ...(node.kind === 'AREA' && { icon: iconName(node.code, node.icon) }) })),
+    added: added.map((node) => changeOf(node, { parentCode: node.parentCode, name: node.name, names: node.names, hidden: node.hidden, sortOrder: numbers.get(node), ...((node.kind === 'AREA' || node.icon) && { icon: iconOf(node) }) })),
     changed: [
       ...changed.map((node, i) => {
         const was = before[i]!;
         return changeOf(node, {
           ...(node.name !== was.name && { name: node.name }), ...(namesText(node.names) !== namesText(was.names) && { names: node.names }),
-          ...(iconName(node.code, node.icon) !== iconName(was.code, was.icon) && { icon: node.icon }), ...(node.hidden !== was.hidden && { hidden: node.hidden }),
+          ...(iconOf(node) !== iconOf(was) && { icon: node.icon }), ...(node.hidden !== was.hidden && { hidden: node.hidden }),
           ...(node.parentCode !== was.parentCode && { parentCode: node.parentCode }), ...(numbers.has(node) && { sortOrder: numbers.get(node) }),
         });
       }),

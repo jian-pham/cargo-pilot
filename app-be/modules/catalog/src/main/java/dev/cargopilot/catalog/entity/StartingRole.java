@@ -34,6 +34,13 @@ public class StartingRole extends BaseEntity {
         controls.removeIf(control -> control.programCode().equals(program) && codes.contains(control.controlCode()));
     }
 
+    /** When the code of a program changed. */
+    public void renameProgram(String from, String to) {
+        var had = controls.stream().filter(control -> control.programCode().equals(from)).toList();
+        had.forEach(controls::remove);
+        had.forEach(control -> controls.add(new StartingControl(to, control.controlCode())));
+    }
+
     public String getCode() {
         return code;
     }

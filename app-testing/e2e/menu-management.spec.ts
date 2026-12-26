@@ -58,6 +58,24 @@ test('AC-1, AC-6 a renamed group is seen in this company only, and goes back to 
   await expect(row(page, 'GROUP:MDM_CMP')).toContainText('Companies');
 });
 
+test('AC-30 an icon that is chosen for a group and a screen is in the menu at the side', async ({ page }) => {
+  await openMenu(page);
+  await page.getByTestId('fold-MDM').click();
+  await page.getByTestId('fold-MDM_CMP').click();
+  for (const key of ['GROUP:MDM_CMP', 'PROGRAM:MDM_CMP_PTN']) {
+    await cell(page, key, 'icon').dblclick();
+    await page.getByRole('option', { name: 'Star', exact: true }).click();
+    await expect(cell(page, key, 'icon')).toHaveText('Star');
+  }
+  await saveTable(page);
+  await page.getByTestId('area-MDM').click();
+  await expect(page.getByRole('heading', { name: 'Companies' }).locator('svg')).toHaveCount(1);
+  await expect(page.getByTestId('menu-MDM_CMP_PTN').locator('svg.lucide-star')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Places' }).locator('svg')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await toStandard(page);
+});
+
 test('AC-3 a hidden screen leaves the menu, and its address still opens', async ({ page }) => {
   await openMenu(page);
   await page.getByTestId('fold-MDM').click();

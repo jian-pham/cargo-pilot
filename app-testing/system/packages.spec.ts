@@ -34,7 +34,7 @@ async function toggle(page: Page, code: string, ...names: (string | RegExp)[]) {
   await expect(page.locator('.gn-editor')).toHaveCount(0);
 }
 
-test('packages are added and changed in the cells, and saved together', async ({ page }) => {
+test('menu AC-33 packages are added and changed in the cells, and saved together', async ({ page }) => {
   await needPrograms(page, 'MDM_CMP_PTN', 'MDM_LOC_LCN');
   await open(page, '/system/en/packages');
   const prefix = uniqueCode('P').toUpperCase();
@@ -73,8 +73,14 @@ test('packages are added and changed in the cells, and saved together', async ({
 
   // The record is only read.
   await openRow(page, `${prefix}2`);
-  await expect(panel(page)).toContainText('Locations');
   await expect(panel(page).getByTestId('action-edit')).toHaveCount(0);
+  // menu AC-33: its programs are in a tab of their own, as the tree of the menu.
+  await panel(page).getByTestId('view-programs').click();
+  const line = (key: string) => panel(page).locator(`.gn-pane-center [data-row-id="${key}"]`);
+  for (const key of ['AREA:MDM', 'GROUP:MDM_LOC', 'MDM_LOC_LCN']) await expect(line(key)).toBeVisible();
+  await expect(line('GROUP:MDM_CMP')).toHaveCount(0);
+  await panel(page).getByTestId('fold-MDM_LOC').click();
+  await expect(line('MDM_LOC_LCN')).toHaveCount(0);
 });
 
 test('a wrong package is marked at its cell, and nothing is saved', async ({ page }) => {

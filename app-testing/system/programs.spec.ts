@@ -23,7 +23,7 @@ test('a program is found below its area and group, read, and renamed in its cell
   await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(0);
   await cell(page, 'AREA:MDM', 'name').dblclick();
   await expect(row(page, 'GROUP:MDM_CMP')).toHaveCount(0);
-  await page.getByTestId('search').fill('doi tac');
+  await page.getByTestId('search').fill('trade partners');
   await page.getByTestId('search').press('Enter');
   // Only what matches, and the levels that lead to it. Some of it is not built.
   await expect(row(page, 'AREA:ADM')).toHaveCount(0);
@@ -91,50 +91,6 @@ test('AC-13 programs are turned off and on in the table, and only off asks, once
   for (const one of [partners, locations]) await expect(one).toBeChecked();
 });
 
-test('AC-10 a name is written in a chosen language, and shown in the language of the reader, or else the main one', async ({ page }) => {
-  const partner = (await call(page, 'get', '/programs')).find(({ code }: { code: string }) => code === 'MDM_CMP_PTN');
-  await call(page, 'put', '/programs/MDM_CMP_PTN', { version: partner.version, names: { vi: 'Đối tác' } });
-  await open(page, '/system/en/programs?q=MDM_CMP_PTN');
-  const names = cell(page, 'MDM_CMP_PTN', 'names');
-  await names.dblclick();
-  const name = cellEditor(page, 'Names in other languages');
-  const language = cellEditor(page, 'Language');
-  const choose = async (one: string) => { await language.click(); await page.getByRole('option', { name: one, exact: true }).click(); };
-  await expect(language).toHaveText('Tiếng Việt');
-  await expect(name).toHaveValue('Đối tác');
-  await name.fill('Khách hàng');
-  // Each keeps its text while the other one is shown, and one save takes both.
-  await choose('English');
-  await expect(name).toBeFocused();
-  await expect(name).toHaveValue('');
-  await name.fill('Customers');
-  await choose('Tiếng Việt');
-  await expect(name).toHaveValue('Khách hàng');
-  // The same with the keys only.
-  await page.keyboard.press('Shift+Tab');
-  await expect(language).toBeFocused();
-  await page.keyboard.press('Home');
-  await page.keyboard.press('Enter');
-  await expect(name).toBeFocused();
-  await expect(name).toHaveValue('Customers');
-  await page.keyboard.press('Enter');
-  await saveTable(page);
-  for (const part of ['vi: Khách hàng', 'en: Customers']) await expect(row(page, 'MDM_CMP_PTN')).toContainText(part);
-  await names.dblclick();
-  await choose('English');
-  await name.fill('');
-  await page.keyboard.press('Enter');
-  await saveTable(page);
-  await expect(row(page, 'MDM_CMP_PTN')).not.toContainText('en:');
-  await expect(row(page, 'MDM_CMP_PTN')).toContainText('Trade partners');
-  await page.goto('/system/vi/programs?q=MDM_CMP_PTN');
-  await expect(row(page, 'MDM_CMP_PTN')).toContainText('Khách hàng');
-  await call(page, 'put', '/programs/MDM_CMP_PTN', { version: (await call(page, 'get', '/programs')).find(({ code }: { code: string }) => code === 'MDM_CMP_PTN').version, names: {} });
-  await page.reload();
-  // The own names are gone, so that of the product counts again.
-  await expect(row(page, 'MDM_CMP_PTN')).toContainText('Đối tác');
-});
-
 test('AC-11, AC-12 an entry moved to the first place is first in the menu and in the programs, and each list leads to the other', async ({ page }) => {
   const programs = () => page.locator('[data-row-id^="ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
   const entries = () => page.locator('[data-row-id^="PROGRAM:ADM_ORG_"]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
@@ -197,12 +153,10 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
   await expect(field(page, 'code')).toHaveValue('MDM_CMP_');
   await field(page, 'code').fill(code.toLowerCase());
   await field(page, 'name').fill('Visits');
-  await field(page, 'names').fill('Thăm khách');
   await submit(page);
   await confirmSave(page);
   await expect(page).toHaveURL(new RegExp(`open=${code}$`));
-  await expect(panel(page)).toContainText('No company sees an added program until one of its packages has it.');
-  await expect(panel(page)).toContainText('vi: Thăm khách');
+  await expect(panel(page)).toContainText('No company sees an added program until one of its packages has it and the standard menu shows it.');
   await expect(row(page, code)).toContainText('Visits');
   await expect(page.getByTestId(`on-${code}`)).toBeChecked();
   const menu = (await call(page, 'get', '/menu')).filter((one: { parentCode: string }) => one.parentCode === 'MDM_CMP');
@@ -315,12 +269,12 @@ test('AC-24 the buttons of an added program are checked, and one of the product 
   await expect(panel(page).getByTestId('action-edit')).toHaveCount(0);
 });
 
-test('AC-26 a reserved program is listed as not built, and is added with its code and name', async ({ page }) => {
+test('AC-26 a reserved program is listed without a page and a state, and is added with its code and name', async ({ page }) => {
   await open(page, '/system/en/programs');
   const reserved = (await call(page, 'get', '/programs')).find((one: { reserved?: boolean }) => one.reserved);
   await find(page, reserved.code);
   const line = row(page, reserved.code);
-  await expect(line).toContainText('Not built');
+  await expect(line).toContainText('No page yet');
   await expect(line.getByRole('switch')).toHaveCount(0);
   await openRow(page, reserved.code);
   await expect(panel(page)).toContainText('The product keeps this code');
@@ -342,7 +296,7 @@ test('AC-26 a reserved program is listed as not built, and is added with its cod
   await page.getByTestId('action-list-delete').click();
   await page.getByTestId('action-table-save').click();
   await confirmSave(page);
-  await expect(line).toContainText('Not built');
+  await expect(line.getByRole('switch')).toHaveCount(0);
   // Nobody can put one in a package.
   // Its cell can be edited once the programs have come.
   const programs = page.waitForResponse(/\/api\/system\/programs$/);
@@ -351,6 +305,83 @@ test('AC-26 a reserved program is listed as not built, and is added with its cod
   await cell(page, 'BASIC', 'programs').dblclick();
   await expect(page.getByRole('option', { name: 'Trade partners', exact: true })).toBeVisible();
   await expect(page.getByRole('option', { name: reserved.name, exact: true })).toHaveCount(0);
+});
+
+test('AC-31 the code of an added program is changed in its cell until a package has the program', async ({ page }) => {
+  const [code, other] = [programCode(), programCode()];
+  await open(page, '/system/en/programs?q=MDM_CMP');
+  await call(page, 'post', '/programs', { code, name: 'Visits', controls: [{ code: `${code.slice(-3).toLowerCase()}x:read`, name: 'Open' }] });
+  await page.reload();
+  // One of the product keeps its code.
+  await cell(page, 'MDM_CMP_PTN', 'code').click();
+  await page.keyboard.press('F2');
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+  await cell(page, code, 'code').click();
+  await page.keyboard.type('mdm_cmp_ptn');
+  await page.keyboard.press('Enter');
+  await page.getByTestId('action-table-save').click();
+  await expect(page.locator('.gn-tooltip-error')).toHaveText('This code is already used.');
+  await typeInto(page, code, 'code', other);
+  await saveTable(page);
+  await expect(row(page, code)).toHaveCount(0);
+  await expect(row(page, other)).toContainText('Visits');
+  expect(await found(page, code)).toBeUndefined();
+  expect((await found(page, other)).controls).toHaveLength(1);
+
+  const pack = await call(page, 'post', '/packages', { code: `P${code}`, name: 'With it', maxUsers: 1, programs: [other] });
+  await page.reload();
+  await cell(page, other, 'code').click();
+  await page.keyboard.press('F2');
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+  await call(page, 'put', `/packages/${pack.id}`, { name: pack.name, maxUsers: 1, programs: ['MDM_CMP_PTN'], version: pack.version });
+  await call(page, 'delete', `/programs/${other}`);
+});
+
+test('AC-32 the page of a program is read, and an added one has none yet', async ({ page }) => {
+  const code = programCode();
+  await open(page, '/system/en/programs?q=MDM_CMP');
+  await call(page, 'post', '/programs', { code, name: 'Visits' });
+  await page.reload();
+  await expect(cell(page, 'MDM_CMP_PTN', 'page')).toHaveText('modules/master/partner');
+  await expect(cell(page, code, 'page')).toHaveText('No page yet');
+  await cell(page, code, 'page').click();
+  await page.keyboard.press('F2');
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+  await call(page, 'delete', `/programs/${code}`);
+});
+
+test('AC-27, AC-29 an added program is out of the menu until it is shown there, and may have another name there', async ({ page }) => {
+  const code = programCode();
+  await open(page, '/system/en/programs?q=MDM_CMP');
+  await call(page, 'post', '/programs', { code, name: 'Visits' });
+  await page.reload();
+  await openRow(page, code);
+  await expect(panel(page)).toContainText('The standard menu does not show this program.');
+  await panel(page).getByTestId('link-menu').click();
+  await expect(page).toHaveURL(new RegExp(`/menu\\?open=PROGRAM\\.${code}$`));
+  const entry = `PROGRAM:${code}`;
+  await expect(row(page, entry)).toContainText('Visits');
+  await panel(page).filter({ visible: true }).getByTestId('action-close-panel').click();
+  const shown = page.getByTestId(`shown-${code}`);
+  await expect(shown).not.toBeChecked();
+  await shown.click();
+  await saveTable(page);
+  await expect(shown).toBeChecked();
+
+  // The menu follows the main name until it has one of its own.
+  const { version } = await found(page, code);
+  await call(page, 'put', `/programs/${code}`, { version, name: 'Tours' });
+  await page.goto(`/system/en/menu?open=PROGRAM.${code}`);
+  await panel(page).filter({ visible: true }).getByTestId('action-close-panel').click();
+  await expect(cell(page, entry, 'name')).toHaveText('Tours');
+  await typeInto(page, entry, 'name', 'Our tours');
+  await saveTable(page);
+  await page.goto(`/system/en/programs?q=MDM_CMP&open=${code}`);
+  await expect(panel(page)).toContainText('Tours');
+  await expect(panel(page)).not.toContainText('The standard menu does not show');
+  await expect(row(page, code)).toContainText('Tours');
+  await expect(row(page, code)).not.toContainText('Our tours');
+  await call(page, 'delete', `/programs/${code}`);
 });
 
 test('closing a record asks first when its form is not saved', async ({ page }) => {

@@ -14,9 +14,10 @@ import org.hibernate.type.SqlTypes;
 @Table(schema = "catalog")
 public class Program extends BaseEntity {
     private String code;
-    /** The main name of the product. What the system administrator calls it is a {@link MenuSetting}. */
+    /** The main name. What the menu calls it is a {@link MenuSetting}. */
     private String name;
 
+    /** Those of the release. Nobody changes them here: other names belong to the menu. */
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, String> names;
 
@@ -30,16 +31,15 @@ public class Program extends BaseEntity {
     private boolean own;
 
     /** The place in its group. Null for one of the product, which has it in each company's database. */
-    @Column(updatable = false)
     private Integer sortOrder;
 
     protected Program() {}
 
     /** One that the system administrator adds. Only a package gives it to a company. */
-    public Program(String code, String name, Map<String, String> names, int sortOrder) {
+    public Program(String code, String name, int sortOrder) {
         this.code = code;
         this.name = name;
-        this.names = names;
+        this.names = Map.of();
         this.sortOrder = sortOrder;
         this.sold = true;
         this.active = true;
@@ -50,8 +50,18 @@ public class Program extends BaseEntity {
         return code;
     }
 
+    /** Another code, at this place in the group that it names. */
+    public void rename(String code, int sortOrder) {
+        this.code = code;
+        this.sortOrder = sortOrder;
+    }
+
     public String getName() {
         return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 
     /** By language. One that is missing reads {@link #getName}. */

@@ -12,7 +12,7 @@ import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
-import { usePrograms } from '../programs/hooks';
+import { useProgramNames, usePrograms } from '../programs/hooks';
 import { usePackages, useSavePackages } from './hooks';
 import { PackagePanel } from './PackagePanel';
 import type { Package } from './types';
@@ -29,8 +29,9 @@ export function PackageList() {
   const panel = useSystemPanel('packages');
   const [search, change] = useListSearch();
   const programs = usePrograms().data?.data;
-  const options = useMemo(() => (programs ?? []).filter(({ sold }) => sold).map(({ code, name }) => ({ value: code, label: name })), [programs]);
-  const namesOf = (codes: string[]) => codes.map((code) => programs?.find((program) => program.code === code)?.name ?? code).join(', ');
+  const nameOf = useProgramNames();
+  const options = useMemo(() => (programs ?? []).filter(({ sold }) => sold).map(({ code }) => ({ value: code, label: nameOf(code) })), [programs, nameOf]);
+  const namesOf = (codes: string[]) => codes.map(nameOf).join(', ');
   /** A change reaches every company that has the package, and what it loses is said first. */
   const question = ({ changed, before }: TableChanges<Package>) => {
     const count = before.reduce((sum, { tenants }) => sum + tenants, 0);

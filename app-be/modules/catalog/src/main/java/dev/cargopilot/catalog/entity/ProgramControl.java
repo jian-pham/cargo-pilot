@@ -37,6 +37,11 @@ public class ProgramControl extends BaseEntity {
         this.sortOrder = sortOrder;
     }
 
+    /** When the code of the program changed. */
+    public void setProgramCode(String programCode) {
+        this.programCode = programCode;
+    }
+
     public String getProgramCode() {
         return programCode;
     }

@@ -63,6 +63,10 @@ class AddedProgramTest extends CompanyTest {
         return done("PUT", PROGRAMS + "/" + CODE, system, "{%s,\"version\":%d}".formatted(fields, find(PROGRAMS, CODE).path("version").asInt()));
     }
 
+    private JsonNode arrange(String fields) throws Exception {
+        return done("PUT", MENU + "/PROGRAM/" + CODE, system, "{%s,\"version\":%s}".formatted(fields, find(MENU, CODE).path("version")));
+    }
+
     private void sell(long id, String programs) throws Exception {
         String path = "/api/system/packages/" + id;
         var pack = done("GET", path, system, null);
@@ -99,8 +103,8 @@ class AddedProgramTest extends CompanyTest {
 
     @Test
     void ac17And19And20AnAddedProgramIsArrangedLikeAnyOtherAndGoesAgain() throws Exception {
-        var added = add(CODE, ",\"names\":{\"vi\":\"Tham\"}");
-        assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"name\":\"Visits\",\"names\":{\"vi\":\"Tham\"},\"active\":true,\"fixed\":false,\"own\":true,"
+        var added = add(CODE, "");
+        assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"name\":\"Visits\",\"active\":true,\"fixed\":false,\"own\":true,"
                 + "\"reserved\":false,\"sold\":true,\"packages\":0,\"controls\":[],\"version\":0}");
         assertThat(lastLog()).startsWith("ADD_PROGRAM sysadmin - ").contains(CODE);
         assertThat(find(PROGRAMS, CODE)).isEqualTo(added);
@@ -111,7 +115,7 @@ class AddedProgramTest extends CompanyTest {
             }
         });
         assertThat(group).endsWith(CODE);
-        assertThat(find(MENU, CODE).path("hidden").asBoolean()).isFalse();
+        assertThat(find(MENU, CODE).path("hidden").asBoolean()).as("until the standard shows it").isTrue();
 
         // The company is opened after it was added, so its list and that of the catalog are compared with an added program there.
         long id = open("addedto", 9, null);
@@ -120,11 +124,14 @@ class AddedProgramTest extends CompanyTest {
         assertThat(seen(admin, CODE).isNull()).isTrue();
         sell(id, "\"MDM_CMP_PTN\",\"MDM_CMP_ZZZ\"");
         assertThat(seen(admin, CODE).path("name").asString()).isEqualTo("Visits");
+        assertThat(seen(admin, CODE).path("hidden").asBoolean()).as("AC-27").isTrue();
+        assertThat(arrange("\"hidden\":false").path("changed")).as("nothing to go back to").isEmpty();
+        assertThat(seen(admin, CODE).path("hidden").asBoolean()).isFalse();
         assertThat(seen(tokenFor("addedto", "viewer"), CODE).isNull()).as("no button, so no role has it").isTrue();
         assertThat(seen(token("addednot", "admin"), CODE).isNull()).isTrue();
 
         change("\"name\":\"Calls\"");
-        done("PUT", MENU + "/PROGRAM/" + CODE, system, "{\"parentCode\":\"ADM_ORG\",\"version\":%d}".formatted(find(MENU, CODE).path("version").asInt()));
+        arrange("\"parentCode\":\"ADM_ORG\"");
         assertThat(seen(admin, CODE).path("name").asString()).isEqualTo("Calls");
         assertThat(seen(admin, CODE).path("group").path("code").asString()).isEqualTo("ADM_ORG");
         change("\"active\":false");
@@ -140,6 +147,43 @@ class AddedProgramTest extends CompanyTest {
         assertThat(find(MENU, CODE).isNull()).isTrue();
         refused(404, "notFound", "DELETE", PROGRAMS + "/" + CODE, system, null);
         refused(409, "programOfProduct", "DELETE", PROGRAMS + "/MDM_CMP_PTN", system, null);
+    }
+
+    @Test
+    void ac31TheCodeOfAnAddedProgramChangesUntilAPackageHasIt() throws Exception {
+        String other = "ADM_ORG_ZZZ";
+        String starting = "/api/system/starting-roles/VIEWER/controls";
+        add(CODE, ",\"controls\":" + BUTTONS);
+        arrange("\"hidden\":false,\"name\":\"Shown\",\"icon\":\"star\",\"sortOrder\":3");
+        done("PUT", starting, system, "{\"controls\":[\"partner:read\",\"location:read\",\"visit:read\"],\"version\":%d}".formatted(done("GET", starting, system, null).path("version").asInt()));
+
+        refusedField("newCode", "PUT", PROGRAMS + "/" + CODE, "{\"newCode\":\"wrong\",\"version\":0}");
+        refusedField("newCode", "PUT", PROGRAMS + "/" + CODE, "{\"newCode\":\"ZZZ_CMP_ONE\",\"version\":0}");
+        refused(409, "conflict", "PUT", PROGRAMS + "/" + CODE, system, "{\"newCode\":\"MDM_CMP_PTN\",\"version\":0}");
+        int partners = find(PROGRAMS, "MDM_CMP_PTN").path("version").asInt();
+        refused(409, "programOfProduct", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"newCode\":\"%s\",\"version\":%d}".formatted(other, partners));
+        refusedField("changed[0].newCode", "POST", PROGRAMS + "/changes", "{\"changed\":[{\"code\":\"%s\",\"newCode\":\"MDM_CMP_PTN\",\"version\":0}]}".formatted(CODE));
+
+        var changed = done("POST", PROGRAMS + "/changes", system, "{\"changed\":[{\"code\":\"%s\",\"newCode\":\"%s\",\"name\":\"Calls\",\"version\":0}]}".formatted(CODE, other)).get(0);
+        assertThat(changed.path("code").asString() + " " + changed.path("name").asString()).isEqualTo(other + " Calls");
+        assertThat(changed.path("controls").findValuesAsString("code")).containsExactly("visit:read", "visit:write");
+        assertThat(changed).isEqualTo(find(PROGRAMS, other));
+        assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains(CODE, other);
+        assertThat(find(PROGRAMS, CODE).isNull() && find(MENU, CODE).isNull()).isTrue();
+        var place = find(MENU, other);
+        assertThat(place.path("name").asString() + " " + place.path("icon").asString() + " " + place.path("hidden").asBoolean() + " " + place.path("parentCode").asString()).isEqualTo("Shown star false ADM_ORG");
+        assertThat(place.path("sortOrder").asInt()).as("at the end of its new group").isGreaterThan(find(MENU, "ADM_ORG_ROL").path("sortOrder").asInt());
+        var rights = done("GET", starting, system, null);
+        assertThat(given(rights)).contains("visit:read");
+        done("PUT", starting, system, "{\"controls\":[\"partner:read\",\"location:read\"],\"version\":%d}".formatted(rights.path("version").asInt()));
+
+        long id = open("renamed", 9, null);
+        sell(id, "\"MDM_CMP_PTN\",\"" + other + "\"");
+        try {
+            refused(409, "programInPackage", "PUT", PROGRAMS + "/" + other, system, "{\"newCode\":\"%s\",\"version\":%d}".formatted(CODE, find(PROGRAMS, other).path("version").asInt()));
+        } finally {
+            sell(id, "\"MDM_CMP_PTN\"");
+        }
     }
 
     /** ADR 0030 */
@@ -168,7 +212,6 @@ class AddedProgramTest extends CompanyTest {
             refusedField("code", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\"x\"}".formatted(code));
         }
         refusedField("name", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\" \"}".formatted(CODE));
-        refusedField("names", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\"x\",\"names\":{\"vi\":\"\"}}".formatted(CODE));
         refused(409, "conflict", "POST", PROGRAMS, system, "{\"code\":\"MDM_CMP_PTN\",\"name\":\"x\"}");
         add("MDM_CMP_ZZZ_002", "");
         refused(409, "conflict", "POST", PROGRAMS, system, "{\"code\":\"MDM_CMP_ZZZ_002\",\"name\":\"x\"}");
@@ -177,7 +220,7 @@ class AddedProgramTest extends CompanyTest {
         String admin = token("acme", "admin");
         assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
         add("OCE_MST_OEM", "");
-        assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isFalse();
+        assertThat(find(MENU, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
         assertThat(find(MENU, "OCE_MST_OEM").path("name").asString()).isEqualTo("Visits");
         assertThat(seen(admin, "OCE_MST_OEM").isNull()).as("acme did not buy it").isTrue();
         done("DELETE", PROGRAMS + "/OCE_MST_OEM", system, null);
@@ -198,8 +241,8 @@ class AddedProgramTest extends CompanyTest {
         all.forEach(program -> codes.add(program.path("code").asString()));
         assertThat(codes).hasSizeGreaterThan(200).containsExactlyInAnyOrderElementsOf(inMenu);
         var reserved = find(PROGRAMS, code);
-        assertThat(reserved.toString()).isEqualTo(("{\"code\":\"OCE_MST_OEM\",\"name\":%s,\"names\":%s,\"active\":false,\"fixed\":false,\"own\":false,\"reserved\":true,"
-                + "\"sold\":false,\"packages\":0,\"controls\":[],\"version\":null}").formatted(find(MENU, code).path("name"), find(MENU, code).path("names")));
+        assertThat(reserved.toString()).isEqualTo(("{\"code\":\"OCE_MST_OEM\",\"name\":%s,\"active\":false,\"fixed\":false,\"own\":false,\"reserved\":true,"
+                + "\"sold\":false,\"packages\":0,\"controls\":[],\"version\":null}").formatted(find(MENU, code).path("name")));
 
         refused(404, "notFound", "PUT", PROGRAMS + "/" + code, system, "{\"active\":true,\"version\":0}");
         refused(404, "notFound", "DELETE", PROGRAMS + "/" + code, system, null);
