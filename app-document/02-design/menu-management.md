@@ -167,6 +167,42 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 The editor is `src/common/menu`, the grid of rights `src/common/rights`. `app-testing/mock/system.mjs`
 answers the calls of the system administrator too.
 
+## What a program is, and how it is shown
+
+**Proposed on 2026-12-26, not approved yet, not built.** Business: [the section of the same name](../01-business/menu-and-programs.md#what-a-program-is-and-how-it-is-shown).
+
+| Subject | Design |
+| --- | --- |
+| Main name | Programs writes `name` of `catalog.program`, no longer `menu_setting`. `CatalogCopy` puts it on the entry of the product before the standard is applied, so the menu follows it |
+| Names set until now | Stay in `menu_setting` and count as names of the menu. Programs then shows the main name again for a program that was renamed there |
+| Hidden at first | Every program of the product and every added one enters the tree with `hidden` true. A migration of the catalog writes `hidden` false into `menu_setting` for each program that is in the catalog then and has no value of its own there. Those of `NeededPrograms` are never hidden, as today |
+| Icon | The check that allows an `icon` for an `AREA` only goes, in `menu_setting` of both databases, and with it the refusal in `MenuLayer`. `GET /api/context` also gives the `icon` of the group and of the program. The panel draws one only where it was chosen |
+| Change of a code | The row in `POST /api/system/programs/changes`, and the body of `PUT`, may have `newCode`. One transaction changes `program`, `program_control`, `starting_role_control` and `menu_setting` of the catalog. If the new code is of another group, the program goes to the end of that group, unless the menu had moved it |
+| Refusals of it | As for a new code; 409 `programOfProduct`, `programInPackage`. A company's own setting for the old code stays behind without effect, as for a deleted program |
+| Page | A script reads `src/shell/pages.ts`, the only index, and writes the folder of each code to a file in `src/common/navigation`, because `/system` may not import the shell. `scripts/check.sh` fails when the file is out of date. Pages of the trial are left out |
+| Calls | `names` leaves the bodies of `/api/system/programs`. `packages` stays in the answer: the question before turning one off needs it |
+
+| Screen | Changes |
+| --- | --- |
+| Programs | Columns: name, code, page, buttons, state. The code is edited in its cell where it may be changed. The form for a new one loses the other names and says that the program must be shown in the menu |
+| Standard menu, and the menu of a company | The icon can be chosen in every row. The rest is as built |
+| Packages | `RecordPanel` gets the tabs "Details" and "Programs". The second is the tree of `program-tree.ts`, only to read. Which programs a package has is still changed in the cell of the list |
+
+**Rejected alternatives**
+
+- **Entering the page on the screen**, as the legacy system does with an address for each program. The database can only name pages that the deployed version has, and a
+  wrong one breaks the screen. The owner decided on 2026-12-24 for one index in the source, and on 2026-12-26 for showing it here.
+- **Names by language in both screens**, as the legacy system has them. There they are names of different things: its menus hold no programs. Here one tree holds all three levels.
+- **Changing any code.** Codes stand in the databases of companies, in bookmarks and in the source.
+
+**Tasks**
+
+- [ ] 6. Names and hidden at first: the two sources, the migration, the merge (AC-27, AC-28, AC-29)
+- [ ] 7. Icons on every level, both sites (AC-30)
+- [ ] 8. Change of a code (AC-31)
+- [ ] 9. The page, and the columns of Programs (AC-32)
+- [ ] 10. The tab of a package (AC-33)
+
 ## Rejected alternatives
 
 - **One menu in the catalog, copied to each tenant.** A change must reach many databases and can fail halfway.

@@ -140,6 +140,50 @@ Its buttons:
 
 Not decided: whether other records, such as partners and offices, can be deleted, and what happens to one that is in use. Today they are made inactive.
 
+## What a program is, and how it is shown
+
+**Proposed on 2026-12-26, not approved yet, not built.** The owner described the split and agreed to it in conversation. Once approved, it replaces what the
+table at its end names; until then the sections above are what is built.
+
+The screen **Programs** says what a screen of the application is. The **standard menu** says how it is shown. Each value is set in one of them only.
+
+| Value | Set in | Rule |
+| --- | --- | --- |
+| Code, main name, buttons, on or off | Programs | The code: see "Change of a code" below. More for the buttons comes later and is no part of this |
+| Page | Nowhere, Programs shows it | Read from the running version of the frontend, such as `modules/master/partner`, or "No page yet" |
+| Name shown, names in other languages | Menu | For area, group and program alike. Without a name of its own, a program is shown with the main name from Programs |
+| Icon | Menu | For area, group and program alike, from the fixed list. Until now only an area had one |
+| Place, order, shown or hidden | Menu | As today, for all three levels |
+| Which packages have it | Packages | No column of Programs any more. The side panel of a package gets a tab with its programs as a tree, to read |
+
+1. **A program is shown only when the menu says so.** It must be on in Programs *and* shown in the standard menu. A new one, added or brought by a release,
+   starts hidden. What is shown on the day of the change stays shown. The programs for administration are always shown (rule 8).
+2. Turning a program off still refuses its calls. Hiding it still only tidies the menu (rule 4).
+3. **Change of a code.** Only of an added program that no package has. Its buttons, its rights in the starting roles and its place in the standard menu go with it.
+   Any other code is fixed: packages, rights, bookmarks and the source of the application hold it.
+4. A reserved code has no state. The list shows it in grey with "No page yet", instead of "Not built".
+5. A company's own menu gets the same: names and icons on all three levels.
+
+- **AC-27** Given a program that is added, or that a release brings, then no menu shows it until it is shown in the standard menu; given one that was shown before
+  the change, then it still is.
+- **AC-28** Given a program that is shown in the standard menu, when it is turned off in Programs, then no menu shows it and its calls are refused.
+- **AC-29** Given a main name changed in Programs, then the menu shows it, unless the menu has a name of its own for that program; given a name changed in the menu, then
+  Programs keeps the main name.
+- **AC-30** Given an icon chosen for a group or a program, then the menu of every company shows it, unless the company chose another.
+- **AC-31** Given an added program that no package has, when its code is changed, then its buttons, starting roles and place in the menu are kept; given one that a package has,
+  or one of the product, then it is refused.
+- **AC-32** Given a program with a page, then Programs shows where the page is; given one without, then it shows "No page yet".
+- **AC-33** Given a package, when its tab "Programs" is opened, then its programs stand there as a tree of area, group and program.
+
+| Replaced when approved | By |
+| --- | --- |
+| "The three screens", Program Management: names in both languages | Main name only |
+| "Data": an icon for an area only | An icon on every level |
+| "Adding a program": names in other languages are entered | Entered in the menu |
+| "Adding a program", change of the code: never | Point 3 |
+| "Adding a program", place: visible, and AC-17 | Point 1: hidden at first |
+| AC-26: shown as reserved | Point 4 |
+
 ## Answered by the owner on 2026-12-24
 
 1. A tenant may add areas and groups of its own. Renaming alone is often not enough, and they touch nobody else.
