@@ -46,6 +46,8 @@ type Props<T> = {
   actions?: RowActions<T>;
   /** Its cells are edited, and the changes saved together (ADR 0030). The columns say with `edit` which. */
   table?: TableEditing<T>;
+  /** `false` takes away the small square that copies a cell into the ones next to it, for a table where no two rows share a value. */
+  fillHandle?: false;
   /** A click anywhere on a row, only where the row is itself the thing to set, such as a shortcut. A record has `actions`. */
   onOpen?: (row: T) => void;
   /** Rows can be dragged by a handle in the first column. The list does not move them itself: it shows what `query` says after that. */
@@ -108,7 +110,7 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
  * A list in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found, the way to other pages, and,
  * with `table`, the cells that are edited. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  */
-export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
+export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table, fillHandle, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const { data, error, isPlaceholderData, refetch } = query;
@@ -291,7 +293,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
         <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table && cells.watch)} onPointerDownCapture={() => setResting(lines)} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (!e.defaultPrevented) flipWithKey(e); }}>
           <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={heightOf(table ? Infinity : rowsHeight) + bar} empty={table && empty}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
-              validationMode={table ? 'highlight' : undefined} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
+              validationMode={table ? 'highlight' : undefined} fillHandle={fillHandle} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
               onEditStart={table && (() => table.setTyping(true))} onEditStop={table && (() => table.setTyping(false))}
               onCellClick={({ row: line, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(line.row); }}
               onCellDoubleClick={({ row: line, column, event }) => { if (!(event.target as Element).closest('a, button, [role=switch]')) flipRow(line, column.colId); }}

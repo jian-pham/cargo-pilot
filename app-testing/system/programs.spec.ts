@@ -163,6 +163,17 @@ test('AC-11, AC-12 an entry moved to the first place is first in the menu and in
   await expect.poll(entries).toEqual(['PROGRAM:ADM_ORG_OFC', 'PROGRAM:ADM_ORG_USR', 'PROGRAM:ADM_ORG_VUS', 'PROGRAM:ADM_ORG_ROL']);
 });
 
+test('a cell of the programs has no handle that copies it into others', async ({ page }) => {
+  await open(page, '/system/en/programs?q=MDM_CMP_PTN');
+  await cell(page, 'MDM_CMP_PTN', 'name').click();
+  await expect(cell(page, 'MDM_CMP_PTN', 'name')).toHaveClass(/gn-cell-focus/);
+  await expect(page.locator('.gn-range-handle')).toHaveCount(0);
+  // The customers keep theirs, so the handle is still known by that name.
+  await page.goto('/system/en/customers');
+  await page.locator('.gn-pane-center [data-row-id] [data-col-id="name"]').filter({ visible: true }).first().click();
+  await expect(page.locator('.gn-range-handle').first()).toBeVisible();
+});
+
 test('a screen of administration cannot be turned off', async ({ page }) => {
   await open(page, '/system/en/programs?q=ADM_ORG_USR');
   await expect(page.getByTestId('on-ADM_ORG_USR')).toBeDisabled();

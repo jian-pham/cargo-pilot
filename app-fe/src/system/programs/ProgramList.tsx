@@ -112,7 +112,7 @@ export function ProgramList() {
           <TableButtons table={table} rows={rows?.data}
             add={{ run: add, disabled: !all, hint: chosen?.program?.reserved ? t('newWith', { code: chosen.program.code }) : undefined }} />
         </SearchForm>
-        <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table}
+        <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table} fillHandle={false}
           toRow={panel.id || undefined} empty={t('noMatch', { q })} />
       </Page>
     </ListWithPanel>
