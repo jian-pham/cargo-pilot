@@ -25,6 +25,7 @@ import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSavePrograms } from './hooks';
+import { CodeCell, codeLock } from './CodeCell';
 import { proposalFor, wrongProgramCode } from './new-program';
 import { PageOf } from './PageOf';
 import { ProgramPanel } from './ProgramPanel';
@@ -94,12 +95,9 @@ export function ProgramList() {
       edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, when: built, put: (row, name) => put(row, { name }) },
     },
     {
-      key: 'code', header: system('code'), width: 160, cell: ({ node, program }) => <span className={program?.reserved ? `
-        text-muted-foreground
-      ` : undefined}>{program?.newCode ?? node.code}</span>,
-      // Packages, rights and bookmarks hold the code of any other.
+      key: 'code', header: system('code'), width: 160, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
       edit: {
-        value: ({ program }) => program?.newCode ?? program?.code ?? '', field: 'newCode', required: true, most: 15, upperCase: true, when: ({ program }) => program?.own === true && program.packages === 0,
+        value: ({ program }) => program?.newCode ?? program?.code ?? '', field: 'newCode', required: true, most: 15, upperCase: true, when: ({ program }) => program !== undefined && !codeLock(program),
         check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
       },
     },

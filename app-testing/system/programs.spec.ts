@@ -298,10 +298,10 @@ test('AC-26 a reserved program is listed without a page and a state, and is adde
   await confirmSave(page);
   await expect(line.getByRole('switch')).toHaveCount(0);
   // Nobody can put one in a package.
-  // Its cell can be edited once the programs have come.
-  const programs = page.waitForResponse(/\/api\/system\/programs$/);
+  // Its cell can be edited once the programs and the menu have come.
+  const programs = Promise.all([page.waitForResponse(/\/api\/system\/programs$/), page.waitForResponse(/\/api\/system\/menu$/)]);
   await page.goto('/system/en/packages?q=BASIC');
-  await (await programs).finished();
+  for (const answer of await programs) await answer.finished();
   await cell(page, 'BASIC', 'programs').dblclick();
   await expect(page.getByRole('option', { name: 'Trade partners', exact: true })).toBeVisible();
   await expect(page.getByRole('option', { name: reserved.name, exact: true })).toHaveCount(0);
@@ -312,7 +312,10 @@ test('AC-31 the code of an added program is changed in its cell until a package 
   await open(page, '/system/en/programs?q=MDM_CMP');
   await call(page, 'post', '/programs', { code, name: 'Visits', controls: [{ code: `${code.slice(-3).toLowerCase()}x:read`, name: 'Open' }] });
   await page.reload();
-  // One of the product keeps its code.
+  // One of the product keeps its code, and says so.
+  const lock = (key: string) => cell(page, key, 'code').getByRole('img');
+  await expect(lock('MDM_CMP_PTN')).toHaveAccessibleName('This code comes with the product and cannot be changed.');
+  await expect(lock(code)).toHaveCount(0);
   await cell(page, 'MDM_CMP_PTN', 'code').click();
   await page.keyboard.press('F2');
   await expect(page.locator('.gn-editor')).toHaveCount(0);
@@ -330,6 +333,7 @@ test('AC-31 the code of an added program is changed in its cell until a package 
 
   const pack = await call(page, 'post', '/packages', { code: `P${code}`, name: 'With it', maxUsers: 1, programs: [other] });
   await page.reload();
+  await expect(lock(other)).toHaveAccessibleName('1 package has this program. Take it out of every package to change the code.');
   await cell(page, other, 'code').click();
   await page.keyboard.press('F2');
   await expect(page.locator('.gn-editor')).toHaveCount(0);

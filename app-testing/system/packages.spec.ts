@@ -20,11 +20,11 @@ const PARTNERS = /^Trade partners( 2)?$/;
 const save = (page: Page) => page.getByTestId('action-table-save');
 const question = (page: Page) => page.getByRole('alertdialog');
 const tip = (page: Page) => page.locator('.gn-tooltip-error');
-/** The list with these packages. The programs come in a call of their own, and until then their cells are only read. */
+/** The list with these packages. The programs and their names come in calls of their own, and until then their cells are only read. */
 async function find(page: Page, q: string) {
-  const programs = page.waitForResponse(/\/api\/system\/programs$/);
+  const programs = Promise.all([page.waitForResponse(/\/api\/system\/programs$/), page.waitForResponse(/\/api\/system\/menu$/)]);
   await page.goto(`/system/en/packages?q=${q}`);
-  await (await programs).finished();
+  for (const answer of await programs) await answer.finished();
 }
 /** Checks or unchecks programs in the cell, and closes it. */
 async function toggle(page: Page, code: string, ...names: (string | RegExp)[]) {
@@ -141,11 +141,15 @@ test('saving a package in use says whom it reaches, and what they lose', async (
   await save(page).click();
   await expect(question(page)).toContainText('1 tenant has what you changed.');
   await page.getByTestId('action-cancel').click();
+  // Closing, it gives the keyboard back to the table, which would close an editor that is open already.
+  await expect(question(page)).toHaveCount(0);
 
   await toggle(page, `${prefix}1`, 'Locations');
   await save(page).click();
   await expect(question(page)).toContainText('1 tenant loses the screens of: Locations.');
   await page.getByTestId('action-cancel').click();
+  // Closing, it gives the keyboard back to the table, which would close an editor that is open already.
+  await expect(question(page)).toHaveCount(0);
   await toggle(page, `${prefix}2`, PARTNERS);
   await save(page).click();
   await expect(question(page)).toContainText(new RegExp(`2 tenants lose the screens of: Locations \\(${prefix}1\\); Trade partners( 2)? \\(${prefix}2\\)\\.`));

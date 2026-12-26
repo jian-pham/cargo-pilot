@@ -184,7 +184,7 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 
 | Screen | Changes |
 | --- | --- |
-| Programs | Columns: name, code, page, buttons, state. The code is edited in its cell where it may be changed. The form for a new one loses the other names and says that the program must be shown in the menu |
+| Programs | Columns: name, code, page, buttons, state. The code is edited in its cell where it may be changed. Any other has a lock, which says why when the mouse rests on the cell. The form for a new one loses the other names and says that the program must be shown in the menu |
 | Standard menu, and the menu of a company | The icon can be chosen in every row. The rest is as built |
 | Packages | `RecordPanel` gets the tabs "Details" and "Programs". The second is the tree of `program-tree.ts`, only to read. Which programs a package has is still changed in the cell of the list |
 

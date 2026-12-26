@@ -12,6 +12,8 @@ import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
+import { useMenuNodes } from '@/common/menu/hooks';
+import { systemApi } from '../session/client';
 import { useProgramNames, usePrograms } from '../programs/hooks';
 import { usePackages, useSavePackages } from './hooks';
 import { PackagePanel } from './PackagePanel';
@@ -28,7 +30,9 @@ export function PackageList() {
   const system = useTranslations('system');
   const panel = useSystemPanel('packages');
   const [search, change] = useListSearch();
-  const programs = usePrograms().data?.data;
+  const sellable = usePrograms().data?.data;
+  // The names are those of the menu. If they came later, they would close the cell that is open.
+  const programs = useMenuNodes(systemApi).isPending ? undefined : sellable;
   const nameOf = useProgramNames();
   const options = useMemo(() => (programs ?? []).filter(({ sold }) => sold).map(({ code }) => ({ value: code, label: nameOf(code) })), [programs, nameOf]);
   const namesOf = (codes: string[]) => codes.map(nameOf).join(', ');
