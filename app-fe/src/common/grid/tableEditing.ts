@@ -7,7 +7,7 @@ import { type Question, type SaveQuestion, useSaveQuestion } from '@/common/comp
 /** A row as the grid holds it. What is typed goes into `typed`, by the key of its column, never into the record of the query cache. */
 export type TableLine<T> = { row: T; typed: Record<string, string>; isNew?: true };
 /** A row that is not saved yet. `row` is the record with what was typed. The line stays the same object, so that the grid keeps its editor and its undo. */
-type Draft<T> = { key: string; line: TableLine<T>; row: T };
+type Draft<T> = { key: string; line: TableLine<T>; row: T; /** Saving deletes it. */ deleted?: true };
 /** What is wrong with one field of a row. The field `version` stands for the whole row. */
 type Refusal = { field: string; code: string; message: string };
 type Refused = Record<string, Refusal[]>;
@@ -24,7 +24,7 @@ type Cells = {
 };
 
 /** Everything that waits. `before` has the rows of `changed` as the backend has them. */
-export type TableChanges<T> = { added: T[]; changed: T[]; before: T[] };
+export type TableChanges<T> = { added: T[]; changed: T[]; before: T[]; deleted: T[] };
 
 type Options<T> = {
   /** Must be the same function at every drawing. A row from `asNew` needs a key of its own too. */
@@ -37,15 +37,19 @@ type Options<T> = {
   submit: (changes: TableChanges<T>) => Promise<unknown>;
   /** Another question before saving than the usual one, which comes when this gives nothing. Asked once for the whole table. */
   question?: SaveQuestion | ((changes: TableChanges<T>) => SaveQuestion | undefined);
+  /** For a table whose records can be deleted: whether this one can. It waits for Save like any other change. */
+  canDelete?: (row: T) => boolean;
+  /** What deleting means here, for the question before saving. */
+  deleteText?: string;
 };
 const IDLE = { sending: false, error: null as unknown, refused: {} as Refused };
 
-function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
+function refusalsOf<T>(error: unknown, lists: Record<string, Draft<T>[]>) {
   const refused: Refused = {};
   if (!(error instanceof ApiFailure)) return refused;
   for (const { name, code, message } of error.error.fields) {
-    const [, list, at, field] = /^(added|changed)\[(\d+)\]\.(\w+)$/.exec(name) ?? [];
-    const draft = list && (list === 'added' ? added : changed)[Number(at)];
+    const [, list, at, field] = /^(added|changed|deleted)\[(\d+)\]\.(\w+)$/.exec(name) ?? [];
+    const draft = list && lists[list]![Number(at)];
     if (draft) (refused[draft.key] ??= []).push({ field: field!, code, message });
   }
   return refused;
@@ -55,7 +59,7 @@ function refusalsOf<T>(error: unknown, added: Draft<T>[], changed: Draft<T>[]) {
  * The cells of a `CargoListGrid` are edited like those of a spreadsheet. Changes wait in the table and are saved together (ADR 0030). The way
  * of every table that shows all fields. Give the result to the list as `table`, and to `TableButtons`.
  */
-export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Options<T>) {
+export function useTableEditing<T>({ rowKey, name, blank, submit, question, canDelete, deleteText }: Options<T>) {
   const t = useTranslations('common');
   const complete = useSaveQuestion();
   const [drafts, setDrafts] = useState<Draft<T>[]>([]);
@@ -102,11 +106,23 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
     for (const { line, row, same, fields: touched } of rows) {
       const key = rowKey(line.row);
       const old = next.find((draft) => draft.key === key);
+      if (old?.deleted) continue;
       fields.set(key, touched);
       if (same && !line.isNew) next = next.filter((draft) => draft !== old);
       else next = old ? next.map((draft) => (draft === old ? { key, line, row } : draft)) : [...next, { key, line, row }];
     }
     keep(next, (key, field) => fields.get(key)?.includes(field) === true);
+  }
+  /** A new row is only taken back. Any other waits to be deleted, and what was typed in it is given up. */
+  function remove(row: T) {
+    if (sending) return;
+    cells.current?.close();
+    const key = rowKey(row);
+    const old = kept.current.find((draft) => draft.key === key);
+    if (old?.line.isNew) return drop((draft) => draft === old);
+    const as = old?.line.row ?? row;
+    keep([...kept.current.filter((draft) => draft !== old), { key, line: { row: as, typed: {} }, row: as, deleted: true }], (one) => one === key);
+    setVersion((now) => now + 1);
   }
   function add(make: (n: number) => T) {
     if (sending) return;
@@ -127,9 +143,18 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
       return cells.current?.show(wrong);
     }
     const added = kept.current.filter(({ line }) => line.isNew);
-    const changed = kept.current.filter(({ line }) => !line.isNew);
-    const changes = { added: added.map(({ row }) => row), changed: changed.map(({ row }) => row), before: changed.map(({ line }) => line.row) };
-    if (!answered) return setAsked({ ...complete(typeof question === 'function' ? question(changes) : question, added.length + changed.length), open: true });
+    const deleted = kept.current.filter((draft) => draft.deleted);
+    const changed = kept.current.filter((draft) => !draft.line.isNew && !draft.deleted);
+    const changes = { added: added.map(({ row }) => row), changed: changed.map(({ row }) => row), before: changed.map(({ line }) => line.row), deleted: deleted.map(({ row }) => row) };
+    const others = added.length + changed.length;
+    if (!answered) {
+      const own = typeof question === 'function' ? question(changes) : question;
+      const asks: SaveQuestion | undefined = !deleted.length ? own : {
+        title: t('deleteRowsTitle', { count: deleted.length }), action: t('save'), danger: true,
+        text: [t('deleteRowsText', { names: changes.deleted.map(name).join(', ') }), deleteText, (typeof own === 'string' ? own : own?.text) ?? (others > 0 && t('saveOthersText', { count: others }))].filter(Boolean).join(' '),
+      };
+      return setAsked({ ...complete(asks, others), open: true });
+    }
     setState({ ...IDLE, sending: true });
     try {
       await submit(changes);
@@ -138,10 +163,10 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
       setVersion((now) => now + 1);
       setState(IDLE);
       // Not above the table, which would move down and up again. Loaded when it is needed, as the shell does.
-      const count = added.length + changed.length;
+      const count = others + deleted.length;
       void import('@/common/ui/sonner').then(({ toast }) => toast.success(t('changesSaved', { count })));
     } catch (failure) {
-      const refused = refusalsOf(failure, added, changed);
+      const refused = refusalsOf(failure, { added, changed, deleted });
       setState({ ...IDLE, error: failure, refused });
       cells.current?.show(refused);
     }
@@ -161,7 +186,9 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question }: Op
     /** What waits, by the key of its row. `row` is as it was read, or as it was added. For a list that decides itself which rows it shows. */
     waiting: drafts.map(({ key, line }) => ({ key, row: line.row, isNew: line.isNew === true })),
     arrived: () => setFresh(null),
-    stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : 'changed' as const); },
+    stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : draft.deleted ? 'deleted' as const : 'changed' as const); },
+    /** Undefined where nothing can be deleted. */
+    canDelete, remove,
     refusals: drafts.flatMap(({ key, row }) => (refused[key] ? [{ key, name: name(row), fields: refused[key] }] : [])),
     commit: () => void commit(),
     asked, answer: (yes: boolean) => { setAsked((now) => now && { ...now, open: false }); agreed.current = yes; },

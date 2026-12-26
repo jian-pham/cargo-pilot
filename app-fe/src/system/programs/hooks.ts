@@ -23,15 +23,10 @@ export function useSaveProgram() {
 /** Everything or nothing. */
 export function useSavePrograms() {
   const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (changed: (Pick<Program, 'code' | 'version'> & Partial<Program>)[]) => systemApi.post<Program[]>('/programs/changes', { changed }), onSettled });
+  return useMutation({ mutationFn: (changes: { changed: (Pick<Program, 'code' | 'version'> & Partial<Program>)[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
 }
 
 export function useAddProgram() {
   const onSettled = useProgramsChanged();
   return useMutation({ mutationFn: (program: NewProgram) => systemApi.post<Program>('/programs', program), onSettled });
-}
-
-export function useDeleteProgram() {
-  const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (code: string) => systemApi.delete(`/programs/${code}`), onSettled });
 }

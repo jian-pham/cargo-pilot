@@ -225,7 +225,7 @@ test('the keys open the menu of a row and its cells, and neither they nor a doub
   await open(page, '/system/en/customers?q=DEMO');
   await cell(page, 'DEMO', 'code').click();
   await page.keyboard.press('Shift+F10');
-  await expect(rowEntry(page, 'view')).toBeVisible();
+  await expect(rowEntry(page, 'detail')).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /^(Edit|Delete)$/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
@@ -275,7 +275,7 @@ test('one refused row stops all, and is marked at its cell', async ({ page }) =>
 
   // A new row has no record to view, and can be taken away.
   await openMenu(page, row(page, 'new-1'));
-  await expect(rowEntry(page, 'view')).toHaveCount(0);
+  await expect(rowEntry(page, 'detail')).toHaveCount(0);
   await rowEntry(page, 'undo').click();
   await expect(wrong(page)).toHaveCount(0);
 
@@ -410,10 +410,9 @@ test('the panel of a customer has a tab with the table of its tenants', async ({
     packageCode: 'BASIC', startsOn: '2026-01-01', endsOn: null,
     connection: { host: DB_HOST, port: 5432, databaseName: `cargopilot_${tenant}`, username: `cargopilot_${tenant}`, password: DB_PASSWORD, poolSize: 5 },
   });
-  // The menu of a row leads straight to that tab.
   await page.reload();
   await expect(panel(page).getByTestId('view-details')).toHaveAttribute('aria-selected', 'true');
-  await openRow(page, code, 'tenants');
+  await panel(page).getByTestId('view-tenants').click();
   await expect(panel(page).getByTestId('view-tenants')).toHaveAttribute('aria-selected', 'true');
   const line = panel(page).locator(`.gn-pane-center [data-row-id="${tenant}"]`);
   for (const text of ['Initech', 'Basic', 'Preparing']) await expect(line).toContainText(text);

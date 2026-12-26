@@ -16,7 +16,7 @@ public interface MenuService {
     /** Sets what {@code body} names. A code that nobody has yet makes an area or a group of the company's own. */
     MenuEntry change(MenuKind kind, String code, MenuChange body, RequestContext caller);
 
-    /** Saves what was changed in the whole table, or nothing. Answers those entries, the added ones first. */
+    /** Saves what was changed in the whole table, or nothing. Answers those entries, the added ones first, without the deleted ones. */
     List<MenuEntry> save(MenuChanges body, RequestContext caller);
 
     /** Deletes an own entry, which must be empty, and takes any other back to the standard. */

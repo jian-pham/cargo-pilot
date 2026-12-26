@@ -21,8 +21,8 @@ test('a click chooses a row, a double click does no more, and a right click open
   await expect(rowOf(page, 'BLUEOCEAN').getByRole('button')).toHaveCount(0);
 
   await openMenu(page, rowOf(page, 'BLUEOCEAN'));
-  await expect(entries(page)).toHaveText(['View', 'History']);
-  await rowEntry(page, 'view').click();
+  await expect(entries(page)).toHaveText(['Detail']);
+  await rowEntry(page, 'detail').click();
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
   // To read first. The form is one step further, in the panel.
   await expect(panel(page).getByLabel('Name')).toHaveCount(0);
@@ -31,7 +31,7 @@ test('a click chooses a row, a double click does no more, and a right click open
   await expect(panel(page).getByLabel('Name')).toHaveValue(/Blue Ocean/);
   await panel(page).getByTestId('action-cancel-edit').click();
 
-  await openRow(page, 'BLUEOCEAN', 'history');
+  await panel(page).getByTestId('view-history').click();
   await expect(panel(page).getByTestId('view-history')).toHaveAttribute('aria-selected', 'true');
 });
 
@@ -44,7 +44,7 @@ test('the keys open the menu of a row, and from there the row', async ({ page })
   // Enter went to the cell below, as in a spreadsheet.
   await page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true }).click();
   await page.keyboard.press('Shift+F10');
-  await expect(entries(page)).toHaveText(['View', 'History']);
+  await expect(entries(page)).toHaveText(['Detail']);
   // The first entry has the keyboard already.
   await page.keyboard.press('Enter');
   await expect(panel(page).getByRole('heading', { name: 'BLUEOCEAN' })).toBeVisible();
@@ -102,7 +102,7 @@ test('a record lies over the list, with its buttons at the bottom right, to read
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto('/login?redirect=/ADM_ORG_OFC');
   await signIn(page, 'acme', 'admin');
-  await expectOverTheList(page, async () => { await openMenu(page, page.locator('[data-row-id]')); await rowEntry(page, 'view').click(); }, 'action-edit');
+  await expectOverTheList(page, async () => { await openMenu(page, page.locator('[data-row-id]')); await rowEntry(page, 'detail').click(); }, 'action-edit');
   await expectOverTheList(page, () => panel(page).getByTestId('action-edit').click(), 'action-submit');
   // Another part has buttons of its own, or none.
   await panel(page).getByTestId('view-history').click();

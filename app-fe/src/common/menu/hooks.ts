@@ -11,13 +11,13 @@ export const useMenuNodes = (api: MenuApi) => useQuery({ queryKey: KEY, queryFn:
 
 const pathOf = ({ kind, code }: Pick<MenuNode, 'kind' | 'code'>) => `/menu/${kind}/${encodeURIComponent(code)}`;
 
-/** `save` takes everything or nothing. `standard` puts one entry back, or deletes an own one; without an entry the whole menu. The menu at the side is asked for again. */
+/** `save` takes everything or nothing. `standard` puts one entry back; without an entry the whole menu. The menu at the side is asked for again. */
 export function useMenuChanges(api: MenuApi) {
   const client = useQueryClient();
   // Also after a refusal: somebody else may have been faster.
   const onSettled = () => Promise.all([KEY, ['context']].map((queryKey) => client.invalidateQueries({ queryKey })));
   const save = useMutation({
-    mutationFn: (changes: { added?: MenuChange[]; changed: MenuChange[] }) => api.post<MenuNode[]>('/menu/changes', { added: [], ...changes }),
+    mutationFn: (changes: { added?: MenuChange[]; changed: MenuChange[]; deleted?: MenuChange[] }) => api.post<MenuNode[]>('/menu/changes', { added: [], ...changes }),
     onSettled,
   });
   const standard = useMutation({ mutationFn: (node: MenuNode | null) => api.delete(node ? pathOf(node) : '/menu'), onSettled });

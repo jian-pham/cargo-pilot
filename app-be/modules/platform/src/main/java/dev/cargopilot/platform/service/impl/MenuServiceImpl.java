@@ -88,7 +88,8 @@ class MenuServiceImpl implements MenuService {
         var own = settings.findAll();
         var layer = menu.with(own);
         var versions = versions(own);
-        return wanted.stream().map(one -> layer.entry(one.kind(), one.code(), versions.apply(one.kind(), one.code()))).toList();
+        // Those that were deleted are not there any more.
+        return wanted.stream().filter(one -> layer.tree().find(one.kind(), one.code()).isPresent()).map(one -> layer.entry(one.kind(), one.code(), versions.apply(one.kind(), one.code()))).toList();
     }
 
     @Override

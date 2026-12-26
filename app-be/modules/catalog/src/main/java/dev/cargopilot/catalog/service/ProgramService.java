@@ -17,7 +17,7 @@ public interface ProgramService {
     /** Names it, or turns it on or off for every company from the next request. The buttons only of one that was added. */
     SystemProgramResponse change(String code, ProgramChange body);
 
-    /** Saves what was changed in the whole table, or nothing. Answers those programs, in their order. */
+    /** Saves what was changed in the whole table, or nothing. Answers the changed programs, in their order. */
     List<SystemProgramResponse> save(ProgramChanges body);
 
     /** Only one that was added and that no package has. */

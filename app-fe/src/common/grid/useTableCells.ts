@@ -29,7 +29,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
   const canEdit = useCallback((line: TableLine<T>, key: string) => {
     const { table, columns } = latest.current;
     const edit = columns.find((column) => column.key === key)?.edit;
-    return edit !== undefined && !table?.sending && (edit.when?.(line.row, line.isNew === true) ?? true);
+    return edit !== undefined && !table?.sending && table?.stateOf(table.rowKey(line.row)) !== 'deleted' && (edit.when?.(line.row, line.isNew === true) ?? true);
   }, [latest]);
 
   const bind = table?.bind;

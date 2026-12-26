@@ -1,5 +1,5 @@
 'use client';
-import { CopyIcon, EyeIcon } from 'lucide-react';
+import { EyeIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import type { RowActions } from '@/common/grid/rowActions';
@@ -7,7 +7,7 @@ import { cargoColumns } from '@/common/grid/columns';
 import { NewButton } from '@/common/components/NewButton';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
-import { copyOf, formatListSearch, type ListSearch, parseListSearch, tabName } from '@/common/navigation/address';
+import { formatListSearch, type ListSearch, parseListSearch, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
 import { freeNewRecord } from '@/common/navigation/tabs';
@@ -29,10 +29,7 @@ export function RoleList({ search: address, can }: Pick<ScreenProps, 'search' | 
   /** A role opens in a tab of its own (ADR 0026), where it is changed and deleted as well. */
   const open = ({ id }: Role) => nav.push(tabName('ADM_ORG_ROL', id));
   const actions: RowActions<Role> = {
-    of: (r) => [
-      { key: 'view', label: common('view'), icon: EyeIcon, run: () => open(r) },
-      ...(can('role:write') ? [{ key: 'copy', label: t('copy'), icon: CopyIcon, run: () => nav.push(copyOf(freeNewRecord('ADM_ORG_ROL'), r.id)) }] : []),
-    ],
+    of: (r) => [{ key: 'detail', label: common('detail'), icon: EyeIcon, run: () => open(r) }],
   };
   return (
     <div className="grid gap-4">

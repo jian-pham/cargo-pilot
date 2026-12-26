@@ -1,5 +1,5 @@
 'use client';
-import { Undo2Icon } from 'lucide-react';
+import { Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, type KeyboardEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
@@ -83,7 +83,7 @@ type Shared<T> = {
   columns: ListColumn<T>[]; keyOf: (line: Line<T>) => string | number; drawn: (id: string | number, height: number) => void; isOpen?: (row: T) => boolean;
   shownTyped: (key: string, line: Line<T>, cell: (row: T) => ReactNode) => ReactNode | undefined;
   /** For a table that is saved as a whole: whether the row waits, and what the backend said about this cell. */
-  waits: (line: Line<T>) => 'added' | 'changed' | undefined; refusal: (line: Line<T>, column: string) => string | undefined;
+  waits: (line: Line<T>) => ReturnType<TableEditing<T>['stateOf']>; refusal: (line: Line<T>, column: string) => string | undefined;
   isEdited: (column: string, line: Line<T>) => boolean;
 };
 const Columns = createContext<Shared<never> | null>(null);
@@ -239,11 +239,16 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
     e.preventDefault();
     e.stopPropagation();
   }
-  /** A row that waits can be taken back alone. A new one has no record yet to view. */
+  /** A row that waits can be taken back alone. A new one has no record yet to view. One that is deleted by the next save can only be read. */
   const entriesOf = (line: Line<T>) => {
     const key = String(keyOf(line));
     const state = table?.stateOf(key);
-    return [...(state ? [{ key: 'undo', label: t(state === 'added' ? 'undoNew' : 'undoRow'), icon: Undo2Icon, run: () => table!.undo(key) }] : []), ...(state === 'added' ? [] : actions!.of(line.row))];
+    const own = state === 'added' ? [] : actions!.of(line.row);
+    return [
+      ...(state ? [{ key: 'undo', label: t(state === 'added' ? 'undoNew' : state === 'deleted' ? 'undoDelete' : 'undoRow'), icon: Undo2Icon, run: () => table!.undo(key) }] : []),
+      ...(state === 'deleted' ? own.filter((entry) => entry.key === 'detail') : own),
+      ...(state !== 'added' && state !== 'deleted' && table?.canDelete?.(line.row) ? [{ key: 'delete', label: t('delete'), icon: Trash2Icon, disabled: table.sending, run: () => table.remove(line.row) }] : []),
+    ];
   };
   const latest = useRef({ entriesOf, lines, keyOf, table });
   useEffect(() => { latest.current = { entriesOf, lines, keyOf, table }; });

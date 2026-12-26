@@ -54,7 +54,7 @@ type Props = {
 
 /**
  * The menu as a tree in one grid. Both administrators arrange theirs with it; only the calls differ. Cells are edited and saved together
- * (ADR 0030). The order, deleting and going back to standard are saved at once, and rest while something waits.
+ * (ADR 0030), and so are entries deleted. The order and going back to standard are saved at once, and rest while something waits.
  */
 export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, frame = (list) => list, toProgram }: Props) {
   const t = useTranslations('menuEditor');
@@ -79,9 +79,11 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
   const failure = save.error ?? standard.error;
   const table = useTableEditing<Row>({
     rowKey: keyOfRow, name: ({ node }) => node.name || (isNewNode(node) ? '' : node.code),
-    submit: async ({ added, changed, before }) => {
+    canDelete: ({ node }) => canWrite && node.own && !busy, deleteText: t('deleteText'),
+    submit: async ({ added, changed, before, deleted }) => {
       const nodesOf = (some: Row[]) => some.map(({ node }) => node);
-      await saveTable.mutateAsync(tableChanges(nodes!, { added: nodesOf(added), changed: nodesOf(changed), before: nodesOf(before) }));
+      await saveTable.mutateAsync(tableChanges(nodes!, { added: nodesOf(added), changed: nodesOf(changed), before: nodesOf(before), deleted: nodesOf(deleted) }));
+      if (deleted.some(({ node }) => idOf(node) === panel.id)) panel.close();
       // What went into another level is not lost from sight.
       for (const node of nodesOf([...added, ...changed.filter(({ node }, i) => node.parentCode !== before[i]!.node.parentCode)])) {
         const holder = parentOf(nodes!, node);
@@ -112,7 +114,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     if (next.parentCode !== null) levels.add([keyOf({ kind: 'AREA', code: next.parentCode })]);
     table.addRow((n) => blankRow(every, next, n));
   };
-  const undo = (node: MenuNode | null) => { save.reset(); standard.mutate(node, { onSuccess: () => { if (node?.own && panel.id === idOf(node)) panel.close(); } }); };
+  const undo = (node: MenuNode | null) => { save.reset(); standard.mutate(node); };
 
   const areas = childrenOf(nodes ?? [], null);
   const choicesOf = (level: MenuNode[]) => level.map((one) => ({ value: one.code, label: nameOf(one) }));
@@ -190,8 +192,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
         </Select>
         {canWrite && canReset && differs && <Button variant="outline" size="icon" data-testid="action-standard-all" disabled={busy || waits} aria-label={t('standardAll')} title={waits ? common('saveFirst') : t('standardAll')} onClick={() => setAsking(true)}><Undo2Icon aria-hidden /></Button>}
         {canWrite && (
-          <TableButtons table={table}
-            remove={{ rows: rows?.data, of: ({ node }) => (node.own && !busy ? { title: t('deleteTitle', { name: nameOf(node) }), text: t('deleteText'), run: () => undo(node) } : undefined) }}
+          <TableButtons table={table} rows={rows?.data}
             add={{ run: () => add(next), disabled: !nodes, name: t(into ? 'newGroup' : 'newArea'), hint: into && t('newGroupIn', { name: nameOf(into) }) }} />
         )}
       </SearchForm>

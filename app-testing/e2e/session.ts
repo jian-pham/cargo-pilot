@@ -47,7 +47,7 @@ export async function search(page: Page, text: string) {
 }
 
 /** Takes an entry of the menu of a row, found by a text in it. */
-export async function openRow(page: Page, text: string, entry = 'view') {
+export async function openRow(page: Page, text: string, entry = 'detail') {
   await openMenu(page, rowOf(page, text));
   await rowEntry(page, entry).click();
 }

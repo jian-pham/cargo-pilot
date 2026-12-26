@@ -55,9 +55,10 @@ function numbered(level: MenuNode[], loose: ReadonlySet<MenuNode>): [MenuNode, n
  * What to save for the whole table, each entry in the place of its row so that a refusal finds it. Only what was changed is sent. Entries
  * that merely get another number, because a new one needs room, come after the changed ones.
  */
-export function tableChanges(nodes: MenuNode[], { added, changed, before }: Record<'added' | 'changed' | 'before', MenuNode[]>): { added: MenuChange[]; changed: MenuChange[] } {
+export function tableChanges(nodes: MenuNode[], { added, changed, before, deleted }: Record<'added' | 'changed' | 'before' | 'deleted', MenuNode[]>): Record<'added' | 'changed' | 'deleted', MenuChange[]> {
+  const gone = new Set(deleted.map(keyOf));
   const now = new Map(changed.map((node) => [keyOf(node), node]));
-  const all = [...nodes.map((node) => now.get(keyOf(node)) ?? node), ...added];
+  const all = [...nodes.filter((node) => !gone.has(keyOf(node))).map((node) => now.get(keyOf(node)) ?? node), ...added];
   const loose = new Set([...added, ...changed.filter(({ sortOrder }) => sortOrder === Infinity)]);
   const numbers = new Map([...new Set([...loose].map(parentKeyOf))].flatMap((parent) => numbered(childrenOf(all, parent), loose)));
   const known = new Set([...added, ...changed]);
@@ -74,5 +75,6 @@ export function tableChanges(nodes: MenuNode[], { added, changed, before }: Reco
       }),
       ...[...numbers].flatMap(([node, sortOrder]) => (known.has(node) ? [] : [changeOf(node, { sortOrder })])),
     ],
+    deleted: deleted.map((node) => changeOf(node, {})),
   };
 }

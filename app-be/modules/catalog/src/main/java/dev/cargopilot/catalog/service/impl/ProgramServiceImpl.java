@@ -96,6 +96,7 @@ class ProgramServiceImpl implements ProgramService {
         var known = programs.findAllByOrderByName().stream().collect(Collectors.toMap(Program::getCode, Function.identity()));
         check(body, known);
         body.changed().forEach(row -> apply(known.get(row.code()), row.change()));
+        body.deleted().forEach(row -> remove(known.get(row.code())));
         return answers(body.changed().stream().map(row -> known.get(row.code())).toList());
     }
 
@@ -117,6 +118,22 @@ class ProgramServiceImpl implements ProgramService {
                     wanted(program, settings.findByKindAndCode(MenuKind.PROGRAM, row.code()), row.change());
                 } catch (Problem refused) {
                     wrong.addAll(refused.inRow(name, "active"));
+                }
+            }
+        }
+        for (int i = 0; i < body.deleted().size(); i++) {
+            var row = body.deleted().get(i);
+            var program = known.get(row.code());
+            String name = "deleted[" + i + "]";
+            if (program == null || !seen.add(row.code())) {
+                wrong.add(FieldError.of(name + ".code", FieldError.INVALID));
+            } else if (program.getVersion() != row.version()) {
+                stale.add(FieldError.of(name + ".version", FieldError.STALE));
+            } else {
+                try {
+                    requireRemovable(program);
+                } catch (Problem refused) {
+                    wrong.addAll(refused.inRow(name, "code"));
                 }
             }
         }
@@ -200,12 +217,22 @@ class ProgramServiceImpl implements ProgramService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public void delete(String code) {
         var program = programs.findByCode(code).orElseThrow(() -> Problem.notFound("program", code));
+        requireRemovable(program);
+        remove(program);
+    }
+
+    private void requireRemovable(Program program) {
+        String code = program.getCode();
         if (!program.isOwn()) {
             throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "a release brought " + code);
         }
         if (packages.existsByProgramsCode(code)) {
             throw Problem.of(CatalogError.PROGRAM_IN_PACKAGE, "a package has " + code);
         }
+    }
+
+    private void remove(Program program) {
+        String code = program.getCode();
         var row = settings.findByKindAndCode(MenuKind.PROGRAM, code);
         audit.add(AuditAction.DELETE_PROGRAM, null, AuditTrail.ProgramFacts.of(program, named(program, row), controls.findByProgramCodeOrderBySortOrderAscIdAsc(code)), null);
         row.ifPresent(settings::delete);

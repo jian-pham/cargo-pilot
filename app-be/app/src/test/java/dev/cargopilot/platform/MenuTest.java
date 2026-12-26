@@ -210,6 +210,32 @@ class MenuTest extends CompanyTest {
         assertThat(done("GET", "/api/menu", admin, null).toString()).isEqualTo(before);
     }
 
+    /** ADR 0030, rule 7 */
+    @Test
+    void ownEntriesAreDeletedWithTheRestOfTheTable() throws Exception {
+        String admin = token("acme", "admin");
+        String path = "/api/menu/changes";
+        String before = done("GET", "/api/menu", admin, null).toString();
+        done("POST", path, admin, """
+                {"added":[{"kind":"AREA","code":"X_GONE","name":"Gone","sortOrder":1},{"kind":"GROUP","code":"X_PART","parentCode":"X_GONE","name":"Part","sortOrder":10}],
+                 "changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"X_PART","sortOrder":10}]}""");
+        String now = done("GET", "/api/menu", admin, null).toString();
+        String area = "{\"kind\":\"AREA\",\"code\":\"X_GONE\",\"version\":0}";
+        String group = "{\"kind\":\"GROUP\",\"code\":\"X_PART\",\"version\":0}";
+        String body = "{\"added\":[],\"changed\":[%s],\"deleted\":[%s]}";
+        rowsRefused(400, "validation", path, admin, body.formatted("", area + "," + group), "deleted[0].code menuNotEmpty", "deleted[1].code menuNotEmpty");
+        rowsRefused(400, "validation", path, admin, body.formatted("", "{\"kind\":\"GROUP\",\"code\":\"MDM_CMP\"},{\"kind\":\"GROUP\",\"code\":\"NOPE\"}"), "deleted[0].code invalid", "deleted[1].code invalid");
+        String back = "{\"kind\":\"PROGRAM\",\"code\":\"MDM_CMP_PTN\",\"parentCode\":\"MDM_CMP\",\"sortOrder\":10,\"version\":0}";
+        rowsRefused(409, "staleVersion", path, admin, body.formatted(back, group.replace(":0}", ":4}")), "deleted[0].version staleVersion");
+        assertThat(done("GET", "/api/menu", admin, null).toString()).isEqualTo(now);
+
+        // What they held goes back in the same save, and the area may be named before its group.
+        var saved = done("POST", path, admin, body.formatted(back, area + "," + group));
+        assertThat(saved).extracting(one -> one.path("code").asString()).containsExactly("MDM_CMP_PTN");
+        restore(admin);
+        assertThat(done("GET", "/api/menu", admin, null).toString()).isEqualTo(before);
+    }
+
     private void rowsRefused(int status, String code, String address, String token, String body, String... fields) throws Exception {
         var reply = call("POST", address, token, body);
         assertThat(reply.status()).as(reply.body().toString()).isEqualTo(status);

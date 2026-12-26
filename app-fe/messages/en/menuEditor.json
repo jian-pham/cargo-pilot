@@ -23,7 +23,6 @@
   "standardAll": "Whole menu back to standard",
   "standardAllTitle": "Put the whole menu back?",
   "standardAllText": "Every name, order and place that was changed here is lost, and the areas and groups that were added here are deleted.",
-  "deleteTitle": "Delete {name}?",
   "deleteText": "An entry that still holds something is not deleted.",
   "everything": "Everything, to arrange it",
   "viewer": "See the menu as a role",

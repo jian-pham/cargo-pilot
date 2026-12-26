@@ -74,7 +74,7 @@ export async function openMenu(page: Page, row: Locator) {
 export const row = (page: Page, key: string) => page.locator(`.gn-pane-center [data-row-id="${key}"]`);
 
 /** Takes an entry of the menu of that row. */
-export async function openRow(page: Page, key: string, entry = 'view') {
+export async function openRow(page: Page, key: string, entry = 'detail') {
   await openMenu(page, row(page, key));
   await rowEntry(page, entry).click();
 }

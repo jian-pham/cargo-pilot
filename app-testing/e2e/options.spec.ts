@@ -87,7 +87,7 @@ test('ac10 a downloaded file is changed, compared and loaded, and a wrong one ch
 
   // AC-9: the backup was made before that.
   await openMenu(page, page.getByRole('row').filter({ hasText: 'Week from' }));
-  await rowEntry(page, 'view').click();
+  await rowEntry(page, 'detail').click();
   const panel = page.getByTestId('record-panel');
   await expect(panel.getByTestId('differences')).toContainText(`Now: ${value}`);
   await panel.getByTestId('action-restore').click();

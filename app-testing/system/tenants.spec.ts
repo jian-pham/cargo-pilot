@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CODE_IN_USE, confirmSave, createDatabase, DB_HOST, DB_PASSWORD, open, openRow, panel, uniqueCode } from './session';
+import { CODE_IN_USE, confirmSave, createDatabase, DB_HOST, DB_PASSWORD, open, openMenu, panel, rowEntry, uniqueCode } from './session';
 
 const field = (page: Page, name: string) => page.getByTestId(`field-${name}`);
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`).first();
@@ -178,7 +178,10 @@ test('the name is changed, and a subscription follows another', async ({ page })
   await page.getByTestId('search').press('Enter');
   await expect(row(page, code)).toContainText('Northwind Toronto');
   await expect(row(page, code)).toContainText('31/12/2029');
-  await openRow(page, code, 'subscriptions');
+  await openMenu(page, row(page, code));
+  await expect(page.getByRole('menuitem')).toHaveText(['Detail']);
+  await rowEntry(page, 'detail').click();
+  await panel(page).getByTestId('view-subscriptions').click();
   await expect(panel(page).getByText('31/12/2029')).toBeVisible();
   await panel(page).getByTestId('view-details').click();
   await panel(page).getByTestId('action-edit').click();

@@ -23,7 +23,7 @@ Two cases inside such a table, decided by the owner on 2026-12-25:
 
 - **A switch such as "on" or "shown" is a value of the row**, so it waits for Save like any other cell. Where it counts for more than its row, Save asks once for the whole table: turning programs
   off takes them away in every company, so their names stand in the question.
-- **The order is saved at once**, by dragging or "Move up" and "Move down", because the tree itself shows the result. It rests while something waits, and so do Delete and "Back to standard":
+- **The order is saved at once**, by dragging or "Move up" and "Move down", because the tree itself shows the result. It rests while something waits, and so does "Back to standard":
   they would act on what is not saved yet, or make it out of date.
 
 In the table:
@@ -54,7 +54,11 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 The menu sends its new areas and groups as `added`. Programs are only changed in the table: a new one, and the buttons of an added one, are in the panel, because the table does not show all of them.
 
-**Not built:** deleting as a part of Save. An own entry of a menu and an added program are deleted at once, after a question. A new group cannot go into a new area before that area is saved.
+**Deleting is a part of Save** (the owner, 2026-12-26). "Delete" in the menu of a row, or above the table, marks the row in red and struck through; its menu then takes that back. Save names what is
+deleted for good in its question, with a red button. The backend deletes after it has added and changed, so a group can be emptied and deleted in one save, and an area with its groups. Built for the own
+areas and groups of the menu, on both sites, and for added programs. Customers have no "Delete", because they are suspended instead (the owner, 2026-12-26). Packages and administrators have none either: no rule says when they may be deleted. It took the place of a call of its own, sent at once.
+
+**Not built:** a new group cannot go into a new area before that area is saved.
 Pasting changes the rows that are there; it adds none.
 
 ## Rejected alternatives

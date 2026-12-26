@@ -214,7 +214,8 @@ test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and d
   await panel(page).getByTestId('action-close-panel').click();
   await row(page, code).getByRole('gridcell').nth(1).click();
   await page.getByTestId('action-list-delete').click();
-  await page.getByTestId('action-confirm').click();
+  await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
   await expect(row(page, code)).toHaveCount(0);
   expect(await found(page, code)).toBeUndefined();
   // One of the product has no way to be deleted.
@@ -245,8 +246,9 @@ test('AC-20 a program that a package has is not deleted', async ({ page }) => {
   await page.reload();
   await row(page, code).getByRole('gridcell').nth(1).click();
   await page.getByTestId('action-list-delete').click();
-  await page.getByTestId('action-confirm').click();
-  await expect(page.getByText('A package has this program.')).toBeVisible();
+  await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
+  await expect(page.getByText('A package has this program.').first()).toBeVisible();
   await expect(row(page, code)).toBeVisible();
   await call(page, 'put', `/packages/${pack.id}`, { name: pack.name, maxUsers: 1, programs: ['MDM_CMP_PTN'], version: pack.version });
   await call(page, 'delete', `/programs/${code}`);
@@ -327,7 +329,8 @@ test('AC-26 a reserved program is listed as not built, and is added with its cod
   await panel(page).getByTestId('action-close-panel').click();
   await line.getByRole('gridcell').nth(1).click();
   await page.getByTestId('action-list-delete').click();
-  await page.getByTestId('action-confirm').click();
+  await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
   await expect(line).toContainText('Not built');
   // Nobody can put one in a package.
   // Its cell can be edited once the programs have come.

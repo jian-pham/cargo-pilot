@@ -23,7 +23,7 @@ const TEXTS = {
   programInPackage: ['A package has this program. Take it out of every package first.', 'Có gói đang chứa màn hình này. Hãy bỏ nó khỏi mọi gói trước.'],
   ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'],
 };
-const FIELD_TEXTS = { NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], staleVersion: ['Someone else changed this record.', 'Bản ghi đã được người khác thay đổi.'], ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
+const FIELD_TEXTS = { menuNotEmpty: TEXTS.menuNotEmpty, programOfProduct: TEXTS.programOfProduct, programInPackage: TEXTS.programInPackage, NotBlank: ['Required.', 'Bắt buộc.'], invalid: ['Not valid.', 'Không hợp lệ.'], Pattern: ['Contains a character that is not allowed.', 'Có ký tự không được phép.'], inUse: ['Already in use.', 'Đã được dùng.'], staleVersion: ['Someone else changed this record.', 'Bản ghi đã được người khác thay đổi.'], ownAccount: ['You cannot make your own account inactive.', 'Bạn không thể ngừng tài khoản của chính mình.'], SupportedLanguage: ['This language is not supported.', 'Ngôn ngữ này chưa được hỗ trợ.'] };
 /** As the backend is configured. Its call needs no sign-in. */
 const LANGUAGES = [{ code: 'en', name: 'English', default: true }, { code: 'vi', name: 'Tiếng Việt', default: false }];
 class Refusal extends Error {
@@ -165,6 +165,13 @@ function session(account) {
   db.sessions.set(`access-${id}`, account.id).set(`refresh-${id}`, account.id);
   return { accessToken: `access-${id}`, expiresIn: 900, refreshToken: `refresh-${id}`, displayName: account.displayName };
 }
+const deleteProgram = (id) => {
+  const old = programs().find((p) => p.code === id);
+  add('DELETE_PROGRAM', null, programFacts(old), null);
+  db.added = db.added.filter((p) => p.code !== id);
+  db.settings.delete(`PROGRAM:${id}`);
+  for (const role of db.roles) role.given = role.given.filter((code) => !old.controls.some((c) => c.code === code));
+};
 const endSessions = (id) => { for (const [token, owner] of db.sessions) if (owner === id) db.sessions.delete(token); };
 function subscribe(t, body) {
   need(body, 'packageCode', 'startsOn');
@@ -259,17 +266,15 @@ const ROUTES = [
     const old = find(programs(), (p) => p.code === id && !p.reserved);
     if (!old.own) refuse(409, 'programOfProduct');
     if (old.packages) refuse(409, 'programInPackage');
-    add('DELETE_PROGRAM', null, programFacts(old), null);
-    db.added = db.added.filter((p) => p.code !== id);
-    db.settings.delete(`PROGRAM:${id}`);
-    for (const role of db.roles) role.given = role.given.filter((code) => !old.controls.some((c) => c.code === code));
+    deleteProgram(id);
     return [204];
   }],
-  ['POST', '/programs/changes', ({ body: { changed } }) => {
+  ['POST', '/programs/changes', ({ body: { changed, deleted = [] } }) => {
     const one = (code) => programs().find((p) => p.code === code && !p.reserved);
     const wrong = changed.flatMap((row, i) => [
       ...(one(row.code) ? [] : [['code', 'invalid']]), ...(row.name !== undefined && !row.name?.trim() ? [['name', 'NotBlank']] : []), ...(one(row.code)?.fixed && row.active === false ? [['active', 'menuNeeded']] : []),
     ].map(([field, code]) => ({ name: `changed[${i}].${field}`, code })));
+    deleted.forEach(({ code }, i) => { const p = one(code); const why = !p ? 'invalid' : !p.own ? 'programOfProduct' : p.packages ? 'programInPackage' : null; if (why) wrong.push({ name: `deleted[${i}].code`, code: why }); });
     if (wrong.length) throw new Refusal(400, 'validation', wrong);
     const stale = changed.flatMap((row, i) => (one(row.code).version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
     if (stale.length) throw new Refusal(409, 'staleVersion', stale);
@@ -280,6 +285,7 @@ const ROUTES = [
       db.off.set(code, { active: active ?? old.active, version: version + 1 });
       add('CHANGE_PROGRAM', null, programFacts(old), programFacts(one(code)));
     }
+    for (const { code } of deleted) deleteProgram(code);
     return [200, changed.map(({ code }) => one(code))];
   }],
   ['PUT', '/programs/:id', ({ id, body }) => {
@@ -298,17 +304,21 @@ const ROUTES = [
     return [200, one()];
   }],
   ['GET', '/menu', () => [200, menu()]],
-  ['POST', '/menu/changes', ({ body: { added, changed } }) => {
+  ['POST', '/menu/changes', ({ body: { added, changed, deleted = [] } }) => {
     const old = ({ kind, code }) => menu().find((n) => n.kind === kind && n.code === code);
     const wrong = [
       ...added.flatMap((row, i) => (old(row) ? [{ name: `added[${i}].code`, code: 'inUse' }] : !/^S_[A-Z0-9]{2,20}$/.test(row.code) ? [{ name: `added[${i}].code`, code: 'Pattern' }] : !row.name?.trim() ? [{ name: `added[${i}].name`, code: 'NotBlank' }] : [])),
       ...changed.flatMap((row, i) => (!old(row) ? [{ name: `changed[${i}].code`, code: 'invalid' }] : old(row).fixed && row.hidden ? [{ name: `changed[${i}].hidden`, code: 'menuNeeded' }] : [])),
     ];
+    const gone = (one) => deleted.some(({ kind, code }) => kind === one.kind && code === one.code);
+    const after = [...menu().map((n) => ({ ...n, ...changed.find((row) => row.kind === n.kind && row.code === n.code) })), ...added].filter((n) => !gone(n));
+    deleted.forEach((row, i) => { const why = !old(row)?.own ? 'invalid' : after.some((n) => n.kind === { AREA: 'GROUP', GROUP: 'PROGRAM' }[row.kind] && n.parentCode === row.code) ? 'menuNotEmpty' : null; if (why) wrong.push({ name: `deleted[${i}].code`, code: why }); });
     if (wrong.length) throw new Refusal(400, 'validation', wrong);
     const stale = changed.flatMap((row, i) => (old(row).version === (row.version ?? null) ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
     if (stale.length) throw new Refusal(409, 'staleVersion', stale);
     for (const [list, rows] of Object.entries({ added, changed })) rows.forEach((row, i) => checkNames(`${list}[${i}].names`, row.names, old(row)?.names));
     for (const { kind, code, ...row } of [...added, ...changed]) setMenu(kind, code, row);
+    for (const { kind, code } of deleted) db.settings.delete(`${kind}:${code}`);
     return [200, [...added, ...changed].map(({ kind, code }) => node(kind, code))];
   }],
   ['PUT', '/menu/:kind/:id', ({ kind, id, body }) => {

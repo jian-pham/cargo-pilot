@@ -146,8 +146,16 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await expect(row(page, 'GROUP:#2')).toHaveCount(0);
 
   await cell(page, 'GROUP:X_LISTS', 'code').click();
-  await page.getByTestId('action-list-delete').click();
-  await page.getByTestId('action-confirm').click();
+  // From the menu of its row. It waits for Save, together with another change.
+  await openRowMenu(page, row(page, 'GROUP:X_LISTS'));
+  await rowEntry(page, 'delete').click();
+  await page.getByTestId('shown-MDM').click();
+  await expect(page.getByTestId('action-table-save')).toHaveText('Save (2)');
+  await page.getByTestId('action-table-save').click();
+  await expect(page.getByRole('alertdialog')).toContainText('Deleted for good: Own lists.');
+  await confirmSave(page);
   await expect(row(page, 'GROUP:X_LISTS')).toHaveCount(0);
-  await toStandard(page);
+  await expect(page.getByTestId('shown-MDM')).toBeChecked();
+  // Nothing differs from the standard any more.
+  await expect(page.getByTestId('action-standard-all')).toHaveCount(0);
 });

@@ -85,7 +85,7 @@ The owner asked for these points on 2026-12-24, and approved the wording and the
 - **AC-13** Given a program that is on, when it is turned off in its row and the table is saved, then a question comes first; turning it on asks nothing.
 - **AC-14** Given a chosen area, when a new entry is added, then a row to type in appears in that area; with nothing chosen it is a new area at the end.
 - **AC-15** Given a program that is dragged into another group, then it stands there after the page is loaded again.
-- **AC-16** Given an entry of the menu, when "View" is chosen, then it opens beside the tree, to read first.
+- **AC-16** Given an entry of the menu, when "Detail" is chosen, then it opens beside the tree, to read first.
 
 ## Adding a program
 

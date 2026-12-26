@@ -90,7 +90,8 @@ class StandardMenuServiceImpl implements StandardMenuService {
         var has = layer(stored);
         var versions = versionsOf(stored);
         wanted.forEach(one -> record(one.kind(), one.code(), had, has));
-        return wanted.stream().map(one -> has.entry(one.kind(), one.code(), versions.apply(one.kind(), one.code()))).toList();
+        // Those that were deleted are not there any more.
+        return wanted.stream().filter(one -> has.tree().find(one.kind(), one.code()).isPresent()).map(one -> has.entry(one.kind(), one.code(), versions.apply(one.kind(), one.code()))).toList();
     }
 
     @Override

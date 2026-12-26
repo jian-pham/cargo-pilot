@@ -24,6 +24,5 @@
   "needsPackage": "Chưa công ty nào thấy màn hình được thêm cho đến khi gói của họ có nó.",
   "toPackages": "Đến các gói",
   "reservedText": "Sản phẩm giữ mã này cho một màn hình chưa làm. Chọn dòng của nó rồi bấm “Thêm mới” để thêm ngay.",
-  "deleteTitle": "Xóa {name}?",
   "deleteText": "Màn hình rời khỏi menu chuẩn và các vai trò ban đầu mất các nút của nó. Nếu sản phẩm giữ mã này, nó lại hiện là chưa làm."
 }

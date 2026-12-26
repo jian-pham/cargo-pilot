@@ -142,6 +142,26 @@ class AddedProgramTest extends CompanyTest {
         refused(409, "programOfProduct", "DELETE", PROGRAMS + "/MDM_CMP_PTN", system, null);
     }
 
+    /** ADR 0030 */
+    @Test
+    void ac20AnAddedProgramIsDeletedWithTheRestOfTheTable() throws Exception {
+        add(CODE, "");
+        String path = PROGRAMS + "/changes";
+        String body = "{\"changed\":[],\"deleted\":[{\"code\":\"%s\",\"version\":%d}]}";
+        int version = find(PROGRAMS, CODE).path("version").asInt();
+        refusedField("deleted[0].code", "POST", path, body.formatted("MDM_CMP_PTN", find(PROGRAMS, "MDM_CMP_PTN").path("version").asInt()));
+        refused(409, "staleVersion", "POST", path, system, body.formatted(CODE, version + 1));
+        long id = done("GET", "/api/system/packages?size=100", system, null).get(0).path("id").asLong();
+        var had = done("GET", "/api/system/packages/" + id, system, null);
+        sell(id, "\"MDM_CMP_PTN\",\"" + CODE + "\"");
+        refusedField("deleted[0].code", "POST", path, body.formatted(CODE, find(PROGRAMS, CODE).path("version").asInt()));
+        done("PUT", "/api/system/packages/" + id, system, "{\"name\":%s,\"maxUsers\":%s,\"programs\":%s,\"version\":%d}".formatted(
+                had.path("name"), had.path("maxUsers"), had.path("programs"), had.path("version").asInt() + 1));
+        assertThat(done("POST", path, system, body.formatted(CODE, find(PROGRAMS, CODE).path("version").asInt()))).isEmpty();
+        assertThat(find(PROGRAMS, CODE).isNull()).isTrue();
+        assertThat(lastLog()).startsWith("DELETE_PROGRAM sysadmin {").endsWith("} -");
+    }
+
     @Test
     void ac18WrongCodesAreRefusedAndReservedOnesAreNot() throws Exception {
         for (String code : List.of("mdm_cmp_zzz", "MDM_CMP", "MDM_CMP_ZZZZ", "MDM_CMP_NEW", "MDM_CMP_ZZZ_001", "MDM_CMP_ZZZ_2", "MDM_CMP_ZZZ_100", "MDM_ZZZ_ONE", "ZZZ_CMP_ONE")) {

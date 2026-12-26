@@ -139,7 +139,7 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 
 **As built in the frontend**, which differs from the above:
 
-- Entries are added and changed in the cells of the table, which is saved as a whole ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)), with the editors of gridnova: name, other names, the group, and the icon of an area. "View"
+- Entries are added and changed in the cells of the table, which is saved as a whole ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)), with the editors of gridnova: name, other names, the group, and the icon of an area. "Detail"
   opens it in the side panel, only to read: `menu?open=PROGRAM.MDM_CMP_PTN`, with the kind in front because an area and a group could share a code. A program does so too:
   `programs?open=MDM_CMP_PTN`. The levels above an entry that a link asks for are opened.
 - The group of a program is chosen in a tree of areas, in the cell, which the owner asked for on 2026-12-24. For a group the same editor shows the areas only.

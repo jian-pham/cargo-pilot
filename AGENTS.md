@@ -34,7 +34,8 @@ and state of each feature.
   Any other opens beside its list with `ListWithPanel` and `RecordPanel`, to read first; only a large one, such as roles, has a tab of its own.
   A record is opened only from the menu of a right click on its row (`actions` of the list, `useRecordActions`). A double click never opens one: it edits the cell, or folds a heading of a tree. One click only chooses.
   Every save asks first, by itself: a screen gives at most another message, with `confirm` of `form.Frame` or `question` of `useTableEditing`, never a dialog of its own.
-  New, Edit, Save, Discard, Cancel and Delete stand above the table, in the line of the search box, or in the panel, never in a cell or a menu.
+  New, Edit, Save, Discard, Cancel and Delete stand above the table, in the line of the search box, or in the panel, never in a cell. Only Delete stands in the menu of a row too: it marks the row (`canDelete` of `useTableEditing`), and Save deletes it.
+  That menu has "Detail" first, and nothing that the record itself offers.
 - System administrators have `/system` in the same frontend: `app/system` and `src/system`, which imports only `src/common` (ADR 0024).
   An address is `/system/{lang}/{page}`; inside, a target is `{page}?{search}`, opened with `AppLink` or `useNavigate`, and it opens in
   a tab as on the tenants' site. A new page is an entry in `src/system/shell/pages.ts`.

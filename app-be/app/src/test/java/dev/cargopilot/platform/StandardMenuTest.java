@@ -183,6 +183,12 @@ class StandardMenuTest extends CompanyTest {
             String now = done("GET", MENU, system, null).toString();
             rowsRefused(409, "staleVersion", path, system, "{\"added\":[],\"changed\":[{\"kind\":\"AREA\",\"code\":\"MDM\",\"name\":\"Lost\"},{\"kind\":\"GROUP\",\"code\":\"MDM_CMP\",\"hidden\":false}]}", "changed[1].version staleVersion");
             assertThat(done("GET", MENU, system, null).toString()).isEqualTo(now);
+            // Emptied and deleted in one save.
+            var left = done("POST", path, system, """
+                    {"added":[],"changed":[{"kind":"PROGRAM","code":"MDM_CMP_PTN","parentCode":"MDM_CMP","version":0}],"deleted":[{"kind":"GROUP","code":"S_WHOLE","version":0}]}""");
+            assertThat(left).extracting(one -> one.path("code").asString()).containsExactly("MDM_CMP_PTN");
+            assertThat(entry("S_WHOLE").isNull()).isTrue();
+            assertThat(lastLog()).startsWith("CHANGE_MENU").endsWith("} -");
         } finally {
             for (String entry : List.of("PROGRAM/MDM_CMP_PTN", "GROUP/MDM_CMP", "GROUP/S_WHOLE")) {
                 call("DELETE", MENU + "/" + entry, system, null);

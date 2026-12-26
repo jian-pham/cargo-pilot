@@ -1,5 +1,4 @@
 'use client';
-import { Building2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { TableButtons } from '@/common/grid/TableButtons';
@@ -36,8 +35,7 @@ export function CustomerList() {
     make.text('tenants'),
     { key: 'state', header: system('state'), cell: (c) => <StateLabel state={c.state} /> },
   ];
-  const actions = useRecordActions<Customer>(panel, { id: (c) => c.id,
-    more: (c) => [{ key: 'tenants', label: t('seeTenants'), icon: Building2Icon, run: () => panel.open(c.id, { view: 'tenants' }) }] });
+  const actions = useRecordActions<Customer>(panel, { id: (c) => c.id });
   return (
     <ListWithPanel panel={panel} record={<CustomerPanel panel={panel} />}>
       <Page title={system('customers')}>

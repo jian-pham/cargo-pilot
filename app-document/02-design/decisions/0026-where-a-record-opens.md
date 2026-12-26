@@ -12,10 +12,11 @@ several records opens and closes a tab for each.
 
 1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its full
    width in every window. Only the cross closes it: a click beside it does not. Asked for by the owner on 2026-12-24.
-   **A right click on a row opens its menu, and "View" there opens the record**, in the panel or in its tab. A double click opens no record, on any screen of both sites: the owner took it back on 2026-12-26,
+   **A right click on a row opens its menu, and "Detail" there opens the record**, in the panel or in its tab. A double click opens no record, on any screen of both sites: the owner took it back on 2026-12-26,
    because in a table that is edited the same double click opened an editor in one cell and the panel in the next. On a heading of a tree it still opens or closes what is below.
    One click only chooses the row, because a panel at every click disturbed the owner. The menu is that of gridnova,
-   with our entries first: view, history, then what the screen adds. Edit and Delete are not among them: they stand in the panel or above the table. What the user may not do, or what the
+   with "Detail" first, and on most lists alone (the owner, 2026-12-26). What the record itself offers, such as its history, its tenants or a copy, is not repeated there. Only what can be done nowhere else stands
+   below it: taking back an unsaved row, the way between a program and its place in the menu, and in the menu itself new areas and groups, moving by one place, and back to standard. Edit is not among them: it stands in the panel. Delete is, for the records of a table that can be deleted, and waits for Save ([ADR 0030](0030-a-table-is-saved-as-a-whole.md); the owner, 2026-12-26). What the user may not do, or what the
    record does not allow, is left out. There is no column for actions. The owner decided all this on 2026-12-24, and took back the button at the end of each row, which was built first.
    With the keys, Shift+F10 or the Menu key opens the menu of the chosen row. Enter opens no record either: it goes to the cell below, as in a spreadsheet. A click marks the row, in every table of both sites, and the mark follows the arrow keys. The owner asked for that on the same day.
 2. **A record that is too large for it opens in a tab of its own**: many fields, or a table inside. Among the present ones only roles, for
@@ -25,7 +26,7 @@ several records opens and closes a tab for each.
    **Its buttons stand in the bottom right corner**, in a row that stays in sight while the rest scrolls, the main one last: Edit, Suspend or a new link while
    reading, Cancel and Save in the form. Each part has its own, so another part never shows them. Asked for by the owner on 2026-12-24.
 5. **One record has several parts, each a tab in the panel**: the details, then what belongs to it, such as the users of an office, and
-   the history. "View" starts with the details, "History" with the history. A part exists only when there is data for it.
+   the history. "Detail" starts with the details; the other parts are chosen in the panel. A part exists only when there is data for it.
 6. **The address of the list names the open record**: `MDM_CMP_PTN?q=blue&open=5`, or `open=new`. A link, a reload and Back work. `_5` and
    `_new` ([ADR 0025](0025-screen-codes.md)) remain for records with a tab of their own.
 7. **Text that is not saved is given up only after a question**, whichever way leads to another record: a row, the cross, Back.

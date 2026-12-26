@@ -23,7 +23,6 @@
   "standardAll": "Đưa cả menu về mặc định",
   "standardAllTitle": "Đưa cả menu về mặc định?",
   "standardAllText": "Mọi tên, thứ tự và vị trí đã sửa ở đây sẽ mất, các khu vực và nhóm đã thêm ở đây sẽ bị xóa.",
-  "deleteTitle": "Xóa {name}?",
   "deleteText": "Mục còn chứa mục khác thì không xóa được.",
   "everything": "Tất cả, để sắp xếp",
   "viewer": "Xem menu như một vai trò",

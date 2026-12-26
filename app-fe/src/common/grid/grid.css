@@ -65,6 +65,12 @@
   background-color: var(--gn-changed-bg);
   box-shadow: inset 3px 0 0 var(--gn-changed);
 }
+/* It goes with the next save. */
+.gn-root.cp-grid [role='row']:has([data-draft='deleted']) {
+  background-color: var(--gn-deleted-bg);
+  box-shadow: inset 3px 0 0 var(--gn-deleted);
+}
+.gn-root.cp-grid [data-draft='deleted'] { text-decoration: line-through; }
 /* gridnova's own mark of a changed cell goes whenever it gets other rows. */
 [data-table] .gn-root.cp-grid .gn-cell-changed:not(.gn-cell-invalid, :has([data-refused]))::before { display: none; }
 .gn-root.cp-grid .gn-cell:has([data-edited]) { background-image: linear-gradient(225deg, var(--gn-changed) 5px, transparent 5px); }

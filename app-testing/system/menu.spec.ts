@@ -9,11 +9,10 @@ async function act(page: Page, code: string, action: string) {
   await openMenu(page, page.locator(`[data-row-id$=":${code}"]`));
   await rowEntry(page, action).click();
 }
-/** With the button above the tree, which acts on the chosen row. */
+/** With the button above the tree, which acts on the chosen row. It waits for Save. */
 async function remove(page: Page, code: string) {
   await page.locator(`[data-row-id$=":${code}"]`).getByRole('gridcell').first().click();
   await page.getByTestId('action-list-delete').click();
-  await page.getByTestId('action-confirm').click();
 }
 const codes = (page: Page) => page.locator('[data-row-id]').evaluateAll((rows) => [...new Set(rows.map((one) => one.getAttribute('data-row-id')))]);
 
@@ -69,12 +68,28 @@ test('AC-5, AC-14 areas and groups are added at their place, moved and deleted',
   // The level that holds them opens by itself.
   await expect.poll(async () => (await codes(page)).filter((key) => key?.startsWith(`GROUP:${group}`))).toEqual([`GROUP:${group}B`, `GROUP:${group}`]);
 
-  await remove(page, area);
-  await expect(page.getByText('This still holds something.')).toBeVisible();
-  for (const [kind, code] of [['GROUP', group], ['GROUP', `${group}B`], ['AREA', area]]) {
-    await remove(page, code!);
-    await expect(row(page, `${kind}:${code}`)).toHaveCount(0);
-  }
+  // Deleting waits for Save, and is taken back in the menu of the row, which else has only the way to read it.
+  await act(page, area, 'delete');
+  await expect(row(page, `AREA:${area}`).locator('[data-draft=deleted]').first()).toBeVisible();
+  await expect(page.getByTestId('action-table-save')).toHaveText('Save (1)');
+  await cell(page, `AREA:${area}`, 'name').click();
+  await page.keyboard.type('x');
+  await expect(page.locator('.gn-editor')).toHaveCount(0);
+  await openMenu(page, row(page, `AREA:${area}`));
+  await expect(page.getByRole('menuitem').filter({ has: page.locator('svg') })).toHaveText(['Keep this row after all', 'Detail']);
+  await rowEntry(page, 'undo').click();
+  await expect(page.getByTestId('action-table-discard')).toBeDisabled();
+
+  await act(page, area, 'delete');
+  await page.getByTestId('action-table-save').click();
+  await expect(page.getByRole('alertdialog')).toContainText('Save and delete 1 row?');
+  await confirmSave(page);
+  await expect(page.getByText('This still holds something.').first()).toBeVisible();
+  await expect(row(page, `AREA:${area}`)).toBeVisible();
+  // Together with what it holds.
+  for (const code of [group, `${group}B`]) await remove(page, code);
+  await saveTable(page);
+  for (const key of [`GROUP:${group}`, `GROUP:${group}B`, `AREA:${area}`]) await expect(row(page, key)).toHaveCount(0);
   await expect(page.getByText('This still holds something.')).toHaveCount(0);
 });
 
@@ -147,7 +162,7 @@ test('AC-16 an entry opens beside the tree to read', async ({ page }) => {
   await typeInto(page, 'AREA:#1', 'name', 'Panel');
   await typeInto(page, 'AREA:#1', 'code', area);
   await saveTable(page);
-  await act(page, area, 'view');
+  await act(page, area, 'detail');
   await expect(page).toHaveURL(new RegExp(`/menu\\?open=AREA\\.${area}$`));
   await expect(page.getByTestId('record-panel')).toContainText('Main name');
   // It is only read: everything it has can be changed in the table.
@@ -158,13 +173,14 @@ test('AC-16 an entry opens beside the tree to read', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(cell(page, `AREA:${area}`, 'names')).toHaveText('vi: Khung');
   await saveTable(page);
-  await act(page, area, 'view');
+  await act(page, area, 'detail');
   await expect(page.getByTestId('record-panel')).toContainText('vi: Khung');
   // The state of an entry is for developers only.
   await expect(page.getByRole('columnheader', { name: 'State' })).toHaveCount(0);
   // It lies over the buttons of the list.
   await page.getByTestId('action-close-panel').click();
   await remove(page, area);
+  await saveTable(page);
   await expect(page.getByTestId('record-panel')).toHaveCount(0);
   await expect(row(page, `AREA:${area}`)).toHaveCount(0);
 

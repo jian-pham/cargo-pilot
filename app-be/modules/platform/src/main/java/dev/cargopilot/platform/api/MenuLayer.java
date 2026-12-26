@@ -8,6 +8,7 @@ import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.mapping.TextCleaner;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import java.util.TreeMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * What one administrator set over the menu before, and the rules for changing it. The same for the standard and for a company: only
@@ -109,8 +111,8 @@ public final class MenuLayer {
     }
 
     /**
-     * What to store for each row of a whole table, those that are added first. Every row counts for those after it. One answer names
-     * every row that is wrong.
+     * What to store for each row of a whole table, those that are added first and those that are deleted last, which have no values left.
+     * Every row counts for those after it. One answer names every row that is wrong.
      *
      * @param versions the version of what is stored for an entry, or null
      */
@@ -140,6 +142,25 @@ public final class MenuLayer {
                 }
             }
         }
+        // A group before the area that holds it.
+        var deleted = body.deleted();
+        for (int i : IntStream.range(0, deleted.size()).boxed().sorted(Comparator.comparing((Integer at) -> deleted.get(at).kind()).reversed()).toList()) {
+            var row = deleted.get(i);
+            String name = "deleted[" + i + "]";
+            if (tree.find(row.kind(), row.code()).isEmpty() || before.find(row.kind(), row.code()).isPresent() || !seen.add(List.of(row.kind(), row.code()))) {
+                wrong.add(FieldError.of(name + ".code", FieldError.INVALID));
+            } else if (!Objects.equals(row.version(), versions.apply(row.kind(), row.code()))) {
+                stale.add(FieldError.of(name + ".version", FieldError.STALE));
+            } else {
+                try {
+                    now.requireRemovable(row.kind(), row.code());
+                    wanted.add(MenuValues.none(row.kind(), row.code()));
+                    now = now.without(row.kind(), row.code());
+                } catch (Problem refused) {
+                    wrong.addAll(refused.inRow(name, "code"));
+                }
+            }
+        }
         if (!wrong.isEmpty()) {
             throw Problem.fields(wrong);
         }
@@ -153,10 +174,19 @@ public final class MenuLayer {
         return new MenuLayer(before, storedWith(values), prefix, languages);
     }
 
+    private MenuLayer without(MenuKind kind, String code) {
+        return new MenuLayer(before, storedWithout(kind, code), prefix, languages);
+    }
+
     private List<MenuValues> storedWith(MenuValues values) {
-        var layer = new ArrayList<>(stored);
-        layer.removeIf(value -> value.kind() == values.kind() && value.code().equals(values.code()));
+        var layer = storedWithout(values.kind(), values.code());
         layer.add(values);
+        return layer;
+    }
+
+    private List<MenuValues> storedWithout(MenuKind kind, String code) {
+        var layer = new ArrayList<>(stored);
+        layer.removeIf(value -> value.kind() == kind && value.code().equals(code));
         return layer;
     }
 

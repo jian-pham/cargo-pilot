@@ -87,7 +87,7 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   const refused = page.getByRole('row').filter({ hasText: 'changed by somebody else' }).first();
   await expect(refused).toContainText('Trade partners');
   await openMenu(page, refused);
-  await rowEntry(page, 'view').click();
+  await rowEntry(page, 'detail').click();
   await expect(panel(page)).toContainText('Refused: changed by somebody else');
   await expect(panel(page)).toContainText('PUT /api/partners/{id}');
   await expect(panel(page)).toContainText('This action changed no data.');
@@ -97,7 +97,7 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(page).toHaveURL(/&open=\d+$/);
   const first = page.url();
   await openMenu(page, page.locator('[data-row-id]').last());
-  await rowEntry(page, 'view').click();
+  await rowEntry(page, 'detail').click();
   await expect(page).toHaveURL(/&open=\d+$/);
   await expect(page).not.toHaveURL(first);
   await expect(panel(page)).toBeVisible();
@@ -122,7 +122,7 @@ test('the filters of the actions stay in the address, and an action shows its ch
   await expect(page.getByLabel('From', { exact: true })).toHaveValue('31/01/2020');
   await expect(page.getByLabel('Action', { exact: true })).toContainText('Saved');
   await openMenu(page, page.getByRole('row').filter({ hasText: code }));
-  await rowEntry(page, 'view').click();
+  await rowEntry(page, 'detail').click();
   await expect(panel(page).getByTestId('change-email')).toHaveText('Email: old@example.com → new@example.com');
   await panel(page).getByTestId('action-close-panel').click();
 

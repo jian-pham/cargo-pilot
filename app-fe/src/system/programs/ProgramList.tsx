@@ -20,14 +20,12 @@ import type { MenuNode } from '@/common/menu/types';
 import { useLevels } from '@/common/menu/useLevels';
 import { useTreeRows } from '@/common/menu/useTreeRows';
 import { withOpen } from '@/common/navigation/address';
-import { useErrorText } from '@/common/api/errors';
-import { Notice } from '@/common/components/Notice';
 import { systemApi } from '../session/client';
 import { useNavigate } from '@/common/navigation/links';
 import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
-import { useDeleteProgram, usePrograms, useSavePrograms } from './hooks';
+import { usePrograms, useSavePrograms } from './hooks';
 import { proposalFor } from './new-program';
 import { ProgramPanel } from './ProgramPanel';
 import { StateLabel } from './StateLabel';
@@ -45,12 +43,10 @@ export function ProgramList() {
   const common = useTranslations('common');
   const locale = useLocale();
   const languages = useLanguages();
-  const errorText = useErrorText();
   const nav = useNavigate();
   const query = usePrograms();
   const menu = useMenuNodes(systemApi);
   const save = useSavePrograms();
-  const remove = useDeleteProgram();
   const panel = useSystemPanel('programs', OPENED);
   /** What the next new one starts with. */
   const [proposal, propose] = useState<NewProgram>(() => proposalFor(undefined));
@@ -70,12 +66,15 @@ export function ProgramList() {
     };
   };
   const table = useTableEditing<Row>({
-    rowKey: programKey, name: ({ node }) => node.code, question,
-    submit: ({ changed, before }) => save.mutateAsync(changed.map(({ program }, i) => {
+    rowKey: programKey, name: ({ node }) => node.code, question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
+    submit: async ({ changed, before, deleted }) => {
+      await save.mutateAsync({ deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
       const [now, was] = [program!, before[i]!.program!];
       // What nobody touched is left out, and goes on following the product.
       return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(namesText(now.names) !== namesText(was.names) && { names: now.names }), ...(now.active !== was.active && { active: now.active }) };
-    })),
+      }) });
+      if (deleted.some(({ program }) => program!.code === panel.id)) panel.close();
+    },
   });
   const shown = useMemo(() => all && nodes && holding(nodes, all), [all, nodes]);
   const draw = useCallback((kept: ReadonlySet<string>) => (all && shown ? programRows(all, shown, open, q, kept) : []), [all, shown, open, q]);
@@ -110,14 +109,9 @@ export function ProgramList() {
     <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} proposal={proposal} />}>
       <Page title={system('programs')}>
         <SearchForm q={q} onSearch={(next) => change({ q: next })}>
-          <TableButtons table={table}
-            add={{ run: add, disabled: !all, hint: chosen?.program?.reserved ? t('newWith', { code: chosen.program.code }) : undefined }}
-            remove={{ rows: rows?.data, of: ({ program }) => (program?.own && !remove.isPending ? {
-              title: t('deleteTitle', { name: nameIn(program, locale) }), text: t('deleteText'),
-              run: () => { remove.mutate(program.code, { onSuccess: () => { if (panel.id === program.code) panel.close(); } }); },
-            } : undefined) }} />
+          <TableButtons table={table} rows={rows?.data}
+            add={{ run: add, disabled: !all, hint: chosen?.program?.reserved ? t('newWith', { code: chosen.program.code }) : undefined }} />
         </SearchForm>
-        {remove.error && <Notice tone="error">{errorText.message(remove.error)}</Notice>}
         <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table}
           toRow={panel.id || undefined} empty={t('noMatch', { q })} />
       </Page>

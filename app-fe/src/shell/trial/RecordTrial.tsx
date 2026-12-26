@@ -110,7 +110,7 @@ export function RecordTrialList({ search }: Pick<ScreenProps, 'search'>) {
   return (
     <ListWithPanel panel={panel} record={<Beside key={panel.id} id={panel.id} panel={panel} />}>
       <h1 className="text-xl font-semibold">Record trial</h1>
-      <Notice tone="info">Sample shipments. “View” in the menu of a right click opens a row beside the list. “Open in a tab” in the panel gives it a tab of its own.</Notice>
+      <Notice tone="info">Sample shipments. “Detail” in the menu of a right click opens a row beside the list. “Open in a tab” in the panel gives it a tab of its own.</Notice>
       <CargoListGrid columns={columns} rowKey={(s) => s.id} actions={actions} empty="Nothing." query={{ data: { data: all, meta: null }, error: null, isPlaceholderData: false, refetch: () => {} }} />
     </ListWithPanel>
   );
