@@ -103,7 +103,7 @@ export function ProgramList() {
   const record = useRecordActions<Row>(panel, { id: ({ node }) => node.code,
     more: ({ node: { code } }) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(code)) }],
   });
-  const actions: RowActions<Row> = { ...record, open: (row) => { if (row.program) record.open!(row); }, of: (row) => (row.program ? record.of(row) : []) };
+  const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => levels.flip(node)), open: (row) => { if (row.program) record.open!(row); }, of: (row) => (row.program ? record.of(row) : []) };
   const chosen = rows?.data.find((row) => programKey(row) === table.chosen);
   const add = () => { propose(proposalFor(chosen)); panel.open('new'); };
   return (

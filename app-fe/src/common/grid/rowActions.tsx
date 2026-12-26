@@ -17,6 +17,8 @@ export type RowActions<T> = {
   of: (row: T) => RowAction[];
   /** A double click, or Enter. Leave it out where nothing opens; a list with `editing` opens the editors of the row instead. */
   open?: (row: T) => void;
+  /** For a row that only holds others: the same then opens or closes what is below it, as gridnova does in a tree of its own. Ours are flat lists to it. */
+  flip?: (row: T) => (() => void) | undefined;
   /** Whether the record is open beside the list: its row is then marked. */
   isOpen?: (row: T) => boolean;
 };

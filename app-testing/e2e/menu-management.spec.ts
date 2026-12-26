@@ -83,7 +83,11 @@ test('the screens the company bought are read, and the rights of a role lead to 
   await row(page, 'AREA:MDM').getByRole('gridcell').first().click({ button: 'right' });
   await expect(page.getByRole('menu')).toHaveCount(0);
   await page.locator('[role=tabpanel]:not([hidden])').getByTestId('fold-MDM').click();
-  await page.locator('[role=tabpanel]:not([hidden])').getByTestId('fold-MDM_CMP').click();
+  // A double click on a heading does what its arrow does, and on the arrow it is two clicks.
+  await row(page, 'GROUP:MDM_CMP').getByRole('gridcell').first().dblclick();
+  await expect(row(page, 'MDM_CMP_PTN')).toBeVisible();
+  await page.locator('[role=tabpanel]:not([hidden])').getByTestId('fold-MDM_CMP').dblclick();
+  await expect(row(page, 'MDM_CMP_PTN')).toBeVisible();
   // AC-12: to its place in the menu, and back.
   await openRowMenu(page, row(page, 'MDM_CMP_PTN'));
   await rowEntry(page, 'menu').click();

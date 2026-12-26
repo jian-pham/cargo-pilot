@@ -41,12 +41,13 @@ export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   const seesMenu = useAppContext({ refetchOnMount: false }).data?.data.programs.some(({ code }) => code === 'ADM_MNU_MST');
   const inMenu = (code: string) => tabName('ADM_MNU_MST') + withOpen('', idOf({ kind: 'PROGRAM', code }));
   const actions: RowActions<Row> = {
-    of: ({ program }) => (program ? [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(program.code)) }] : []),
+    flip: ({ node, program }) => (program ? undefined : () => flip(node)),
+    of: ({ program }) => (program && seesMenu ? [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(program.code)) }] : []),
   };
   return (
     <div className="grid gap-4">
       <SearchForm q={q} onSearch={(next) => nav.push(tabName('ADM_MNU_PGM') + formatListSearch({ q: next, page: 0 }))} />
-      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={programKey} actions={seesMenu ? actions : undefined} empty={t('noMatch', { q })} />
+      <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={programKey} actions={actions} empty={t('noMatch', { q })} />
     </div>
   );
 }

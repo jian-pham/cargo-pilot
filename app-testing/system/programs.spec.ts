@@ -15,6 +15,14 @@ test('a program is found below its area and group, read, and renamed in its cell
   await expect(page.locator('.gn-editor')).toHaveCount(0);
   await expect(page.getByTestId('record-panel')).toHaveCount(0);
   await expect(row(page, 'AREA:MDM').getByRole('switch')).toHaveCount(0);
+  // A double click or Enter on a heading opens what is below it, or closes it.
+  await expect(row(page, 'GROUP:MDM_CMP')).toHaveCount(1);
+  await cell(page, 'GROUP:MDM_CMP', 'name').dblclick();
+  await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(0);
+  await cell(page, 'AREA:MDM', 'name').dblclick();
+  await expect(row(page, 'GROUP:MDM_CMP')).toHaveCount(0);
   await page.getByTestId('search').fill('doi tac');
   await page.getByTestId('search').press('Enter');
   // Only what matches, and the levels that lead to it. Some of it is not built.
@@ -322,7 +330,10 @@ test('AC-26 a reserved program is listed as not built, and is added with its cod
   await page.getByTestId('action-confirm').click();
   await expect(line).toContainText('Not built');
   // Nobody can put one in a package.
+  // Its cell can be edited once the programs have come.
+  const programs = page.waitForResponse(/\/api\/system\/programs$/);
   await page.goto('/system/en/packages?q=BASIC');
+  await (await programs).finished();
   await cell(page, 'BASIC', 'programs').dblclick();
   await expect(page.getByRole('option', { name: 'Trade partners', exact: true })).toBeVisible();
   await expect(page.getByRole('option', { name: reserved.name, exact: true })).toHaveCount(0);

@@ -209,11 +209,28 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
     arrange(held.map(({ colId, width, hidden = false }) => ({ name: colId, hidden, width: colId === sized && width ? Math.min(Math.round(width), WIDEST) : widths.get(colId) ?? null })));
   }
 
-  /** A double click, or Enter, on a cell that cannot be edited: the record. Whether something was there to open. */
+  // Other rows take the mark from the cell. After a heading was opened or closed it goes back there, so that Enter turns it over again.
+  const flipped = useRef<{ key: string; column: string } | null>(null);
+  useEffect(() => {
+    if (!flipped.current || !grid.current) return;
+    const { key, column } = flipped.current;
+    flipped.current = null;
+    const row = lines.findIndex((line) => String(latestKey.current(line)) === key);
+    const at = grid.current.getState(['columns']).columns?.filter(({ hidden }) => !hidden).findIndex(({ colId }) => colId === column) ?? -1;
+    if (row >= 0 && at >= 0) grid.current.setFocusedCell(row, at);
+  }, [lines]);
+
+  /** A double click, or Enter, on a cell that cannot be edited: the record, or what is below a heading. Whether something was there to open. */
   function openRow(line: Line<T>, column: string) {
     // A cell that can be edited opens by itself.
     if (table && cells.canEdit(line, column)) return false;
     if (table?.stateOf(String(keyOf(line))) === 'added') return false;
+    const flip = actions?.flip?.(line.row);
+    if (flip) {
+      flipped.current = { key: String(keyOf(line)), column };
+      flip();
+      return true;
+    }
     if (!actions?.open) return false;
     actions.open(line.row);
     return true;
