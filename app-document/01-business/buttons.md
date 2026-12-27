@@ -1,7 +1,6 @@
 # Buttons of a program
 
-- **Status:** Draft. Asked for by the owner on 2026-12-27, who agreed the same day to the first draft and said how roles
-  come in. The wording about roles was written after that. Nothing of it is built.
+- **Status:** Approved (2026-12-27, by the owner), and built. What differs from the approved text is in [As built](#as-built).
 
 ## Goal
 
@@ -9,10 +8,10 @@ The system administrator sets the buttons of a screen without a developer: what 
 pressed. Each role then gets the screens and the buttons that it may use.
 Logic is a file of its own: [Logic without a release](logic-without-release.md).
 
-## What there is today
+## What there was before
 
-The "buttons" on the screen Programs are only **rights**, such as `partner:write`. One right stands for several buttons (New, Edit and Save).
-Label, icon, place, function and condition of every button are in the source of its page.
+The "buttons" on the screen Programs were only **rights**, such as `partner:write`. One right stands for several buttons (New, Edit and Save), and still does.
+Label, icon, place, function and condition of every button were in the source of its page.
 
 ## Not included
 
@@ -80,7 +79,15 @@ administrator of a company for its own.
 3. Programs says which buttons a screen has. The rights of a role say which screens and which buttons that role has.
 4. The buttons are set in the side panel of the program, not in the table: [design](../02-design/buttons.md).
 
-## When this is approved
+## As built
 
-[Menu and programs](menu-and-programs.md#not-included) says that what a button does is always a release, and that the buttons of a program of the product are fixed.
-Both change with it, and so does its AC-35: buttons are entered after a new program is saved. So does [Roles and permissions](roles-and-permissions.md), where a control is a right and a button at once.
+- A button always needs a label. The approved text let an icon with a description do instead.
+- In the menu of a row the buttons of a group stand one after the other: that menu has no menu inside it.
+- The one function that a page declares so far is "New password link" of Users. "Open a program" works on Users, Offices, Partners and Locations. Every other
+  function comes with a release, and is then chosen here.
+- The screens Roles, Options and Menu have no place for buttons yet, and `/system` has none: its pages are no programs.
+
+## What it changed elsewhere
+
+[Menu and programs](menu-and-programs.md#not-included) said that what a button does is always a release, and that the buttons of a program of the product are fixed.
+Both changed, and so did its AC-35: rights and buttons are entered after a new program is saved. So did [Roles and permissions](roles-and-permissions.md), where a control is a right and a button at once.

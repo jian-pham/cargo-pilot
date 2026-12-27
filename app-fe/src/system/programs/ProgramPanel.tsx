@@ -11,15 +11,16 @@ import { shownCode, withOpen } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { PageFailure, RecordMissing } from '../shell/Failures';
+import { ButtonsTab } from './ButtonsTab';
 import { usePrograms } from './hooks';
 import { UrlLink } from './cells';
 import { StateLabel } from './StateLabel';
 
 /**
- * A program beside the list. The list comes whole, so the record is taken from it. It is only read here, because the table has all of it
- * that can be changed.
+ * A program beside the list. The list comes whole, so the record is taken from it. Its details are only read here, because the
+ * table has all of them that can be changed. Its buttons are set here.
  */
-export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuNode[] }) {
+export function ProgramPanel({ panel, nodes, waits }: { panel: PanelState; nodes: MenuNode[]; /** Its line in the table has changes. */ waits: boolean }) {
   const t = useTranslations('programs');
   const locale = useLocale();
   const common = useTranslations('common');
@@ -35,7 +36,8 @@ export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuN
   }
   const hidden = !program.reserved && nodes.some(({ kind, code, hidden: out }) => kind === 'PROGRAM' && code === program.code && out);
   return (
-    <RecordPanel panel={panel} title={shownCode(program)} note={program.name} status={program.reserved ? undefined : <StateLabel program={program} />}>
+    <RecordPanel panel={panel} title={shownCode(program)} note={program.name} status={program.reserved ? undefined : <StateLabel program={program} />}
+      views={[{ key: 'buttons', name: t('controls'), keep: true, content: <ButtonsTab program={program} waits={waits} /> }]}>
           {program.reserved && <Notice tone="info">{t('reservedText')}</Notice>}
           {program.own && program.packages === 0 && (
             <Notice tone="warning">{t('needsPackage')} <AppLink href="packages" data-testid="link-packages" className="underline">{t('toPackages')}</AppLink></Notice>
@@ -49,8 +51,8 @@ export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuN
             ...(program.reserved ? [] : [
               {
                 label: t('controls'),
-                value: program.controls.length > 0
-                  ? <ul>{program.controls.map((control) => <li key={control.code}>{nameIn(control, locale)} <span className="
+                value: program.buttons.length > 0
+                  ? <ul>{program.buttons.map((control) => <li key={control.code}>{nameIn(control, locale)} <span className="
                     font-mono text-xs text-muted-foreground
                   ">{control.code}</span></li>)}</ul> : null,
               },

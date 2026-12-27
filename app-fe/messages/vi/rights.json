@@ -1,4 +1,5 @@
 {
+  "shared": "Một nút khác của màn hình này gọi cùng chức năng. Bỏ nút này thì nút biến mất, nhưng ai có nút kia vẫn gọi được.",
   "screen": "Màn hình",
   "rights": "Vai trò này được làm gì",
   "otherRights": "Khác"

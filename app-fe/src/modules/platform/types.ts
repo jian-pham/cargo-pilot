@@ -1,3 +1,4 @@
+import type { ScreenButton } from '@/common/buttons/types';
 import type { OwnKeys } from '@/common/shortcuts/actions';
 
 export type MenuEntry = { code: string; name: string };
@@ -13,6 +14,8 @@ export type Program = Placed & { area: Placed; group: Placed;
   hidden?: boolean;
   /** What this user may do on the screen. The code of a control is the permission, such as `partner:write`. */
   controls: MenuEntry[];
+  /** The buttons of the screen that this user has, in their order. */
+  buttons?: ScreenButton[];
 };
 export type AppContext = {
   tenant: string; tenantName: string; loginId: string; displayName: string; office: { code: string; name: string; timeZone: string }; programs: Program[];

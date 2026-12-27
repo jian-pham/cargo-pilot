@@ -100,7 +100,7 @@ class StandardMenuTest extends CompanyTest {
     @Test
     void aProgramTellsWhatItIsAndCanBeNamed() throws Exception {
         var partners = program("MDM_CMP_PTN");
-        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "alias", "name", "active", "fixed", "own", "reserved", "sold", "url", "packages", "controls", "version");
+        assertThat(partners.propertyNames()).containsExactlyInAnyOrder("code", "alias", "name", "active", "fixed", "own", "reserved", "sold", "url", "packages", "controls", "buttons", "version");
         assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\",\"names\":{\"vi\":\"Mở\"}},{\"code\":\"partner:write\",\"name\":\"Save\",\"names\":{\"vi\":\"Lưu\"}}]");
         assertThat(partners.path("sold").asBoolean()).isTrue();
         assertThat(partners.path("packages").asInt()).isPositive();
@@ -132,7 +132,7 @@ class StandardMenuTest extends CompanyTest {
         assertThat(entry("MDM_CMP_PTN").path("name").asString()).isEqualTo("Trade partners");
         assertThat(program("MDM_CMP_PTN").path("version").asInt()).isEqualTo(version + 2);
 
-        refused(409, "menuNeeded", "PUT", PROGRAMS + "/ADM_ORG_USR", system, "{\"active\":false,\"version\":0}");
+        refused(409, "menuNeeded", "PUT", PROGRAMS + "/ADM_ORG_USR", system, "{\"active\":false,\"version\":%d}".formatted(program("ADM_ORG_USR").path("version").asInt()));
         refused(404, "notFound", "PUT", PROGRAMS + "/OCE_MST_OEM", system, "{\"active\":false,\"version\":0}");
         refused(400, "validation", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"name\":\" \",\"version\":%d}".formatted(version + 2));
     }
@@ -260,7 +260,7 @@ class StandardMenuTest extends CompanyTest {
         assertThat(viewer.path("role").toString()).isEqualTo("{\"code\":\"VIEWER\",\"name\":\"Read only\"}");
         assertThat(given(viewer)).containsExactly("partner:read", "location:read");
         assertThat(viewer.path("controls").get(0).toString())
-                .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true}");
+                .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true,\"shared\":false}");
         int version = viewer.path("version").asInt();
         String acmeBefore = rights("acme");
         try {

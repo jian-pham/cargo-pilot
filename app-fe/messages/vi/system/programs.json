@@ -13,11 +13,8 @@
   "noMatch": "Không có màn hình nào khớp với “{q}”.",
   "offEveryText": "Màn hình biến mất khỏi mọi menu và mọi lệnh gọi bị từ chối, ở tất cả công ty. Dữ liệu và quyền vẫn giữ nguyên.",
   "newWith": "Thêm {code}",
-  "newText": "Mã gồm khu vực, nhóm và màn hình, như ACC_OPR_INV, và quyết định màn hình vào nhóm nào. Nhấp đúp vào “Các nút” để nhập nút. Công ty chỉ thấy nó khi có gói chứa nó và menu chuẩn cho hiện.",
-  "controlsText": "Mọi mã bắt đầu bằng cùng một từ, và phải có một mã “read” để mở màn hình: invoice:read, invoice:write. Nút chỉ có tác dụng khi phiên bản đang chạy có hỏi đến mã của nó.",
+  "newText": "Mã gồm khu vực, nhóm và màn hình, như ACC_OPR_INV, và quyết định màn hình vào nhóm nào. Các nút được đặt ở khung bên cạnh: lưu xong thì nhấp đúp vào “Các nút”. Công ty chỉ thấy nó khi có gói chứa nó và menu chuẩn cho hiện.",
   "openName": "Mở",
-  "addControl": "Thêm nút",
-  "removeControl": "Bỏ nút này",
   "needsPackage": "Chưa công ty nào thấy màn hình được thêm cho đến khi gói của họ có nó và menu chuẩn cho hiện.",
   "notShown": "Menu chuẩn đang không hiện màn hình này.",
   "toPackages": "Đến các gói",
@@ -25,8 +22,5 @@
   "deleteText": "Màn hình rời khỏi menu chuẩn và các vai trò ban đầu mất các nút của nó. Nếu sản phẩm giữ mã này, mã đó lại được giữ chỗ.",
   "pageUnknown": "Phiên bản này không có trang cho mã đó. Ai mở màn hình sẽ thấy báo không tìm thấy trang.",
   "openPage": "Mở trang ở tab mới, theo công ty bạn đang đăng nhập",
-  "buttonsOf": "Các nút của {name}",
-  "noButtons": "Chưa có nút",
-  "done": "Xong",
-  "lockedControls": "Các nút này có sẵn trong sản phẩm: mã nguồn hỏi đúng các mã đó. Không đổi được ở đây."
+  "noButtons": "Chưa có nút"
 }

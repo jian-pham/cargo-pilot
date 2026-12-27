@@ -4,8 +4,10 @@ import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.tenancy.TenantRegistry;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.api.AddedProgram;
+import dev.cargopilot.platform.api.ButtonValues;
 import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuKind;
+import dev.cargopilot.platform.api.ScreenButton;
 import dev.cargopilot.platform.api.StandardMenu;
 import dev.cargopilot.platform.dto.ContextResponse;
 import dev.cargopilot.platform.mapper.ContextMapper;
@@ -14,6 +16,7 @@ import dev.cargopilot.platform.repository.OfficeRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.service.ContextService;
 import dev.cargopilot.platform.service.OwnSettingService;
+import dev.cargopilot.platform.service.RightsService;
 import java.util.HashSet;
 import java.util.List;
 import java.util.function.Function;
@@ -32,11 +35,12 @@ class ContextServiceImpl implements ContextService {
     private final TenantRegistry tenants;
     private final CompanyMenu menu;
     private final PackageCheck packages;
+    private final RightsService rights;
     private final OwnSettingService settings;
     private final ContextMapper mapper;
 
     ContextServiceImpl(ProgramRepository programs, Controls controls, StandardMenu standard, OfficeRepository offices, AppUserRepository users,
-            TenantRegistry tenants, CompanyMenu menu, PackageCheck packages, OwnSettingService settings, ContextMapper mapper) {
+            TenantRegistry tenants, CompanyMenu menu, PackageCheck packages, RightsService rights, OwnSettingService settings, ContextMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.standard = standard;
@@ -45,6 +49,7 @@ class ContextServiceImpl implements ContextService {
         this.tenants = tenants;
         this.menu = menu;
         this.packages = packages;
+        this.rights = rights;
         this.settings = settings;
         this.mapper = mapper;
     }
@@ -62,13 +67,19 @@ class ContextServiceImpl implements ContextService {
                 .forEach(program -> codes.add(program.getCode()));
         added.values().stream().filter(program -> administers || program.controls().stream().map(MenuControl::code).anyMatch(caller.permissions()::contains))
                 .filter(program -> packages.shows(caller.tenant(), program.code())).forEach(program -> codes.add(program.code()));
+        // Not caller.permissions(): a right that only follows from a button does not show another button that needs it.
+        var held = rights.held(caller.loginId());
+        var buttons = standard.buttons().stream().filter(button -> !button.missing() && held.contains(button.code()))
+                .filter(button -> !ButtonValues.OPEN_PROGRAM.equals(button.values().function()) || codes.contains(button.values().target()))
+                .collect(Collectors.groupingBy(ScreenButton::program));
         var urls = standard.urls();
         var allowed = controls.byProgram();
         var tree = menu.now();
         var screens = tree.inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && codes.contains(node.code())).map(node -> {
             var group = tree.parent(node);
             return mapper.toResponse(node, urls.get(node.code()), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
-                    allowed.getOrDefault(node.code(), List.of()).stream().filter(control -> caller.permissions().contains(control.code())).toList(), tree.isOutOfSight(node), caller.locale());
+                    allowed.getOrDefault(node.code(), List.of()).stream().filter(control -> held.contains(control.code())).toList(),
+                    buttons.getOrDefault(node.code(), List.of()), tree.isOutOfSight(node), caller.locale());
         }).toList();
         return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens, settings.of(caller.loginId()));
     }

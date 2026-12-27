@@ -203,11 +203,11 @@ Asked for by the owner on 2026-12-27, and built. This text was written with it a
 | --- | --- |
 | Code | A cell for every program. An added one is renamed. One whose code the product knows gets an `alias`, also a `reserved` one, so that no second line appears for it; so does an added one that takes a code which another program still has inside. Typing the own code again takes the alias away |
 | To the user | `CatalogCopy` puts the `alias` on the entry of the menu, so both menus, `GET /api/programs` and `GET /api/context` have it. The frontend shows it, searches by it and finds the page by it |
-| Buttons | A double click, Enter or typing on the cell opens `ButtonsDialog`. "Done" puts the buttons into the table as one value; Save sends them. `edit.open` of a column does this for any value that is more than a cell can hold |
+| Buttons | The cell only shows their names. A double click or Enter opens the side panel at "Buttons", where they are set and saved ([design](buttons.md)). `edit.open` of a column does this for any value that is more than a cell can hold |
 | URL | A cell with a link to the page on the tenants' site, in a new tab; without a URL it shows the code. Marked when this version has no page for the code (`page-ids.json`). Not a link before the row is saved. `urls()` of `StandardMenu` and `GET /api/context` carry it. The unique keys of URL and `alias` are checked at the end of the transaction, so two programs can change places in one save ([ADR 0032](decisions/0032-the-url-of-a-program.md)) |
 | Areas and groups | Only headings here. The menu of a right click leads to the standard menu, where their name, icon and place are changed |
-| Side panel | Only read: the table has everything that can be changed |
-| Buttons of the product | Locked. Its source asks for their codes, and the application does not start when they differ from those in the database of a company |
+| Side panel | "Details" is only read: the table has everything of it that can be changed. "Buttons" is a form |
+| Rights of the product | Locked. Its source asks for their codes, and the application does not start when they differ from those in the database of a company |
 
 **Tasks**
 

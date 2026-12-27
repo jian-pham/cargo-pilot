@@ -14,7 +14,9 @@ import java.util.List;
  * @param reserved the product keeps the code for a screen that is not built. It is in the menu only, and cannot be sold, until it is added or a release brings it
  * @param url what the address shows instead of the code, or null
  * @param packages how many have it
+ * @param controls the plain rights, as they were entered or a release brought them
+ * @param buttons all that a role can be given: the controls together with what was set for the buttons
  * @param version null for a reserved one, which is stored nowhere in the catalog
  */
 public record SystemProgramResponse(String code, String alias, String name, boolean active, boolean fixed, boolean own, boolean reserved, boolean sold,
-        String url, long packages, List<ButtonResponse> controls, Integer version) {}
+        String url, long packages, List<ButtonResponse> controls, List<ButtonResponse> buttons, Integer version) {}

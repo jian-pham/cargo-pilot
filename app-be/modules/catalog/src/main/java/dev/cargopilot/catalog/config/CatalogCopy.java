@@ -13,7 +13,6 @@ import dev.cargopilot.catalog.repository.TenantRepository;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.TenantPackages;
 import dev.cargopilot.platform.api.AddedProgram;
-import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuNode;
@@ -21,6 +20,7 @@ import dev.cargopilot.platform.api.MenuTree;
 import dev.cargopilot.platform.api.MenuValues;
 import dev.cargopilot.platform.api.ProductMenuService.Product;
 import dev.cargopilot.platform.api.ProgramButton;
+import dev.cargopilot.platform.api.ScreenButton;
 import dev.cargopilot.platform.api.StandardMenu;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -103,8 +103,9 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
      * @param names the main name of each program of the product, which the system administrator may have changed
      * @param aliases of every program that has one
      * @param urls of every program that has one
+     * @param buttons of all programs
      */
-    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Map<String, String> aliases, Map<String, String> urls, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
+    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Map<String, String> aliases, Map<String, String> urls, Release release, List<AddedProgram> added, List<ScreenButton> buttons, List<MenuValues> menu) {}
 
     /** What releases brought, for the comparison with each company's database. */
     private record Release(Set<String> programs, Set<ProgramButton> buttons) {}
@@ -114,8 +115,9 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     private final SoldProgramRepository programs;
     private final SoldControlRepository controls;
     private final StandardMenuRepository settings;
+    private final ButtonsOfPrograms screens;
     private final TransactionTemplate tx;
-    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of());
+    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of(), List.of());
     /** The menu of the product, from the first company's database that was opened. Every one has the same: one release wrote them all. */
     private volatile List<MenuNode> released;
     /** The same with the programs that the system administrator added. */
@@ -125,12 +127,13 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     private volatile boolean outdated;
 
     CatalogCopy(TenantRepository tenants, SubscriptionRepository subscriptions, SoldProgramRepository programs, SoldControlRepository controls,
-            StandardMenuRepository settings, @Qualifier("catalog") PlatformTransactionManager transactions) {
+            StandardMenuRepository settings, ButtonsOfPrograms screens, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.tenants = tenants;
         this.subscriptions = subscriptions;
         this.programs = programs;
         this.controls = controls;
         this.settings = settings;
+        this.screens = screens;
         this.tx = new TransactionTemplate(transactions);
         this.tx.setReadOnly(true);
         // Its own: it also runs right after a commit, while the transaction that ended is still in place.
@@ -184,6 +187,11 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     @Override
     public Map<String, String> urls() {
         return now.urls();
+    }
+
+    @Override
+    public List<ScreenButton> buttons() {
+        return now.buttons();
     }
 
     /** The menu before the standard, with the added programs. Empty until the database of a company was opened. */
@@ -253,8 +261,9 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
                     all.stream().filter(p -> !p.isOwn()).flatMap(p -> buttons.getOrDefault(p.getCode(), List.of()).stream())
                             .map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet()));
             var added = all.stream().filter(Program::isOwn).map(p -> new AddedProgram(p.getCode(), p.getName(), p.getNames(), p.getSortOrder(), buttons.getOrDefault(p.getCode(), List.of())
-                    .stream().map(c -> new MenuControl(c.getProgramCode(), c.getCode(), c.getName(), c.getNames())).toList())).toList();
-            return new Snapshot(companies, states, names, aliases, urls, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
+                    .stream().map(ButtonsOfPrograms::toControl).toList())).toList();
+            var ofScreens = all.stream().flatMap(p -> screens.of(p, buttons.getOrDefault(p.getCode(), List.of())).stream()).toList();
+            return new Snapshot(companies, states, names, aliases, urls, release, added, ofScreens, settings.findAll().stream().map(MenuSetting::values).toList());
         });
         merge();
         outdated = false;

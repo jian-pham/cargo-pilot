@@ -1,4 +1,5 @@
 {
+  "shared": "Another button of this screen makes the same call. Without this one the button is gone, but whoever has the other can still make the call.",
   "screen": "Screen",
   "rights": "What this role may do",
   "otherRights": "Other"

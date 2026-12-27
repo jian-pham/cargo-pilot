@@ -58,8 +58,9 @@ class RolesUpgradeTest extends RunningApplication {
             if (user.equals("admin")) {
                 assertThat(now).containsAll(rights).contains("user:read", "role:read", "role:write", "menu:read", "menu:write");
             } else {
-                // Whoever had trade partners has locations alike.
-                var gained = rights.stream().filter(right -> right.startsWith("partner:")).map(right -> right.replace("partner:", "location:"));
+                // Whoever had trade partners has locations alike, and whoever saved users goes on making links for them.
+                var gained = Stream.concat(rights.stream().filter(right -> right.startsWith("partner:")).map(right -> right.replace("partner:", "location:")),
+                        rights.stream().filter("user:write"::equals).map(right -> "user:password-link"));
                 assertThat(now).as(user).containsExactlyInAnyOrderElementsOf(Stream.concat(rights.stream(), gained).toList());
             }
         });

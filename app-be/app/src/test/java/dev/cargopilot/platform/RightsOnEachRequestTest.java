@@ -60,7 +60,7 @@ class RightsOnEachRequestTest extends RunningApplication {
         var programs = context(token("acme", "admin")).path("programs");
         assertThat(programs).extracting(program -> program.path("code").asString() + " " + program.path("controls").findValuesAsString("code"))
                 .contains("MDM_CMP_PTN [partner:read, partner:write]", "ADM_LOG_ACT [activity:read]", "ADM_ORG_OFC [office:read, office:write]",
-                        "ADM_ORG_USR [user:read, user:write]", "ADM_ORG_ROL [role:read, role:write]");
+                        "ADM_ORG_USR [user:read, user:write, user:password-link]", "ADM_ORG_ROL [role:read, role:write]");
         // Screens that are not built have no control. Only a role of the system sees them: the reader above does not.
         assertThat(programs).extracting(program -> program.path("code").asString() + " " + program.path("controls")).contains("OCE_MST_OEM []");
     }

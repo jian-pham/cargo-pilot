@@ -1,13 +1,18 @@
 package dev.cargopilot.platform.service.impl;
 
+import dev.cargopilot.common.security.PermissionLookup.Right;
 import dev.cargopilot.platform.api.AddedProgram;
 import dev.cargopilot.platform.api.MenuControl;
+import dev.cargopilot.platform.api.ScreenButton;
+import dev.cargopilot.platform.api.ScreenButtons;
 import dev.cargopilot.platform.api.StandardMenu;
 import dev.cargopilot.platform.repository.ProgramControlRepository;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -26,8 +31,8 @@ class Controls {
     List<MenuControl> all() {
         var all = new ArrayList<MenuControl>();
         product.findAllByOrderBySortOrderAscIdAsc().forEach(control -> all.add(new MenuControl(control.getProgramCode(), control.getCode(), control.getName(), control.getNames())));
-        all.addAll(added());
-        return all;
+        all.addAll(ofAddedPrograms());
+        return ScreenButtons.controls(all, standard.buttons());
     }
 
     /** Without those that no screen has. */
@@ -35,8 +40,23 @@ class Controls {
         return all().stream().filter(control -> Objects.nonNull(control.programCode())).collect(Collectors.groupingBy(MenuControl::programCode));
     }
 
-    /** Costs no query. */
+    /** Those that this database does not know. Costs no query. */
     List<MenuControl> added() {
+        return ScreenButtons.controls(ofAddedPrograms(), standard.buttons().stream().filter(button -> !button.ofPage()).toList());
+    }
+
+    private List<MenuControl> ofAddedPrograms() {
         return standard.added().stream().map(AddedProgram::controls).flatMap(List::stream).toList();
+    }
+
+    /** Those that are taken off for everybody. */
+    Set<String> takenOff() {
+        return standard.buttons().stream().filter(button -> !button.values().shown()).map(ScreenButton::code).collect(Collectors.toSet());
+    }
+
+    /** What the functions of these buttons need besides. */
+    List<Right> following(Collection<String> held) {
+        return standard.buttons().stream().filter(button -> held.contains(button.code()))
+                .flatMap(button -> button.rights().stream().map(right -> new Right(right, button.program()))).toList();
     }
 }

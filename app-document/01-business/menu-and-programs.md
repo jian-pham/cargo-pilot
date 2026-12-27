@@ -19,8 +19,8 @@ fits it to their own company and decides which role sees what.
 
 ## Not included
 
-A menu for a single user, favourites, and links to other sites. Making the page of a program, and what its buttons do: that is always a
-release. Which page a program opens is set on the screen. Adding the *program* on a screen was in this list too, until the owner asked for it on 2026-12-24: see
+A menu for a single user, favourites, and links to other sites. Making the page of a program, and the functions that its buttons call: that is always a
+release. Which buttons there are, and which function each calls, is [set on the screen](buttons.md). Which page a program opens is set on the screen. Adding the *program* on a screen was in this list too, until the owner asked for it on 2026-12-24: see
 [Adding a program](#adding-a-program).
 
 ## Data
@@ -99,7 +99,7 @@ A program that a release brought is one of the **product**. One that was added o
 | Who may add | Only the system administrator, for every company at once. A company cannot |
 | What is entered | The code, the main name, the URL, and the buttons. Names in other languages are entered in the menu |
 | Form of the code | `{area}_{group}_{screen}`, three capital letters each, such as `ACC_OPR_INV`, and `_002` to `_099` for a further version ([ADR 0025](../02-design/decisions/0025-screen-codes.md)). No part is `NEW`. The area and the group must be ones of the product |
-| Change of the code | Always, for every program, those of the product too. So can the main name, the URL, and on or off. The buttons only of an added one |
+| Change of the code | Always, for every program, those of the product too. So can the main name, the URL, and on or off. The rights only of an added one; [buttons](buttons.md) of every one |
 | Duplicates | A code that the product has built, or that was added before, is refused |
 | Reserved codes | The product reserves codes for screens that are not built. The list shows them too, in grey and turned off. Their first change adds them (AC-38). Until then they cannot be deleted or put in a package; in the standard menu they can be named and moved. Adding one makes it an added program; that is no duplicate. When that one is deleted, the code is reserved again |
 | Place | At the end of its group, on, and hidden until the standard menu shows it. From there it is arranged like any other |
@@ -109,7 +109,7 @@ A program that a release brought is one of the **product**. One that was added o
 | A later release brings the same code | The program of the release takes over, with its name, its buttons and its place, and is on. The packages that had it keep it. What the administrator changed after adding it (a name, the place) goes on counting. A role keeps the buttons that the release has too |
 | Log | Adding, changing and deleting are each logged |
 
-Its buttons:
+Its rights, such as opening it. The buttons with a function are in [Buttons](buttons.md), and are given to roles in the same way:
 
 | Subject | Rule |
 | --- | --- |
@@ -118,7 +118,7 @@ Its buttons:
 | Duplicates | A code belongs to one program only. One that another program has, or that the running version uses for anything, is refused |
 | Without buttons | Allowed. Then no role can be given it, and only `ADMIN` sees it |
 | Given to roles | Like any button: in the starting roles, and in the roles of a company whose package has the program. `ADMIN` has them all |
-| Change | The whole list is sent. A program of the product keeps its buttons: they come with the release |
+| Change | The whole list is sent. A program of the product keeps its rights: they come with the release |
 | Removal | The right is gone from the next request, in every company, and the starting roles lose it. A role of a company still remembers it until that role is saved: if the same code is entered again before, the role has it again. Packages are not touched, they hold programs and not buttons |
 | Effect | A button has an effect only when the version that runs has code that asks for its code. Entering one never opens a call: each call names its right in the list of the version ([ADR 0010](../02-design/decisions/0010-access-rules.md)), and no code of that list can be entered |
 
@@ -133,7 +133,7 @@ Its buttons:
 - **AC-23** Given a company whose package has it, when its administrator gives a button to a role, then its users have that button, and `read`, from the next request;
   given a package without it, then the button cannot be chosen.
 - **AC-24** Given the code of a button that the product or another program has, when it is entered for an added program, then it is refused; given a program of the product,
-  then its buttons cannot be changed.
+  then its rights cannot be changed.
 - **AC-25** Given a button that roles have, when it is removed from its program, then nobody has it from the next request.
 - **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it turned off and with "No page yet", and it
   can be neither changed, deleted nor put in a package until it is added. Asked for and approved by the owner on 2026-12-24, after the others.
@@ -148,7 +148,7 @@ The screen **Programs** says what a screen of the application is. The **standard
 
 | Value | Set in | Rule |
 | --- | --- | --- |
-| Code, main name, buttons, on or off | Programs | The code: see "Change of a code" below. More for the buttons comes later and is no part of this |
+| Code, main name, buttons, on or off | Programs | The code: see "Change of a code" below. The buttons: see [Buttons](buttons.md) |
 | Page | Programs | One of those that the frontend declares, such as `MDM_CMP_PTN`, or another one that a later version brings. Without one: "No page yet" |
 | Name shown, names in other languages | Menu | For area, group and program alike. Without a name of its own, a program is shown with the main name from Programs |
 | Icon | Menu | For area, group and program alike, from the fixed list. An area always has one, the others only when it is chosen |
@@ -188,9 +188,9 @@ On the same day the owner asked that the buttons can be changed on the screen, t
 wording of the criteria was written afterwards and waits for the owner's approval. See [the design](../02-design/menu-management.md#code-and-buttons-in-the-table).
 
 1. The code is a cell of the table, for every program. No two programs show the same.
-2. The buttons of an added program are entered in a window over the table, also before the program is saved, and are saved with the table.
+2. The rights of an added program are entered in its side panel once it is saved. Until [Buttons](buttons.md) was approved, that was a window over the table.
 
-- **AC-35** Given an added program or a new line, when its buttons are entered and the table is saved, then they are saved with it; given a wrong one, then nothing is saved and the cell is marked.
+- **AC-35** Given an added program that is saved, when its rights are entered in its side panel and saved, then roles can be given them; given a wrong one, then nothing is saved and the field is marked.
 - **AC-36** Given a program, when its code is changed to one that the frontend has a page for, then that page opens; given one without, then whoever opens the program gets 404.
 
 Later that day the owner said that the code is only an internal id, and asked for a URL that leads users to the page instead of it. The wording waits for the owner's approval too.
@@ -206,7 +206,7 @@ The owner then asked that programs which are only reserved, such as `SAL_CTR_CTR
 - **AC-38** Given a reserved program, when its code, name, URL, buttons or state is changed in its row and saved, then it is an added program with those values, and is on only when
   it was turned on; given that it is deleted, then the code is reserved again.
 
-The owner saw AC-34 to AC-38 built and called them fine for now on 2026-12-27. Improving the buttons goes on in [Buttons](buttons.md).
+The owner saw AC-34 to AC-38 built and called them fine for now on 2026-12-27. AC-35 changed on the same day with [Buttons](buttons.md).
 
 ## Answered by the owner on 2026-12-24
 

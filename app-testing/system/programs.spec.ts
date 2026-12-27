@@ -166,10 +166,6 @@ test('a program that does not exist says so in the panel', async ({ page }) => {
 
 const found = async (page: Page, code: string) => (await call(page, 'get', '/programs')).find((one: { code: string }) => one.code === code);
 const find = async (page: Page, q: string) => { await page.getByTestId('search').fill(q); await page.getByTestId('search').press('Enter'); };
-/** The window in which the buttons of a program are entered. */
-const buttons = (page: Page) => page.getByTestId('program-buttons');
-const button = (page: Page, i: number, what: string) => buttons(page).getByTestId(`field-controls[${i}].${what}`);
-const done = (page: Page) => buttons(page).getByTestId('action-buttons-done').click();
 
 test('AC-17, AC-19, AC-20 a program is added in the chosen group, changed, and deleted after a question', async ({ page }) => {
   const code = programCode();
@@ -305,89 +301,6 @@ test('AC-20 a program that a package has is not deleted', async ({ page }) => {
   await expect(row(page, code)).toBeVisible();
   await call(page, 'put', `/packages/${pack.id}`, { name: pack.name, maxUsers: 1, programs: ['MDM_CMP_PTN'], version: pack.version });
   await call(page, 'delete', `/programs/${code}`);
-});
-
-test('AC-24, AC-35 the buttons of an added program are entered in a window, checked, and saved with the table', async ({ page }) => {
-  const code = programCode();
-  const thing = `${code.slice(-3).toLowerCase()}x`;
-  await open(page, '/system/en/programs?q=MDM_CMP');
-  await cell(page, 'GROUP:MDM_CMP', 'code').click();
-  await page.getByTestId('action-new').click();
-  await typeInto(page, '#1', 'name', 'Visits');
-  await typeInto(page, '#1', 'code', code);
-  await cell(page, '#1', 'controls').dblclick();
-  await expect(buttons(page)).toContainText('Buttons of Visits');
-  // Given up, nothing is changed.
-  const add = buttons(page).getByTestId('action-add-control');
-  await add.click();
-  await expect(button(page, 0, 'code')).toHaveValue(`${code.slice(-3).toLowerCase()}:read`);
-  await expect(button(page, 0, 'name')).toHaveValue('Open');
-  await buttons(page).getByTestId('action-cancel').click();
-  await expect(buttons(page)).toHaveCount(0);
-  await expect(cell(page, '#1', 'controls')).toHaveText('No buttons');
-  // The keyboard is back on the cell, and Enter opens it again.
-  await page.keyboard.press('Enter');
-  await add.click();
-  await button(page, 0, 'code').fill(`${thing}:read`);
-  await add.click();
-  await expect(button(page, 1, 'code')).toHaveValue(`${thing}:`);
-  await button(page, 1, 'name').fill('Plan');
-  await done(page);
-  await expect(buttons(page).getByText('Two words in small letters')).toBeVisible();
-  await button(page, 1, 'code').fill('partner:write');
-  await done(page);
-  await expect(buttons(page).getByText('This code is already used.')).toBeVisible();
-  await button(page, 1, 'code').fill(`${thing}:write`);
-  await button(page, 1, 'names').fill('Lên lịch');
-  await button(page, 0, 'code').fill(`${thing}:look`);
-  await done(page);
-  await expect(buttons(page).getByText('One button must be “read”')).toBeVisible();
-  // Only the backend knows a right that no program shows. It is said at the cell.
-  await button(page, 0, 'code').fill('user:read');
-  await button(page, 1, 'code').fill('user:invent');
-  await done(page);
-  await expect(buttons(page).getByText('This code is already used.')).toBeVisible();
-  await button(page, 0, 'code').fill(`${thing}:read`);
-  await button(page, 1, 'code').fill(`${thing}:write`);
-  await done(page);
-  await expect(buttons(page)).toHaveCount(0);
-  await expect(cell(page, '#1', 'controls')).toHaveText('Open, Plan');
-  expect(await found(page, code)).toBeUndefined();
-  await saveTable(page);
-  await expect(cell(page, code, 'controls')).toHaveText('Open, Plan');
-  expect((await found(page, code)).controls[1]).toEqual({ code: `${thing}:write`, name: 'Plan', names: { vi: 'Lên lịch' } });
-
-  // One is taken away, the other one stays as it is.
-  await cell(page, code, 'controls').dblclick();
-  await expect(button(page, 1, 'names')).toHaveValue('Lên lịch');
-  await buttons(page).getByTestId('action-remove-control-1').click();
-  await done(page);
-  await saveTable(page);
-  expect((await found(page, code)).controls).toEqual([{ code: `${thing}:read`, name: 'Open', names: {} }]);
-  await call(page, 'delete', `/programs/${code}`);
-
-  // Those of the product are locked, and say why.
-  await expect(cell(page, 'MDM_CMP_PTN', 'controls').getByRole('img')).toHaveAccessibleName(/^These buttons come with the product/);
-  await cell(page, 'MDM_CMP_PTN', 'controls').dblclick();
-  await expect(buttons(page)).toHaveCount(0);
-});
-
-test('AC-35 a button that the backend refuses is marked at its cell', async ({ page }) => {
-  const [first, second] = [programCode(), programCode()];
-  await open(page, '/system/en/programs?q=MDM_CMP');
-  for (const [i, code] of [first, second].entries()) {
-    await page.getByTestId('action-new').click();
-    await typeInto(page, `#${i + 1}`, 'name', code);
-    await typeInto(page, `#${i + 1}`, 'code', code);
-    await cell(page, `#${i + 1}`, 'controls').dblclick();
-    await buttons(page).getByTestId('action-add-control').click();
-    await button(page, 0, 'code').fill(`${first.slice(-3).toLowerCase()}y:read`);
-    await done(page);
-  }
-  await page.getByTestId('action-table-save').click();
-  await confirmSave(page);
-  await expect(page.locator('[data-col-id="controls"].gn-cell-invalid')).toHaveCount(1);
-  expect(await found(page, first)).toBeUndefined();
 });
 
 test('AC-26 a reserved program is listed turned off, and is added with its code and name', async ({ page }) => {

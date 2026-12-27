@@ -146,6 +146,7 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | `shell/pages.ts` | **Says which page opens for which code.** `RECORD_PAGES` holds those of one record in a tab. `/system` has its own, `system/shell/pages.ts`, because the two sites share no pages |
 | `index.ts` in the folder of a page | The page: its component and what the server loads for it. |
 | `can` of a screen | Whether the user has a control, as `can('partner:write')`. Draw only the buttons it allows |
+| `buttons` of a screen | What was set for it on the screen Programs ([Buttons](buttons.md)). `PageButtons` draws them above the list and in the panel, and `useRowButtons` gives them to `more` of `useRecordActions`. A new screen passes them on in all three places. New, Edit and Save are not among them |
 | A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
 
 ## Which page a program opens

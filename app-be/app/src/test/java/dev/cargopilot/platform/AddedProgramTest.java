@@ -105,7 +105,7 @@ class AddedProgramTest extends CompanyTest {
     void ac17And19And20AnAddedProgramIsArrangedLikeAnyOtherAndGoesAgain() throws Exception {
         var added = add(CODE, "");
         assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"alias\":null,\"name\":\"Visits\",\"active\":true,\"fixed\":false,\"own\":true,"
-                + "\"reserved\":false,\"sold\":true,\"url\":null,\"packages\":0,\"controls\":[],\"version\":0}");
+                + "\"reserved\":false,\"sold\":true,\"url\":null,\"packages\":0,\"controls\":[],\"buttons\":[],\"version\":0}");
         assertThat(lastLog()).startsWith("ADD_PROGRAM sysadmin - ").contains(CODE);
         assertThat(find(PROGRAMS, CODE)).isEqualTo(added);
         var group = new ArrayList<String>();
@@ -266,7 +266,7 @@ class AddedProgramTest extends CompanyTest {
         assertThat(codes).hasSizeGreaterThan(200).containsExactlyInAnyOrderElementsOf(inMenu);
         var reserved = find(PROGRAMS, code);
         assertThat(reserved.toString()).isEqualTo(("{\"code\":\"OCE_MST_OEM\",\"alias\":null,\"name\":%s,\"active\":false,\"fixed\":false,\"own\":false,\"reserved\":true,"
-                + "\"sold\":false,\"url\":null,\"packages\":0,\"controls\":[],\"version\":null}").formatted(find(MENU, code).path("name")));
+                + "\"sold\":false,\"url\":null,\"packages\":0,\"controls\":[],\"buttons\":[],\"version\":null}").formatted(find(MENU, code).path("name")));
 
         refused(404, "notFound", "PUT", PROGRAMS + "/" + code, system, "{\"active\":true,\"version\":0}");
         refused(404, "notFound", "DELETE", PROGRAMS + "/" + code, system, null);

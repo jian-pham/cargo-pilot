@@ -25,6 +25,8 @@ import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.platform.api.AddedProgram;
+import dev.cargopilot.platform.api.ButtonSettings;
+import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuNode;
@@ -55,19 +57,21 @@ class ProgramServiceImpl implements ProgramService {
     private final SubscriptionPackageRepository packages;
     private final StartingRoleRepository roles;
     private final OwnButtons buttons;
+    private final AllowedControls allowed;
     private final ProgramVersions versions;
     private final CatalogCopy copy;
     private final AuditTrail audit;
     private final ProgramMapper mapper;
 
     ProgramServiceImpl(SoldProgramRepository programs, SoldControlRepository controls, StandardMenuRepository settings, SubscriptionPackageRepository packages,
-            StartingRoleRepository roles, OwnButtons buttons, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper) {
+            StartingRoleRepository roles, OwnButtons buttons, AllowedControls allowed, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.settings = settings;
         this.packages = packages;
         this.roles = roles;
         this.buttons = buttons;
+        this.allowed = allowed;
         this.versions = versions;
         this.copy = copy;
         this.audit = audit;
@@ -347,6 +351,9 @@ class ProgramServiceImpl implements ProgramService {
         programs.flush();
         its.forEach(control -> control.setProgramCode(code));
         roles.findAll().forEach(role -> role.renameProgram(had, code));
+        // Buttons that open it.
+        programs.findAllByOrderByName().forEach(other -> other.setButtons(new ButtonSettings(other.getButtons().groups(),
+                other.getButtons().buttons().stream().map(button -> had.equals(button.target()) ? button.withTarget(code) : button).toList())));
         forget(code);
         settings.findByKindAndCode(MenuKind.PROGRAM, had).ifPresent(row -> {
             var values = row.values();
@@ -474,6 +481,8 @@ class ProgramServiceImpl implements ProgramService {
         String code = program.getCode();
         audit.add(AuditAction.DELETE_PROGRAM, null, factsOf(program), null);
         forget(code);
+        var its = allowed.of(program, controls.findByProgramCodeOrderBySortOrderAscIdAsc(code)).stream().map(MenuControl::code).toList();
+        roles.findAll().forEach(role -> role.takeAway(code, its));
         buttons.replace(code, List.of());
         programs.delete(program);
         programs.flush();
@@ -483,6 +492,7 @@ class ProgramServiceImpl implements ProgramService {
     private List<SystemProgramResponse> answers(List<Program> some) {
         var buttons = controls.findAllByOrderBySortOrderAscIdAsc().stream().collect(Collectors.groupingBy(ProgramControl::getProgramCode));
         var uses = programs.countPackages().stream().collect(Collectors.toMap(PackageUses::program, PackageUses::packages));
-        return some.stream().map(program -> mapper.toResponse(program, uses.getOrDefault(program.getCode(), 0L), buttons.getOrDefault(program.getCode(), List.of()))).toList();
+        return some.stream().map(program -> mapper.toResponse(program, uses.getOrDefault(program.getCode(), 0L), buttons.getOrDefault(program.getCode(), List.of()),
+                allowed.of(program, buttons.getOrDefault(program.getCode(), List.of())))).toList();
     }
 }

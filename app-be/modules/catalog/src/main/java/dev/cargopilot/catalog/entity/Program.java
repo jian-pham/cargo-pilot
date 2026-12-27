@@ -1,6 +1,7 @@
 package dev.cargopilot.catalog.entity;
 
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.platform.api.ButtonSettings;
 import dev.cargopilot.platform.api.NeededPrograms;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,6 +39,10 @@ public class Program extends BaseEntity {
 
     /** What the address shows instead of the code, such as partners. Null without one. */
     private String url;
+
+    /** Null while all are as the page brings them. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private ButtonSettings buttons;
 
     protected Program() {}
 
@@ -101,6 +106,14 @@ public class Program extends BaseEntity {
     /** By language. One that is missing reads {@link #getName}. */
     public Map<String, String> getNames() {
         return names;
+    }
+
+    public ButtonSettings getButtons() {
+        return buttons == null ? ButtonSettings.NONE : buttons;
+    }
+
+    public void setButtons(ButtonSettings buttons) {
+        this.buttons = ButtonSettings.NONE.equals(buttons) ? null : buttons;
     }
 
     public boolean isSold() {

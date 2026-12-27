@@ -13,11 +13,8 @@
   "noMatch": "No program matches “{q}”.",
   "offEveryText": "It leaves every menu and its calls are refused, in every tenant. Data and rights stay.",
   "newWith": "Add {code}",
-  "newText": "The code is area, group and screen, such as ACC_OPR_INV, and says to which group the program goes. Double-click “Buttons” to enter its buttons. No company sees it until a package has it and the standard menu shows it.",
-  "controlsText": "All codes begin with the same word, and one is “read”, which opens the screen: invoice:read, invoice:write. A button works only when the version that runs asks for its code.",
+  "newText": "The code is area, group and screen, such as ACC_OPR_INV, and says to which group the program goes. Its buttons are set in the panel, which a double click on “Buttons” opens once it is saved. No company sees it until a package has it and the standard menu shows it.",
   "openName": "Open",
-  "addControl": "Add a button",
-  "removeControl": "Remove this button",
   "needsPackage": "No company sees an added program until one of its packages has it and the standard menu shows it.",
   "notShown": "The standard menu does not show this program.",
   "toPackages": "Go to the packages",
@@ -25,8 +22,5 @@
   "deleteText": "It leaves the standard menu, and the starting roles lose its buttons. If the product keeps this code, it is reserved again.",
   "pageUnknown": "This version has no page for this code. Whoever opens the program is told that the page does not exist.",
   "openPage": "Open the page in a new tab, as the tenant that you are signed in to",
-  "buttonsOf": "Buttons of {name}",
-  "noButtons": "No buttons",
-  "done": "Done",
-  "lockedControls": "These buttons come with the product: its source asks for their codes. They cannot be changed here."
+  "noButtons": "No buttons"
 }

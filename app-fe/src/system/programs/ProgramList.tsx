@@ -26,9 +26,8 @@ import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSavePrograms } from './hooks';
-import { LockedCell, UrlLink } from './cells';
-import { ButtonsDialog } from './ButtonsDialog';
-import { blankProgram, controlsText, type EditedRow as Row, isNewProgram, readControls, withNew, wrongControls, wrongProgramCode, wrongUrl } from './new-program';
+import { UrlLink } from './cells';
+import { blankProgram, type EditedRow as Row, isNewProgram, withNew, wrongProgramCode, wrongUrl } from './new-program';
 import { ProgramPanel } from './ProgramPanel';
 import type { Program } from './types';
 
@@ -53,8 +52,6 @@ export function ProgramList() {
   const { open } = levels;
   /** The program that was just added, to scroll to. Forgotten once the lines change again, which would scroll back to it. */
   const [landed, land] = useState<string>();
-  /** The row whose buttons are open in a window. It stays for the text while the window closes. */
-  const [buttons, setButtons] = useState<{ row: Row; open: boolean } | null>(null);
   const flip = (node: MenuNode) => { land(undefined); levels.flip(node); };
   /** Turning one off counts for every company at once, so the question before saving says it. */
   const question = ({ changed, before }: TableChanges<Row>) => {
@@ -69,11 +66,10 @@ export function ProgramList() {
   const table = useTableEditing<Row>({
     rowKey: programKey, name: ({ node, program }) => program?.newCode ?? shownCode(node), question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
     submit: async ({ added, changed, before, deleted }) => {
-      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name, url: program!.url ?? '', controls: program!.controls })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
+      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name, url: program!.url ?? '' })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
       const [now, was] = [program!, before[i]!.program!];
       // Only what was changed.
-      return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== shownCode(now) && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }),
-        ...(now.url !== was.url && { url: now.url ?? '' }), ...(controlsText(now.controls) !== controlsText(was.controls) && { controls: now.controls }) };
+      return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== shownCode(now) && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }), ...(now.url !== was.url && { url: now.url ?? '' }) };
       }) });
       // Nothing has the old code of one that was added any more. The others keep theirs inside.
       if ([...deleted, ...changed.filter(({ program }) => program!.own && program!.newCode !== undefined && program!.newCode !== shownCode(program!))].some(({ program }) => program!.code === panel.id)) panel.close();
@@ -122,16 +118,12 @@ export function ProgramList() {
       edit: { value: ({ program }) => program?.url ?? '', most: 100, when: isProgram, check: (url, { program }) => wrongUrl(url, othersOf(program!.code).filter(({ code }) => !waits(code))), put: (row, url) => put(row, { url: url || null }) },
     },
     {
-      key: 'controls', header: t('controls'), width: 130, wrap: true, onNew: true,
-      cell: ({ program }) => program && (
-        <LockedCell why={program.own || program.reserved ? undefined : t('lockedControls')}>
-          {program.controls.map((control) => nameIn(control, locale)).join(', ') || <span className="text-muted-foreground">{t('noButtons')}</span>}
-        </LockedCell>
-      ),
-      edit: {
-        value: ({ program }) => controlsText(program?.controls ?? []), open: (row) => setButtons({ row, open: true }), when: ({ program }) => program?.own === true || program?.reserved === true,
-        check: (text, { program }) => wrongControls(text, othersOf(program!.code)), put: (row, text) => put(row, { controls: readControls(text) ?? [] }),
-      },
+      // Only read here: they are set in the panel, which a double click opens.
+      key: 'buttons', header: t('controls'), width: 130, wrap: true, onNew: true,
+      cell: ({ program }) => program && (program.buttons.map((button) => nameIn(button, locale)).join(', ') || <span className="
+        text-muted-foreground
+      ">{t('noButtons')}</span>),
+      edit: { value: () => '', open: ({ program }) => panel.open(program!.code, { view: 'buttons' }), when: (row) => isProgram(row) && !isNewProgram(row), put: (row) => row },
     },
     { key: 'state', header: system('state'), width: 90, cell: ({ program }) => program && (
       <CellSwitch checked={program.active} disabled={program.fixed || table.sending} aria-label={t('turn', { name: program.name })} data-testid={`on-${program.code}`} />
@@ -143,10 +135,9 @@ export function ProgramList() {
   });
   const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => flip(node)), of: (row) => (row.program ? record.of(row) : [inMenu(row.node)]) };
   const chosen = rows?.data.find((row) => programKey(row) === table.chosen);
-  const closeButtons = () => setButtons((now) => now && { ...now, open: false });
   const add = () => { land(undefined); table.addRow((n) => blankProgram(chosen && waits(chosen.node.code) ? { ...chosen, program: undefined } : chosen, n)); };
   return (
-    <ListWithPanel wide panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} />}>
+    <ListWithPanel wide panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} waits={waits(panel.id)} />}>
       <Page title={system('programs')}>
         <SearchForm q={q} onSearch={(next) => change({ q: next })}>
           <TableButtons table={table} rows={rows?.data}
@@ -155,8 +146,6 @@ export function ProgramList() {
         {tree.added.length > 0 && <Notice tone="info">{t('newText')}</Notice>}
         <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table} fillHandle={false}
           toRow={panel.id || landed} empty={t('noMatch', { q })} />
-        {buttons && <ButtonsDialog open={buttons.open} program={{ ...buttons.row.program!, code: buttons.row.program!.newCode ?? shownCode(buttons.row.program!) }} others={othersOf(buttons.row.program!.code)}
-          onCancel={closeButtons} onDone={(controls) => { table.write(programKey(buttons.row), 'controls', controlsText(controls)); closeButtons(); }} />}
       </Page>
     </ListWithPanel>
   );

@@ -307,9 +307,9 @@ class MenuTest extends CompanyTest {
         assertThat(program(userWith("acme", "menu-roles", "UTC", "role:read"), "ADM_MNU_ROL").path("url").asString()).isEqualTo("role-rights");
     }
 
-    /** It is asked on each page load: of the layers, only that of the company costs a query. */
+    /** It is asked on each page load: of the layers, only that of the company costs a query, and so does what the roles say themselves about the buttons. */
     @Test
-    void theMenuCostsOneQueryMore() throws Exception {
+    void theMenuCostsFewQueries() throws Exception {
         String user = userWith("acme", "menu-cost", "UTC", "partner:read");
         done("GET", "/api/context", user, null);
         String line = "";
@@ -317,8 +317,9 @@ class MenuTest extends CompanyTest {
             Thread.sleep(20);
             line = Files.readString(LOG).lines().filter(text -> text.contains("/menu-cost]") && text.contains("GET /api/context 200")).findFirst().orElse("");
         }
-        // The user with their rights, the office, whether they have a role of the system, screens, buttons, the menu of the company, and the keys of the user.
-        assertThat(line).contains(", 7 sql ");
+        // The user with their rights, the office, whether they have a role of the system, screens, buttons, the menu of the company,
+        // the rights as the roles have them, and the keys of the user.
+        assertThat(line).contains(", 8 sql ");
     }
 
     /** Tenants, rule 5 */

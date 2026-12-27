@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
+import { PageButtons, useRowButtons } from '@/common/buttons/PageButtons';
 import { NewButton } from '@/common/components/NewButton';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { usePlaceNames } from '@/common/form/places';
@@ -17,7 +18,7 @@ import { LocationPanel } from './LocationPanel';
 import { parseLocationSearch } from './queries';
 import type { Location } from './types';
 
-export function LocationList({ search: address, can }: Pick<ScreenProps, 'search' | 'can'>) {
+export function LocationList({ search: address, can, buttons }: Pick<ScreenProps, 'search' | 'can' | 'buttons'>) {
   const t = useTranslations('location');
   const nav = useNavigate();
   const places = usePlaceNames();
@@ -33,11 +34,12 @@ export function LocationList({ search: address, can }: Pick<ScreenProps, 'search
     make.text('timeZone'),
     make.active((l) => l.active),
   ];
-  const actions = useRecordActions<Location>(panel, { id: (l) => l.id });
+  const actions = useRecordActions<Location>(panel, { id: (l) => l.id, more: useRowButtons(buttons) });
   return (
-    <ListWithPanel panel={panel} record={<LocationPanel panel={panel} can={can} />}>
+    <ListWithPanel panel={panel} record={<LocationPanel panel={panel} can={can} buttons={buttons} />}>
       <SearchForm q={search.q} onSearch={(q) => change({ q: q.trim() })}>
         <LocationFilters search={search} onChange={change} />
+        <PageButtons place="LIST" buttons={buttons} />
         {can('location:write') && <NewButton onClick={() => panel.open('new')} />}
       </SearchForm>
       <CargoListGrid arrangeable columns={columns} query={useLocationList(search)} rowKey={(l) => l.id} actions={actions} onPage={change}

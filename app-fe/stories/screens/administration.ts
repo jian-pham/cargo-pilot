@@ -1,3 +1,4 @@
+import type { ScreenButton } from '@/common/buttons/types';
 import type { Backend } from '../../.storybook/screens/backend';
 import type { MenuNode } from '@/common/menu/types';
 import type { Office } from '@/modules/platform/offices/types';
@@ -10,9 +11,13 @@ import { BACKEND, CONTEXT, historyOf, ok } from './data';
 const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
 const screenOf = (code: string, name: string, right: string) =>
   ({ code, name, ...ADM, controls: [{ code: `${right}:read`, name: `See ${name.toLowerCase()}` }, { code: `${right}:write`, name: `Add and change ${name.toLowerCase()}` }] });
+const PASSWORD_LINK: ScreenButton = {
+  id: 'password-link', function: 'password-link', target: '', name: 'New password link', icon: 'key', style: 'NORMAL', place: 'PANEL', group: null,
+  conditions: [{ field: 'active', comparison: 'IS', values: ['true'] }], otherwise: 'HIDDEN', reason: '',
+};
 const MNU = { code: 'MNU', name: 'Menu' };
 const ADMINISTRATOR: AppContext = {
-  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), screenOf('ADM_ORG_USR', 'Users', 'user'), screenOf('ADM_ORG_ROL', 'Roles', 'role'),
+  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), { ...screenOf('ADM_ORG_USR', 'Users', 'user'), buttons: [PASSWORD_LINK] }, screenOf('ADM_ORG_ROL', 'Roles', 'role'),
     { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: { code: 'SYS', name: 'System' } },
     { ...screenOf('ADM_MNU_MST', 'Master menu', 'menu'), group: MNU }, { code: 'ADM_MNU_PGM', name: 'Programs', ...ADM, group: MNU, controls: [] },
     { code: 'ADM_MNU_ROL', name: 'Rights of roles', ...ADM, group: MNU, controls: [] }],

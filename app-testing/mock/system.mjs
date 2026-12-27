@@ -38,7 +38,7 @@ function reset() {
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
     // What the menu showed before it could say so. Every other program is out of it until somebody shows it.
-    settings: new Map(['SHIPMENT', 'FREIGHT', 'INVOICE', 'MDM_CMP_PTN', 'MDM_LOC_LCN'].map((code) => [`PROGRAM:${code}`, { hidden: false, version: 0 }])), off: new Map(), added: [],
+    settings: new Map(['SHIPMENT', 'FREIGHT', 'INVOICE', 'MDM_CMP_PTN', 'MDM_LOC_LCN'].map((code) => [`PROGRAM:${code}`, { hidden: false, version: 0 }])), off: new Map(), added: [], buttons: new Map(),
     roles: [['ACCOUNTANT', 'Accounting', ['partner:read']], ['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
@@ -78,10 +78,53 @@ function node(kind, code) {
 }
 const menu = () => [...base().map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
 const URLS = { MDM_CMP_PTN: 'partners', MDM_LOC_LCN: 'locations', ADM_ORG_USR: 'users', ADM_ORG_OFC: 'offices', ADM_ORG_ROL: 'roles' };
+/** What the pages declare in page-buttons/*.yml of the backend. */
+const ACTIVE = { name: 'active', values: ['true', 'false'] }, text = (name) => ({ name, values: [] }), EVERYWHERE = ['LIST', 'PANEL', 'ROW'];
+const PLAIN = { target: '', names: {}, icon: 'none', style: 'NORMAL', group: '', shown: true, conditions: [], otherwise: 'HIDDEN', reason: '', reasons: {} };
+const PAGES = {
+  ADM_ORG_USR: { places: EVERYWHERE, fields: [text('loginId'), text('email'), ACTIVE], functions: [{ name: 'password-link', places: ['PANEL'] }],
+    brings: [{ ...PLAIN, id: 'password-link', function: 'password-link', name: 'New password link', names: { vi: 'Tạo liên kết mật khẩu mới' }, icon: 'key', place: 'PANEL', conditions: [{ field: 'active', comparison: 'IS', values: ['true'] }] }] },
+  ADM_ORG_OFC: { places: EVERYWHERE, fields: [text('code'), ACTIVE], functions: [] }, MDM_LOC_LCN: { places: EVERYWHERE, fields: [text('code'), ACTIVE], functions: [] },
+  MDM_CMP_PTN: { places: EVERYWHERE, fields: [text('code'), text('taxId'), text('email'), ACTIVE], functions: [] },
+};
+const pageOf = (p) => ({ places: [], fields: [], functions: [], brings: [], ...PAGES[p.alias ?? p.code] });
+const thingOf = (controls) => controls.find((c) => c.code.endsWith(':read'))?.code.split(':')[0];
+/** Without the rights of the buttons that the page brings. */
+const plainOf = (p) => p.controls.filter((c) => !(PAGES[p.code]?.brings ?? []).some(({ id }) => c.code.endsWith(`:${id}`)));
+const settingsOf = (p) => db.buttons.get(p.code) ?? { groups: [], buttons: p.own ? [] : pageOf(p).brings };
+/** All that a role can be given. */
+const givable = (p) => [...plainOf(p), ...(thingOf(p.controls) ? settingsOf(p).buttons.filter((b) => b.shown).map(({ id, name, names }) => ({ code: `${thingOf(p.controls)}:${id}`, name, names })) : [])];
+const buttonsAnswer = (p) => {
+  const { places, fields, functions, brings } = pageOf(p), { groups, buttons } = settingsOf(p);
+  return { code: p.code, version: p.version, controls: p.controls, places, fields, functions, groups,
+    buttons: buttons.map((values) => ({ code: `${thingOf(p.controls)}:${values.id}`, missing: values.function !== 'open-program' && !functions.some((f) => f.name === values.function), values, standard: (p.own ? undefined : brings.find((b) => b.id === values.id)) ?? null })) };
+};
+/** What the backend refuses besides what the page has checked. */
+function setButtonsOf(p, { version, controls, groups, buttons }) {
+  fresh(p, { version });
+  if (controls && !p.own) refuse(409, 'programOfProduct');
+  const wrong = [], plain = (controls ?? p.controls).map((c) => c.code.split(':')[1]), before = programFacts(p);
+  buttons.forEach((b, i) => {
+    if (plain.includes(b.id)) wrong.push({ name: `buttons[${i}].id`, code: 'inUse' });
+    if (!b.name) wrong.push({ name: `buttons[${i}].name`, code: 'NotBlank' });
+    if (b.function === 'open-program' && !programs().some((one) => one.code === b.target)) wrong.push({ name: `buttons[${i}].target`, code: 'invalid' });
+  });
+  if (wrong.length) throw new Refusal(400, 'validation', wrong);
+  if (controls) setButtons(p.code, controls);
+  const had = givable(p).map((c) => c.code);
+  db.buttons.set(p.code, { groups, buttons });
+  db.off.set(p.code, { alias: p.alias, url: p.url, name: p.name, active: p.active, version: p.version + 1 });
+  const made = programs().find((one) => one.code === p.code), now = [...givable(made).map((c) => c.code), ...buttons.filter((b) => !b.shown).map((b) => `${thingOf(made.controls)}:${b.id}`)];
+  for (const role of db.roles) role.given = role.given.filter((code) => !had.includes(code) || now.includes(code));
+  add('CHANGE_PROGRAM', null, before, programFacts(made));
+  return buttonsAnswer(made);
+}
 const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, name, fixed, reserved = false, controls: own }) => {
-  if (reserved) return { code, alias: null, name, active: false, fixed: false, own: false, reserved, sold: false, url: null, packages: 0, controls: [], version: null };
+  if (reserved) return { code, alias: null, name, active: false, fixed: false, own: false, reserved, sold: false, url: null, packages: 0, controls: [], buttons: [], version: null };
   const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user', ADM_ORG_OFC: 'office', ADM_ORG_ROL: 'role', MDM_LOC_LCN: 'location' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
-  return { code, alias: null, name, active: true, fixed, own: !!own, reserved, sold: !fixed, url: URLS[code] ?? null, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  if (!own) for (const { id, name, names } of PAGES[code]?.brings ?? []) controls.push({ code: `${thingOf(controls)}:${id}`, name, names });
+  const made = { code, alias: null, name, active: true, fixed, own: !!own, reserved, sold: !fixed, url: URLS[code] ?? null, controls, version: 0, ...db.off.get(code) };
+  return { ...made, controls: plainOf(made), buttons: givable(made), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
 /** A name in a language that is not supported is refused, unless it is there already. */
@@ -104,7 +147,8 @@ function buttonsOf(program, list = []) {
   if (list.length && !seen.has(`${thing}:read`)) invalid('controls');
   return list.map(({ code, name, names }) => ({ code, name: name.trim(), names: names ?? {} }));
 }
-const programFacts = ({ code, alias, name, active, url, controls }) => ({ code, alias, name, active, url, controls: controls.map((c) => `${c.code} (${c.name})`).join(', ') });
+const programFacts = ({ code, alias, name, active, url, controls, buttons }) => ({ code, alias, name, active, url, controls: controls.map((c) => `${c.code} (${c.name})`).join(', '),
+  buttons: buttons.filter((b) => !controls.some((c) => c.code === b.code)).map((b) => `${b.code} (${b.name})`).join(', ') });
 /** Keeps what differs from the product. */
 function setMenu(kind, code, body) {
   const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
@@ -117,7 +161,7 @@ function setMenu(kind, code, body) {
 }
 const programName = (code, language) => { const { name, names } = node('PROGRAM', code); return language ? names.vi ?? name : name; };
 const rightsOf = (role, language) => ({ role: { code: role.code, name: role.name }, version: role.version,
-  controls: programs().flatMap((p) => p.controls.map((c) => ({ code: c.code, name: language ? c.names.vi ?? c.name : c.name, programCode: p.code, programName: programName(p.code, language), given: role.given.includes(c.code) }))) });
+  controls: programs().flatMap((p) => p.buttons.map((c) => ({ code: c.code, name: language ? c.names.vi ?? c.name : c.name, programCode: p.code, programName: programName(p.code, language), given: role.given.includes(c.code), shared: false }))) });
 let actor = 'seed';
 function add(action, tenantCode, before, after) {
   const now = new Date();
@@ -178,7 +222,8 @@ const deleteProgram = (id) => {
   db.added = db.added.filter((p) => p.code !== id);
   db.settings.delete(`PROGRAM:${id}`);
   db.off.delete(id);
-  for (const role of db.roles) role.given = role.given.filter((code) => !old.controls.some((c) => c.code === code));
+  db.buttons.delete(id);
+  for (const role of db.roles) role.given = role.given.filter((code) => !old.buttons.some((c) => c.code === code));
 };
 const endOf = (parentCode) => 10 + Math.max(0, ...menu().filter((n) => n.kind === 'PROGRAM' && n.parentCode === parentCode).map((n) => n.sortOrder));
 /** The rules of the code of a program: what is wrong with it, or undefined. */
@@ -202,6 +247,9 @@ function changeProgram(id, { newCode: typed, name, active, url, version }) {
     db.settings.delete(`PROGRAM:${id}`);
     if (setting) db.settings.set(`PROGRAM:${newCode}`, { ...setting, version: 0 }); else db.settings.delete(`PROGRAM:${newCode}`);
     db.off.delete(id);
+    if (db.buttons.has(id)) db.buttons.set(newCode, db.buttons.get(id));
+    db.buttons.delete(id);
+    for (const { buttons } of db.buttons.values()) for (const b of buttons) if (b.target === id) b.target = newCode;
     for (const pack of db.packages) pack.programs = pack.programs.map((code) => (code === id ? newCode : code));
   }
   db.off.set(newCode, { alias, url: url === undefined ? old.url : url || null, name: name?.trim() ?? old.name, active: active ?? old.active, version: version + 1 });
@@ -293,6 +341,8 @@ const ROUTES = [
     return [200, showCustomer(c)];
   }]),
   ['GET', '/programs', () => [200, programs()]],
+  ['GET', '/programs/:id/buttons', ({ id }) => [200, buttonsAnswer(find(programs(), (p) => p.code === id && !p.reserved))]],
+  ['PUT', '/programs/:id/buttons', ({ id, body }) => [200, setButtonsOf(find(programs(), (p) => p.code === id && !p.reserved), body)]],
   ['POST', '/programs', ({ body }) => {
     need(body, 'code', 'name');
     const wrong = wrongCode(body.code);

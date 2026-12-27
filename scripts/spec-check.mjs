@@ -57,13 +57,31 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
   }
 }
 
+// The functions of buttons (ADR 0034): the backend declares them, a page of the frontend has their code, and people read their text.
+{
+  const source = all(/^app-fe\/src\/modules\/.*\.tsx$/).map(({ text }) => text).join('\n');
+  const texts = JSON.parse(readFileSync('app-fe/messages/en/system/programButtons.json', 'utf8'));
+  const declared = all(/\/src\/main\/resources\/page-buttons\/.*\.yml$/);
+  if (!declared.length) problems.push('no page-buttons/*.yml was found: does this check still look in the right place?');
+  for (const { file, text } of declared) {
+    for (const [, name] of text.matchAll(/^ {6}- \{ name: ([\w-]+), rights:/gm)) {
+      if (!source.includes(`'${name}': {`)) problems.push(`${file}: no page in app-fe/src/modules has the function ${name}`);
+      if (!texts.functions[name]) problems.push(`${file}: the function ${name} has no text in messages/en/system/programButtons.json`);
+    }
+    for (const [, name] of text.matchAll(/^ {6}- \{ name: (\w+)(?:, values: .*)? \}$/gm)) {
+      if (!texts.fields[name]) problems.push(`${file}: the field ${name} has no text in messages/en/system/programButtons.json`);
+    }
+  }
+}
+
 /** The word before a number, as in "users AC-3" or `andTenantsAc9`, and the document it means. */
 const FEATURES = {
   history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',
-  users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment', locations: 'locations',
+  users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment', locations: 'locations', buttons: 'buttons',
 };
 /** What a number without a word means in these files. The first match counts. */
 const DEFAULTS = [
+  [/Buttons|buttons/, 'buttons'],
   [/Location|location/, 'locations'],
   [/History|history|Gateway/, 'history'], [/Setting|Option|settings|options/, 'settings'], [/PackageOnEach|SystemCalls|Catalog|tenants/, 'tenants'],
   [/Roles|Rights|controls/, 'roles'], [/Users|Offices|administration/, 'users'], [/Menu|Program|menu|programs/, 'menu'],

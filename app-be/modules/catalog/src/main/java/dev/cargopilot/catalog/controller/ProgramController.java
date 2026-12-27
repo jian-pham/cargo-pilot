@@ -1,9 +1,12 @@
 package dev.cargopilot.catalog.controller;
 
+import dev.cargopilot.catalog.dto.ButtonsChange;
 import dev.cargopilot.catalog.dto.NewProgram;
+import dev.cargopilot.catalog.dto.ProgramButtonsResponse;
 import dev.cargopilot.catalog.dto.ProgramChange;
 import dev.cargopilot.catalog.dto.ProgramChanges;
 import dev.cargopilot.catalog.dto.SystemProgramResponse;
+import dev.cargopilot.catalog.service.ProgramButtonService;
 import dev.cargopilot.catalog.service.ProgramService;
 import dev.cargopilot.common.web.Envelope;
 import jakarta.validation.Valid;
@@ -23,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/system/programs")
 class ProgramController {
     private final ProgramService programs;
+    private final ProgramButtonService buttons;
 
-    ProgramController(ProgramService programs) {
+    ProgramController(ProgramService programs, ProgramButtonService buttons) {
         this.programs = programs;
+        this.buttons = buttons;
     }
 
     @GetMapping
@@ -48,6 +53,16 @@ class ProgramController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String code) {
         programs.delete(code);
+    }
+
+    @GetMapping("/{code}/buttons")
+    public Envelope<ProgramButtonsResponse> buttons(@PathVariable String code) {
+        return Envelope.of(buttons.buttons(code));
+    }
+
+    @PutMapping("/{code}/buttons")
+    public Envelope<ProgramButtonsResponse> changeButtons(@PathVariable String code, @Valid @RequestBody ButtonsChange body) {
+        return Envelope.of(buttons.change(code, body));
     }
 
     @PutMapping("/{code}")

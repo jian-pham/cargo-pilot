@@ -53,7 +53,6 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     if (!grid || !bind || !rowKey) return;
     return bind({
       close: () => { grid.stopEditing(); },
-      write: (key, column, value) => { grid.setValue(key, column, value); },
       check: () => {
         // Not `grid.validate`: that marks every row, also cells that this row does not have, such as the area of an area.
         const wrong: Record<string, { field: string; code: string; message: string }[]> = {};
@@ -116,7 +115,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     editor: kind, required, rules: most ? [{ type: 'maxLength', value: most }] : undefined,
     editable: ({ row: line }) => canEdit(line, key),
     valueGetter: ({ row, typed }) => typed[key] ?? editOf(key).value(row),
-    valueSetter: (line, to) => { line.typed[key] = to == null ? '' : String(to); },
+    valueSetter: (line, to) => { if (kind !== 'dialog') line.typed[key] = to == null ? '' : String(to); },
     validator: (to, line) => {
       const wrong = to == null || to === '' ? undefined : editOf(key).check?.(String(to), line.row) as 'invalid' | undefined;
       return wrong && latest.current.fieldErrors(wrong);

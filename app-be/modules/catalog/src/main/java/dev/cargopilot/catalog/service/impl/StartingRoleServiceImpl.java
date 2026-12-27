@@ -6,16 +6,15 @@ import dev.cargopilot.catalog.dto.StartingRightsChange;
 import dev.cargopilot.catalog.dto.StartingRightsResponse;
 import dev.cargopilot.catalog.dto.StartingRoleResponse;
 import dev.cargopilot.catalog.dto.SystemProgramResponse;
-import dev.cargopilot.catalog.entity.ProgramControl;
 import dev.cargopilot.catalog.entity.StartingControl;
 import dev.cargopilot.catalog.entity.StartingRole;
 import dev.cargopilot.catalog.mapper.ProgramMapper;
-import dev.cargopilot.catalog.repository.SoldControlRepository;
 import dev.cargopilot.catalog.repository.StartingRoleRepository;
 import dev.cargopilot.catalog.service.ProgramService;
 import dev.cargopilot.catalog.service.StartingRoleService;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.ProgramButton;
@@ -35,13 +34,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, readOnly = true)
 class StartingRoleServiceImpl implements StartingRoleService {
     private final StartingRoleRepository roles;
-    private final SoldControlRepository controls;
+    private final AllowedControls controls;
     private final ProgramService programs;
     private final StandardMenu menu;
     private final AuditTrail audit;
     private final ProgramMapper mapper;
 
-    StartingRoleServiceImpl(StartingRoleRepository roles, SoldControlRepository controls, ProgramService programs, StandardMenu menu, AuditTrail audit, ProgramMapper mapper) {
+    StartingRoleServiceImpl(StartingRoleRepository roles, AllowedControls controls, ProgramService programs, StandardMenu menu, AuditTrail audit, ProgramMapper mapper) {
         this.roles = roles;
         this.controls = controls;
         this.programs = programs;
@@ -65,14 +64,14 @@ class StartingRoleServiceImpl implements StartingRoleService {
     public StartingRightsResponse change(String code, StartingRightsChange body, Locale locale) {
         var role = existing(code);
         Problem.checkVersion(body.version(), role.getVersion());
-        var all = controls.findAll().stream().collect(Collectors.toMap(ProgramControl::getCode, Function.identity()));
+        var all = controls.all().stream().collect(Collectors.toMap(MenuControl::code, Function.identity()));
         if (!all.keySet().containsAll(body.controls())) {
             throw Problem.field("controls", FieldError.INVALID);
         }
         var wanted = new HashSet<>(body.controls());
         body.controls().stream().map(ProgramButton::openingOf).filter(all::containsKey).forEach(wanted::add);
         var before = AuditTrail.StartingRights.of(role);
-        role.allowOnly(wanted.stream().map(button -> new StartingControl(all.get(button).getProgramCode(), button)).toList());
+        role.allowOnly(wanted.stream().map(button -> new StartingControl(all.get(button).programCode(), button)).toList());
         var after = AuditTrail.StartingRights.of(role);
         if (!after.equals(before)) {
             audit.add(AuditAction.CHANGE_STARTING_ROLE, null, before, after);
@@ -85,7 +84,7 @@ class StartingRoleServiceImpl implements StartingRoleService {
     @Override
     public Map<String, Set<String>> rights() {
         // A release that replaced an added program may have left out a button of it.
-        var exist = controls.findAll().stream().map(ProgramControl::getCode).collect(Collectors.toSet());
+        var exist = controls.all().stream().map(MenuControl::code).collect(Collectors.toSet());
         return roles.findAll().stream().collect(Collectors.toMap(StartingRole::getCode, role -> role.getControlCodes().stream().filter(exist::contains).collect(Collectors.toSet())));
     }
 
@@ -96,9 +95,9 @@ class StartingRoleServiceImpl implements StartingRoleService {
         menu.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM).forEach(node -> names.put(node.code(), node.nameIn(locale)));
         var order = menu.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM).map(MenuNode::code).toList();
         var given = role.getControlCodes();
-        return new StartingRightsResponse(mapper.toResponse(role), controls.findAllByOrderBySortOrderAscIdAsc().stream()
-                .sorted(Comparator.<ProgramControl>comparingInt(control -> order.indexOf(control.getProgramCode())).thenComparing(ProgramControl::getProgramCode))
-                .map(control -> mapper.toStarting(control, names.get(control.getProgramCode()), given.contains(control.getCode()), locale)).toList(), role.getVersion());
+        return new StartingRightsResponse(mapper.toResponse(role), controls.all().stream()
+                .sorted(Comparator.<MenuControl>comparingInt(control -> order.indexOf(control.programCode())).thenComparing(MenuControl::programCode))
+                .map(control -> mapper.toStarting(control, names.get(control.programCode()), given.contains(control.code()), locale)).toList(), role.getVersion());
     }
 
     private StartingRole existing(String code) {

@@ -15,4 +15,7 @@ public interface StandardMenu {
 
     /** What the address shows instead of the code of a program, by that code. One without a url is not in it. */
     Map<String, String> urls();
+
+    /** The buttons of every program that has some, in their order. */
+    List<ScreenButton> buttons();
 }

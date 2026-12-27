@@ -3,12 +3,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { api } from '@/common/api/client';
+import type { ScreenButton } from '@/common/buttons/types';
 import { parseTab } from '@/common/navigation/address';
 import type { Tab } from '@/common/navigation/tabs';
 import { TabHost, type TabSite } from '@/common/tabs/TabHost';
 import type { AppContext, Program } from '@/modules/platform/types';
 import { ForbiddenScreen, UnknownScreen } from './Missing';
 import { matchRoute } from './routes';
+
+const NO_BUTTONS: ScreenButton[] = [];
 
 /** The screens of the modules in tabs, each as far as this user may use it. */
 export function TenantTabs({ context, ...address }: { context: AppContext; path: string; search: string; missing: ReactNode }) {
@@ -46,5 +49,5 @@ function TabScreen({ tab, programs }: { tab: Tab; programs: Program[] }) {
   if (!route.page) return <UnknownScreen />;
   // The same component for ADM_ORG_ROL_new and ADM_ORG_ROL_5, so saving a new record does not mount the form again.
   const { component: Component } = route.page;
-  return <Component id={route.id} search={tab.search} tabKey={tab.key} can={(control) => program?.controls.some(({ code }) => code === control) ?? false} />;
+  return <Component id={route.id} search={tab.search} tabKey={tab.key} can={(control) => program?.controls.some(({ code }) => code === control) ?? false} buttons={program?.buttons ?? NO_BUTTONS} />;
 }

@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { nameIn } from '@/common/menu/names';
 import { systemApi } from '../session/client';
+import type { ProgramButtons, Settings } from './button-settings';
 import type { Program } from './types';
 
 export const usePrograms = () => useQuery({ queryKey: ['system', 'programs'], queryFn: () => systemApi.get<Program[]>('/programs') });
@@ -27,12 +28,26 @@ function useProgramsChanged() {
   return () => Promise.all([['system', 'programs'], ['system', 'starting-roles'], ['menu']].map((queryKey) => client.invalidateQueries({ queryKey })));
 }
 
-type Typed = Pick<Program, 'code' | 'name' | 'controls'> & { url: string };
-/** What is left out stays as it is. An empty `url` takes it away, and `controls` are sent whole. */
-type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active' | 'controls'>> & { newCode?: string; url?: string };
+type Typed = Pick<Program, 'code' | 'name'> & { url: string };
+/** What is left out stays as it is. An empty `url` takes it away. */
+type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active'>> & { newCode?: string; url?: string };
 
 /** Everything or nothing. */
 export function useSavePrograms() {
   const onSettled = useProgramsChanged();
   return useMutation({ mutationFn: (changes: { added: Typed[]; changed: Changed[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
+}
+
+/** Never from before: the version of the program is in it, and every save of the table gives it another one. */
+export const useProgramButtons = (code: string) => useQuery({ queryKey: ['system', 'program-buttons', code], queryFn: () => systemApi.get<ProgramButtons>(`/programs/${code}/buttons`), gcTime: 0 });
+
+/** All buttons of one program at once. `controls` only for a program that was added. */
+export function useSaveProgramButtons(code: string) {
+  const client = useQueryClient();
+  const onSettled = useProgramsChanged();
+  return useMutation({
+    mutationFn: (settings: Omit<Settings, 'controls'> & { version: number; controls: Settings['controls'] | null }) => systemApi.put<ProgramButtons>(`/programs/${code}/buttons`, settings),
+    onSuccess: (answer) => client.setQueryData(['system', 'program-buttons', code], answer),
+    onSettled,
+  });
 }

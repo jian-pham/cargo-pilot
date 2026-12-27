@@ -1,4 +1,5 @@
 'use client';
+import { InfoIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo } from 'react';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
@@ -31,11 +32,14 @@ export function RightsTable({ controls, chosen, disabled, onChange }: Props) {
       key: 'rights', header: t('rights'), wrap: true,
       cell: (row) => (
         <span className="flex flex-wrap gap-x-6 gap-y-2">
-          {row.controls.map(({ code, name }) => (
+          {row.controls.map(({ code, name, shared }) => (
             <span key={code} className="flex items-center gap-2">
               <Checkbox id={`${id}-${code}`} data-testid={`right-${code}`} disabled={disabled} checked={chosen.includes(code)}
                 onCheckedChange={(checked) => onChange(toggle(controls, chosen, code, checked))} />
               <FieldLabel htmlFor={`${id}-${code}`}>{name}</FieldLabel>
+              {shared && <span title={t('shared')} data-testid={`shared-${code}`}><InfoIcon role="img" aria-label={t('shared')} className="
+                size-3.5 text-muted-foreground
+              " /></span>}
             </span>
           ))}
         </span>

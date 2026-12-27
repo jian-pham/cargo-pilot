@@ -3,6 +3,7 @@ package dev.cargopilot.platform.service.impl;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.constant.PlatformError;
+import dev.cargopilot.platform.dto.UserRight;
 import dev.cargopilot.platform.entity.Role;
 import dev.cargopilot.platform.repository.AppUserRepository;
 import dev.cargopilot.platform.service.RightsService;
@@ -10,7 +11,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +36,10 @@ class RightsServiceImpl implements RightsService {
         }
         var rights = rows.stream().filter(row -> row.permission() != null).map(row -> new Right(row.permission(), row.program())).collect(Collectors.toCollection(ArrayList::new));
         rights.addAll(added(loginId));
+        var off = controls.takenOff();
+        rights.removeIf(right -> off.contains(right.permission()));
+        var had = rights.stream().map(Right::permission).collect(Collectors.toSet());
+        controls.following(had).stream().filter(right -> had.add(right.permission())).forEach(rights::add);
         return Optional.of(new SignedInUser(rows.getFirst().office(), rows.getFirst().zone(), rights));
     }
 
@@ -44,6 +51,14 @@ class RightsServiceImpl implements RightsService {
         }
         var held = users.existsByLoginIdAndActiveTrueAndRolesSystemTrue(loginId) ? null : users.findHeld(loginId, added.stream().map(MenuControl::code).toList());
         return added.stream().filter(control -> held == null || held.contains(control.code())).map(control -> new Right(control.code(), control.programCode())).toList();
+    }
+
+    @Override
+    public Set<String> held(String loginId) {
+        var held = users.findRights(loginId).stream().map(UserRight::permission).filter(Objects::nonNull).collect(Collectors.toCollection(HashSet::new));
+        added(loginId).forEach(right -> held.add(right.permission()));
+        held.removeAll(controls.takenOff());
+        return held;
     }
 
     @Override

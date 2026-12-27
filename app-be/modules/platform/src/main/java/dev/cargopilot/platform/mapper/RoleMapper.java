@@ -19,5 +19,6 @@ public interface RoleMapper {
     @Mapping(target = "name", expression = "java(control.nameIn(locale))")
     @Mapping(target = "programCode", source = "control.programCode")
     @Mapping(target = "programName", expression = "java(program == null ? null : program.nameIn(locale))")
+    @Mapping(target = "shared", source = "control.shared")
     RoleControlResponse toResponse(MenuControl control, MenuNode program, boolean given, @Context Locale locale);
 }

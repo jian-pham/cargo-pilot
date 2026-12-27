@@ -27,7 +27,7 @@ Three questions, and all must be answered yes:
 | Object | Fields and rules |
 | --- | --- |
 | Program | A screen: code, path, names. Defined by the product, not by a tenant |
-| Control | One thing on a program that can be allowed: a button, or a part of the screen. Its code is `<program>:<control>`, such as `shipment:confirm`. Defined by the product |
+| Control | One thing on a program that can be allowed: a button, or a part of the screen. Its code is `<program>:<control>`, such as `shipment:confirm`. Defined by the product, or set as a [button](buttons.md) by the system administrator. The rights that a button needs follow from it |
 | Role | Code (unique in the tenant), name, and all offices or a list of them |
 | Role control | For one role and one program: the controls it has. Two roles can have different ones on the same screen |
 | User | Has one or more roles. The rights are added together |

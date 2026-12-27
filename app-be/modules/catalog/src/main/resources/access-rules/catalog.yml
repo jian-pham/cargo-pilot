@@ -19,6 +19,8 @@ rules:
   - { method: POST, path: "/api/system/programs", access: system }
   - { method: POST, path: "/api/system/programs/changes", access: system }
   - { method: PUT, path: "/api/system/programs/{code}", access: system }
+  - { method: GET, path: "/api/system/programs/{code}/buttons", access: system }
+  - { method: PUT, path: "/api/system/programs/{code}/buttons", access: system }
   - { method: DELETE, path: "/api/system/programs/{code}", access: system }
   - { method: GET, path: "/api/system/menu", access: system }
   - { method: POST, path: "/api/system/menu/changes", access: system }

@@ -1,4 +1,4 @@
-import { readNames, tidyNames } from '@/common/menu/names';
+import { tidyNames } from '@/common/menu/names';
 import type { ProgramRow } from '@/common/menu/program-tree';
 import { keyOf } from '@/common/menu/tree';
 import type { MenuNode } from '@/common/menu/types';
@@ -28,7 +28,7 @@ export function blankProgram(chosen: EditedRow | undefined, n: number): EditedRo
   return {
     node: { kind: 'PROGRAM', code, parentCode: level ?? null, name, names: {}, icon: null, sortOrder: 0, hidden: true, own: true, changed: [], fixed: false, version: null },
     depth: chosen ? Math.min(chosen.depth + (chosen.node.kind === 'PROGRAM' ? 0 : 1), 2) : 0, children: 0, open: false,
-    program: { code, newCode, name, active: true, fixed: false, own: true, reserved: false, sold: true, url: null, packages: 0, controls: [], version: null },
+    program: { code, newCode, name, active: true, fixed: false, own: true, reserved: false, sold: true, url: null, packages: 0, controls: [], buttons: [], version: null },
     after: chosen && [keyOf(chosen.node), ...(chosen.after ?? [])],
   };
 }
@@ -51,42 +51,21 @@ export function wrongProgramCode(code: string, others: Program[], groups: MenuNo
   return groups.length > 0 && !groups.some((node) => node.kind === 'GROUP' && node.code === code.slice(0, 7)) ? 'programGroup' : undefined;
 }
 
-export function wrongButtonCode(controls: Control[], at: number, others: Program[]): string | undefined {
-  const code = controls[at]!.code;
-  if (!code.trim()) return 'NotBlank';
+/** What is wrong with the code of a right. `others` are the other programs: a code belongs to one only. */
+export function wrongControl(controls: Control[], at: number, others: Program[]): string | undefined {
+  const code = controls[at]!.code.trim();
+  if (!code) return 'NotBlank';
   if (!BUTTON.test(code)) return 'buttonCode';
-  if (controls.some((other, i) => i < at && other.code === code) || others.some((program) => program.controls.some((other) => other.code === code))) return 'codeUsed';
+  if (controls.some((other, i) => i < at && other.code === code) || others.some((program) => program.buttons.some((other) => other.code === code))) return 'codeUsed';
   return thingOf(code) === thingOf(controls[0]!.code) ? undefined : 'buttonThing';
 }
 
 /** As they are sent. */
 export const tidyControls = (controls: Control[]): Control[] => controls.map(({ code, name, names }) => ({ code: code.trim(), name: name.trim(), names: tidyNames(names) }));
-/** The buttons as the one text that a cell of the table holds. Empty without any. */
-export const controlsText = (controls: Control[]) => (controls.length ? JSON.stringify(tidyControls(controls)) : '');
-/** Null when the text, such as one that was pasted, is no such list. */
-export function readControls(text: string): Control[] | null {
-  if (!text.trim()) return [];
-  try {
-    const read = JSON.parse(text) as Partial<Control>[];
-    const controls = read.map(({ code, name, names }) => ({ code, name, names: readNames(JSON.stringify(names ?? {})) }));
-    return controls.every((one): one is Control => typeof one.code === 'string' && typeof one.name === 'string' && one.name !== '' && one.names !== null) ? controls : null;
-  } catch {
-    return null;
-  }
-}
-/** What is wrong with that text, as a key of `fieldErrors`. */
-export function wrongControls(text: string, others: Program[]): string | undefined {
-  const controls = readControls(text);
-  if (!controls) return 'invalid';
-  return controls.map((_, i) => wrongButtonCode(controls, i, others)).find(Boolean) ?? (lacksRead(controls) ? 'buttonRead' : undefined);
-}
 /** As a key of `fieldErrors`. */
 export const wrongUrl = (url: string, others: Program[]) => (!isUrl(url) ? 'url' : others.some((program) => program.url === url) ? 'urlUsed' : undefined);
 
-/** Whoever has any button of a screen also opens it, so there must be the one that opens. */
-export const lacksRead = (controls: Control[]) => controls.length > 0 && !controls.some(({ code }) => code === `${thingOf(controls[0]!.code)}:read`);
-
-/** The next button to type: first the one that opens the screen, then the beginning of a code beside it. */
-export const nextButton = (controls: Control[], program: string, openName: string): Control => (controls.length === 0
+/** The next right to type: first the one that opens the screen, then the beginning of a code beside it. */
+export const nextControl = (controls: Control[], program: string, openName: string): Control => (controls.length === 0
   ? { code: `${program.split('_')[2]?.toLowerCase() ?? ''}:read`, name: openName, names: {} }
   : { code: `${thingOf(controls[0]!.code)}:`, name: '', names: {} });

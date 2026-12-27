@@ -16,7 +16,7 @@ export type ColumnEdit<T> = {
   toggle?: true;
   /** Texts to choose from. Any other text can be typed too. */
   suggestions?: string[];
-  /** Opens a window for a value that is more than a cell can hold, with the row as it is now. The window writes with `table.write`. */
+  /** Opens the place where a value is set that is more than a cell can hold. The cell itself is only read: nothing is typed or pasted into it. */
   open?: (row: T) => void;
   required?: true;
   /** The longest text. */

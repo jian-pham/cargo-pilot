@@ -151,7 +151,7 @@ class UsersTest extends CompanyTest {
         String admin = token("acme", "admin");
         var viewer = add(admin, "usr-small", "\"VIEWER\"").path("user");
         String path = "/api/users/" + viewer.path("id").asLong();
-        String helper = userWith("acme", "usr-helper", "UTC", "user:read", "user:write", "partner:read", "location:read");
+        String helper = userWith("acme", "usr-helper", "UTC", "user:read", "user:write", "user:password-link", "partner:read", "location:read");
 
         refused(409, "notYoursToGive", "POST", "/api/users", helper, NEW.formatted("usr-big", "MAIN", "\"ADMIN\""));
         refused(409, "notYoursToGive", "PUT", path, helper, change(viewer, "MAIN", "\"VIEWER\",\"OPERATOR\"", true));

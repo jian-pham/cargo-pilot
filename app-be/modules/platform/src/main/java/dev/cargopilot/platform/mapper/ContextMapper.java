@@ -1,9 +1,11 @@
 package dev.cargopilot.platform.mapper;
 
+import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.settings.OwnSettings;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.api.MenuControl;
 import dev.cargopilot.platform.api.MenuNode;
+import dev.cargopilot.platform.api.ScreenButton;
 import dev.cargopilot.platform.dto.AreaResponse;
 import dev.cargopilot.platform.dto.BoughtProgramResponse;
 import dev.cargopilot.platform.dto.ContextResponse;
@@ -11,6 +13,7 @@ import dev.cargopilot.platform.dto.ControlResponse;
 import dev.cargopilot.platform.dto.MenuEntryResponse;
 import dev.cargopilot.platform.dto.ProgramResponse;
 import dev.cargopilot.platform.dto.OfficeResponse;
+import dev.cargopilot.platform.dto.ScreenButtonResponse;
 import dev.cargopilot.platform.entity.Office;
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +34,7 @@ public interface ContextMapper {
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
     @Mapping(target = "icon", source = "program.icon")
     @Mapping(target = "hidden", source = "hidden")
-    ProgramResponse toResponse(MenuNode program, String url, AreaResponse area, MenuEntryResponse group, List<MenuControl> controls, boolean hidden, @Context Locale locale);
+    ProgramResponse toResponse(MenuNode program, String url, AreaResponse area, MenuEntryResponse group, List<MenuControl> controls, List<ScreenButton> buttons, boolean hidden, @Context Locale locale);
 
     @Mapping(target = "code", source = "program.code")
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
@@ -41,6 +44,13 @@ public interface ContextMapper {
 
     @Mapping(target = "name", expression = "java(control.nameIn(locale))")
     ControlResponse toResponse(MenuControl control, @Context Locale locale);
+
+    default ScreenButtonResponse toButton(ScreenButton button, @Context Locale locale) {
+        var values = button.values();
+        var group = button.group() == null ? null : new ScreenButtonResponse.Group(button.group().id(), button.group().nameIn(locale), button.group().menu());
+        return new ScreenButtonResponse(values.id(), values.function(), values.target(), Names.in(locale, values.name(), values.names()), values.icon(), values.style(), values.place(),
+                group, values.conditions(), values.otherwise(), Names.in(locale, values.reason(), values.reasons()));
+    }
 
     @Mapping(target = "name", expression = "java(area.nameIn(locale))")
     AreaResponse toArea(MenuNode area, @Context Locale locale);

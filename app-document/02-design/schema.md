@@ -52,8 +52,8 @@ its own connection pool, persistence unit and migration history.
 | `customer` | Who pays |
 | `tenant` | A company: a code that never changes, its country, currency, time zone, language and state |
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
-| `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`), and its main name. Also those that the system administrator added (`own`), which no company's database has |
-| `program_control` | The buttons of each, the same list as in every company but for those of `own` programs |
+| `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`), its main name, and in `buttons` what was set for its [buttons](buttons.md). Also those that the system administrator added (`own`), which no company's database has |
+| `program_control` | The rights of each, and the buttons that its page brings: the same list as in every company but for those of `own` programs |
 | `package`, `package_program` | What is sold together |
 | `menu_setting` | What the standard menu changes of the product, the same shape as in a company. For a program also that it is shown: `hidden` false |
 | `starting_role`, `starting_role_control` | What the roles of a new company may do. Read when it is activated for the first time |

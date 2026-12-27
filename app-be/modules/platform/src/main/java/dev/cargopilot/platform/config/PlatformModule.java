@@ -6,6 +6,7 @@ import dev.cargopilot.common.history.ScreenCodes;
 import dev.cargopilot.common.security.JwtKeys;
 import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.tenancy.ModuleSchema;
+import dev.cargopilot.platform.api.PageDeclarations;
 import dev.cargopilot.platform.api.RevocationService;
 import dev.cargopilot.platform.entity.AppUser;
 import dev.cargopilot.platform.entity.RefreshToken;
@@ -45,6 +46,11 @@ class PlatformModule {
     @Bean
     SettingDeclarations settingDeclarations() {
         return SettingDeclarations.load();
+    }
+
+    @Bean
+    PageDeclarations pageDeclarations() {
+        return PageDeclarations.load();
     }
 
     @Bean

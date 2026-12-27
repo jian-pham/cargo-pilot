@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
+import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
@@ -16,7 +17,7 @@ import { useOffice } from './hooks';
 import { OfficeForm } from './OfficeForm';
 import { OfficeUsers } from './OfficeUsers';
 
-export function OfficePanel({ panel, can }: { panel: PanelState } & Pick<ScreenProps, 'can'>) {
+export function OfficePanel({ panel, can, buttons }: { panel: PanelState } & Pick<ScreenProps, 'can' | 'buttons'>) {
   const t = useTranslations('office');
   const common = useTranslations('common');
   const history = useTranslations('history')('title');
@@ -56,6 +57,7 @@ export function OfficePanel({ panel, can }: { panel: PanelState } & Pick<ScreenP
               { label: '', value: <Clock zone={office.timeZone} /> },
               { label: t('activeUsers'), value: office.activeUsers },
             ]} />
+            <PageButtons place="PANEL" buttons={buttons} record={office} />
           </>
         )}
     </RecordPanel>

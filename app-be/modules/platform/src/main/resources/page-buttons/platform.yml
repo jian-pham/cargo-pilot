@@ -1,0 +1,19 @@
+# What the pages of this module have for buttons (02-design/buttons.md). The frontend has the code of each function, by the same name.
+# places: where the page draws buttons: LIST, PANEL, ROW. fields: of its record, for conditions; without values any text.
+# functions: rights is what its calls need in the access rules. buttons: those that the page brings; each is a control of the program as well.
+pages:
+  - code: ADM_ORG_USR
+    places: [LIST, PANEL, ROW]
+    fields:
+      - { name: loginId }
+      - { name: email }
+      - { name: active, values: ["true", "false"] }
+    functions:
+      - { name: password-link, rights: ["user:password-link"], places: [PANEL] }
+    buttons:
+      - { id: password-link, function: password-link, place: PANEL, icon: key, conditions: [{ field: active, comparison: IS, values: ["true"] }] }
+  - code: ADM_ORG_OFC
+    places: [LIST, PANEL, ROW]
+    fields:
+      - { name: code }
+      - { name: active, values: ["true", "false"] }

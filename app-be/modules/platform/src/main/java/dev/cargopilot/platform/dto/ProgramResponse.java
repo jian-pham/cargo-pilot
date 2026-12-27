@@ -7,7 +7,8 @@ import java.util.List;
  * @param url what the address shows instead of the code, or null
  * @param icon the name that an administrator chose, or null
  * @param controls what this user may do on the screen
+ * @param buttons those of the screen that this user has, in their order
  * @param hidden it is left out of the menu. That is no right: its address still opens
  */
 public record ProgramResponse(String code, String alias, String url, String name, String icon, AreaResponse area, MenuEntryResponse group, List<ControlResponse> controls,
-        boolean hidden) {}
+        List<ScreenButtonResponse> buttons, boolean hidden) {}

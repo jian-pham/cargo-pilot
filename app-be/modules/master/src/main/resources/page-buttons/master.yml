@@ -1,0 +1,14 @@
+# What the pages of this module have for buttons. The form is explained in page-buttons/platform.yml.
+pages:
+  - code: MDM_CMP_PTN
+    places: [LIST, PANEL, ROW]
+    fields:
+      - { name: code }
+      - { name: taxId }
+      - { name: email }
+      - { name: active, values: ["true", "false"] }
+  - code: MDM_LOC_LCN
+    places: [LIST, PANEL, ROW]
+    fields:
+      - { name: code }
+      - { name: active, values: ["true", "false"] }

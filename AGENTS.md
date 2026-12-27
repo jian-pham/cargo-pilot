@@ -23,6 +23,8 @@ and state of each feature.
 - An address is `/u/{n}/{lang}/{url}?{search}` (decision 0013). The url of a program is data of the catalog, its code only an internal id (ADR 0032).
   Only `src/common/navigation/address.ts` knows that form. Inside the
   frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.
+- A button besides New, Edit, Save, Discard, Cancel and Delete is data (ADR 0034): never draw it by hand. The page declares its function in `page-buttons/<module>.yml` and passes `buttons`
+  to `PageButtons` (list, panel) and `useRowButtons` (menu of a row). Steps: "Add a function for buttons" in `app-document/02-design/backend.md`.
 - A new screen: a row in `platform.program` with its `menu_group` (migration), an `index.ts` in the folder of the page, one line with the code of the program and its page in
   `src/shell/pages.ts`, and a `url` of the program in `catalog.program` (migration, ADR 0032). A program whose code is not in `pages.ts` answers 404 (ADR 0033).
   A system administrator can change every code: `alias` is then what is shown (`shownCode`), and `code` stays what everything inside uses.

@@ -2,6 +2,7 @@
 
 - **Status:** Approved (2026-12-23)
 - **Business:** [Roles and permissions](../01-business/roles-and-permissions.md)
+- **Since 2026-12-27:** a control can also be a button that the system administrator set. What it brings along is in [Buttons](buttons.md#how-a-role-comes-in)
 - **Module:** `platform`
 
 ## Tables

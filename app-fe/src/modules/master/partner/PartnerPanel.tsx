@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
@@ -13,7 +14,7 @@ import { RecordHistory } from '@/modules/platform/api';
 import { usePartner } from './hooks';
 import { PartnerForm } from './PartnerForm';
 
-export function PartnerPanel({ panel, can }: { panel: PanelState } & Pick<ScreenProps, 'can'>) {
+export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pick<ScreenProps, 'can' | 'buttons'>) {
   const t = useTranslations();
   const { data, error, refetch } = usePartner(panel.id);
   const [editing, setEditing] = useState(false);
@@ -42,6 +43,7 @@ export function PartnerPanel({ panel, can }: { panel: PanelState } & Pick<Screen
           <>
             {saved && <Notice tone="success">{t('common.saved')}</Notice>}
             <DetailList items={(['name', 'taxId', 'address', 'email'] as const).map((name) => ({ label: t(`partner.${name}`), value: partner[name] }))} />
+            <PageButtons place="PANEL" buttons={buttons} record={partner} />
           </>
         )}
     </RecordPanel>

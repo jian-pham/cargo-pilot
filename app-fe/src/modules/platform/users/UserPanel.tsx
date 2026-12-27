@@ -1,26 +1,24 @@
 'use client';
-import { KeyRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
+import { PageButtons } from '@/common/buttons/PageButtons';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
-import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
-import { Button } from '@/common/ui/button';
 import { RecordHistory } from '../history/RecordHistory';
 import { useAppContext } from '../hooks';
 import { usePasswordLink, useUser } from './hooks';
 import { UserForm } from './UserForm';
 
-export function UserPanel({ panel, can }: { panel: PanelState } & Pick<ScreenProps, 'can'>) {
+export function UserPanel({ panel, can, buttons }: { panel: PanelState } & Pick<ScreenProps, 'can' | 'buttons'>) {
   const t = useTranslations('user');
   const common = useTranslations('common');
   const history = useTranslations('history')('title');
@@ -70,11 +68,7 @@ export function UserPanel({ panel, can }: { panel: PanelState } & Pick<ScreenPro
               { label: t('roles'), value: user.roles.map(({ name }) => name).join(', ') },
               { label: common('language'), value: LANGUAGE_OPTIONS.find(({ value }) => value === user.language)?.label },
             ]} />
-            {user.active && canWrite && (
-              <PanelButtons>
-                <Button variant="outline" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}><KeyRoundIcon aria-hidden />{t('newLink')}</Button>
-              </PanelButtons>
-            )}
+            <PageButtons place="PANEL" buttons={buttons} record={user} functions={{ 'password-link': { run: () => setAsking(true), disabled: !user.active || newLink.isPending } }} />
           </>
         )}
       <ConfirmDialog open={asking} title={t('linkTitle', { name: user.displayName })} text={t(own ? 'ownLinkText' : 'linkText')} action={t('makeLink')}

@@ -25,7 +25,7 @@ rules:
   - { method: GET, path: "/api/users/{id}/history", access: ["user:read"], program: none }
   - { method: POST, path: "/api/users", access: ["user:write"], program: none }
   - { method: PUT, path: "/api/users/{id}", access: ["user:write"], program: none }
-  - { method: POST, path: "/api/users/{id}/password-link", access: ["user:write"], program: none, action: MAKE_LINK }
+  - { method: POST, path: "/api/users/{id}/password-link", access: ["user:password-link"], program: none, action: MAKE_LINK }
   - { method: DELETE, path: "/api/users/{loginId}/sessions", access: "user:write", program: none, action: END_SESSIONS }
   - { method: GET, path: "/api/context", access: signed-in, program: none }
   # How the screens look. Whoever may open a screen may ask, and arrange it for themselves; the service checks that they may open it.

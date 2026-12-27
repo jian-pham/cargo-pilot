@@ -13,11 +13,13 @@ import dev.cargopilot.catalog.entity.SystemAccount;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
+import dev.cargopilot.platform.api.ButtonSettings;
 import dev.cargopilot.platform.api.MenuNode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -81,9 +83,14 @@ class AuditTrail {
         }
     }
 
-    record ProgramFacts(String code, String alias, String name, boolean active, String url, String controls) {
+    record ProgramFacts(String code, String alias, String name, boolean active, String url, String controls, String buttons) {
         static ProgramFacts of(Program program, List<ProgramControl> controls) {
-            return new ProgramFacts(program.getCode(), program.getAlias(), program.getName(), program.isActive(), program.getUrl(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")));
+            return new ProgramFacts(program.getCode(), program.getAlias(), program.getName(), program.isActive(), program.getUrl(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")), text(program.getButtons()));
+        }
+
+        /** Only what was set, such as ButtonValues[id=print, icon=printer]. */
+        private static String text(ButtonSettings set) {
+            return Stream.concat(set.groups().stream(), set.buttons().stream()).map(one -> one.toString().replaceAll("\\w+=(null|\\[]|\\{}|)(, |(?=]))", "")).collect(Collectors.joining("; "));
         }
 
         private static String text(ProgramControl control) {

@@ -70,6 +70,17 @@ A test fails when a class is in another package, or when an arrow goes another w
 4. A row in [API](api.md). Without it a test fails.
 5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.
 
+## Add a function for buttons
+
+A button of a screen calls a function that the page declares ([Buttons](buttons.md)). Needed are:
+
+1. The call, with a permission of its own when it must be refused apart, by the steps above.
+2. A line under `functions` of the page in `page-buttons/<module>.yml`: its name, the `rights` of its calls and its `places`. A page that is not there yet gets an entry with its places and fields.
+3. When the page brings a button for it: a line under `buttons`, and a control `{thing}:{id}` in both databases, by migrations. Give it to the roles that could do it before.
+4. In the frontend the code, in `functions` of `PageButtons` or `useRowButtons`, and its text in `messages/*/system/programButtons.json`.
+
+`node scripts/spec-check.mjs` says what of the fourth is missing.
+
 ## Add a module
 
 The directory with the packages above, a line in `settings.gradle` and in `app/build.gradle`, and a `ModuleSchema` bean.

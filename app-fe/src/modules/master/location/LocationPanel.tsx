@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Clock } from '@/common/components/Clock';
+import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
@@ -16,7 +17,7 @@ import { RecordHistory } from '@/modules/platform/api';
 import { useLocation } from './hooks';
 import { LocationForm } from './LocationForm';
 
-export function LocationPanel({ panel, can }: { panel: PanelState } & Pick<ScreenProps, 'can'>) {
+export function LocationPanel({ panel, can, buttons }: { panel: PanelState } & Pick<ScreenProps, 'can' | 'buttons'>) {
   const t = useTranslations('location');
   const common = useTranslations('common');
   const places = usePlaceNames();
@@ -49,6 +50,7 @@ export function LocationPanel({ panel, can }: { panel: PanelState } & Pick<Scree
               { label: t('timeZone'), value: location.timeZone },
               { label: '', value: <Clock zone={location.timeZone} /> },
             ]} />
+            <PageButtons place="PANEL" buttons={buttons} record={location} />
           </>
         )}
     </RecordPanel>
