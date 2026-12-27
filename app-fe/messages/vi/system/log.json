@@ -7,7 +7,7 @@
     "ADD_SUBSCRIPTION": "Thêm đăng ký gói", "FIRST_ADMINISTRATOR_LINK": "Liên kết cho quản trị viên đầu tiên",
     "CREATE_CUSTOMER": "Thêm khách hàng", "CHANGE_CUSTOMER": "Sửa khách hàng", "SUSPEND_CUSTOMER": "Tạm ngưng khách hàng",
     "ACTIVATE_CUSTOMER": "Kích hoạt khách hàng", "CREATE_PACKAGE": "Thêm gói", "CHANGE_PACKAGE": "Sửa gói",
-    "ADD_PROGRAM": "Thêm màn hình", "CHANGE_PROGRAM": "Sửa màn hình", "DELETE_PROGRAM": "Xóa màn hình",
+    "ADD_PROGRAM": "Thêm màn hình", "CHANGE_PROGRAM": "Sửa màn hình", "DELETE_PROGRAM": "Xóa màn hình", "CHANGE_RULES": "Sửa logic của màn hình",
     "CHANGE_MENU": "Sửa menu chuẩn", "CHANGE_STARTING_ROLE": "Sửa vai trò ban đầu",
     "CREATE_ADMINISTRATOR": "Thêm quản trị viên", "CHANGE_ADMINISTRATOR": "Sửa quản trị viên",
     "ADMINISTRATOR_PASSWORD_LINK": "Liên kết mật khẩu mới"

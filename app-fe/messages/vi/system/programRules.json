@@ -1,0 +1,67 @@
+{
+  "text": "Những gì xảy ra khi người của công ty lưu một bản ghi của màn hình này, theo thứ tự từ trên xuống. Quy tắc chỉ thêm vào những gì chương trình tự kiểm tra.",
+  "noRecord": "Ở phiên bản này, bản ghi của màn hình này chưa nhận quy tắc.",
+  "setAt": "Màn hình này dùng trang của “{name}”. Quy tắc được đặt ở đó.",
+  "toSetAt": "Mở ra",
+  "wrong": "Chưa lưu gì. Hãy sửa những chỗ được đánh dấu rồi lưu lại.",
+  "discard": "Bỏ thay đổi",
+  "all": "Tất cả quy tắc",
+  "none": "Chưa có quy tắc",
+  "unnamed": "Chưa đặt tên",
+  "up": "Chuyển {name} lên",
+  "down": "Chuyển {name} xuống",
+  "missing": "Không có ở phiên bản này",
+  "missingText": "Phiên bản đang chạy không có một trường của quy tắc này nên quy tắc không làm gì.",
+  "toCorrect": "Cần sửa",
+  "allCompanies": "mọi công ty",
+  "askRefusing": "Từ lần lưu tới, quy tắc này có thể chặn việc của công ty: {rules}.",
+  "name": "Tên, chỉ quản trị viên thấy",
+  "state": "Trạng thái",
+  "companies": "Công ty",
+  "chosenCompanies": "Chỉ các công ty này",
+  "when": "Khi tất cả điều sau đều đúng",
+  "then": "Thì",
+  "atField": "Thông báo hiện ở",
+  "filledField": "Trường, khi còn trống",
+  "value": "Giá trị",
+  "message": "Thông báo cho người dùng",
+  "otherMessages": "Thông báo ngôn ngữ khác",
+  "states": {
+    "ON": "Bật",
+    "OFF": "Tắt",
+    "DRAFT": "Nháp"
+  },
+  "scopes": {
+    "ALL": "Tất cả",
+    "SOME": "Chỉ công ty được chọn"
+  },
+  "groups": {
+    "FILL": "1. Điền sẵn",
+    "REFUSE": "2. Từ chối",
+    "WARN": "3. Cảnh báo"
+  },
+  "actions": {
+    "FILL": "Điền sẵn",
+    "REFUSE": "Từ chối",
+    "WARN": "Cảnh báo"
+  },
+  "trial": {
+    "open": "Thử",
+    "text": "Gõ giá trị để xem quy tắc làm gì. Không đọc bản ghi của công ty nào và không lưu gì.",
+    "stored": "Bản ghi đã lưu từ trước",
+    "before": "Trước",
+    "now": "Bây giờ",
+    "run": "Chạy thử",
+    "nothing": "Với các giá trị này, quy tắc không làm gì.",
+    "FILL": "{field} thành “{value}”.",
+    "REFUSE": "Không lưu. Ở {field}: {message}",
+    "WARN": "Người dùng được hỏi trước. Ở {field}: {message}",
+    "ruleWrong": "Hãy sửa quy tắc trước. {problems}"
+  },
+  "versions": {
+    "open": "Các bản trước",
+    "use": "Dùng bản này",
+    "same": "Giống hiện tại",
+    "deleted": "Đã xóa"
+  }
+}

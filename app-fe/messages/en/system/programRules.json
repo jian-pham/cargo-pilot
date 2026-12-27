@@ -1,0 +1,67 @@
+{
+  "text": "What happens when somebody of a company saves a record of this screen, from above to below. A rule only adds to what the program checks itself.",
+  "noRecord": "The record of this program takes no rules in this version.",
+  "setAt": "This program shows the page of “{name}”. Its rules are set there.",
+  "toSetAt": "Open it",
+  "wrong": "Nothing was saved. Correct what is marked and save again.",
+  "discard": "Discard",
+  "all": "All rules",
+  "none": "No rules",
+  "unnamed": "Without a name",
+  "up": "Move {name} up",
+  "down": "Move {name} down",
+  "missing": "Not in this version",
+  "missingText": "The version that runs does not have a field of this rule, so the rule does nothing.",
+  "toCorrect": "To correct",
+  "allCompanies": "all companies",
+  "askRefusing": "From the next save on, this can stop the work of a company: {rules}.",
+  "name": "Name, only for administrators",
+  "state": "State",
+  "companies": "Companies",
+  "chosenCompanies": "Only these companies",
+  "when": "When all of these are true",
+  "then": "Then",
+  "atField": "The message stands at",
+  "filledField": "Field, when it is empty",
+  "value": "Value",
+  "message": "Message to the user",
+  "otherMessages": "The message in other languages",
+  "states": {
+    "ON": "On",
+    "OFF": "Off",
+    "DRAFT": "Draft"
+  },
+  "scopes": {
+    "ALL": "All",
+    "SOME": "Only chosen ones"
+  },
+  "groups": {
+    "FILL": "1. Fill in",
+    "REFUSE": "2. Refuse",
+    "WARN": "3. Warn"
+  },
+  "actions": {
+    "FILL": "Fill in",
+    "REFUSE": "Refuse",
+    "WARN": "Warn"
+  },
+  "trial": {
+    "open": "Try it",
+    "text": "Type values and see what the rule does. No record of a company is read, and nothing is saved.",
+    "stored": "The record was saved before",
+    "before": "Before",
+    "now": "Now",
+    "run": "Try",
+    "nothing": "The rule does nothing with these values.",
+    "FILL": "{field} becomes “{value}”.",
+    "REFUSE": "Not saved. At {field}: {message}",
+    "WARN": "The user is asked first. At {field}: {message}",
+    "ruleWrong": "Correct the rule first. {problems}"
+  },
+  "versions": {
+    "open": "Earlier versions",
+    "use": "Use this one",
+    "same": "As it is now",
+    "deleted": "Deleted"
+  }
+}

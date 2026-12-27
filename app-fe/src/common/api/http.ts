@@ -22,9 +22,12 @@ export type Session = {
   leave: () => Promise<never>;
   /** The code of the screen that calls, for the history. A client without screens leaves it out. */
   screen?: () => string | null;
+  /** Asks the user whether to save although rules of the program warn (02-design/logic.md). Left out where no record has such rules. */
+  accept?: (warnings: string[]) => Promise<boolean>;
 };
 
-type Config = InternalAxiosRequestConfig & { renewed?: boolean };
+type Config = InternalAxiosRequestConfig & { renewed?: boolean; /** The rules that the user passes over. */ accepted?: string[] };
+const RULE = 'rule:';
 
 /**
  * Every browser call to the backend goes through what this returns: it attaches, renews and gives up on the token.
@@ -40,6 +43,8 @@ export function createApi(baseURL: string, session: Session) {
     config.headers.set('Accept-Language', document.documentElement.lang);
     const screen = session.screen?.();
     if (screen) config.headers.set('X-Screen', screen);
+    const { accepted }: Config = config;
+    if (accepted) config.headers.set('Accepted-Warnings', accepted.join(','));
     return config;
   });
 
@@ -54,8 +59,15 @@ export function createApi(baseURL: string, session: Session) {
       const again: Config = { ...config, renewed: true };
       return http.request(again);
     }
-    const known = typeof data === 'object' && data !== null && 'code' in data;
-    throw new ApiFailure(known ? (data as ApiError) : { status, code: 'unknown', message: '', detail: '', fields: [] });
+    const known = typeof data === 'object' && data !== null && 'code' in data ? (data as ApiError) : null;
+    if (known?.code === 'warningsToAccept' && session.accept) {
+      // Another rule may warn the second time, so each answer asks again for what is new.
+      if (await session.accept(known.fields.map(({ message }) => message))) {
+        const again: Config = { ...config, accepted: [...(config.accepted ?? []), ...known.fields.map(({ code }) => code.slice(RULE.length))] };
+        return http.request(again);
+      }
+    }
+    throw new ApiFailure(known ?? { status, code: 'unknown', message: '', detail: '', fields: [] });
   });
 
   return {

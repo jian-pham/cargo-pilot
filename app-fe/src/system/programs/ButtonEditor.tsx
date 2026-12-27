@@ -1,20 +1,18 @@
 'use client';
-import { ArrowLeftIcon, PlusIcon, RotateCcwIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BUTTON_ICONS } from '@/common/buttons/icons';
-import { type Comparison, COMPARISONS, type Condition, OPEN_PROGRAM, PLACES, STYLES } from '@/common/buttons/types';
+import { COMPARISONS, OPEN_PROGRAM, PLACES, STYLES } from '@/common/buttons/types';
 import { Notice } from '@/common/components/Notice';
-import { Labelled, useLabelled } from '@/common/form/labelled';
 import { NAME_LENGTH } from '@/common/menu/names';
 import { shownCode } from '@/common/navigation/address';
 import { Button } from '@/common/ui/button';
 import { FieldError, FieldLegend, FieldSet } from '@/common/ui/field';
-import { Input } from '@/common/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
-import { type ButtonValues, isChanged, newGroup, NO_ICON, placesFor, type ProgramButtons, type Settings, valuesFor } from './button-settings';
-import { useFieldTexts, useFunctionName } from './button-texts';
+import { type ButtonValues, isChanged, newGroup, NO_ICON, placesFor, type ProgramButtons, type Settings } from './button-settings';
+import { useFunctionName } from './button-texts';
 import type { ButtonsFormApi } from './ButtonsTab';
+import { Chosen, ConditionLine } from './ConditionLine';
 import { usePrograms } from './hooks';
 
 const NEW_GROUP = '#new';
@@ -96,7 +94,8 @@ export function ButtonEditor({ form, data, at, values: { groups, buttons }, chan
           <FieldSet data-testid="conditions" className="grid gap-3">
             <FieldLegend variant="label">{t('conditions')}</FieldLegend>
             {button.conditions.map((condition, i) => (
-              <ConditionLine key={i} data={data} name={`${field}.conditions[${i}]`} form={form} at={at} i={i} condition={condition} refused={refused}
+              <ConditionLine key={i} fields={data.fields} comparisons={COMPARISONS} i={i} condition={condition} wrong={refused(`${field}.conditions[${i}]`)}
+                inForm={(box) => <form.AppField name={`${field}.conditions[${i}].values`}>{() => box}</form.AppField>}
                 onChange={(next) => put({ conditions: next ? button.conditions.with(i, next) : button.conditions.filter((_, one) => one !== i) })} />
             ))}
             {refused(`${field}.conditions`) && <FieldError>{refused(`${field}.conditions`)}</FieldError>}
@@ -120,67 +119,4 @@ export function ButtonEditor({ form, data, at, values: { groups, buttons }, chan
       )}
     </div>
   );
-}
-
-/** A select whose value is not one field of the form. */
-function Chosen({ label, testId, value, options, error, onChange }: { label: string; testId: string; value: string; options: { value: string; label: string }[]; error?: string; onChange: (value: string) => void }) {
-  return (
-    <Labelled label={label} error={error} id={testId}>
-      <Select items={options} value={value} onValueChange={(next) => { if (next) onChange(next); }}>
-        <SelectTrigger id={testId} data-testid={testId} className="w-full" aria-invalid={error ? true : undefined}><SelectValue /></SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>{options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-      </Select>
-    </Labelled>
-  );
-}
-
-type LineProps = { data: ProgramButtons; form: ButtonsFormApi; at: number; i: number; name: string; condition: Condition; refused: Props['refused']; /** Null takes it away. */ onChange: (next: Condition | null) => void };
-
-function ConditionLine({ data, form, at, i, name, condition, refused, onChange }: LineProps) {
-  const t = useTranslations('programButtons');
-  const texts = useFieldTexts();
-  const fixed = data.fields.find((one) => one.name === condition.field)?.values ?? [];
-  const wrong = refused(name);
-  return (
-    <div data-testid={`condition-${i}`} className="grid gap-2 rounded-md border border-border p-3">
-      <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-start gap-2">
-        <Chosen label={t('field')} testId={`condition-${i}-field`} value={condition.field} options={data.fields.map((one) => ({ value: one.name, label: texts.field(one.name) }))}
-          onChange={(field) => onChange({ ...condition, field, values: [] })} />
-        <Chosen label={t('comparison')} testId={`condition-${i}-comparison`} value={condition.comparison} options={COMPARISONS.map((one) => ({ value: one, label: t(`comparisons.${one}`) }))}
-          onChange={(comparison) => onChange({ ...condition, comparison: comparison as Comparison, values: valuesFor(comparison as Comparison, condition.values) })} />
-        {condition.comparison === 'EMPTY' || condition.comparison === 'NOT_EMPTY' ? <span /> : (
-          <form.AppField key={`${condition.field} ${condition.comparison}`} name={`buttons[${at}].conditions[${i}].values`}>
-            {(input) => (condition.comparison === 'ONE_OF' && fixed.length > 0
-              ? <input.CheckListInput label={t('values.label')} options={fixed.map((value) => ({ value, label: texts.value(value) }))} />
-              : <ValuesInput label={t(condition.comparison === 'ONE_OF' ? 'values.several' : 'values.label')} several={condition.comparison === 'ONE_OF'} fixed={fixed.map((value) => ({ value, label: texts.value(value) }))} />)}
-          </form.AppField>
-        )}
-        <Button variant="ghost" size="icon-sm" data-testid={`action-remove-condition-${i}`} aria-label={t('removeCondition')} title={t('removeCondition')} onClick={() => onChange(null)}><XIcon aria-hidden /></Button>
-      </div>
-      {wrong && <FieldError>{wrong}</FieldError>}
-    </div>
-  );
-}
-
-/** What a field is compared with: one of a fixed list, a text, or several texts with commas between them. */
-function ValuesInput({ label, several, fixed }: { label: string; several: boolean; fixed: { value: string; label: string }[] }) {
-  const { field, error, control } = useLabelled<string[]>();
-  const choose = useTranslations('common')('choose');
-  // The commas are typed too, so the box keeps its own text.
-  const [text, setText] = useState(field.state.value.join(', '));
-  if (fixed.length > 0) {
-    return (
-      <Labelled label={label} error={error} id={control.id}>
-        <Select items={fixed} value={field.state.value[0] ?? null} onValueChange={(value) => field.handleChange(value ? [value] : [])}>
-          <SelectTrigger {...control} className="w-full"><SelectValue placeholder={choose} /></SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>{fixed.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-        </Select>
-      </Labelled>
-    );
-  }
-  const take = (typed: string) => {
-    setText(typed);
-    field.handleChange((several ? typed.split(',') : [typed]).map((one) => one.trim()).filter(Boolean));
-  };
-  return <Labelled label={label} error={error} id={control.id}><Input {...control} value={text} maxLength={several ? 1000 : NAME_LENGTH} autoComplete="off" onChange={(e) => take(e.target.value)} /></Labelled>;
 }

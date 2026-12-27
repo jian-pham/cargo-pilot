@@ -14,11 +14,12 @@ import { PageFailure, RecordMissing } from '../shell/Failures';
 import { ButtonsTab } from './ButtonsTab';
 import { usePrograms } from './hooks';
 import { UrlLink } from './cells';
+import { RulesTab } from './RulesTab';
 import { StateLabel } from './StateLabel';
 
 /**
  * A program beside the list. The list comes whole, so the record is taken from it. Its details are only read here, because the
- * table has all of them that can be changed. Its buttons are set here.
+ * table has all of them that can be changed. Its buttons and its logic are set here.
  */
 export function ProgramPanel({ panel, nodes, waits }: { panel: PanelState; nodes: MenuNode[]; /** Its line in the table has changes. */ waits: boolean }) {
   const t = useTranslations('programs');
@@ -37,7 +38,8 @@ export function ProgramPanel({ panel, nodes, waits }: { panel: PanelState; nodes
   const hidden = !program.reserved && nodes.some(({ kind, code, hidden: out }) => kind === 'PROGRAM' && code === program.code && out);
   return (
     <RecordPanel panel={panel} title={shownCode(program)} note={program.name} status={program.reserved ? undefined : <StateLabel program={program} />}
-      views={[{ key: 'buttons', name: t('controls'), keep: true, content: <ButtonsTab program={program} waits={waits} /> }]}>
+      views={[{ key: 'buttons', name: t('controls'), keep: true, content: <ButtonsTab program={program} waits={waits} /> },
+        { key: 'rules', name: t('rules'), keep: true, content: <RulesTab program={program} /> }]}>
           {program.reserved && <Notice tone="info">{t('reservedText')}</Notice>}
           {program.own && program.packages === 0 && (
             <Notice tone="warning">{t('needsPackage')} <AppLink href="packages" data-testid="link-packages" className="underline">{t('toPackages')}</AppLink></Notice>

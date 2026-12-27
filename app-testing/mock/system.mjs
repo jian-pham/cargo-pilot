@@ -38,7 +38,7 @@ function reset() {
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
     // What the menu showed before it could say so. Every other program is out of it until somebody shows it.
-    settings: new Map(['SHIPMENT', 'FREIGHT', 'INVOICE', 'MDM_CMP_PTN', 'MDM_LOC_LCN'].map((code) => [`PROGRAM:${code}`, { hidden: false, version: 0 }])), off: new Map(), added: [], buttons: new Map(),
+    settings: new Map(['SHIPMENT', 'FREIGHT', 'INVOICE', 'MDM_CMP_PTN', 'MDM_LOC_LCN'].map((code) => [`PROGRAM:${code}`, { hidden: false, version: 0 }])), off: new Map(), added: [], buttons: new Map(), rules: new Map(),
     roles: [['ACCOUNTANT', 'Accounting', ['partner:read']], ['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
@@ -99,6 +99,44 @@ const buttonsAnswer = (p) => {
   return { code: p.code, version: p.version, controls: p.controls, places, fields, functions, groups,
     buttons: buttons.map((values) => ({ code: `${thingOf(p.controls)}:${values.id}`, missing: values.function !== 'open-program' && !functions.some((f) => f.name === values.function), values, standard: (p.own ? undefined : brings.find((b) => b.id === values.id)) ?? null })) };
 };
+/** What the records offer to rules: the `fields()` of a `{Record}Save` of the backend. */
+const RECORDS = { MDM_CMP_PTN: [...['code', 'name'].map((name) => ({ name, values: [], fill: false })), ...['taxId', 'address', 'email'].map((name) => ({ name, values: [], fill: true })), { ...ACTIVE, fill: false }] };
+/** Every saved version, the latest last. */
+const rulesOf = (p) => db.rules.get(p.code) ?? [];
+const rulesAnswer = (p) => {
+  const fields = RECORDS[p.code] ?? [], latest = rulesOf(p).at(-1);
+  return { code: p.code, number: latest?.number ?? 0, setAt: !RECORDS[p.code] && RECORDS[p.alias] ? p.alias : null, fields,
+    rules: (latest?.rules ?? []).map((rule) => ({ missing: ![rule.field, ...rule.conditions.map((c) => c.field)].every((name) => fields.some((f) => f.name === name)), rule })) };
+};
+function setRulesOf(p, { number, rules }) {
+  const versions = rulesOf(p);
+  if (number !== versions.length) refuse(409, 'staleVersion');
+  const wrong = rules.flatMap((r, i) => (r.action === 'FILL' && r.field === 'email' && !r.value.includes('@') ? [{ name: `rules[${i}].value`, code: 'invalid' }] : []));
+  if (wrong.length) throw new Refusal(400, 'validation', wrong);
+  let last = Math.max(0, ...versions.flatMap((v) => v.rules.map((r) => r.id)));
+  const made = rules.map((r) => ({ ...r, id: r.id ?? ++last }));
+  if (JSON.stringify(made) !== JSON.stringify(versions.at(-1)?.rules ?? [])) {
+    db.rules.set(p.code, [...versions, { number: number + 1, time: moment(), by: actor, rules: made }]);
+    add('CHANGE_RULES', null, { code: p.code, rules: String(versions.at(-1)?.rules.length ?? 0) }, { code: p.code, rules: String(made.length) });
+  }
+  return rulesAnswer(p);
+}
+function versionsOf(p, id) {
+  let before = null;
+  return rulesOf(p).flatMap(({ number, time, by, rules }) => {
+    const rule = rules.find((r) => r.id === Number(id)) ?? null, same = JSON.stringify(rule) === JSON.stringify(before);
+    before = rule;
+    return same ? [] : [{ number, time, by, rule }];
+  }).reverse();
+}
+const MEETS = {
+  IS: (v, values) => values.includes(v), IS_NOT: (v, values) => !values.includes(v), ONE_OF: (v, values) => values.includes(v), EMPTY: (v) => v === '', NOT_EMPTY: (v) => v !== '',
+  CHANGED: (v, _, old) => old !== undefined && old !== v,
+};
+function tryRule({ rule, before, now }) {
+  const met = rule.conditions.every((c) => MEETS[c.comparison](now[c.field] ?? '', c.values, before ? before[c.field] ?? '' : undefined)) && (rule.action !== 'FILL' || !now[rule.field]);
+  return { met, value: met ? rule.value : null, message: met ? rule.message : null };
+}
 /** What the backend refuses besides what the page has checked. */
 function setButtonsOf(p, { version, controls, groups, buttons }) {
   fresh(p, { version });
@@ -163,9 +201,11 @@ const programName = (code, language) => { const { name, names } = node('PROGRAM'
 const rightsOf = (role, language) => ({ role: { code: role.code, name: role.name }, version: role.version,
   controls: programs().flatMap((p) => p.buttons.map((c) => ({ code: c.code, name: language ? c.names.vi ?? c.name : c.name, programCode: p.code, programName: programName(p.code, language), given: role.given.includes(c.code), shared: false }))) });
 let actor = 'seed';
+function moment(now = new Date()) {
+  return { epoch: now.getTime(), local: now.toISOString().replace(/\.\d+Z/, '+00:00'), zone: 'UTC', offset: '+00:00' };
+}
 function add(action, tenantCode, before, after) {
-  const now = new Date();
-  db.log.unshift({ id: db.next++, at: { epoch: now.getTime(), local: now.toISOString().replace(/\.\d+Z/, '+00:00'), zone: 'UTC', offset: '+00:00' }, by: actor, action, tenantCode, before, after });
+  db.log.unshift({ id: db.next++, at: moment(), by: actor, action, tenantCode, before, after });
 }
 const day = () => new Date().toISOString().slice(0, 10);
 const before = (date) => new Date(Date.parse(date) - 864e5).toISOString().slice(0, 10);
@@ -342,6 +382,10 @@ const ROUTES = [
   }]),
   ['GET', '/programs', () => [200, programs()]],
   ['GET', '/programs/:id/buttons', ({ id }) => [200, buttonsAnswer(find(programs(), (p) => p.code === id && !p.reserved))]],
+  ['GET', '/programs/:id/rules', ({ id }) => [200, rulesAnswer(find(programs(), (p) => p.code === id && !p.reserved))]],
+  ['PUT', '/programs/:id/rules', ({ id, body }) => [200, setRulesOf(find(programs(), (p) => p.code === id && !p.reserved), body)]],
+  ['GET', '/programs/:id/rules/:kind/versions', ({ id, kind }) => [200, versionsOf(find(programs(), (p) => p.code === id), kind)]],
+  ['POST', '/programs/:id/rules/try', ({ body }) => [200, tryRule(body)]],
   ['PUT', '/programs/:id/buttons', ({ id, body }) => [200, setButtonsOf(find(programs(), (p) => p.code === id && !p.reserved), body)]],
   ['POST', '/programs', ({ body }) => {
     need(body, 'code', 'name');

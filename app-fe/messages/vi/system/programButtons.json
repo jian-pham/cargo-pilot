@@ -51,7 +51,9 @@
   },
   "fields": {
     "code": "Mã",
+    "name": "Tên",
     "taxId": "Mã số thuế",
+    "address": "Địa chỉ",
     "email": "Email",
     "active": "Hoạt động",
     "loginId": "Tên đăng nhập"
@@ -77,7 +79,8 @@
     "IS_NOT": "không phải là",
     "ONE_OF": "là một trong",
     "EMPTY": "để trống",
-    "NOT_EMPTY": "không trống"
+    "NOT_EMPTY": "không trống",
+    "CHANGED": "vừa bị đổi"
   },
   "otherwises": {
     "GREY": "Mờ đi, kèm lý do",

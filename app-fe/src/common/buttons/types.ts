@@ -4,7 +4,8 @@ export type Place = (typeof PLACES)[number];
 export const STYLES = ['MAIN', 'NORMAL', 'DANGER'] as const;
 export type Style = (typeof STYLES)[number];
 export const COMPARISONS = ['IS', 'IS_NOT', 'ONE_OF', 'EMPTY', 'NOT_EMPTY'] as const;
-export type Comparison = (typeof COMPARISONS)[number];
+/** The last one is for rules only: a button has no record from before. */
+export type Comparison = (typeof COMPARISONS)[number] | 'CHANGED';
 export type Condition = { field: string; comparison: Comparison; values: string[] };
 export type Otherwise = 'GREY' | 'HIDDEN';
 

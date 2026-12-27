@@ -7,6 +7,7 @@ import { BrandMark } from '@/common/art/SignInArt';
 import { Loading } from '@/common/components/Loading';
 import { useHydrated } from '@/common/components/useHydrated';
 import { Notice } from '@/common/components/Notice';
+import { WarningQuestion } from '@/common/components/WarningQuestion';
 import type { Theme } from '@/common/components/theme';
 import { formatAddress, parseAddress, tabId, urlOfTab } from '@/common/navigation/address';
 import { replaceAddress, SiteProvider } from '@/common/navigation/links';
@@ -64,6 +65,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
       {/* The user sees that a page is missing above. Drawn here too, because only then does the server answer with 404. */}
       {context && isMissing(route, context.programs) && <div hidden>{children}</div>}
       <ShortcutHelp own={context?.shortcuts} keep={useKeepOwnShortcuts()} />
+      <WarningQuestion />
       <Toaster />
     </UrlProvider></SiteProvider>
   );

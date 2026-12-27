@@ -1,5 +1,5 @@
 {
-  "controls": "Buttons",
+  "controls": "Buttons", "rules": "Logic",
   "url": "URL",
   "inMenu": "Open in the standard menu",
   "turn": "Turn {name} on or off",

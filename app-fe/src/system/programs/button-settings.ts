@@ -1,6 +1,7 @@
-import type { Comparison, Condition, Otherwise, Place, Style } from '@/common/buttons/types';
+import type { Condition, Otherwise, Place, Style } from '@/common/buttons/types';
 import { OPEN_PROGRAM, PLACES } from '@/common/buttons/types';
 import { type Named, tidyNames } from '@/common/menu/names';
+import { type AskedField, takesValues } from './conditions';
 import { tidyControls, wrongControl } from './new-program';
 import type { Control, Program } from './types';
 
@@ -15,8 +16,7 @@ export type ProgramButtons = {
   code: string; version: number; controls: Control[];
   /** Where its page draws buttons. None when this version has no such page. */
   places: Place[];
-  /** Of a record, to ask in a condition. Without `values` it is any text. */
-  fields: { name: string; values: string[] }[];
+  fields: AskedField[];
   functions: { name: string; places: Place[] }[];
   groups: ButtonGroup[];
   /** `code` is what roles are given, `standard` how the page brings it: null for one that was added. */
@@ -43,7 +43,7 @@ export function linesOf(buttons: ButtonValues[], place: Place): Line[] {
   return lines;
 }
 
-const swapped = <T,>(list: T[], a: number, b: number) => list.map((one, i) => (i === a ? list[b]! : i === b ? list[a]! : one));
+export const swapped = <T,>(list: T[], a: number, b: number) => list.map((one, i) => (i === a ? list[b]! : i === b ? list[a]! : one));
 
 /** Moves a line of its place, a group with all of its buttons. */
 export function moveLine(buttons: ButtonValues[], place: Place, line: number, by: 1 | -1): ButtonValues[] {
@@ -76,9 +76,6 @@ export function newGroup(groups: ButtonGroup[]): ButtonGroup {
   const ids = ['group', ...'bcdefghijklmnopqrstuvwxyz'].map((letter, i) => (i ? `group-${letter}` : letter));
   return { id: ids.find((id) => !groups.some((group) => group.id === id)) ?? '', name: '', names: {}, menu: false };
 }
-
-/** As many values as the comparison takes. */
-export const valuesFor = (comparison: Comparison, values: string[]) => (comparison === 'EMPTY' || comparison === 'NOT_EMPTY' ? [] : comparison === 'ONE_OF' ? values : values.slice(0, 1));
 
 /** As they are sent, without a group that lost its last button. Above a list there is no record, so no condition either. */
 export const tidy = ({ controls, groups, buttons }: Settings): Settings => ({
@@ -115,7 +112,7 @@ export function problemsOf({ controls, groups, buttons }: Settings, others: Prog
     if (button.otherwise === 'GREY' && button.conditions.length > 0 && !button.reason.trim()) wrong[`${field}.reason`] = 'NotBlank';
     button.conditions.forEach(({ field: asked, comparison, values }, at) => {
       if (!asked) wrong[`${field}.conditions[${at}].field`] = 'NotBlank';
-      if (comparison !== 'EMPTY' && comparison !== 'NOT_EMPTY' && !values.some((value) => value.trim())) wrong[`${field}.conditions[${at}].values`] = 'NotBlank';
+      if (takesValues(comparison) && !values.some((value) => value.trim())) wrong[`${field}.conditions[${at}].values`] = 'NotBlank';
     });
   });
   return Object.fromEntries(Object.entries(wrong).filter((one): one is [string, string] => one[1] !== undefined));

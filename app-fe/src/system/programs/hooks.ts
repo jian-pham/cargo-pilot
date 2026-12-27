@@ -6,6 +6,8 @@ import { useMenuNodes } from '@/common/menu/hooks';
 import { nameIn } from '@/common/menu/names';
 import { systemApi } from '../session/client';
 import type { ProgramButtons, Settings } from './button-settings';
+import type { ProgramRules, Rule, RuleVersion, Trial, TrialAnswer } from './rule-settings';
+import type { TenantRow } from '../tenants/types';
 import type { Program } from './types';
 
 export const usePrograms = () => useQuery({ queryKey: ['system', 'programs'], queryFn: () => systemApi.get<Program[]>('/programs') });
@@ -51,3 +53,28 @@ export function useSaveProgramButtons(code: string) {
     onSettled,
   });
 }
+
+/** Never from before, as the buttons: the number of the version is in it. */
+export const useProgramRules = (code: string) => useQuery({ queryKey: ['system', 'program-rules', code], queryFn: () => systemApi.get<ProgramRules>(`/programs/${code}/rules`), gcTime: 0 });
+
+/** All rules of one program at once. */
+export function useSaveProgramRules(code: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: { number: number; rules: Rule[] }) => systemApi.put<ProgramRules>(`/programs/${code}/rules`, settings),
+    onSuccess: (answer) => {
+      client.setQueryData(['system', 'program-rules', code], answer);
+      void client.invalidateQueries({ queryKey: ['system', 'rule-versions', code] });
+      void client.invalidateQueries({ queryKey: ['system', 'log'] });
+    },
+  });
+}
+
+export const useRuleVersions = (code: string, rule: number) =>
+  useQuery({ queryKey: ['system', 'rule-versions', code, rule], queryFn: () => systemApi.get<RuleVersion[]>(`/programs/${code}/rules/${rule}/versions`), gcTime: 0 });
+
+/** What a rule would do to these values. Nothing is saved. */
+export const useTryRule = (code: string) => useMutation({ mutationFn: (trial: Trial) => systemApi.post<TrialAnswer>(`/programs/${code}/rules/try`, trial) });
+
+/** Code and name of every company, for a list to tick. */
+export const useCompanies = () => useQuery({ queryKey: ['system', 'tenants', 'choices'], queryFn: () => systemApi.get<Pick<TenantRow, 'code' | 'name'>[]>('/tenants', { size: 200 }) });

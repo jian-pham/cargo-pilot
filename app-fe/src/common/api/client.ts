@@ -2,6 +2,7 @@ import { readAccessToken, refresh } from '../auth/accounts';
 import { parseAddress } from '../navigation/address';
 import { programHere } from '../navigation/urls';
 import { createApi } from './http';
+import { askWarnings } from './warnings';
 
 const slotOfPage = () => parseAddress(location.pathname).account ?? 0;
 
@@ -10,6 +11,7 @@ export const api = createApi('/api', {
   token: async () => readAccessToken(slotOfPage()) ?? refresh(slotOfPage(), null),
   renew: (rejected) => refresh(slotOfPage(), rejected),
   screen: programHere,
+  accept: askWarnings,
   leave: () => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops the data of the signed-out account
     location.assign(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}&ended=1`);

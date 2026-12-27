@@ -13,6 +13,7 @@ import { PageFailure } from '../shell/Failures';
 import { newButton, problemsOf, type ProgramButtons, type Settings, tidy } from './button-settings';
 import { ButtonEditor } from './ButtonEditor';
 import { ButtonList } from './ButtonList';
+import { refusalOf } from './conditions';
 import { usePrograms, useProgramButtons, useSaveProgramButtons } from './hooks';
 import { nextControl } from './new-program';
 import { RightsOfScreen } from './RightsOfScreen';
@@ -81,9 +82,8 @@ function ButtonsForm({ program, loaded, waits, saved, onSaved, onReload }: FormP
         {(values) => {
           const wrong = tried ? wrongNow(values) : {};
           const names = Object.keys(wrong);
-          // The fields show what is wrong with them in the way of an answer of the backend, because most of them are not on the page when it is checked.
           const refusal = names.length > 0
-            ? new ApiFailure({ code: 'invalid', status: 422, title: '', detail: '', message: '', fields: names.map((name) => ({ name, code: wrong[name]!, message: errors(wrong[name] as 'invalid') })) } as unknown as ApiFailure['error'])
+            ? refusalOf(wrong, errors)
             : save.error;
           const refused = refusal instanceof ApiFailure ? refusal.error.fields : [];
           const isWrong = (field: string) => refused.some(({ name }) => name === field || name.startsWith(`${field}.`));

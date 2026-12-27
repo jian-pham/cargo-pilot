@@ -51,7 +51,9 @@
   },
   "fields": {
     "code": "Code",
+    "name": "Name",
     "taxId": "Tax ID",
+    "address": "Address",
     "email": "Email",
     "active": "Active",
     "loginId": "Login ID"
@@ -77,7 +79,8 @@
     "IS_NOT": "is not",
     "ONE_OF": "is one of",
     "EMPTY": "is empty",
-    "NOT_EMPTY": "is not empty"
+    "NOT_EMPTY": "is not empty",
+    "CHANGED": "was changed"
   },
   "otherwises": {
     "GREY": "Grey, with a reason",

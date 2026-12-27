@@ -1,6 +1,6 @@
 # Logic of a program: design
 
-- **Status:** Approved (2026-12-27, by the owner), with values that are typed in for "Try it". Built so far: see [Tasks](#tasks).
+- **Status:** Approved (2026-12-27, by the owner), with values that are typed in for "Try it". Built, for partners.
 - **Business:** [Logic without a release](../01-business/logic-without-release.md)
 - **Module:** `common/saving`, `catalog`, `master`; `app-fe/src/system/programs` and `app-fe/src/common/api`
 - **Decision:** [ADR 0035](decisions/0035-one-way-to-save.md)
@@ -50,6 +50,7 @@ Nothing of any company is read or written.
 ### Earlier versions
 
 A list of when, who and what the rule was. "Use this one" puts the old values into the form; Save makes them count. So bringing back is a normal change, with its question and its line in the log.
+A rule that was deleted has no such list, because nothing is left to open it from. Turning a rule off keeps it.
 
 ## What the user of a company sees
 
@@ -164,6 +165,6 @@ Rules are set in `/system` only, and count for saves of companies. The records o
 
 - [x] 1. The fields of a record, the values from before, and rules that fill in and refuse, in `Saves`; one way to compare for buttons and rules (AC-1, 7)
 - [x] 2. The table, the calls to read and save, companies, the log, and the copy in memory (AC-1, 4, 5, 6)
-- [ ] 3. Warnings, in the backend (done) and as a question in the frontend (AC-2)
-- [ ] 4. The tab "Logic": list, one rule, saving (E2E of AC-1, 2, 5, 6)
-- [ ] 5. "Try it" and "Earlier versions" (AC-3, 4)
+- [x] 3. Warnings, in the backend and as a question in the frontend (AC-2)
+- [x] 4. The tab "Logic": list, one rule, saving (E2E of AC-1, 2, 5, 6)
+- [x] 5. "Try it" and "Earlier versions" (AC-3, 4)

@@ -1,5 +1,5 @@
 {
-  "NotBlank": "Required", "invalid": "Not valid.", "date": "Not a date. Type it as 23/12/2026.",
+  "NotBlank": "Required", "NotEmpty": "Choose at least one.", "conditionNeeded": "Add a condition: without one, every save would be stopped.", "invalid": "Not valid.", "date": "Not a date. Type it as 23/12/2026.",
   "Pattern": "Contains a character that is not allowed, or starts or ends wrongly.", "names": "At most 100 characters in each language.", "codeUsed": "This code is already used.",
   "inUse": "This code is already used.", "SupportedLanguage": "A name in a language that is not supported cannot be added or changed.",
   "programCode": "Area, group and screen of three capital letters each, such as ACC_OPR_INV; _002 to _099 for a further version. No part is NEW.",

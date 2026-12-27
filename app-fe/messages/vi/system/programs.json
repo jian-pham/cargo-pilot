@@ -1,5 +1,5 @@
 {
-  "controls": "Các nút",
+  "controls": "Các nút", "rules": "Logic",
   "url": "URL",
   "inMenu": "Mở trong menu chuẩn",
   "turn": "Bật hoặc tắt {name}",

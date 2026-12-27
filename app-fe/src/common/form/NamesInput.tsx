@@ -11,7 +11,7 @@ import { type Common, Labelled, useLabelled } from './labelled';
  * The names in other languages (ADR 0028), one at a time as in the tables: a select of the language and the name in it. An empty name takes
  * its language away, and a name in a language that cannot be chosen is kept.
  */
-export function NamesInput({ label, className, disabled }: Common) {
+export function NamesInput({ label, className, disabled, maxLength = NAME_LENGTH }: Common & { maxLength?: number }) {
   const { field, error, control } = useLabelled<Record<string, string>>();
   const common = useTranslations('common');
   const languages = useLanguages();
@@ -28,7 +28,7 @@ export function NamesInput({ label, className, disabled }: Common) {
             {languages.map(({ code, name }) => <SelectItem key={code} value={code}>{name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Input {...control} name={field.name} value={names[chosen] ?? ''} maxLength={NAME_LENGTH} disabled={disabled} autoComplete="off" onBlur={field.handleBlur} onChange={(e) => change(e.target.value)} />
+        <Input {...control} name={field.name} value={names[chosen] ?? ''} maxLength={maxLength} disabled={disabled} autoComplete="off" onBlur={field.handleBlur} onChange={(e) => change(e.target.value)} />
       </div>
     </Labelled>
   );

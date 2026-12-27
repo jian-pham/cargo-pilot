@@ -72,6 +72,12 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
       if (!texts.fields[name]) problems.push(`${file}: the field ${name} has no text in messages/en/system/programButtons.json`);
     }
   }
+  // The fields that a record offers to the rules of a program.
+  for (const { file, text } of all(/\/src\/main\/java\/.*Save\.java$/)) {
+    for (const [, name] of text.matchAll(/^\s+\.(?:text|yesNo)\("(\w+)"/gm)) {
+      if (!texts.fields[name]) problems.push(`${file}: the field ${name} has no text in messages/en/system/programButtons.json`);
+    }
+  }
 }
 
 /** The word before a number, as in "users AC-3" or `andTenantsAc9`, and the document it means. */
@@ -81,7 +87,7 @@ const FEATURES = {
 };
 /** What a number without a word means in these files. The first match counts. */
 const DEFAULTS = [
-  [/Buttons|buttons/, 'buttons'],
+  [/Buttons|buttons/, 'buttons'], [/Rules|rules|warnings/, 'logic'],
   [/Location|location/, 'locations'],
   [/History|history|Gateway/, 'history'], [/Setting|Option|settings|options/, 'settings'], [/PackageOnEach|SystemCalls|Catalog|tenants/, 'tenants'],
   [/Roles|Rights|controls/, 'roles'], [/Users|Offices|administration/, 'users'], [/Menu|Program|menu|programs/, 'menu'],

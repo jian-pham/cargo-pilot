@@ -1,6 +1,6 @@
 # Logic without a release
 
-- **Status:** Approved by the owner on 2026-12-27. Built in the backend, for partners. The screen is not built yet.
+- **Status:** Approved by the owner on 2026-12-27. Built for partners, with the tab "Logic" of Programs.
 - **Technical side:** [One way to save](../02-design/decisions/0035-one-way-to-save.md)
 
 ## Goal
