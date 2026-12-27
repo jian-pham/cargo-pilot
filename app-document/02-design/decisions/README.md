@@ -41,3 +41,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0032](0032-the-url-of-a-program.md) | The address shows the url of a program, not its code | Yes | Yes |
 | [0033](0033-the-page-is-found-by-the-code.md) | The page is found by the code, and every code can be changed | Yes | Yes |
 | [0034](0034-buttons-are-data.md) | The buttons of a screen are data, their functions are source | Yes | Yes |
+| [0035](0035-one-way-to-save.md) | Every record is saved the same way, with a before and an after | No | No |
