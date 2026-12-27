@@ -77,10 +77,11 @@ function node(kind, code) {
   return { ...product, ...own, names: { ...product.names, ...own.names }, own: !found, changed: found ? Object.keys(own).filter((field) => kind !== 'PROGRAM' || field !== 'hidden') : [], version };
 }
 const menu = () => [...base().map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
+const PAGES = { MDM_CMP_PTN: 'modules/master/partner', MDM_LOC_LCN: 'modules/master/location', ADM_ORG_USR: 'modules/platform/users', ADM_ORG_OFC: 'modules/platform/offices', ADM_ORG_ROL: 'modules/platform/roles' };
 const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, name, fixed, reserved = false, controls: own }) => {
-  if (reserved) return { code, name, active: false, fixed: false, own: false, reserved, sold: false, packages: 0, controls: [], version: null };
+  if (reserved) return { code, name, active: false, fixed: false, own: false, reserved, sold: false, page: null, packages: 0, controls: [], version: null };
   const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user', ADM_ORG_OFC: 'office', ADM_ORG_ROL: 'role', MDM_LOC_LCN: 'location' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
-  return { code, name, active: true, fixed, own: !!own, reserved, sold: !fixed, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  return { code, name, active: true, fixed, own: !!own, reserved, sold: !fixed, page: PAGES[code] ?? null, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
 /** A name in a language that is not supported is refused, unless it is there already. */
@@ -103,7 +104,7 @@ function buttonsOf(program, list = []) {
   if (list.length && !seen.has(`${thing}:read`)) invalid('controls');
   return list.map(({ code, name, names }) => ({ code, name: name.trim(), names: names ?? {} }));
 }
-const programFacts = ({ code, name, active, controls }) => ({ code, name, active, controls: controls.map((c) => `${c.code} (${c.name})`).join(', ') });
+const programFacts = ({ code, name, active, page, controls }) => ({ code, name, active, page, controls: controls.map((c) => `${c.code} (${c.name})`).join(', ') });
 /** Keeps what differs from the product. */
 function setMenu(kind, code, body) {
   const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
@@ -166,6 +167,11 @@ function session(account) {
   db.sessions.set(`access-${id}`, account.id).set(`refresh-${id}`, account.id);
   return { accessToken: `access-${id}`, expiresIn: 900, refreshToken: `refresh-${id}`, displayName: account.displayName };
 }
+const setButtons = (id, list) => {
+  const controls = buttonsOf(id, list), gone = programs().find((p) => p.code === id).controls.filter((c) => !controls.some((k) => k.code === c.code)).map((c) => c.code);
+  db.added.find((p) => p.code === id).controls = controls;
+  for (const role of db.roles) role.given = role.given.filter((code) => !gone.includes(code));
+};
 const deleteProgram = (id) => {
   const old = programs().find((p) => p.code === id);
   add('DELETE_PROGRAM', null, programFacts(old), null);
@@ -180,9 +186,9 @@ const wrongCode = (code) => {
   if (!/^(?!([A-Z]{3}_){0,2}NEW(_|$))[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0(0[2-9]|[1-9][0-9]))?$/.test(code)) return 'Pattern';
   if (!PRODUCT.some((n) => n.kind === 'GROUP' && n.code === code.slice(0, 7))) return 'invalid';
 };
-const wrongNewCode = (p, code) => (!p.own ? 'programOfProduct' : p.packages ? 'programInPackage' : wrongCode(code) ?? (programs().some((other) => !other.reserved && other.code === code) ? 'inUse' : undefined));
+const wrongNewCode = (p, code) => (!p.own ? 'programOfProduct' : wrongCode(code) ?? (programs().some((other) => !other.reserved && other.code === code) ? 'inUse' : undefined));
 /** Takes over what was sent for one program, with its buttons and its place in the menu when the code is another one. */
-function changeProgram(id, { newCode = id, name, active, version }) {
+function changeProgram(id, { newCode = id, name, active, page, version }) {
   const old = programs().find((p) => p.code === id);
   if (newCode !== id) {
     const parentCode = newCode.slice(0, 7), moves = parentCode !== id.slice(0, 7), sortOrder = moves && endOf(parentCode);
@@ -191,17 +197,19 @@ function changeProgram(id, { newCode = id, name, active, version }) {
     db.settings.delete(`PROGRAM:${id}`);
     if (setting) db.settings.set(`PROGRAM:${newCode}`, { ...setting, version: 0 }); else db.settings.delete(`PROGRAM:${newCode}`);
     db.off.delete(id);
+    for (const pack of db.packages) pack.programs = pack.programs.map((code) => (code === id ? newCode : code));
   }
-  db.off.set(newCode, { name: name?.trim() ?? old.name, active: active ?? old.active, version: version + 1 });
+  db.off.set(newCode, { page: page === undefined ? old.page : page || null, name: name?.trim() ?? old.name, active: active ?? old.active, version: version + 1 });
   const made = programs().find((p) => p.code === newCode);
   add('CHANGE_PROGRAM', null, programFacts(old), programFacts(made));
   return made;
 }
-function addProgram({ code, name, controls = [] }) {
+function addProgram({ code, name, page, controls = [] }) {
   const parentCode = code.slice(0, 7), sortOrder = endOf(parentCode);
   db.settings.delete(`PROGRAM:${code}`);
   db.off.delete(code);
-  db.added.push({ kind: 'PROGRAM', code, parentCode, name: name.trim(), names: {}, icon: null, sortOrder, hidden: true, fixed: false, controls });
+  db.added.push({ kind: 'PROGRAM', code, parentCode, name: name.trim(), names: {}, icon: null, sortOrder, hidden: true, fixed: false, controls: buttonsOf(code, controls) });
+  if (page) db.off.set(code, { page });
   const made = programs().find((p) => p.code === code);
   add('ADD_PROGRAM', null, null, programFacts(made));
   return made;
@@ -285,7 +293,7 @@ const ROUTES = [
     const wrong = wrongCode(body.code);
     if (wrong) invalid('code', wrong);
     unique(programs().filter((p) => !p.reserved), 'code', body.code);
-    return [201, addProgram({ ...body, controls: buttonsOf(body.code, body.controls ?? []) })];
+    return [201, addProgram(body)];
   }],
   ['DELETE', '/programs/:id', ({ id }) => {
     const old = find(programs(), (p) => p.code === id && !p.reserved);
@@ -301,7 +309,24 @@ const ROUTES = [
       ...(one(row.code) && row.newCode && row.newCode !== row.code && wrongNewCode(one(row.code), row.newCode) ? [['newCode', wrongNewCode(one(row.code), row.newCode)]] : []),
     ].map(([field, code]) => ({ name: `changed[${i}].${field}`, code })));
     deleted.forEach(({ code }, i) => { const p = one(code); const why = !p ? 'invalid' : !p.own ? 'programOfProduct' : p.packages ? 'programInPackage' : null; if (why) wrong.push({ name: `deleted[${i}].code`, code: why }); });
-    added.forEach(({ code, name }, i) => {
+    // The buttons of each row by the rules of one program, and no code twice in the table.
+    const taken = new Set();
+    const buttonsIn = (row, code, list) => {
+      try {
+        const its = buttonsOf(code, list), twice = its.findIndex((c) => taken.has(c.code));
+        if (twice >= 0) wrong.push({ name: `${row}.controls[${twice}].code`, code: 'inUse' });
+        for (const c of its) taken.add(c.code);
+      } catch (refused) {
+        if (!(refused instanceof Refusal)) throw refused;
+        wrong.push(...refused.fields.map((field) => ({ ...field, name: `${row}.${field.name}` })));
+      }
+    };
+    changed.forEach(({ code, controls }, i) => {
+      if (!controls || !one(code)) return;
+      if (one(code).own) buttonsIn(`changed[${i}]`, code, controls); else wrong.push({ name: `changed[${i}].controls`, code: 'programOfProduct' });
+    });
+    added.forEach(({ code, name, controls = [] }, i) => {
+      buttonsIn(`added[${i}]`, code, controls);
       const why = wrongCode(code) ?? (one(code) || added.findIndex((other) => other.code === code) < i ? 'inUse' : undefined);
       if (why) wrong.push({ name: `added[${i}].code`, code: why });
       if (!name?.trim()) wrong.push({ name: `added[${i}].name`, code: 'NotBlank' });
@@ -309,7 +334,7 @@ const ROUTES = [
     if (wrong.length) throw new Refusal(400, 'validation', wrong);
     const stale = changed.flatMap((row, i) => (one(row.code).version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
     if (stale.length) throw new Refusal(409, 'staleVersion', stale);
-    const made = changed.map(({ code, ...row }) => changeProgram(code, row));
+    const made = changed.map(({ code, ...row }) => { if (row.controls) setButtons(code, row.controls); return changeProgram(code, row); });
     // The newest stands first in the table.
     const typed = added.toReversed().map(addProgram).toReversed();
     for (const { code } of deleted) deleteProgram(code);
@@ -322,9 +347,7 @@ const ROUTES = [
     if (body.newCode && body.newCode !== id) { const why = wrongNewCode(one(), body.newCode); if (why) invalid('newCode', why); }
     if (body.controls) {
       if (!one().own) refuse(409, 'programOfProduct');
-      const controls = buttonsOf(id, body.controls), gone = one().controls.filter((c) => !controls.some((k) => k.code === c.code)).map((c) => c.code);
-      db.added.find((p) => p.code === id).controls = controls;
-      for (const role of db.roles) role.given = role.given.filter((code) => !gone.includes(code));
+      setButtons(id, body.controls);
     }
     return [200, changeProgram(id, body)];
   }],

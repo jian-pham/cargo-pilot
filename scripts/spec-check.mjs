@@ -20,7 +20,12 @@ function pagesOf(file) {
   if (!names.length) problems.push(`no page was found in ${file}: does this check still read it the right way?`);
   return names;
 }
-const screens = pagesOf('app-fe/src/shell/pages.ts');
+const pages = pagesOf('app-fe/src/shell/pages.ts');
+/** Which program opens which page is data. Those of the product come with the migrations of the catalog: ('MDM_CMP_PTN', 'modules/master/partner'). */
+const opened = all(/^app-be\/modules\/catalog\/src\/main\/resources\/db\/migration\/.*\.sql$/).flatMap(({ text }) => [...text.matchAll(/\('([A-Z0-9_]+)', '(modules\/[\w/-]+)'\)/g)].map((found) => [found[1], found[2]]));
+for (const page of pages) if (!opened.some(([, one]) => one === page)) problems.push(`${page}: no migration of the catalog gives this page to a program`);
+for (const [code, page] of opened) if (!pages.includes(page)) problems.push(`${code}: its page ${page} is not in app-fe/src/shell/pages.ts`);
+const screens = [...new Set(opened.map(([code]) => code)), 'PROFILE'];
 for (const code of screens) {
   if (!new RegExp(`\\b${code}\\b`).test(designs)) problems.push(`${code}: no document in app-document/02-design names this screen`);
   // A record has its number behind the code: at('ADM_ORG_ROL_3').

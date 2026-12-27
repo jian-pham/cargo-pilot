@@ -1,13 +1,11 @@
-{
-  "ADM_LOG_ACT": "modules/platform/history",
-  "ADM_MNU_MST": "modules/platform/menu",
-  "ADM_MNU_PGM": "modules/platform/menu",
-  "ADM_MNU_ROL": "modules/platform/roles",
-  "ADM_ORG_OFC": "modules/platform/offices",
-  "ADM_ORG_ROL": "modules/platform/roles",
-  "ADM_ORG_USR": "modules/platform/users",
-  "ADM_SYS_OPT": "modules/platform/options",
-  "MDM_CMP_PTN": "modules/master/partner",
-  "MDM_LOC_LCN": "modules/master/location",
-  "PROFILE": "modules/platform/account"
-}
+[
+  "modules/master/location",
+  "modules/master/partner",
+  "modules/platform/history",
+  "modules/platform/menu",
+  "modules/platform/menu/programs",
+  "modules/platform/offices",
+  "modules/platform/options",
+  "modules/platform/roles",
+  "modules/platform/users"
+]

@@ -56,7 +56,7 @@ class PackageOnEachRequestTest extends RunningApplication {
     private List<String> menu(String token) throws Exception {
         var reply = call("GET", "/api/context", token, null);
         assertThat(reply.status()).isEqualTo(200);
-        return reply.body().path("data").path("programs").findValuesAsString("path");
+        return reply.body().path("data").path("programs").findValuesAsString("page");
     }
 
     /** AC-2 and AC-3: one token all the way. */
@@ -65,12 +65,12 @@ class PackageOnEachRequestTest extends RunningApplication {
         long id = open("bundled", LocalDate.of(2026, 1, 1), null);
         String token = token("bundled", "admin");
         assertThat(call("GET", "/api/partners", token, null).status()).isEqualTo(200);
-        assertThat(menu(token)).contains("/partners");
+        assertThat(menu(token)).contains("modules/master/partner");
 
         programs(id, 0, "[]");
         refused("notInPackage", "GET", token);
         refused("notInPackage", "POST", token);
-        assertThat(menu(token)).doesNotContain("/partners");
+        assertThat(menu(token)).doesNotContain("modules/master/partner");
         // The package speaks before the role: this user may not write anyway.
         refused("notInPackage", "POST", token("bundled", "viewer"));
         assertThat(call("GET", "/api/partners", token("acme", "admin"), null).status()).isEqualTo(200);
@@ -79,7 +79,7 @@ class PackageOnEachRequestTest extends RunningApplication {
 
         programs(id, 1, "[\"MDM_CMP_PTN\"]");
         assertThat(call("GET", "/api/partners", token, null).status()).isEqualTo(200);
-        assertThat(menu(token)).contains("/partners");
+        assertThat(menu(token)).contains("modules/master/partner");
         refused("forbidden", "POST", token("bundled", "viewer"));
     }
 
@@ -102,7 +102,7 @@ class PackageOnEachRequestTest extends RunningApplication {
         var session = login("lapsed", "admin");
         String token = session.path("accessToken").asString();
         assertThat(call("GET", "/api/partners", token, null).status()).isEqualTo(200);
-        assertThat(menu(token)).contains("/partners");
+        assertThat(menu(token)).contains("modules/master/partner");
         refused("subscriptionReadOnly", "POST", token);
 
         String refresh = "{\"tenant\":\"lapsed\",\"refreshToken\":\"%s\"}";
@@ -120,7 +120,7 @@ class PackageOnEachRequestTest extends RunningApplication {
         String token = token("expired", "admin");
         refused("subscriptionEnded", "GET", token);
         refused("subscriptionEnded", "POST", token);
-        assertThat(menu(token)).doesNotContain("/partners");
+        assertThat(menu(token)).doesNotContain("modules/master/partner");
     }
 
     @Test

@@ -15,6 +15,8 @@ type Options<T> = {
   ready: boolean;
   grid: GridApi<TableLine<T>> | null;
 };
+/** The record with what was typed in its cells. */
+const typedRow = <T,>(columns: Column<T>[], line: TableLine<T>) => columns.reduce((row, { key, edit }) => (edit && key in line.typed ? edit.put(row, line.typed[key]!) : row), line.row);
 type Change<T> = { changes: { node: { data: TableLine<T> }; colId: string }[] };
 
 /** Joins the cells of gridnova with a `TableEditing`: its editors, its paste, fill and undo all end in `table.change`. */
@@ -38,6 +40,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
     if (!grid || !bind || !rowKey) return;
     return bind({
       close: () => { grid.stopEditing(); },
+      write: (key, column, value) => { grid.setValue(key, column, value); },
       check: () => {
         // Not `grid.validate`: that marks every row, also cells that this row does not have, such as the area of an area.
         const wrong: Record<string, { field: string; code: string; message: string }[]> = {};
@@ -106,8 +109,10 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
       const wrong = to == null || to === '' ? undefined : editOf(key).check?.(String(to), line.row) as 'invalid' | undefined;
       return wrong && latest.current.fieldErrors(wrong);
     },
-    ...(kind === 'text' && { parser: (text: string) => (upperCase ? text.trim().toUpperCase() : text.trim()) }),
+    ...((kind === 'text' || kind === 'suggest') && { parser: (text: string) => (upperCase ? text.trim().toUpperCase() : text.trim()) }),
     ...(names !== undefined && { languageLabel: names }),
+    ...(kind === 'suggest' && { options: () => editOf(key).suggestions!.map((text) => ({ value: text, label: text })) }),
+    ...(kind === 'dialog' && { open: (line: TableLine<T>) => editOf(key).open!(typedRow(latest.current.columns, line)) }),
     ...((kind === 'select' || kind === 'names') && { options: (line: TableLine<T>) => editOf(key).options!(line.row) }),
     ...(kind === 'treeselect' && { treeSelect: { leafOnly: true, tree: (line: TableLine<T>) => editOf(key).tree!(line.row).map(({ options, ...branch }) => ({ ...branch, children: options })) } }),
   }), [canEdit, editOf, latest]);
@@ -122,7 +127,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
       return {
         line, fields: keys.map((key) => editOf(key).field ?? key),
         same: typed.every(({ key, edit }) => line.typed[key] === edit!.value(line.row)),
-        row: typed.reduce((row, { key, edit }) => edit!.put(row, line.typed[key]!), line.row),
+        row: typedRow(columns, line),
       };
     }));
   }, [editOf, latest]);

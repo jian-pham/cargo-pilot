@@ -1,3 +1,4 @@
+import { readNames, tidyNames } from '@/common/menu/names';
 import type { ProgramRow } from '@/common/menu/program-tree';
 import { keyOf } from '@/common/menu/tree';
 import type { MenuNode } from '@/common/menu/types';
@@ -26,7 +27,7 @@ export function blankProgram(chosen: EditedRow | undefined, n: number): EditedRo
   return {
     node: { kind: 'PROGRAM', code, parentCode: level ?? null, name, names: {}, icon: null, sortOrder: 0, hidden: true, own: true, changed: [], fixed: false, version: null },
     depth: chosen ? Math.min(chosen.depth + (chosen.node.kind === 'PROGRAM' ? 0 : 1), 2) : 0, children: 0, open: false,
-    program: { code, newCode, name, active: true, fixed: false, own: true, reserved: false, sold: true, packages: 0, controls: [], version: null },
+    program: { code, newCode, name, active: true, fixed: false, own: true, reserved: false, sold: true, page: null, packages: 0, controls: [], version: null },
     after: chosen && [keyOf(chosen.node), ...(chosen.after ?? [])],
   };
 }
@@ -56,6 +57,30 @@ export function wrongButtonCode(controls: Control[], at: number, others: Program
   if (controls.some((other, i) => i < at && other.code === code) || others.some((program) => program.controls.some((other) => other.code === code))) return 'codeUsed';
   return thingOf(code) === thingOf(controls[0]!.code) ? undefined : 'buttonThing';
 }
+
+/** As they are sent. */
+export const tidyControls = (controls: Control[]): Control[] => controls.map(({ code, name, names }) => ({ code: code.trim(), name: name.trim(), names: tidyNames(names) }));
+/** The buttons as the one text that a cell of the table holds. Empty without any. */
+export const controlsText = (controls: Control[]) => (controls.length ? JSON.stringify(tidyControls(controls)) : '');
+/** Null when the text, such as one that was pasted, is no such list. */
+export function readControls(text: string): Control[] | null {
+  if (!text.trim()) return [];
+  try {
+    const read = JSON.parse(text) as Partial<Control>[];
+    const controls = read.map(({ code, name, names }) => ({ code, name, names: readNames(JSON.stringify(names ?? {})) }));
+    return controls.every((one): one is Control => typeof one.code === 'string' && typeof one.name === 'string' && one.name !== '' && one.names !== null) ? controls : null;
+  } catch {
+    return null;
+  }
+}
+/** What is wrong with that text, as a key of `fieldErrors`. */
+export function wrongControls(text: string, others: Program[]): string | undefined {
+  const controls = readControls(text);
+  if (!controls) return 'invalid';
+  return controls.map((_, i) => wrongButtonCode(controls, i, others)).find(Boolean) ?? (lacksRead(controls) ? 'buttonRead' : undefined);
+}
+/** The names of folders, as the backend takes them. Whether there is such a page is not asked: it may come with the next version. */
+export const wrongPage = (page: string) => (/^[A-Za-z0-9-]+(\/[A-Za-z0-9-]+)*$/.test(page) ? undefined : 'page');
 
 /** Whoever has any button of a screen also opens it, so there must be the one that opens. */
 export const lacksRead = (controls: Control[]) => controls.length > 0 && !controls.some(({ code }) => code === `${thingOf(controls[0]!.code)}:read`);

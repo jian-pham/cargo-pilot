@@ -15,7 +15,7 @@ import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { Button } from '@/common/ui/button';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext, useKeepOwnShortcuts } from '@/modules/platform/hooks';
-import { matchRoute } from './routes';
+import { isMissing, matchRoute } from './routes';
 import { SideMenu } from './SideMenu';
 import { TenantTabs } from './TenantTabs';
 
@@ -29,6 +29,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
   useAskBeforeLeaving();
   const { data, isError, refetch } = useAppContext();
   const context = data?.data;
+  const route = matchRoute(path);
 
   return (
     <SiteProvider value={slot}>
@@ -43,7 +44,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
         <main className="flex min-h-0 min-w-0 flex-col">
           {context ? (
             // `children` is only the "does not exist" page of an unknown address. It must go when the user moves on without a page load.
-            <TenantTabs context={context} path={path} search={search} missing={matchRoute(path) === null && children} />
+            <TenantTabs context={context} path={path} search={search} missing={route === null && children} />
           )
             : isError ? (
               <div className="p-6">
@@ -52,6 +53,8 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
             ) : <Loading />}
         </main>
       </div>
+      {/* A program without a page says so in its tab. Drawn here too, because only then does the server answer with 404. */}
+      {context && route && isMissing(route, context.programs) && <div hidden>{children}</div>}
       <ShortcutHelp own={context?.shortcuts} keep={useKeepOwnShortcuts()} />
       <Toaster />
     </SiteProvider>

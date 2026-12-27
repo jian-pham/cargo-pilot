@@ -3,8 +3,10 @@ import type { OwnKeys } from '@/common/shortcuts/actions';
 export type MenuEntry = { code: string; name: string };
 /** An entry of the menu, with the icon that an administrator chose. */
 type Placed = MenuEntry & { icon?: string | null };
-/** A screen and the two levels of the menu above it. The backend also sends a `path`, which nothing uses: the code is the address. */
+/** A screen and the two levels of the menu above it. The code is the address. */
 export type Program = Placed & { area: Placed; group: Placed;
+  /** Which page it opens, by its name in `src/shell/pages.ts`. A system administrator sets it. */
+  page?: string | null;
   /** Not in the menu, though its address opens: hiding is no right. */
   hidden?: boolean;
   /** What this user may do on the screen. The code of a control is the permission, such as `partner:write`. */

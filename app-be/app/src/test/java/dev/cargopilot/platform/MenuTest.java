@@ -69,7 +69,7 @@ class MenuTest extends CompanyTest {
         done("PUT", "/api/menu/PROGRAM/ADM_ORG_USR", admin, "{\"parentCode\":\"X_DAILY\",\"name\":\"Staff\",\"icon\":\"globe\"}");
         var first = done("GET", "/api/context", admin, null).path("programs").get(0);
         assertThat(first.path("code").asString()).isEqualTo("ADM_ORG_USR");
-        assertThat(first.path("path").asString()).isEqualTo("/users");
+        assertThat(first.path("page").asString()).isEqualTo("modules/platform/users");
         assertThat(first.path("name").asString()).isEqualTo("Staff");
         assertThat(first.path("area").toString()).isEqualTo("{\"code\":\"X_WORK\",\"name\":\"Work\",\"icon\":\"star\"}");
         assertThat(first.path("group").toString()).isEqualTo("{\"code\":\"X_DAILY\",\"name\":\"Daily\",\"icon\":\"users\"}");
@@ -85,7 +85,7 @@ class MenuTest extends CompanyTest {
         String admin = token("acme", "admin");
         assertThat(program(admin, "OCE_MST_OEM").path("hidden").asBoolean()).isTrue();
         for (JsonNode program : done("GET", "/api/context", admin, null).path("programs")) {
-            assertThat(program.path("hidden").asBoolean()).as(program.path("code").asString()).isEqualTo(program.path("path").isNull());
+            assertThat(program.path("hidden").asBoolean()).as(program.path("code").asString()).isEqualTo(program.path("page").isNull());
         }
         done("PUT", "/api/menu/PROGRAM/OCE_MST_OEM", admin, "{\"hidden\":false}");
         assertThat(program(admin, "OCE_MST_OEM").path("hidden").asBoolean()).isFalse();
@@ -103,7 +103,7 @@ class MenuTest extends CompanyTest {
             done("PUT", "/api/menu/" + entry, admin, "{\"hidden\":true}");
             var hidden = program(viewer, "MDM_CMP_PTN");
             assertThat(hidden.path("hidden").asBoolean()).as(entry).isTrue();
-            assertThat(hidden.path("path").asString()).isEqualTo("/partners");
+            assertThat(hidden.path("page").asString()).isEqualTo("modules/master/partner");
             assertThat(done("GET", "/api/partners", viewer, null)).isNotEmpty();
             restore(admin);
         }
@@ -303,10 +303,10 @@ class MenuTest extends CompanyTest {
     @Test
     void theThreeScreensOpenForThoseWithTheirRight() throws Exception {
         String reader = userWith("acme", "menu-screens", "UTC", "menu:read");
-        assertThat(program(reader, "ADM_MNU_MST").path("path").asString()).isEqualTo("/menu");
-        assertThat(program(reader, "ADM_MNU_PGM").path("path").asString()).isEqualTo("/programs");
+        assertThat(program(reader, "ADM_MNU_MST").path("page").asString()).isEqualTo("modules/platform/menu");
+        assertThat(program(reader, "ADM_MNU_PGM").path("page").asString()).isEqualTo("modules/platform/menu/programs");
         assertThat(program(reader, "ADM_MNU_ROL").isNull()).isTrue();
-        assertThat(program(userWith("acme", "menu-roles", "UTC", "role:read"), "ADM_MNU_ROL").path("path").asString()).isEqualTo("/menu-roles");
+        assertThat(program(userWith("acme", "menu-roles", "UTC", "role:read"), "ADM_MNU_ROL").path("page").asString()).isEqualTo("modules/platform/roles");
     }
 
     /** It is asked on each page load: of the layers, only that of the company costs a query. */

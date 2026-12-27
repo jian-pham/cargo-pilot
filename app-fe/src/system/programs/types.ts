@@ -9,6 +9,8 @@ export type Program = {
   name: string; active: boolean; fixed: boolean;
   /** In packages. Any other belongs to every company. */
   sold: boolean;
+  /** Which page of the tenants' site it opens, such as `modules/master/partner`. */
+  page: string | null;
   /** How many packages have it. */
   packages: number;
   /** Added by a system administrator, not by a release. Only such a one can be deleted, and get other buttons. */

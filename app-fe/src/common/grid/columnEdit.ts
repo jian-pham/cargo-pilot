@@ -14,6 +14,10 @@ export type ColumnEdit<T> = {
   names?: string;
   /** The value is `true` or `false`. A click, Space or Enter turns it over, and the cell shows it with a `CellSwitch`. */
   toggle?: true;
+  /** Texts to choose from. Any other text can be typed too. */
+  suggestions?: string[];
+  /** Opens a window for a value that is more than a cell can hold, with the row as it is now. The window writes with `table.write`. */
+  open?: (row: T) => void;
   required?: true;
   /** The longest text. */
   most?: number;
@@ -29,9 +33,9 @@ export type ColumnEdit<T> = {
 };
 
 /** The part of a `ColumnEdit` that the grid must know when its columns are made. */
-export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase' | 'names'> & { kind: 'text' | 'number' | 'select' | 'multiselect' | 'treeselect' | 'names' | 'toggle' };
-export const lookOf = <T,>({ required, most, upperCase, names, options, several, number, tree, toggle }: ColumnEdit<T>): EditLook =>
-  ({ required, most, upperCase, names, kind: toggle ? 'toggle' : names ? 'names' : tree ? 'treeselect' : options ? (several ? 'multiselect' : 'select') : number ? 'number' : 'text' });
+export type EditLook = Pick<ColumnEdit<never>, 'required' | 'most' | 'upperCase' | 'names'> & { kind: 'text' | 'suggest' | 'dialog' | 'number' | 'select' | 'multiselect' | 'treeselect' | 'names' | 'toggle' };
+export const lookOf = <T,>({ required, most, upperCase, names, options, several, number, tree, toggle, suggestions, open }: ColumnEdit<T>): EditLook =>
+  ({ required, most, upperCase, names, kind: toggle ? 'toggle' : open ? 'dialog' : suggestions ? 'suggest' : names ? 'names' : tree ? 'treeselect' : options ? (several ? 'multiselect' : 'select') : number ? 'number' : 'text' });
 
 /** Several values as one text, always in the same order, so that choosing the same ones again is no change. */
 export const severalText = (values: string[]) => values.toSorted().join(',');

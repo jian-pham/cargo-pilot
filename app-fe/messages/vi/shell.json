@@ -1,6 +1,5 @@
 {
   "company": "Công ty: {name}", "office": "Văn phòng: {name}", "searchMenu": "Tìm trong menu", "home": "Trang chủ",
   "profile": "Cài đặt hồ sơ", "welcome": "Xin chào, {name}", "pickScreen": "Chọn một màn hình trong menu để bắt đầu.",
-  "signOutAll": "Đăng xuất mọi tài khoản", "addAccount": "Thêm tài khoản khác", "notBuilt": "Màn hình này chưa làm",
-  "notBuiltText": "Màn hình có trong menu để cho biết vị trí của nó sau này.", "forbidden": "Bạn không có quyền mở màn hình này."
+  "signOutAll": "Đăng xuất mọi tài khoản", "addAccount": "Thêm tài khoản khác", "forbidden": "Bạn không có quyền mở màn hình này."
 }

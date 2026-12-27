@@ -14,7 +14,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/common/ui/input-
 import { Popover, PopoverContent, PopoverTrigger } from '@/common/ui/popover';
 import type { Program } from '@/modules/platform/types';
 import { buildTree, searchPrograms } from './menu-tree';
-import { isBuilt } from './routes';
+import { hasPage } from './routes';
 import { trialPrograms } from './trial/screens';
 
 const SEARCH = 'SEARCH';
@@ -120,7 +120,7 @@ function Panel({ programs, current, here, area: wanted, onDone }: { programs: Pr
                       className={cn(`
                         flex items-center gap-2 rounded-md px-2 py-1.5
                         focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
-                      `, p === current ? SELECTED : 'hover:bg-muted', p !== current && !isBuilt(p.code) && 'text-muted-foreground')}><Chosen icon={p.icon} />{p.name}</AppLink>
+                      `, p === current ? SELECTED : 'hover:bg-muted', p !== current && !hasPage(p) && 'text-muted-foreground')}><Chosen icon={p.icon} />{p.name}</AppLink>
                   ))}
                 </div>
               ))}

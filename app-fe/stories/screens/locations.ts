@@ -14,7 +14,7 @@ export const LOCATIONS = [
 const FIRST = LOCATIONS[1]!;
 
 const context: AppContext = {
-  ...CONTEXT, programs: [...CONTEXT.programs, { code: 'MDM_LOC_LCN', name: 'Locations', area: { code: 'MDM', name: 'Master data' }, group: { code: 'LOC', name: 'Places' },
+  ...CONTEXT, programs: [...CONTEXT.programs, { code: 'MDM_LOC_LCN', page: 'modules/master/location', name: 'Locations', area: { code: 'MDM', name: 'Master data' }, group: { code: 'LOC', name: 'Places' },
     controls: [{ code: 'location:read', name: 'Open' }, { code: 'location:write', name: 'Save' }] }],
 };
 export const READER = ok({ ...context, programs: context.programs.map((program) => ({ ...program, controls: program.controls.slice(0, 1) })) });

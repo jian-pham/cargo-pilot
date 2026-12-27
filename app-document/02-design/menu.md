@@ -76,7 +76,7 @@ A record belongs to its list, so the list stays marked while a record is open. O
 ## Risks
 
 - When small, the names show with a mouse only, not on a touch screen.
-- An administrator who shows a screen that is not built gets an entry that opens a page saying "not built yet".
+- An administrator who shows a screen that is not built gets an entry that answers 404.
 
 ## In system administration
 

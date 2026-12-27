@@ -15,7 +15,7 @@ export function opened<T>(search: string, query: (id: string) => T): T[] {
 }
 
 /**
- * One page, as the `index.ts` of its folder declares it. Which code opens it stands in `src/shell/pages.ts` only. The server reads the
+ * One page, as the `index.ts` of its folder declares it. `src/shell/pages.ts` gives it its name, and the database says which program opens it. The server reads the
  * declaration too, so `index.ts` must not be a 'use client' file, and the component must come from one.
  */
 export type Page = {

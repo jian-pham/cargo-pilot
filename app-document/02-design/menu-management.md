@@ -111,10 +111,10 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 | Call | Body or answer |
 | --- | --- |
 | `GET /api/system/programs` | For each program `code`, `name` (the main one), `active`, `fixed`, `packages` (how many have it), `own`, `reserved`, `sold`, `controls` `[{code, name, names}]`, `version`. A `reserved` one has `active`, `own` and `sold` false, `packages` 0, no `controls`, and `version` null. PUT and DELETE answer 404 for it |
-| `PUT /api/system/programs/{code}` | `version` and those of `{newCode, name, active}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded`. `newCode` only for an added one that no package has |
-| `POST /api/system/programs` | `{code, name, controls}`, the last may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
+| `PUT /api/system/programs/{code}` | `version` and those of `{newCode, name, active, page}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded`. `newCode` only for an added one. An empty `page` takes it away |
+| `POST /api/system/programs` | `{code, name, page, controls}`, the last two may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
 | `PUT /api/system/programs/{code}` | Also `controls` for an added one: all of them, in their order. Absent: they stay. For one of the product 409 `programOfProduct` as soon as they are sent |
-| `POST /api/system/programs/changes` | `added` `[{code, name}]`, `changed` and `deleted`. Of several in one group, the last of `added` stands first, because the table has the newest first |
+| `POST /api/system/programs/changes` | `added` `[{code, name, page, controls}]`, `changed` and `deleted`. Of several in one group, the last of `added` stands first, because the table has the newest first |
 | `DELETE /api/system/programs/{code}` | 204, also when the standard menu had changed it. 409 `programOfProduct` for one that a release brought, 409 `programInPackage` while a package has it |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
@@ -159,8 +159,8 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
   the backend (`useLanguages`, [ADR 0029](decisions/0029-languages-by-configuration.md)).
 - **Programs** shows every code of the product; one that is only reserved is grey, has no state and says "No page yet". "New" puts an empty line right below the
   chosen one (`blankProgram` and `withNew` in `new-program.ts`), with the code and name of a chosen reserved program, or the beginning of a code in the chosen area or group. Without a chosen
-  line it is the last one. Saved, the program stands in the group that its code names, and the table scrolls to it. Buttons have no room in the table: those of one that was added are typed in its panel, one of the product is only read there. Name and on or off are cells of the table
-  for both, and the code of an added one that no package has. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
+  line it is the last one. Saved, the program stands in the group that its code names, and the table scrolls to it. Name, page, and on or off are cells of the table
+  for both, and code and buttons for an added one. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
 - Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.
@@ -179,8 +179,8 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 | Hidden at first | Every program of the product and every added one enters the tree with `hidden` true. A migration of the catalog writes `hidden` false into `menu_setting` for each program that is in the catalog then and has no value of its own there. Those of `NeededPrograms` are never hidden, as today |
 | Icon | The check that allows an `icon` for an `AREA` only goes, in `menu_setting` of both databases, and with it the refusal in `MenuLayer`. `GET /api/context` also gives the `icon` of the group and of the program. The panel draws one only where it was chosen |
 | Change of a code | The row in `POST /api/system/programs/changes`, and the body of `PUT`, may have `newCode`. One transaction changes `program`, `program_control`, `starting_role_control` and `menu_setting` of the catalog. If the new code is of another group, the program goes to the end of that group, unless the menu had moved it |
-| Refusals of it | As for a new code; 409 `programOfProduct`, `programInPackage`. A company's own setting for the old code stays behind without effect, as for a deleted program |
-| Page | `scripts/page-folders.mjs` reads `src/shell/pages.ts`, the only index, and writes the folder of each code to `src/common/navigation/page-folders.json`, because `/system` may not import the shell. `pnpm run check` fails when the file is out of date. Pages of the trial are left out |
+| Refusals of it | As for a new code; 409 `programOfProduct`. A company's own setting for the old code stays behind without effect, as for a deleted program |
+| Page | `page` of `catalog.program` ([ADR 0031](decisions/0031-the-page-of-a-program-is-data.md)). See [Page and buttons in the table](#page-and-buttons-in-the-table) |
 | Calls | `names` leaves the bodies of `/api/system/programs`. `packages` stays in the answer: the question before turning one off needs it |
 
 | Screen | Changes |
@@ -191,10 +191,21 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 
 **Rejected alternatives**
 
-- **Entering the page on the screen**, as the legacy system does with an address for each program. The database can only name pages that the deployed version has, and a
-  wrong one breaks the screen. The owner decided on 2026-12-24 for one index in the source, and on 2026-12-26 for showing it here.
 - **Names by language in both screens**, as the legacy system has them. There they are names of different things: its menus hold no programs. Here one tree holds all three levels.
 - **Changing any code.** Codes stand in the databases of companies, in bookmarks and in the source.
+
+### Page and buttons in the table
+
+Asked for by the owner on 2026-12-27, and built. This text was written with it and is not reviewed yet.
+
+| Subject | Design |
+| --- | --- |
+| Page | A cell with gridnova's `combo` (`suggestEditor.ts`, so that it keeps other texts too): the names in `src/common/navigation/page-folders.json` are offered, any other is taken. One that this version does not have is marked. A migration gave the programs of the product theirs |
+| To the user | `CatalogCopy` has the pages in memory, and `GET /api/context` gives the `page` of each program. `platform.program` has no `path` any more |
+| Buttons | A double click, Enter or typing on the cell opens `ButtonsDialog`. "Done" puts the buttons into the table as one value; Save sends them. `edit.open` of a column does this for any value that is more than a cell can hold |
+| Side panel | Only read: the table has everything that can be changed |
+| Buttons of the product | Locked. Its source asks for their codes, and the application does not start when they differ from those in the database of a company |
+| Code of the product | Locked, for the same reason: `platform.program` of every company, the access rules and later migrations name it. **Open question** for the owner: a change would need a second code that is only shown, or a change of every company's database |
 
 **Tasks**
 
@@ -210,8 +221,7 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 - **Editing the product's tables.** The next migration that adds a program would meet names it does not expect, and "back to
   standard" would have nothing to go back to.
 - **A right for each menu entry, beside that of the program.** Two lists of rights drift apart. The menu follows the role.
-- **A column with the path of the page** in the added program, or its address. The database could only point at pages that the deployed version
-  has, so it would be a second place for the same fact. An address of another site would also lead users away.
+- **An address of another site as the page.** It would lead users away.
 - **A table of their own for added programs and buttons.** Packages and starting roles would each need a second list of what they hold.
 - **Copying added programs into the database of each company**, to keep the foreign key. Many databases, and one that is not reachable stays behind.
 - **A rule that each migration must write `ON CONFLICT`** instead of the triggers. Whoever forgets it learns that in production, when the release does not start.

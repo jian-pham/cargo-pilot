@@ -17,6 +17,8 @@ export type Changed<T> = { line: TableLine<T>; row: T; /** Nothing differs from 
 type Cells = {
   /** Writes what stands in the open cell. */
   close: () => void;
+  /** As if it was typed: marked, undone and checked like that. */
+  write: (key: string, column: string, value: string) => void;
   /** What the rules of the columns say about each row that waits. */
   check: () => Refused;
   /** Shakes the table, goes to the first cell that was refused and says why there. */
@@ -48,7 +50,7 @@ function refusalsOf<T>(error: unknown, lists: Record<string, Draft<T>[]>) {
   const refused: Refused = {};
   if (!(error instanceof ApiFailure)) return refused;
   for (const { name, code, message } of error.error.fields) {
-    const [, list, at, field] = /^(added|changed|deleted)\[(\d+)\]\.(\w+)$/.exec(name) ?? [];
+    const [, list, at, field] = /^(added|changed|deleted)\[(\d+)\]\.(\w+)(?:[.[].*)?$/.exec(name) ?? [];
     const draft = list && lists[list]![Number(at)];
     // The code that a row shall get is typed where its code stands.
     if (draft) (refused[draft.key] ??= []).push({ field: field === 'newCode' ? 'code' : field!, code, message });
@@ -190,6 +192,8 @@ export function useTableEditing<T>({ rowKey, name, blank, submit, question, canD
     stateOf: (key: string) => { const draft = drafts.find((one) => one.key === key); return draft && (draft.line.isNew ? 'added' as const : draft.deleted ? 'deleted' as const : 'changed' as const); },
     /** Undefined where nothing can be deleted. */
     canDelete, remove,
+    /** Puts a value into a cell from outside of the grid, by the key of its row. */
+    write: (key: string, column: string, value: string) => { if (!sending) cells.current?.write(key, column, value); },
     refusals: drafts.flatMap(({ key, row }) => (refused[key] ? [{ key, name: name(row), fields: refused[key] }] : [])),
     commit: () => void commit(),
     asked, answer: (yes: boolean) => { setAsked((now) => now && { ...now, open: false }); agreed.current = yes; },

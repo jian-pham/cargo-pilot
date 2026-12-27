@@ -52,7 +52,7 @@ of a refusal are named `added[0].code` and `changed[3].name`; `changed[3].versio
 
 **Built:** the shared part (`tableEditing.ts`, `useTableCells.ts`, `TableButtons.tsx`), the customers, packages, administrators and programs of `/system`, and the menu on both sites. An administrator who is added gets a link that is shown once: the answer has one for each, and they stand above the table until each is closed.
 
-The menu sends its new areas and groups as `added`. So do the programs (the owner, 2026-12-27): a new one stands right below the chosen line. The buttons of an added one are in the panel, because the table has no room for them.
+The menu sends its new areas and groups as `added`. So do the programs (the owner, 2026-12-27): a new one stands right below the chosen line. The buttons of an added one open in a window from their cell, and what is entered there waits in the table like the rest.
 
 **Deleting is a part of Save** (the owner, 2026-12-26). "Delete" in the menu of a row, or above the table, marks the row in red and struck through; its menu then takes that back. Save names what is
 deleted for good in its question, with a red button. The backend deletes after it has added and changed, so a group can be emptied and deleted in one save, and an area with its groups. Built for the own

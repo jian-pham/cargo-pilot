@@ -14,7 +14,7 @@ import dev.cargopilot.platform.repository.OfficeRepository;
 import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.service.ContextService;
 import dev.cargopilot.platform.service.OwnSettingService;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -55,18 +55,19 @@ class ContextServiceImpl implements ContextService {
         boolean administers = users.existsByLoginIdAndActiveTrueAndRolesSystemTrue(caller.loginId());
         var added = standard.added().stream().collect(Collectors.toMap(AddedProgram::code, Function.identity()));
         // An added program can have a code that the product keeps for a screen that is not built. It is then the added one that counts.
-        var paths = new HashMap<String, String>();
+        var codes = new HashSet<String>();
         programs.findMenu(caller.permissions(), administers).stream().filter(program -> !added.containsKey(program.getCode()))
                 // Its permission can be on the button of another program, so having that is not enough.
                 .filter(program -> !program.isBuilt() || packages.shows(caller.tenant(), program.getCode()))
-                .forEach(program -> paths.put(program.getCode(), program.getPath()));
+                .forEach(program -> codes.add(program.getCode()));
         added.values().stream().filter(program -> administers || program.controls().stream().map(MenuControl::code).anyMatch(caller.permissions()::contains))
-                .filter(program -> packages.shows(caller.tenant(), program.code())).forEach(program -> paths.put(program.code(), null));
+                .filter(program -> packages.shows(caller.tenant(), program.code())).forEach(program -> codes.add(program.code()));
+        var pages = standard.pages();
         var allowed = controls.byProgram();
         var tree = menu.now();
-        var screens = tree.inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && paths.containsKey(node.code())).map(node -> {
+        var screens = tree.inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && codes.contains(node.code())).map(node -> {
             var group = tree.parent(node);
-            return mapper.toResponse(node, paths.get(node.code()), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
+            return mapper.toResponse(node, pages.get(node.code()), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
                     allowed.getOrDefault(node.code(), List.of()).stream().filter(control -> caller.permissions().contains(control.code())).toList(), tree.isOutOfSight(node), caller.locale());
         }).toList();
         return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens, settings.of(caller.loginId()));

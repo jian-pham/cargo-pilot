@@ -27,17 +27,12 @@ function useProgramsChanged() {
   return () => Promise.all([['system', 'programs'], ['system', 'starting-roles'], ['menu']].map((queryKey) => client.invalidateQueries({ queryKey })));
 }
 
-export function useSaveProgram() {
-  const onSettled = useProgramsChanged();
-  return useMutation({
-    /** What is left out stays as it is. The buttons are sent whole. */
-    mutationFn: ({ code, ...change }: Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active' | 'controls'>>) => systemApi.put<Program>(`/programs/${code}`, change),
-    onSettled,
-  });
-}
+type Typed = Pick<Program, 'code' | 'name' | 'controls'> & { page: string };
+/** What is left out stays as it is. An empty `page` takes it away, and `controls` are sent whole. */
+type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active' | 'controls'>> & { newCode?: string; page?: string };
 
 /** Everything or nothing. */
 export function useSavePrograms() {
   const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (changes: { added: Pick<Program, 'code' | 'name'>[]; changed: (Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active'>> & { newCode?: string })[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
+  return useMutation({ mutationFn: (changes: { added: Typed[]; changed: Changed[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
 }

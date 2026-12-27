@@ -82,7 +82,7 @@ test('the search finds a screen without accents, and the keyboard opens it', asy
   await expect(box).toBeHidden();
 });
 
-test('a screen that is not built is in no menu, and its address says so to an administrator', async ({ page }) => {
+test('AC-36 a program without a page is in no menu, and its address answers 404 to an administrator', async ({ page }) => {
   await expect(page.getByTestId('area-OCE')).toHaveCount(0);
   await page.goto('/u/0/en/OCE_MST_OEM');
   await expect(page.getByText('You do not have access to this screen.')).toBeVisible();
@@ -96,12 +96,14 @@ test('a screen that is not built is in no menu, and its address says so to an ad
   await page.getByTestId('action-menu-search').click();
   await page.getByTestId('menu-search').fill('OCE_MST_OEM');
   await expect(page.getByTestId('menu-OCE_MST_OEM')).toHaveCount(0);
-  await page.goto('/u/1/en/OCE_MST_OEM');
+  expect((await page.goto('/u/1/en/OCE_MST_OEM'))!.status()).toBe(404);
   await expect(page).toHaveURL('/u/1/en/OCE_MST_OEM');
   await expect(page.getByTestId('tab-OCE_MST_OEM')).toHaveText(/Export master B\/L/);
-  await expect(page.getByTestId('not-built')).toBeVisible();
+  const missing = page.getByTestId('screen-missing').filter({ visible: true });
+  await expect(missing).toHaveCount(1);
+  await expect(missing).toContainText('404');
   await page.reload();
-  await expect(page.getByTestId('not-built')).toBeVisible();
+  await expect(missing).toHaveCount(1);
 });
 
 test('the panel shows only the chosen area, and a search looks in all of them', async ({ page }) => {

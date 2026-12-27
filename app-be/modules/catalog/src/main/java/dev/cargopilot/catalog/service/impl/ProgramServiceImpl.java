@@ -33,6 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -93,7 +94,7 @@ class ProgramServiceImpl implements ProgramService {
         var known = programs.findAllByOrderByName().stream().collect(Collectors.toMap(Program::getCode, Function.identity()));
         check(body, known);
         body.changed().forEach(row -> apply(known.get(row.code()), row.change()));
-        var added = body.added().reversed().stream().map(row -> insert(row.code(), row.name(), List.of())).toList();
+        var added = body.added().reversed().stream().map(row -> insert(row)).toList();
         body.deleted().forEach(row -> remove(known.get(row.code())));
         return answers(Stream.concat(added.reversed().stream(), body.changed().stream().map(row -> known.get(row.code()))).toList());
     }
@@ -105,6 +106,7 @@ class ProgramServiceImpl implements ProgramService {
         var seen = new HashSet<String>();
         // Also those that other rows of this table take.
         var codes = new HashSet<>(known.keySet());
+        var taken = new HashSet<String>();
         for (int i = 0; i < body.changed().size(); i++) {
             var row = body.changed().get(i);
             var program = known.get(row.code());
@@ -116,11 +118,14 @@ class ProgramServiceImpl implements ProgramService {
             } else {
                 try {
                     check(program, row.change());
+                    if (row.controls() != null) {
+                        checkButtons(row.code(), row.controls(), taken);
+                    }
                     if (row.newCode() != null && !codes.add(row.newCode()) && !row.newCode().equals(row.code())) {
                         wrong.add(FieldError.of(name + ".newCode", FieldError.IN_USE));
                     }
                 } catch (Problem refused) {
-                    wrong.addAll(refused.inRow(name, row.newCode() == null ? "active" : "newCode"));
+                    wrong.addAll(refused.inRow(name, row.newCode() != null ? "newCode" : row.controls() != null && !program.isOwn() ? "controls" : "active"));
                 }
             }
         }
@@ -134,6 +139,11 @@ class ProgramServiceImpl implements ProgramService {
                 }
             } catch (Problem refused) {
                 wrong.addAll(refused.inRow(name, "code"));
+            }
+            try {
+                checkButtons(row.code(), buttonsOf(row), taken);
+            } catch (Problem refused) {
+                wrong.addAll(refused.inRow(name, "controls"));
             }
         }
         for (int i = 0; i < body.deleted().size(); i++) {
@@ -160,6 +170,15 @@ class ProgramServiceImpl implements ProgramService {
         }
     }
 
+    private void checkButtons(String program, List<NewControl> wanted, Set<String> taken) {
+        buttons.check(program, wanted, taken);
+        wanted.forEach(one -> taken.add(one.code()));
+    }
+
+    private static List<NewControl> buttonsOf(NewProgram body) {
+        return Objects.requireNonNullElse(body.controls(), List.of());
+    }
+
     private void check(Program program, ProgramChange body) {
         String code = program.getCode();
         MenuLayer.name(body.name());
@@ -170,7 +189,8 @@ class ProgramServiceImpl implements ProgramService {
             throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "the buttons of " + code + " come with a release");
         }
         if (body.newCode() != null && !body.newCode().equals(code)) {
-            requireRemovable(program);
+            // Packages know it by its id, so it may be in some.
+            requireOwn(program);
             requireGroup("newCode", body.newCode());
         }
     }
@@ -188,6 +208,9 @@ class ProgramServiceImpl implements ProgramService {
         }
         if (body.active() != null) {
             program.setActive(body.active());
+        }
+        if (body.page() != null) {
+            program.setPage(body.page());
         }
         // Flushed here so that the answer carries the new version.
         programs.flush();
@@ -263,16 +286,19 @@ class ProgramServiceImpl implements ProgramService {
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public SystemProgramResponse add(NewProgram body) {
-        return answers(List.of(insert(body.code(), body.name(), Objects.requireNonNullElse(body.controls(), List.of())))).getFirst();
+        return answers(List.of(insert(body))).getFirst();
     }
 
-    private Program insert(String code, String name, List<NewControl> its) {
+    private Program insert(NewProgram body) {
+        String code = body.code();
         requireGroup("code", code);
         requireFree(code);
         // What was typed now counts.
         forget(code);
-        var added = programs.saveAndFlush(new Program(code, MenuLayer.name(name), endOf(code)));
-        buttons.replace(code, its);
+        var program = new Program(code, MenuLayer.name(body.name()), endOf(code));
+        program.setPage(body.page());
+        var added = programs.saveAndFlush(program);
+        buttons.replace(code, buttonsOf(body));
         audit.add(AuditAction.ADD_PROGRAM, null, null, factsOf(added));
         copy.loadAfterCommit();
         return added;
@@ -286,11 +312,15 @@ class ProgramServiceImpl implements ProgramService {
         remove(program);
     }
 
+    private static void requireOwn(Program program) {
+        if (!program.isOwn()) {
+            throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "a release brought " + program.getCode());
+        }
+    }
+
     private void requireRemovable(Program program) {
         String code = program.getCode();
-        if (!program.isOwn()) {
-            throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "a release brought " + code);
-        }
+        requireOwn(program);
         if (packages.existsByProgramsCode(code)) {
             throw Problem.of(CatalogError.PROGRAM_IN_PACKAGE, "a package has " + code);
         }

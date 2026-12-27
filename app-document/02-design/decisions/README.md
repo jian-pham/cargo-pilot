@@ -37,3 +37,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0028](0028-names-by-language.md) | A main name, and others by language in one column | Yes | Yes |
 | [0029](0029-languages-by-configuration.md) | The backend's configuration has the list of languages | Yes | Yes |
 | [0030](0030-a-table-is-saved-as-a-whole.md) | A table is edited cell by cell and saved as a whole | Yes | One screen, customers |
+| [0031](0031-the-page-of-a-program-is-data.md) | Which page a program opens is set in the database | Yes | Yes |

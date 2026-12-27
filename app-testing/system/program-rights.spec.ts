@@ -92,7 +92,20 @@ test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given 
   await visitor.getByTestId('area-MDM').click();
   await expect(visitor.getByTestId('menu-MDM_CMP_PTN')).toHaveCount(0);
   await visitor.getByTestId(`menu-${code}`).click();
-  await expect(shown(visitor).getByText('This screen is not built yet')).toBeVisible();
+  // menu AC-36: without a page, or with one that this version does not have, it is answered with 404.
+  await expect(shown(visitor).getByTestId('screen-missing')).toContainText('404');
+  const setPage = async (name: string) => {
+    const { version } = (await call(page, 'get', '/programs')).find((one: { code: string }) => one.code === code);
+    await call(page, 'put', `/programs/${code}`, { version, page: name });
+  };
+  const address = `/u/0/en/${code}`;
+  await setPage('modules/visit');
+  expect((await company.goto(address))!.status()).toBe(404);
+  await expect(shown(company).getByTestId('screen-missing')).toBeVisible();
+  await setPage('modules/platform/offices');
+  expect((await company.goto(address))!.status()).toBe(200);
+  await expect(shown(company).getByRole('grid')).toBeVisible();
+  await company.goto(`/u/0/en/ADM_ORG_ROL_${roles.find((role) => role.code === 'VIEWER')!.id}`);
   const asBob = await member(visitor, tenant, 'bob');
   expect((await asBob('GET', '/context')).permissions).toEqual(expect.arrayContaining([read.code, write.code]));
 

@@ -14,10 +14,9 @@
   "noMatch": "No program matches “{q}”.",
   "offEveryText": "It leaves every menu and its calls are refused, in every tenant. Data and rights stay.",
   "newWith": "Add {code}",
-  "newText": "The code is area, group and screen, such as ACC_OPR_INV, and says to which group the program goes. Its buttons are added in “Detail” once it is saved. No company sees it until a package has it and the standard menu shows it.",
-  "lockedProduct": "This code comes with the product and cannot be changed.",
+  "newText": "The code is area, group and screen, such as ACC_OPR_INV, and says to which group the program goes. Double-click “Buttons” to enter its buttons. No company sees it until a package has it and the standard menu shows it.",
+  "lockedProduct": "This code comes with the product. The database of every company, its rights and the source use it, so it cannot be changed here.",
   "lockedReserved": "The product keeps this code for a screen that is not built yet. It cannot be changed.",
-  "lockedInPackage": "{count, plural, one {# package has} other {# packages have}} this program. Take it out of every package to change the code.",
   "controlsText": "All codes begin with the same word, and one is “read”, which opens the screen: invoice:read, invoice:write. A button works only when the version that runs asks for its code.",
   "openName": "Open",
   "addControl": "Add a button",
@@ -26,5 +25,10 @@
   "notShown": "The standard menu does not show this program.",
   "toPackages": "Go to the packages",
   "reservedText": "The product keeps this code for a screen that is not built yet. Choose its row and “New” to add it now.",
-  "deleteText": "It leaves the standard menu, and the starting roles lose its buttons. If the product keeps this code, it is reserved again."
+  "deleteText": "It leaves the standard menu, and the starting roles lose its buttons. If the product keeps this code, it is reserved again.",
+  "pageUnknown": "This version has no such page. Whoever opens the program is told that the page does not exist.",
+  "buttonsOf": "Buttons of {name}",
+  "noButtons": "No buttons",
+  "done": "Done",
+  "lockedControls": "These buttons come with the product: its source asks for their codes. They cannot be changed here."
 }

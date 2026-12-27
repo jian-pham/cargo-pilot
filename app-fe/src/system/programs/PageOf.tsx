@@ -1,9 +1,16 @@
 import { useTranslations } from 'next-intl';
-import folders from '@/common/navigation/page-folders.json';
+import DECLARED from '@/common/navigation/page-folders.json';
 
-/** Where the page of a program is in the source of the frontend. It is only shown: `src/shell/pages.ts` says it, and a script makes the list from that. */
-export function PageOf({ code }: { code: string }) {
+/** The pages that this version of the frontend has. `src/shell/pages.ts` declares them, and a script makes the list from it. */
+export const PAGE_NAMES: string[] = DECLARED;
+
+/** The page that is set for a program. One that this version does not have is marked: whoever opens the program gets "not found". */
+export function PageOf({ page }: { page: string | null }) {
   const t = useTranslations('programs');
-  const folder = (folders as Record<string, string>)[code];
-  return folder ? <span className="font-mono text-xs">{folder}</span> : <span className="text-muted-foreground">{t('noPage')}</span>;
+  if (!page) return <span className="text-muted-foreground">{t('noPage')}</span>;
+  const missing = !PAGE_NAMES.includes(page);
+  return <span title={missing ? t('pageUnknown') : undefined} data-missing={missing || undefined} className="
+    font-mono text-xs
+    data-missing:text-warning
+  ">{page}</span>;
 }

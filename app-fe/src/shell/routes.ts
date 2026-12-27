@@ -2,34 +2,37 @@ import type { Fetcher } from '@/common/api/types';
 import { parseTab } from '@/common/navigation/address';
 import type { Page } from '@/common/navigation/page';
 import { HomeScreen } from '@/modules/platform/HomeScreen';
-import { contextQuery } from '@/modules/platform/queries';
-import { NotBuilt } from './NotBuilt';
-import { PAGES, RECORD_PAGES } from './pages';
+import type { Program } from '@/modules/platform/types';
+import { OWN_PAGES, OWN_RECORD_PAGES, PAGES, RECORD_PAGES } from './pages';
 
 /** For any signed-in user, and without a code. */
 const HOME: Page = { component: HomeScreen, open: true };
-const NOT_BUILT: Page = { component: NotBuilt };
 
-const find = (pages: Record<string, Page>, code: string) => (Object.hasOwn(pages, code) ? pages[code] : undefined);
+const find = (pages: Record<string, Page>, name: string | null | undefined) => (name && Object.hasOwn(pages, name) ? pages[name] : undefined);
 
-/** Whether we have a page for a program. The menu also lists those that are still to come. */
-export const isBuilt = (code: string) => find(PAGES, code) !== undefined;
+/** Whether there is a page for this entry of the menu. The menu also lists those that are still to come. */
+export const hasPage = ({ code, page }: Program) => (find(OWN_PAGES, code) ?? find(PAGES, page)) !== undefined;
 
 /** The form of a code (ADR 0025). Whether there is such a program, only the backend knows. */
 const CODE = /^[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0\d\d)?$/;
 
-/** `code` is empty for the home page, `id` for a list. */
-export type Route = { code: string; id: string; page: Page };
+/** `code` is empty for the home page, `id` for a list. Without a `page` the program has none that we know, or is not one of this user. */
+export type Route = { code: string; id: string; page?: Page };
 
-/** Which {tab} of the address is which page, for the server and the browser. null is a 404. */
-export function matchRoute(tab: string): Route | null {
+/** Which {tab} of the address is which page, for the server and the browser, with the programs of this user. null is no address of ours. */
+export function matchRoute(tab: string, programs: Program[] = []): Route | null {
   if (tab === '') return { code: '', id: '', page: HOME };
   const target = parseTab(tab);
   if (!target) return null;
   const { code, id } = target;
-  const page = find(id === '' ? PAGES : RECORD_PAGES, code) ?? (id === '' && CODE.test(code) ? NOT_BUILT : undefined);
-  return page ? { code, id, page } : null;
+  const own = find(id === '' ? OWN_PAGES : OWN_RECORD_PAGES, code);
+  if (own) return { code, id, page: own };
+  if (!CODE.test(code)) return null;
+  return { code, id, page: find(id === '' ? PAGES : RECORD_PAGES, programs.find((program) => program.code === code)?.page) };
 }
 
-/** What the server loads before the first HTML: the shell's own data and the page's. */
-export const queriesFor = (route: Route | null, search: string, get: Fetcher) => [contextQuery(get), ...(route?.page.queries?.(get, route.id, search) ?? [])];
+/** Whether the answer is 404: no address of ours, or a program of this user without a page. */
+export const isMissing = (route: Route | null, programs: Program[]) => !route || (!route.page && programs.some(({ code }) => code === route.code));
+
+/** What the server loads for the page before the first HTML. */
+export const queriesFor = (route: Route | null, search: string, get: Fetcher) => route?.page?.queries?.(get, route.id, search) ?? [];

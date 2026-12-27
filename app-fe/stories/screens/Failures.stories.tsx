@@ -27,8 +27,8 @@ const save = async (canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'],
   await userEvent.click(await canvas.findByTestId('action-confirm'));
 };
 
-export const NotBuiltYet: Story = {
-  name: 'Screen not built yet',
+export const NoPage: Story = {
+  name: '404 A program without a page',
   parameters: { ...at('OCE_MST_OEM'), backend: { ...BACKEND, 'GET /context': ok(ADMINISTRATOR) } },
 };
 

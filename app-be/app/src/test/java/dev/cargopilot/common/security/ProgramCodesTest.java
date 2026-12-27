@@ -40,7 +40,7 @@ class ProgramCodesTest extends RunningApplication {
         String programs = "select code || '|' || name || '|' || names from %s.program";
         var sold = JdbcClient.create(catalog);
         for (String list : new String[] {buttons, programs}) {
-            var theirs = TenantContext.call("acme", () -> jdbc.sql(list.formatted("platform") + (list.equals(programs) ? " where path is not null" : "")).query(String.class).list());
+            var theirs = TenantContext.call("acme", () -> jdbc.sql(list.formatted("platform") + (list.equals(programs) ? " where permission is not null" : "")).query(String.class).list());
             assertThat(sold.sql(list.formatted("catalog")).query(String.class).list()).containsExactlyInAnyOrderElementsOf(theirs);
         }
     }

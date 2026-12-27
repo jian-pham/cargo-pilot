@@ -33,6 +33,9 @@ public class Program extends BaseEntity {
     /** The place in its group. Null for one of the product, which has it in each company's database. */
     private Integer sortOrder;
 
+    /** Which page of the frontend it opens, such as modules/master/partner. Null without one. */
+    private String page;
+
     protected Program() {}
 
     /** One that the system administrator adds. Only a package gives it to a company. */
@@ -62,6 +65,15 @@ public class Program extends BaseEntity {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getPage() {
+        return page;
+    }
+
+    /** @param page empty or null for none */
+    public void setPage(String page) {
+        this.page = page == null || page.isEmpty() ? null : page;
     }
 
     /** By language. One that is missing reads {@link #getName}. */

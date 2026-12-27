@@ -22,8 +22,8 @@ and state of each feature.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
 - An address is `/u/{n}/{lang}/{tab}?{search}` (decision 0013). Only `src/common/navigation/address.ts` knows that form. Inside the
   frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.
-- A new screen: a row in `platform.program` with its `menu_group` (migration), an `index.ts` in the folder of the page, and one line with
-  the program's code in `src/shell/pages.ts`, the only index of pages. The database never says where a page is.
+- A new screen: a row in `platform.program` with its `menu_group` (migration), an `index.ts` in the folder of the page, one line with the path of that folder in
+  `src/shell/pages.ts`, which only declares pages, and that path as `page` of the program in `catalog.program` (migration, ADR 0031). A program without a declared page answers 404.
   Then `node scripts/page-folders.mjs` in `app-fe`. Companies see the screen only once the standard menu shows it: a row in `menu_setting` of the catalog.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.

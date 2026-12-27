@@ -12,7 +12,7 @@ import java.util.List;
  * @param deleted only those that were added and that no package has. May be left out
  */
 public record ProgramChanges(
-        @Size(max = 200) List<@NotNull @Valid TypedProgram> added,
+        @Size(max = 200) List<@NotNull @Valid NewProgram> added,
         @NotNull @Size(max = 200) List<@NotNull @Valid ChangedProgram> changed,
         @Size(max = 200) List<@NotNull @Valid DeletedProgram> deleted) {
     public ProgramChanges {

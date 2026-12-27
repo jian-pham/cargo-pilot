@@ -141,30 +141,31 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 | Where | What it does |
 | --- | --- |
 | `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |
-| `shell/pages.ts` | **The only index of pages**: code of the program → page. `RECORD_PAGES` holds those of one record in a tab. `/system` has its own, `system/shell/pages.ts`, because the two sites share no pages |
+| `shell/pages.ts` | **Declares the pages that there are**, by name. The database says which program opens which. `RECORD_PAGES` holds those of one record in a tab. `/system` has its own, `system/shell/pages.ts`, because the two sites share no pages |
 | `index.ts` in the folder of a page | The page: its component and what the server loads for it. |
 | `can` of a screen | Whether the user has a control, as `can('partner:write')`. Draw only the buttons it allows |
 | A list | Gets `search`, reads it with `parseListSearch`, and changes it by going to a new address |
 
 ## Which page a program opens
 
-Asked for by the owner on 2026-12-24: one index in the source of the frontend, and nothing about pages in the database.
+The owner decided on 2026-12-27 that this is data ([ADR 0031](decisions/0031-the-page-of-a-program-is-data.md)). Before, the index in the source said it.
 
 ```ts
 // src/shell/pages.ts
-MDM_CMP_PTN: partners, // from '@/modules/master/partner'
+'modules/master/partner': partners, // from '@/modules/master/partner'
 ```
 
 | Rule | |
 | --- | --- |
-| Where | `src/shell/pages.ts`, one line for each code. The import above it gives the path of the page's folder |
-| The database | Holds the code, the names and the place in the menu of a program. Neither an address nor a path |
-| A code without a line | Opens "This screen is not built yet". So a program can be added before its page is deployed |
-| A line without a program | Opens for nobody: the right comes from the program |
-| One page for two codes | Allowed, as `ADM_MNU_ROL` and `ADM_ORG_ROL` |
+| `src/shell/pages.ts` | Declares each page under the path of its folder, with one word more where a folder has several. It names no program |
+| The database | `page` of `catalog.program`, set on the screen Programs of `/system`. `GET /api/context` gives it with each program |
+| No page, or one that is not declared | 404, "This page does not exist". So a program can be added before its page is deployed |
+| One page for two programs | Allowed, as `ADM_MNU_ROL` and `ADM_ORG_ROL`. The page gives no right: whoever opens it still needs the rights that its calls ask for |
+| No program | The profile and the trial pages stand in `OWN_PAGES`, by what is in the address |
 
-After a change of the index, `node scripts/page-folders.mjs` writes `src/common/navigation/page-folders.json`, from which `/system` shows where the page of a program is.
-`pnpm run check` fails when that was forgotten. `scripts/spec-check.mjs` reads the index, and asks for a design and a story for each code in it.
+A new page of the product also needs its program to have it: `UPDATE catalog.program SET page` in a migration, written as `('MDM_CMP_PTN', 'modules/master/partner')` so that `scripts/spec-check.mjs` finds it.
+It asks for a design and a story for each such program. After a change of `pages.ts`, `node scripts/page-folders.mjs` writes the names to `src/common/navigation/page-folders.json`, from which
+`/system` offers them. `pnpm run check` fails when that was forgotten.
 
 ## Where a record opens
 

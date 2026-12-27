@@ -12,6 +12,7 @@ import dev.cargopilot.common.security.KnownRights;
 import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.ProgramButton;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,7 @@ class OwnButtons {
 
     /** Leaves the program with these, in this order. The starting roles lose those that go. */
     List<ProgramControl> replace(String program, List<NewControl> wanted) {
-        check(program, wanted);
+        check(program, wanted, Set.of());
         var had = controls.findByProgramCodeOrderBySortOrderAscIdAsc(program).stream().collect(Collectors.toMap(ProgramControl::getCode, Function.identity()));
         var kept = new ArrayList<ProgramControl>();
         for (NewControl one : wanted) {
@@ -57,22 +58,30 @@ class OwnButtons {
         return controls.saveAllAndFlush(kept);
     }
 
-    private void check(String program, List<NewControl> wanted) {
+    /**
+     * Writes nothing.
+     *
+     * @param taken codes that other programs get in the same save
+     */
+    void check(String program, List<NewControl> wanted, Set<String> taken) {
         if (wanted.isEmpty()) {
             return;
         }
         String opening = ProgramButton.openingOf(wanted.getFirst().code());
         var seen = new HashSet<String>();
+        var had = new HashMap<String, Map<String, String>>();
+        controls.findByProgramCodeOrderBySortOrderAscIdAsc(program).forEach(control -> had.put(control.getCode(), control.getNames()));
         for (int i = 0; i < wanted.size(); i++) {
             String code = wanted.get(i).code();
             String field = "controls[" + i + "].code";
-            if (!seen.add(code) || known.contains(code) || controls.findByCode(code).filter(other -> !other.getProgramCode().equals(program)).isPresent()) {
+            if (!seen.add(code) || taken.contains(code) || known.contains(code) || controls.findByCode(code).filter(other -> !other.getProgramCode().equals(program)).isPresent()) {
                 throw Problem.field(field, FieldError.IN_USE);
             }
             // One thing for all of them: giving a role any button gives it the read of the same thing.
             if (!ProgramButton.openingOf(code).equals(opening)) {
                 throw Problem.field(field, FieldError.INVALID);
             }
+            Names.checked("controls[" + i + "].names", Objects.requireNonNullElse(wanted.get(i).names(), Map.of()), Objects.requireNonNullElse(had.get(code), Map.of()), languages);
         }
         if (!seen.contains(opening)) {
             throw Problem.field("controls", FieldError.INVALID);

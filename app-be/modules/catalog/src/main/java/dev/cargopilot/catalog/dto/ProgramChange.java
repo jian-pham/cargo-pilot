@@ -10,9 +10,10 @@ import java.util.List;
 /**
  * What is null or absent stays as it is.
  *
- * @param newCode only for a program that was added and that no package has
+ * @param newCode only for a program that was added
  * @param name the main one. What the menu calls it, also in other languages, is set there
+ * @param page empty takes it away
  * @param controls all of them, in the order of the screen. Only for a program that was added
  */
-public record ProgramChange(@Pattern(regexp = AddedProgram.CODE) String newCode, @Size(max = 100) String name, Boolean active, @Size(max = 50) List<@NotNull @Valid NewControl> controls,
-        int version) {}
+public record ProgramChange(@Pattern(regexp = AddedProgram.CODE) String newCode, @Size(max = 100) String name, Boolean active,
+        @Size(max = 200) @Pattern(regexp = NewProgram.PAGE) String page, @Size(max = 50) List<@NotNull @Valid NewControl> controls, int version) {}
