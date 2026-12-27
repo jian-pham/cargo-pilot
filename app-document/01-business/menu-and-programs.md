@@ -206,6 +206,8 @@ The owner then asked that programs which are only reserved, such as `SAL_CTR_CTR
 - **AC-38** Given a reserved program, when its code, name, URL, buttons or state is changed in its row and saved, then it is an added program with those values, and is on only when
   it was turned on; given that it is deleted, then the code is reserved again.
 
+The owner saw AC-34 to AC-38 built and called them fine for now on 2026-12-27. Improving the buttons goes on in [Buttons](buttons.md).
+
 ## Answered by the owner on 2026-12-24
 
 1. A tenant may add areas and groups of its own. Renaming alone is often not enough, and they touch nobody else.
