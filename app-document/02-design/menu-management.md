@@ -47,6 +47,7 @@ flowchart LR
   from the standard menu in memory and marks them `reserved`; packages and starting roles read the table and never see one. Until the database of a company was opened
   since the start, the menu is not known and only the catalog's own rows come. The menu then has it at the end of its
   group with the name that was typed, hidden. What the standard menu had set for that code before is removed.
+  One that is set up in its own row (AC-38) keeps all of that instead: its place, its names in other languages and what the standard menu had set. Only a name that is typed replaces that of the menu.
 - **Entering a button cannot hand out a right of the product.** Refused are the codes in `program_control` and every code in the access rules of the running version. All
   buttons of one program share the part before the colon and one is `read`, so `user:something` is refused too: its `read` would be that of the users. The package
   is checked for an added right as for any other.

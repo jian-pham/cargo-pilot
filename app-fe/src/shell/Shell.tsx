@@ -8,9 +8,9 @@ import { Loading } from '@/common/components/Loading';
 import { useHydrated } from '@/common/components/useHydrated';
 import { Notice } from '@/common/components/Notice';
 import type { Theme } from '@/common/components/theme';
-import { formatAddress, parseAddress, tabId, tabOfUrl, urlOfTab } from '@/common/navigation/address';
+import { formatAddress, parseAddress, tabId, urlOfTab } from '@/common/navigation/address';
 import { replaceAddress, SiteProvider } from '@/common/navigation/links';
-import { UrlProvider, useKnownUrls } from '@/common/navigation/urls';
+import { UrlProvider, useKnownUrls, useTabOfUrl } from '@/common/navigation/urls';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { Button } from '@/common/ui/button';
@@ -32,7 +32,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
   const { data, isError, refetch } = useAppContext();
   const context = data?.data;
   const urls = useKnownUrls(context?.programs);
-  const path = tabOfUrl(url, urls);
+  const path = useTabOfUrl(url, urls);
   const route = matchRoute(path);
   const wanted = urlOfTab(path, urls);
   // An address with the code, or with a url from before, becomes the one of today.

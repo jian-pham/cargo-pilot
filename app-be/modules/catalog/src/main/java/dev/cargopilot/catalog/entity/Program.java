@@ -40,11 +40,15 @@ public class Program extends BaseEntity {
 
     protected Program() {}
 
-    /** One that the system administrator adds. Only a package gives it to a company. */
-    public Program(String code, String name, int sortOrder) {
+    /**
+     * One that the system administrator adds. Only a package gives it to a company.
+     *
+     * @param names those that the product has for a code that it reserves, else none
+     */
+    public Program(String code, String name, Map<String, String> names, int sortOrder) {
         this.code = code;
         this.name = name;
-        this.names = Map.of();
+        this.names = names;
         this.sortOrder = sortOrder;
         this.sold = true;
         this.active = true;

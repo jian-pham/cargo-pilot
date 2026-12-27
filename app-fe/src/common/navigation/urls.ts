@@ -21,3 +21,11 @@ export function useKnownUrls(programs: Addressed[] = NONE): Addressed[] {
   useLayoutEffect(() => { known = seen.all; }, [seen]);
   return seen.all;
 }
+
+/** The {tab} that an address stands for. It is found once for each address: when the url is given to another program, the page that is open stays the same one. */
+export function useTabOfUrl(url: string, programs: Addressed[]): string {
+  const [at, setAt] = useState({ url, tab: url });
+  const tab = at.url === url && at.tab !== url ? at.tab : tabOfUrl(url, programs);
+  if (at.url !== url || at.tab !== tab) setAt({ url, tab });
+  return tab;
+}

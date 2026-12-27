@@ -231,6 +231,26 @@ test('an invalid search is ignored', async ({ page }) => {
   await expect(page.getByRole('searchbox')).toHaveValue('');
 });
 
+test('a page that is open goes on when its url is given to another program', async ({ page }) => {
+  await page.goto('/login?redirect=/partners');
+  await signIn(page, 'acme', 'admin');
+  await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
+  // The administrator of the system lets the two change places. A refused call makes the page ask again what the user may open.
+  await page.route(/\/api\/context$/, async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.json();
+    const swapped: Record<string, string> = { partners: 'locations', locations: 'partners' };
+    for (const program of body.data.programs) program.url = swapped[program.url] ?? program.url;
+    await route.fulfill({ response: answer, json: body });
+  });
+  await page.route(/\/api\/.*[?&]q=refused/, (route) => route.fulfill({ status: 403, json: { status: 403, code: 'forbidden', message: 'x', detail: 'x', fields: [] } }));
+  await page.getByRole('searchbox').fill('refused');
+  await page.getByRole('searchbox').press('Enter');
+  await expect(page).toHaveURL('/u/0/en/locations?q=refused');
+  await expect(page.getByRole('tab')).toHaveCount(1);
+  await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveAttribute('aria-selected', 'true');
+});
+
 test('the menu works again after an unknown address', async ({ page }) => {
   await page.goto('/login?redirect=/NOTHING_5');
   await signIn(page, 'acme', 'viewer');

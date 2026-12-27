@@ -449,6 +449,8 @@ class AddedProgramTest extends CompanyTest {
         String code = "SAL_CTR_CTR";
         String changes = PROGRAMS + "/changes";
         var reserved = find(PROGRAMS, code);
+        var inMenu = find(MENU, code);
+        assertThat(inMenu.path("names").path("vi").asString()).isNotEmpty();
         String change = "{\"changed\":[{\"code\":\"" + code + "\",%s\"version\":%s}]}";
         refusedField("changed[0].newCode", "POST", changes, change.formatted("\"newCode\":\"SAL_CTR_ZZZ\",", "null"));
         refusedField("changed[0].controls[0].code", "POST", changes, change.formatted("\"controls\":[{\"code\":\"user:read\",\"name\":\"x\"}],", "null"));
@@ -459,12 +461,32 @@ class AddedProgramTest extends CompanyTest {
             assertThat(saved.path("name")).isEqualTo(reserved.path("name"));
             assertThat(saved.path("url").asString() + saved.path("page").asString() + saved.path("own") + saved.path("reserved") + saved.path("active")).isEqualTo("contractsmodules/contracttruefalsefalse");
             assertThat(saved.path("controls").size()).isEqualTo(2);
+            assertThat(find(MENU, code).path("names")).as("its names in other languages stay").isEqualTo(inMenu.path("names"));
+            assertThat(find(MENU, code).path("sortOrder")).as("and its place").isEqualTo(inMenu.path("sortOrder"));
             // Somebody else who still sees it as reserved does not overwrite that.
             refused(409, "staleVersion", "POST", changes, system, change.formatted("\"active\":true,", "null"));
         } finally {
             done("DELETE", PROGRAMS + "/" + code, system, null);
         }
         assertThat(find(PROGRAMS, code)).isEqualTo(reserved);
+    }
+
+    @Test
+    void ac38WhatTheStandardMenuHasOfAReservedProgramStays() throws Exception {
+        String code = "SAL_CTR_ITM";
+        String change = "{\"changed\":[{\"code\":\"" + code + "\",%s\"version\":null}]}";
+        for (boolean renamed : new boolean[] {false, true}) {
+            done("PUT", MENU + "/PROGRAM/" + code, system, "{\"name\":\"Lines\",\"icon\":\"folder\",\"hidden\":false}");
+            try {
+                done("POST", PROGRAMS + "/changes", system, change.formatted(renamed ? "\"name\":\"Items\"," : "\"url\":\"contract-items\","));
+                var after = find(MENU, code);
+                assertThat(after.path("icon").asString()).isEqualTo("folder");
+                assertThat(after.path("hidden").asBoolean()).isFalse();
+                assertThat(after.path("name").asString()).isEqualTo(renamed ? "Items" : "Lines");
+            } finally {
+                done("DELETE", PROGRAMS + "/" + code, system, null);
+            }
+        }
     }
 
     private int versionOf(String code) throws Exception {

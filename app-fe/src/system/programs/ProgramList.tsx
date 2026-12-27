@@ -100,6 +100,8 @@ export function ProgramList() {
   const put = (row: Row, fields: Partial<Program>): Row => ({ ...row, node: { ...row.node, ...(fields.name !== undefined && { name: fields.name }) }, program: { ...row.program!, ...fields } });
   /** An area or group is only a heading, which the standard menu names. A reserved one is a program from the first change on. */
   const isProgram = ({ program }: Row) => program !== undefined;
+  /** Its line has changes. What such a program has now may be free after the save, which the backend checks. */
+  const waits = (code: string) => table.waiting.some(({ key }) => key === code);
   const othersOf = (code: string) => (all ?? []).filter((program) => program.code !== code);
   const columns: ListColumn<Row>[] = [
     {
@@ -110,12 +112,12 @@ export function ProgramList() {
       key: 'code', header: system('code'), width: 150, onNew: true, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
       edit: {
         value: ({ program }) => program?.newCode ?? program?.code ?? '', required: true, most: 15, upperCase: true, when: ({ program }) => program !== undefined && !codeLock(program),
-        check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
+        check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE) ?? (waits(code) ? 'codeUsed' : undefined)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
       },
     },
     {
       key: 'url', header: t('url'), width: 110, onNew: true, cell: ({ program }) => program && <UrlOf url={program.url} />,
-      edit: { value: ({ program }) => program?.url ?? '', most: 100, when: isProgram, check: (url, { program }) => wrongUrl(url, othersOf(program!.code)), put: (row, url) => put(row, { url: url || null }) },
+      edit: { value: ({ program }) => program?.url ?? '', most: 100, when: isProgram, check: (url, { program }) => wrongUrl(url, othersOf(program!.code).filter(({ code }) => !waits(code))), put: (row, url) => put(row, { url: url || null }) },
     },
     {
       key: 'page', header: t('page'), width: 235, onNew: true, cell: ({ program }) => program && <PageOf page={program.page} />,
@@ -144,13 +146,13 @@ export function ProgramList() {
   const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => flip(node)), of: (row) => (row.program ? record.of(row) : [inMenu(row.node)]) };
   const chosen = rows?.data.find((row) => programKey(row) === table.chosen);
   const closeButtons = () => setButtons((now) => now && { ...now, open: false });
-  const add = () => { land(undefined); table.addRow((n) => blankProgram(chosen, n)); };
+  const add = () => { land(undefined); table.addRow((n) => blankProgram(chosen && waits(chosen.node.code) ? { ...chosen, program: undefined } : chosen, n)); };
   return (
     <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} />}>
       <Page title={system('programs')}>
         <SearchForm q={q} onSearch={(next) => change({ q: next })}>
           <TableButtons table={table} rows={rows?.data}
-            add={{ run: add, disabled: !rows, hint: chosen?.program?.reserved ? t('newWith', { code: chosen.program.code }) : undefined }} />
+            add={{ run: add, disabled: !rows, hint: chosen?.program?.reserved && !waits(chosen.node.code) ? t('newWith', { code: chosen.program.code }) : undefined }} />
         </SearchForm>
         {tree.added.length > 0 && <Notice tone="info">{t('newText')}</Notice>}
         <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table} fillHandle={false}

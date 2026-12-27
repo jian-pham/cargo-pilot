@@ -514,6 +514,29 @@ test('AC-37 the url of a program is typed in its cell', async ({ page }) => {
   await call(page, 'delete', `/programs/${code}`);
 });
 
+test('AC-37 two programs change their urls in one save', async ({ page }) => {
+  await open(page, '/system/en/programs?q=MDM_CMP');
+  const [one, two] = [programCode(), programCode()], urlOf = (code: string) => code.toLowerCase().replaceAll('_', '-');
+  for (const code of [one, two]) await call(page, 'post', '/programs', { code, name: 'Visits', url: urlOf(code) });
+  await page.reload();
+  await typeInto(page, one, 'url', urlOf(two));
+  await typeInto(page, two, 'url', urlOf(one));
+  await saveTable(page);
+  expect([(await found(page, one)).url, (await found(page, two)).url]).toEqual([urlOf(two), urlOf(one)]);
+  for (const code of [one, two]) await call(page, 'delete', `/programs/${code}`);
+});
+
+test('AC-38 a reserved program that waits in its row is not offered again by "New"', async ({ page }) => {
+  await open(page, '/system/en/programs');
+  const { code } = (await call(page, 'get', '/programs')).filter((one: { reserved?: boolean }) => one.reserved)[2];
+  await find(page, code);
+  await typeInto(page, code, 'name', 'Set up');
+  await cell(page, code, 'name').click();
+  await page.getByTestId('action-new').click();
+  await expect(cell(page, '#1', 'code')).toHaveText(`${code.slice(0, 7)}_`);
+  await expect(cell(page, code, 'name')).toHaveText('Set up');
+});
+
 test('an area or a group leads to the standard menu, which names it', async ({ page }) => {
   await open(page, '/system/en/programs?q=MDM_CMP_PTN');
   await cell(page, 'GROUP:MDM_CMP', 'name').click({ button: 'right' });

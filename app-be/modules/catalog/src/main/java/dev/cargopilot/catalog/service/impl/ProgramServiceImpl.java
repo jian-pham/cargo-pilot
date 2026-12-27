@@ -107,11 +107,10 @@ class ProgramServiceImpl implements ProgramService {
             if (known.containsKey(row.code())) {
                 apply(known.get(row.code()), row.change());
             } else {
-                var name = Objects.requireNonNullElse(row.name(), reserved.get(row.code()).name());
-                known.put(row.code(), insert(new NewProgram(row.code(), name, row.page(), row.url(), row.controls()), Boolean.TRUE.equals(row.active())));
+                known.put(row.code(), takeOver(row, reserved.get(row.code())));
             }
         });
-        var added = body.added().reversed().stream().map(row -> insert(row, true)).toList();
+        var added = body.added().reversed().stream().map(row -> insert(row)).toList();
         body.deleted().forEach(row -> remove(known.get(row.code())));
         return answers(Stream.concat(added.reversed().stream(), body.changed().stream().map(row -> known.get(row.code()))).toList());
     }
@@ -356,21 +355,51 @@ class ProgramServiceImpl implements ProgramService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public SystemProgramResponse add(NewProgram body) {
         requireFreeUrl(body.url(), body.code());
-        return answers(List.of(insert(body, true))).getFirst();
+        return answers(List.of(insert(body))).getFirst();
     }
 
-    private Program insert(NewProgram body, boolean active) {
+    private Program insert(NewProgram body) {
         String code = body.code();
         requireGroup("code", code);
         requireFree(code);
         // What was typed now counts.
         forget(code);
-        var program = new Program(code, MenuLayer.name(body.name()), endOf(code));
-        program.setPage(body.page());
-        program.setUrl(body.url());
-        program.setActive(active);
+        return store(new Program(code, MenuLayer.name(body.name()), Map.of(), endOf(code)), body.page(), body.url(), buttonsOf(body));
+    }
+
+    /**
+     * The first change of a program that the product only reserves. What was not changed stays: its place and its names in other languages, and what the
+     * standard menu had set for it.
+     *
+     * @param shown as the menu has it now
+     */
+    private Program takeOver(ChangedProgram row, MenuNode shown) {
+        String code = row.code();
+        var product = copy.product().flatMap(menu -> menu.find(MenuKind.PROGRAM, code)).orElse(shown);
+        String typed = MenuLayer.name(row.name());
+        if (typed != null) {
+            settings.findByKindAndCode(MenuKind.PROGRAM, code).ifPresent(this::forgetName);
+        }
+        var program = new Program(code, typed != null ? typed : shown.name(), product.names(), product.sortOrder());
+        program.setActive(Boolean.TRUE.equals(row.active()));
+        return store(program, row.page(), row.url(), Objects.requireNonNullElse(row.controls(), List.of()));
+    }
+
+    /** So that the menu follows the main name. */
+    private void forgetName(MenuSetting setting) {
+        var had = setting.values();
+        setting.set(new MenuValues(had.kind(), had.code(), had.parentCode(), null, had.names(), had.icon(), had.sortOrder(), had.hidden()));
+        if (setting.values().isEmpty()) {
+            settings.delete(setting);
+        }
+        settings.flush();
+    }
+
+    private Program store(Program program, String page, String url, List<NewControl> its) {
+        program.setPage(page);
+        program.setUrl(url);
         var added = programs.saveAndFlush(program);
-        buttons.replace(code, buttonsOf(body));
+        buttons.replace(program.getCode(), its);
         audit.add(AuditAction.ADD_PROGRAM, null, null, factsOf(added));
         copy.loadAfterCommit();
         return added;
