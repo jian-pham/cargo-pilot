@@ -6,8 +6,8 @@
 ## Goal
 
 The system administrator sets the buttons of a screen without a developer: what each one calls, how it looks, who has it and when it can be
-pressed. Each role then gets the screens and the
-buttons that it may use. Logic is a file of its own: [Logic without a release](logic-without-release.md).
+pressed. Each role then gets the screens and the buttons that it may use.
+Logic is a file of its own: [Logic without a release](logic-without-release.md).
 
 ## What there is today
 
@@ -78,8 +78,9 @@ administrator of a company for its own.
 1. A button calls a declared function only. Nothing is typed freely.
 2. A company does not change the buttons of a screen, at first.
 3. Programs says which buttons a screen has. The rights of a role say which screens and which buttons that role has.
+4. The buttons are set in the side panel of the program, not in the table: [design](../02-design/buttons.md).
 
 ## When this is approved
 
 [Menu and programs](menu-and-programs.md#not-included) says that what a button does is always a release, and that the buttons of a program of the product are fixed.
-Both change with it. So does [Roles and permissions](roles-and-permissions.md), where a control is a right and a button at once.
+Both change with it, and so does its AC-35: buttons are entered after a new program is saved. So does [Roles and permissions](roles-and-permissions.md), where a control is a right and a button at once.
