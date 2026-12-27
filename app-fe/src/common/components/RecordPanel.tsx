@@ -1,30 +1,37 @@
 'use client';
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, type MouseEvent, type ReactNode, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PanelFooter } from '@/common/components/PanelButtons';
 import { InPanelContext } from '@/common/navigation/unsaved';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
+import { cn } from 'cn';
 
 /**
  * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
  * the list, which keeps its width. Only its close button closes it.
+ *
+ * `wide` is for a record with much to set, so far only a program: the panel takes half of the page, and a click on the list closes it too.
  */
-export function ListWithPanel({ panel, record, children }: { panel: PanelState; record: ReactNode; children: ReactNode }) {
+export function ListWithPanel({ panel, record, wide = false, children }: { panel: PanelState; record: ReactNode; wide?: boolean; children: ReactNode }) {
   const t = useTranslations('common');
+  // Menus and dialogs of the list stand outside of it in the document, although React passes their clicks on.
+  const closeBeside = (e: MouseEvent<HTMLElement>) => { if (e.target instanceof Node && e.currentTarget.contains(e.target)) panel.close(); };
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <div data-testid="list-of-panel" className="size-full overflow-auto p-6"><div className="grid grid-cols-1 gap-4">{children}</div></div>
+      <div data-testid="list-of-panel" className="size-full overflow-auto p-6" onClickCapture={wide && panel.id ? closeBeside : undefined}><div className="
+        grid grid-cols-1 gap-4
+      ">{children}</div></div>
       {/* The frame stays when another record is opened, so it slides in only once. */}
       {panel.id && (
-        <aside data-testid="record-panel" className="
+        <aside data-testid="record-panel" className={cn(`
           absolute inset-y-0 right-0 z-10 w-lg max-w-full border-l border-border bg-card shadow-popover transition duration-200 ease-out
           motion-reduce:transition-none
           starting:translate-x-full
-        "><InPanelContext value><Fragment key={panel.key}>{record}</Fragment></InPanelContext></aside>
+        `, wide && 'w-1/2 min-w-[min(100%,32rem)]')}><InPanelContext value><Fragment key={panel.key}>{record}</Fragment></InPanelContext></aside>
       )}
       <ConfirmDialog open={panel.asking} title={t('leaveTitle')} text={t('leaveText')} action={t('leave')} onCancel={panel.stay} onConfirm={panel.leave} />
     </div>

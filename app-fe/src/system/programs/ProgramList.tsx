@@ -146,7 +146,7 @@ export function ProgramList() {
   const closeButtons = () => setButtons((now) => now && { ...now, open: false });
   const add = () => { land(undefined); table.addRow((n) => blankProgram(chosen && waits(chosen.node.code) ? { ...chosen, program: undefined } : chosen, n)); };
   return (
-    <ListWithPanel panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} />}>
+    <ListWithPanel wide panel={panel} record={<ProgramPanel panel={panel} nodes={nodes ?? NONE} />}>
       <Page title={system('programs')}>
         <SearchForm q={q} onSearch={(next) => change({ q: next })}>
           <TableButtons table={table} rows={rows?.data}

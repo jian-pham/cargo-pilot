@@ -49,6 +49,28 @@ test('a program is found below its area and group, read, and renamed in its cell
   await expect(partners).toContainText('Trade partners');
 });
 
+test('the panel of a program takes half of the page, and a click on the list closes it', async ({ page }) => {
+  await open(page, '/system/en/programs?open=ADM_ORG_USR');
+  const shown = page.getByTestId('record-panel');
+  const list = page.getByTestId('list-of-panel');
+  await expect.poll(async () => (await shown.boundingBox())!.width / (await list.boundingBox())!.width).toBeCloseTo(0.5, 1);
+  await shown.click();
+  await expect(shown).toBeVisible();
+  // The menu of a row belongs to the list, and opens another program in the panel.
+  await openRow(page, 'ADM_ORG_ROL');
+  await expect(page).toHaveURL(/open=ADM_ORG_ROL$/);
+  await expect(shown).toBeVisible();
+  await cell(page, 'ADM_ORG_ROL', 'name').click();
+  await expect(shown).toHaveCount(0);
+  await expect(page).not.toHaveURL(/open=/);
+  // Only here: beside any other list the panel keeps its width, and stays.
+  await page.goto('/system/en/menu?open=AREA.ADM');
+  await expect.poll(async () => (await shown.boundingBox())!.width).toBe(512);
+  await cell(page, 'AREA:ADM', 'name').filter({ visible: true }).click();
+  await expect(shown).toBeVisible();
+  await expect(page).toHaveURL(/open=AREA\.ADM$/);
+});
+
 test('a program that a link names is shown in the tree', async ({ page }) => {
   await open(page, '/system/en/programs?open=ADM_ORG_USR');
   await expect(row(page, 'ADM_ORG_USR')).toBeInViewport();

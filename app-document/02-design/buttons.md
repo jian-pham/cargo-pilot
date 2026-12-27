@@ -1,6 +1,6 @@
 # Buttons of a program: design
 
-- **Status:** Draft, the screen only. Tables, calls and tasks follow when the business file is approved. Nothing is built.
+- **Status:** Draft, the screen only. Tables, calls and tasks follow when the business file is approved. Of it, only the size and closing of the panel are built.
 - **Business:** [Buttons of a program](../01-business/buttons.md)
 - **Module:** `catalog`; `app-fe/src/system/programs`
 
@@ -29,6 +29,7 @@ MENU OF A ROW                                     [ active v ] [ is v ] [ yes v 
 
 | Subject | Design |
 | --- | --- |
+| Panel | Half of the page. A click on the list closes it, after a question when something is not saved. Only on this screen ([ADR 0026](decisions/0026-where-a-record-opens.md)). Built |
 | List | By place, then group, in the order in which users see them. Dragging changes order, group and place, as far as the function allows |
 | One button | A click opens its values in the same panel, with a way back to the list. Going back loses nothing |
 | Function | A select with what the page declares. "Open a program" adds a select of programs |

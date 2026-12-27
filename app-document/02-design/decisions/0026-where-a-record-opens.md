@@ -12,6 +12,7 @@ several records opens and closes a tab for each.
 
 1. **A record opens in a side panel.** It slides in at the right edge, as high as the tab, and lies over the list, which keeps its full
    width in every window. Only the cross closes it: a click beside it does not. Asked for by the owner on 2026-12-24.
+   **One exception, the programs of `/system`** (the owner, 2026-12-27): there the panel takes half of the page, and a click on the list closes it. No other screen follows.
    **A right click on a row opens its menu, and "Detail" there opens the record**, in the panel or in its tab. A double click opens no record, on any screen of both sites: the owner took it back on 2026-12-26,
    because in a table that is edited the same double click opened an editor in one cell and the panel in the next. On a heading of a tree it still opens or closes what is below.
    One click only chooses the row, because a panel at every click disturbed the owner. The menu is that of gridnova,
