@@ -83,7 +83,7 @@ test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given 
   await expect(shown(company).getByTestId(`right-${read.code}`)).toBeChecked();
   await shown(company).getByTestId('action-submit').click();
   await confirmSave(company);
-  await expect(company).toHaveURL(/ADM_ORG_ROL_\d+$/);
+  await expect(company).toHaveURL(/roles\/\d+$/);
   const [office] = await anna('GET', '/offices');
   const bob = await anna('POST', '/users', { loginId: 'bob', displayName: 'Bob', email: 'bob@example.com', office: office.code, roles: ['VISITOR'], language: 'en' });
   await setPassword(page, tenant, bob.link);
@@ -104,6 +104,26 @@ test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given 
   await expect(shown(company).getByTestId('screen-missing')).toBeVisible();
   await setPage('modules/platform/offices');
   expect((await company.goto(address))!.status()).toBe(200);
+  await expect(shown(company).getByRole('grid')).toBeVisible();
+
+  // menu AC-37: the address shows the url, also when the program is opened by its code.
+  const setUrl = async (url: string) => {
+    const { version } = (await call(page, 'get', '/programs')).find((one: { code: string }) => one.code === code);
+    await call(page, 'put', `/programs/${code}`, { version, url });
+  };
+  const url = code.toLowerCase().replaceAll('_', '-');
+  await setUrl(url);
+  await company.goto(`${address}?page=1`);
+  await expect(company).toHaveURL(`/u/0/en/${url}?page=1`);
+  await expect(shown(company).getByRole('grid')).toBeVisible();
+  await setUrl(`${url}/list`);
+  expect((await company.goto(`/u/0/en/${url}`))!.status()).toBe(404);
+  await expect(company.getByTestId('screen-missing').filter({ visible: true })).toHaveCount(1);
+  expect((await company.goto(`/u/0/en/${url}/list`))!.status()).toBe(200);
+  await expect(shown(company).getByRole('grid')).toBeVisible();
+  await setUrl('');
+  await company.goto(address);
+  await expect(company).toHaveURL(address);
   await expect(shown(company).getByRole('grid')).toBeVisible();
   await company.goto(`/u/0/en/ADM_ORG_ROL_${roles.find((role) => role.code === 'VIEWER')!.id}`);
   const asBob = await member(visitor, tenant, 'bob');

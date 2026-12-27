@@ -35,6 +35,8 @@ public class Program extends BaseEntity {
 
     /** Which page of the frontend it opens, such as modules/master/partner. Null without one. */
     private String page;
+    /** What the address shows instead of the code, such as partners. Null without one. */
+    private String url;
 
     protected Program() {}
 
@@ -74,6 +76,15 @@ public class Program extends BaseEntity {
     /** @param page empty or null for none */
     public void setPage(String page) {
         this.page = page == null || page.isEmpty() ? null : page;
+    }
+
+    public String getUrl() {
+        return url;
+    }
+
+    /** @param url empty or null for none */
+    public void setUrl(String url) {
+        this.url = url == null || url.isEmpty() ? null : url;
     }
 
     /** By language. One that is missing reads {@link #getName}. */

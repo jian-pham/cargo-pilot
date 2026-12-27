@@ -23,7 +23,7 @@ const openAll = async (page: Page) => {
   await expect(page.getByTestId('keys-list.new')).toBeVisible();
 };
 const saved = (page: Page) => page.waitForResponse((answer) => answer.url().endsWith('/api/settings/shortcuts') && answer.status() === 204);
-const NEW = '/u/0/en/MDM_CMP_PTN?open=new';
+const NEW = '/u/0/en/partners?open=new';
 
 test('other keys work at once, stay with the account, and can be given back', async ({ page }) => {
   const keys = page.getByTestId('keys-list.new');

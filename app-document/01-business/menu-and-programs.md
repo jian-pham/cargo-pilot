@@ -101,7 +101,7 @@ A program that a release brought is one of the **product**. One that was added o
 | Form of the code | `{area}_{group}_{screen}`, three capital letters each, such as `ACC_OPR_INV`, and `_002` to `_099` for a further version ([ADR 0025](../02-design/decisions/0025-screen-codes.md)). No part is `NEW`. The area and the group must be ones of the product |
 | Change of the code | Always, for an added one: [What a program is](#what-a-program-is-and-how-it-is-shown), point 3. So can the main name, the page, the buttons, and on or off |
 | Duplicates | A code that the product has built, or that was added before, is refused |
-| Reserved codes | The product reserves codes for screens that are not built. The list shows them too, in grey and without a state. They cannot be changed, turned on, deleted or put in a package there; in the standard menu they can be named and moved. Adding one makes it an added program; that is no duplicate. When that one is deleted, the code is reserved again |
+| Reserved codes | The product reserves codes for screens that are not built. The list shows them too, in grey and turned off. Their first change adds them (AC-38). Until then they cannot be deleted or put in a package; in the standard menu they can be named and moved. Adding one makes it an added program; that is no duplicate. When that one is deleted, the code is reserved again |
 | Place | At the end of its group, on, and hidden until the standard menu shows it. From there it is arranged like any other |
 | Who sees it | It is sold: only a company whose package has it, once the standard menu shows it. There its `ADMIN` sees it, and whoever has a role with its `read`. Until a package has it, nobody in a company sees it |
 | Its page | Set on the screen, for a program of the product too. Without a page, or with one that the running version does not have, opening the program answers 404 ([rules](../02-design/frontend.md#which-page-a-program-opens)) |
@@ -135,7 +135,7 @@ Its buttons:
 - **AC-24** Given the code of a button that the product or another program has, when it is entered for an added program, then it is refused; given a program of the product,
   then its buttons cannot be changed.
 - **AC-25** Given a button that roles have, when it is removed from its program, then nobody has it from the next request.
-- **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it without a state and with "No page yet", and it
+- **AC-26** Given a code that the product reserves for a screen that is not built, then the list of programs shows it turned off and with "No page yet", and it
   can be neither changed, deleted nor put in a package until it is added. Asked for and approved by the owner on 2026-12-24, after the others.
 
 Not decided: whether other records, such as partners and offices, can be deleted, and what happens to one that is in use. Today they are made inactive.
@@ -160,7 +160,7 @@ The screen **Programs** says what a screen of the application is. The **standard
 2. Turning a program off still refuses its calls. Hiding it still only tidies the menu (rule 4).
 3. **Change of a code.** Only of an added program. Packages keep it; its buttons, its rights in the starting roles and its place in the standard menu go with it. What a company itself had set in its menu for the old code does not.
    Any other code is fixed: packages, rights, bookmarks and the source of the application hold it.
-4. A reserved code has no state. The list shows it in grey with "No page yet", instead of "Not built".
+4. A reserved code is turned off. The list shows it in grey with "No page yet", instead of "Not built".
 5. A company's own menu gets the same: names and icons on all three levels.
 
 - **AC-27** Given a program that is added, or that a release brings, then no menu shows it until it is shown in the standard menu; given one that was shown before
@@ -185,13 +185,26 @@ The owner asked on 2026-12-27 that a new program is typed in the table instead o
   program is at the end of the group that its code names.
 
 On the same day the owner asked that the page and the buttons can be changed on the screen, that the page is kept in the database, and that the code is not locked. The
-wording of the criteria was written afterwards and waits for the owner's approval. A code of the product is still locked; that is an open question, see [the design](../02-design/menu-management.md#page-and-buttons-in-the-table).
+wording of the criteria was written afterwards and waits for the owner's approval. A code of the product is still locked, see [the design](../02-design/menu-management.md#page-and-buttons-in-the-table).
 
-1. The page is a cell of the table, for every program that is not only reserved. The pages that there are can be chosen; any other can be typed, for one that comes later.
+1. The page is a cell of the table, for every program. The pages that there are can be chosen; any other can be typed, for one that comes later.
 2. The buttons of an added program are entered in a window over the table, also before the program is saved, and are saved with the table.
 
 - **AC-35** Given an added program or a new line, when its buttons are entered and the table is saved, then they are saved with it; given a wrong one, then nothing is saved and the cell is marked.
 - **AC-36** Given a page that is set for a program, then it opens; given none, or one that the running version does not have, then whoever opens the program gets 404.
+
+Later that day the owner said that the code is only an internal id, and asked for a URL that leads users to the page instead of it. The wording waits for the owner's approval too.
+
+1. The URL is a cell of the table, for every program. It is the last part of the address, such as `partners` in `/u/0/en/partners`.
+2. The code stays the internal id. An address with the code still opens, and turns into the one with the URL.
+
+- **AC-37** Given a program with a URL, when it is opened, also by an address with its code, then the address shows the URL; given that the URL is changed, then the new one opens it;
+  given one of another program or with a wrong form, then it is refused at the cell; given none, then the address shows the code.
+
+The owner then asked that programs which are only reserved, such as `SAL_CTR_CTR`, can be set up in their own rows as well:
+
+- **AC-38** Given a reserved program, when its name, URL, page, buttons or state is changed in its row and saved, then it is an added program with its code and those values, and is on only when
+  it was turned on; given that it is deleted, then the code is reserved again.
 
 ## Answered by the owner on 2026-12-24
 

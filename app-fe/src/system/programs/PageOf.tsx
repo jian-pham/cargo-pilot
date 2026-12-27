@@ -14,3 +14,9 @@ export function PageOf({ page }: { page: string | null }) {
     data-missing:text-warning
   ">{page}</span>;
 }
+
+/** What the address shows. Without one that is the code. */
+export function UrlOf({ url }: { url: string | null }) {
+  const t = useTranslations('programs');
+  return url ? <span className="font-mono text-xs">{url}</span> : <span className="text-muted-foreground">{t('noUrl')}</span>;
+}

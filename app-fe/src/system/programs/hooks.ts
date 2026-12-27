@@ -29,7 +29,7 @@ function useProgramsChanged() {
 
 type Typed = Pick<Program, 'code' | 'name' | 'controls'> & { page: string };
 /** What is left out stays as it is. An empty `page` takes it away, and `controls` are sent whole. */
-type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active' | 'controls'>> & { newCode?: string; page?: string };
+type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active' | 'controls'>> & { newCode?: string; page?: string; url?: string };
 
 /** Everything or nothing. */
 export function useSavePrograms() {

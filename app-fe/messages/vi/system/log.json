@@ -15,7 +15,7 @@
   "fields": {
     "code": "Mã", "name": "Tên", "names": "Tên khác", "state": "Trạng thái", "contact": "Liên hệ", "host": "Máy chủ", "port": "Cổng", "databaseName": "Cơ sở dữ liệu",
     "username": "Người dùng", "poolSize": "Số kết nối", "maxUsers": "Số người dùng tối đa", "programs": "Chương trình", "loginId": "Tên đăng nhập",
-    "displayName": "Tên", "active": "Hoạt động", "controls": "Các nút",
+    "displayName": "Tên", "active": "Hoạt động", "controls": "Các nút", "page": "Trang", "url": "URL",
     "kind": "Loại", "parentCode": "Thuộc", "icon": "Biểu tượng", "sortOrder": "Thứ tự", "hidden": "Ẩn",
     "packageCode": "Gói", "startsOn": "Bắt đầu", "endsOn": "Kết thúc", "customerCode": "Khách hàng", "language": "Ngôn ngữ", "email": "Email"
   }

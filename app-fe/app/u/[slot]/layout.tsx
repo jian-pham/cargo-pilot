@@ -1,9 +1,10 @@
 import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 import { cookies } from 'next/headers';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Providers } from '@/common/api/Providers';
 import { parseTheme } from '@/common/components/theme';
+import { formatAddress, tabOfUrl, urlOfTab } from '@/common/navigation/address';
 import { requestAddress } from '@/common/navigation/request';
 import { contextQuery } from '@/modules/platform/queries';
 import { Shell } from '@/shell/Shell';
@@ -16,7 +17,8 @@ import { serverContext } from '@/modules/platform/server';
  * query is left out and the browser, which can renew the token, loads it instead.
  */
 export default async function ShellLayout({ children }: { children: ReactNode }) {
-  const { account, tab, search } = await requestAddress();
+  const address = await requestAddress();
+  const { account, search } = address;
   if (account === null) notFound();
   const client = new QueryClient();
   const get = await serverFetcher(account);
@@ -24,7 +26,11 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     // The page of a program is in the answer, so it comes first.
     const context = await serverContext(account);
     if (context) client.setQueryData(contextQuery(get).queryKey, context);
-    await Promise.all(queriesFor(matchRoute(tab, context?.data.programs), search, get).map((q) => client.prefetchQuery({ ...q, retry: false })));
+    const programs = context?.data.programs ?? [];
+    const tab = tabOfUrl(address.tab, programs);
+    // An address with the code leads to the one with the url.
+    if (urlOfTab(tab, programs) !== address.tab) redirect(formatAddress({ ...address, tab: urlOfTab(tab, programs) }));
+    await Promise.all(queriesFor(matchRoute(tab, programs), search, get).map((q) => client.prefetchQuery({ ...q, retry: false })));
   }
   const chosen = await cookies();
   return (

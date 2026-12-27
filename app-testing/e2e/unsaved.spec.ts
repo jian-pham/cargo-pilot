@@ -15,15 +15,15 @@ test('two new records are open at once, each with its own text', async ({ page }
   const name = page.getByRole('textbox', { name: 'Name' });
   const add = page.getByTestId('action-new');
   await add.click();
-  await expect(page).toHaveURL(/ADM_ORG_ROL_new$/);
+  await expect(page).toHaveURL(/roles\/new$/);
   // Nothing is typed in it yet, so "New" leads back to it.
   await list.click();
   await add.click();
-  await expect(page).toHaveURL(/ADM_ORG_ROL_new$/);
+  await expect(page).toHaveURL(/roles\/new$/);
   await name.fill('First');
   await list.click();
   await add.click();
-  await expect(page).toHaveURL(/ADM_ORG_ROL_new\?i=2$/);
+  await expect(page).toHaveURL(/roles\/new\?i=2$/);
   await expect(name).toHaveValue('');
   await name.fill('Second');
   await page.getByTestId('tab-ADM_ORG_ROL_new').click();
@@ -35,13 +35,13 @@ test('two new records are open at once, each with its own text', async ({ page }
 
 test('another record beside the list is asked about first when something is not saved', async ({ page }) => {
   await page.getByTestId('action-new').click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  await expect(page).toHaveURL('/u/0/en/partners?open=new');
   const name = panel(page).getByLabel('Name');
   await name.fill('Do not lose me');
   await openRow(page, 'BLUEOCEAN');
   await page.getByTestId('action-cancel').click();
   await expect(name).toHaveValue('Do not lose me');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  await expect(page).toHaveURL('/u/0/en/partners?open=new');
   // Back leaves it too. The first step is the address of the row, which was put back.
   await page.goBack();
   await page.goBack();
@@ -60,7 +60,7 @@ test('another record beside the list is asked about first when something is not 
   await panel(page).getByTestId('action-close-panel').click();
   await page.getByTestId('action-confirm').click();
   await expect(panel(page)).toHaveCount(0);
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
 });
 
 test('closing a tab asks first when something is not saved', async ({ page }) => {

@@ -38,3 +38,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0029](0029-languages-by-configuration.md) | The backend's configuration has the list of languages | Yes | Yes |
 | [0030](0030-a-table-is-saved-as-a-whole.md) | A table is edited cell by cell and saved as a whole | Yes | One screen, customers |
 | [0031](0031-the-page-of-a-program-is-data.md) | Which page a program opens is set in the database | Yes | Yes |
+| [0032](0032-the-url-of-a-program.md) | The address shows the url of a program, not its code | Yes | Yes |

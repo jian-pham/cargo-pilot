@@ -157,7 +157,7 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
 - A column with what was added or changed here exists only in a build for developers, `NEXT_PUBLIC_TRIAL=on`.
 - Other names are written one language at a time: a select of the language and the name beside it, in one cell (`namesEditor.ts`), as the owner decided on 2026-12-24. The languages come from
   the backend (`useLanguages`, [ADR 0029](decisions/0029-languages-by-configuration.md)).
-- **Programs** shows every code of the product; one that is only reserved is grey, has no state and says "No page yet". "New" puts an empty line right below the
+- **Programs** shows every code of the product; one that is only reserved is grey, turned off and says "No page yet". Its cells are edited like any other; `POST /programs/changes` with `version` null then adds it (AC-38). "New" puts an empty line right below the
   chosen one (`blankProgram` and `withNew` in `new-program.ts`), with the code and name of a chosen reserved program, or the beginning of a code in the chosen area or group. Without a chosen
   line it is the last one. Saved, the program stands in the group that its code names, and the table scrolls to it. Name, page, and on or off are cells of the table
   for both, and code and buttons for an added one. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
@@ -185,7 +185,7 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 
 | Screen | Changes |
 | --- | --- |
-| Programs | Columns: name, code, page, buttons, state. The code is edited in its cell where it may be changed. Any other has a lock, which says why when the mouse rests on the cell. A new one is typed in a line of the table, and a note says that it must be shown in the menu |
+| Programs | Columns: name, code, URL, page, buttons, state. The code is edited in its cell where it may be changed. Any other has a lock, which says why when the mouse rests on the cell. A new one is typed in a line of the table, and a note says that it must be shown in the menu |
 | Standard menu, and the menu of a company | The icon can be chosen in every row. The rest is as built |
 | Packages | `RecordPanel` gets the tabs "Details" and "Programs". The second is the tree of `program-tree.ts`, only to read. Which programs a package has is still changed in the cell of the list |
 
@@ -203,9 +203,11 @@ Asked for by the owner on 2026-12-27, and built. This text was written with it a
 | Page | A cell with gridnova's `combo` (`suggestEditor.ts`, so that it keeps other texts too): the names in `src/common/navigation/page-folders.json` are offered, any other is taken. One that this version does not have is marked. A migration gave the programs of the product theirs |
 | To the user | `CatalogCopy` has the pages in memory, and `GET /api/context` gives the `page` of each program. `platform.program` has no `path` any more |
 | Buttons | A double click, Enter or typing on the cell opens `ButtonsDialog`. "Done" puts the buttons into the table as one value; Save sends them. `edit.open` of a column does this for any value that is more than a cell can hold |
+| URL | A cell. `urls()` of `StandardMenu` and `GET /api/context` carry it as the page. The unique key is checked at the end of the transaction, so two programs can change places in one save ([ADR 0032](decisions/0032-the-url-of-a-program.md)) |
+| Areas and groups | Only headings here. The menu of a right click leads to the standard menu, where their name, icon and place are changed |
 | Side panel | Only read: the table has everything that can be changed |
 | Buttons of the product | Locked. Its source asks for their codes, and the application does not start when they differ from those in the database of a company |
-| Code of the product | Locked, for the same reason: `platform.program` of every company, the access rules and later migrations name it. **Open question** for the owner: a change would need a second code that is only shown, or a change of every company's database |
+| Code of the product | Locked, for the same reason: `platform.program` of every company, the access rules and later migrations name it. The owner calls it an internal id: what users see is the URL, which can be changed |
 
 **Tasks**
 

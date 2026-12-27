@@ -2,6 +2,7 @@ import { readNames, tidyNames } from '@/common/menu/names';
 import type { ProgramRow } from '@/common/menu/program-tree';
 import { keyOf } from '@/common/menu/tree';
 import type { MenuNode } from '@/common/menu/types';
+import { isUrl } from '@/common/navigation/address';
 import type { Control, Program } from './types';
 
 /** As in the backend (ADR 0025): area, group and screen, and a number for a further version. */
@@ -27,7 +28,7 @@ export function blankProgram(chosen: EditedRow | undefined, n: number): EditedRo
   return {
     node: { kind: 'PROGRAM', code, parentCode: level ?? null, name, names: {}, icon: null, sortOrder: 0, hidden: true, own: true, changed: [], fixed: false, version: null },
     depth: chosen ? Math.min(chosen.depth + (chosen.node.kind === 'PROGRAM' ? 0 : 1), 2) : 0, children: 0, open: false,
-    program: { code, newCode, name, active: true, fixed: false, own: true, reserved: false, sold: true, page: null, packages: 0, controls: [], version: null },
+    program: { code, newCode, name, active: true, fixed: false, own: true, reserved: false, sold: true, page: null, url: null, packages: 0, controls: [], version: null },
     after: chosen && [keyOf(chosen.node), ...(chosen.after ?? [])],
   };
 }
@@ -81,6 +82,9 @@ export function wrongControls(text: string, others: Program[]): string | undefin
 }
 /** The names of folders, as the backend takes them. Whether there is such a page is not asked: it may come with the next version. */
 export const wrongPage = (page: string) => (/^[A-Za-z0-9-]+(\/[A-Za-z0-9-]+)*$/.test(page) ? undefined : 'page');
+
+/** As a key of `fieldErrors`. */
+export const wrongUrl = (url: string, others: Program[]) => (!isUrl(url) ? 'url' : others.some((program) => program.url === url) ? 'urlUsed' : undefined);
 
 /** Whoever has any button of a screen also opens it, so there must be the one that opens. */
 export const lacksRead = (controls: Control[]) => controls.length > 0 && !controls.some(({ code }) => code === `${thingOf(controls[0]!.code)}:read`);

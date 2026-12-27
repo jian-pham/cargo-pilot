@@ -8,7 +8,7 @@ test('409: a record that somebody else saved first is loaded again, after a ques
   await page.getByLabel('Name').fill('First');
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page).toHaveURL(/MDM_CMP_PTN\?open=\d+$/);
+  await expect(page).toHaveURL(/partners\?open=\d+$/);
   await page.getByTestId('action-edit').click();
 
   const other = await context.newPage();
@@ -62,5 +62,5 @@ test('401: when the session ends, the sign-in page says why and leads back', asy
   await page.getByTestId('account-acme-viewer').click();
   await page.getByLabel('Password').fill('cargopilot');
   await page.getByTestId('action-submit').click();
-  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN/);
+  await expect(page).toHaveURL(/\/u\/0\/en\/partners/);
 });

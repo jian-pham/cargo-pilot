@@ -9,8 +9,10 @@ test('a program is found below its area and group, read, and renamed in its cell
   // A tree that is closed at first. An area is only a heading, so it has no menu, no editors and no switch.
   await expect(row(page, 'AREA:MDM').first()).toBeVisible();
   await expect(row(page, 'MDM_CMP_PTN')).toHaveCount(0);
+  // An area is only a heading here: its menu leads to where it is changed.
   await row(page, 'AREA:MDM').getByRole('gridcell').first().click({ button: 'right' });
-  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.getByRole('menuitem')).toHaveText(['Open in the standard menu']);
+  await page.keyboard.press('Escape');
   await cell(page, 'AREA:MDM', 'name').dblclick();
   await expect(page.locator('.gn-editor')).toHaveCount(0);
   await expect(page.getByTestId('record-panel')).toHaveCount(0);
@@ -366,18 +368,18 @@ test('AC-35 a button that the backend refuses is marked at its cell', async ({ p
   expect(await found(page, first)).toBeUndefined();
 });
 
-test('AC-26 a reserved program is listed without a page and a state, and is added with its code and name', async ({ page }) => {
+test('AC-26 a reserved program is listed without a page and turned off, and is added with its code and name', async ({ page }) => {
   await open(page, '/system/en/programs');
   const reserved = (await call(page, 'get', '/programs')).find((one: { reserved?: boolean }) => one.reserved);
   await find(page, reserved.code);
   const line = row(page, reserved.code);
   await expect(line).toContainText('No page yet');
-  await expect(line.getByRole('switch')).toHaveCount(0);
+  await expect(line.getByRole('switch')).not.toBeChecked();
   await openRow(page, reserved.code);
   await expect(panel(page)).toContainText('The product keeps this code');
   await expect(panel(page).getByTestId('action-edit')).toHaveCount(0);
   await panel(page).getByTestId('action-close-panel').click();
-  await cell(page, reserved.code, 'name').click();
+  await cell(page, reserved.code, 'code').click();
   await page.keyboard.press('F2');
   await expect(page.locator('.gn-editor')).toHaveCount(0);
   await expect(page.getByTestId('action-list-delete')).toBeDisabled();
@@ -390,7 +392,7 @@ test('AC-26 a reserved program is listed without a page and a state, and is adde
   await page.getByTestId('action-list-delete').click();
   await page.getByTestId('action-table-save').click();
   await confirmSave(page);
-  await expect(line.getByRole('switch')).toHaveCount(0);
+  await expect(line.getByRole('switch')).not.toBeChecked();
   // Nobody can put one in a package.
   // Its cell can be edited once the programs and the menu have come.
   const programs = Promise.all([page.waitForResponse(/\/api\/system\/programs$/), page.waitForResponse(/\/api\/system\/menu$/)]);
@@ -467,6 +469,56 @@ test('AC-32, AC-36 the page of a program is chosen or typed in its cell', async 
   await expect(cell(page, code, 'page')).toHaveText('No page yet');
   expect((await found(page, code)).page).toBeNull();
   await call(page, 'delete', `/programs/${code}`);
+});
+
+test('AC-38 a reserved program is set up in its own row, and reserved again when it is deleted', async ({ page }) => {
+  await open(page, '/system/en/programs');
+  // Not the first one, which another test adds.
+  const { code, name } = (await call(page, 'get', '/programs')).filter((one: { reserved?: boolean }) => one.reserved)[1];
+  await find(page, code);
+  await typeInto(page, code, 'url', code.toLowerCase().replaceAll('_', '-'));
+  await typeInto(page, code, 'page', 'modules/master/partner');
+  await page.getByTestId(`on-${code}`).click();
+  await saveTable(page);
+  expect(await found(page, code)).toMatchObject({ name, own: true, reserved: false, active: true, page: 'modules/master/partner', url: code.toLowerCase().replaceAll('_', '-') });
+  await call(page, 'delete', `/programs/${code}`);
+  expect(await found(page, code)).toMatchObject({ name, own: false, reserved: true, active: false, page: null, url: null });
+  // Turned on only when somebody does that.
+  await page.reload();
+  await typeInto(page, code, 'name', 'Set up later');
+  await saveTable(page);
+  expect(await found(page, code)).toMatchObject({ name: 'Set up later', own: true, active: false });
+  await call(page, 'delete', `/programs/${code}`);
+});
+
+test('AC-37 the url of a program is typed in its cell', async ({ page }) => {
+  const code = programCode(), url = code.toLowerCase().replaceAll('_', '-');
+  await open(page, '/system/en/programs?q=MDM_CMP');
+  await expect(cell(page, 'MDM_CMP_PTN', 'url')).toHaveText('partners');
+  await page.getByTestId('action-new').click();
+  await typeInto(page, '#1', 'name', 'Visits');
+  await typeInto(page, '#1', 'code', code);
+  await expect(cell(page, '#1', 'url')).toHaveText('The code');
+  await typeInto(page, '#1', 'url', url);
+  await saveTable(page);
+  expect((await found(page, code)).url).toBe(url);
+  for (const [wrong, why] of [['partners', 'Another program has this URL.'], ['Visits/5', 'Small letters, digits']] as const) {
+    await typeInto(page, code, 'url', wrong);
+    await page.getByTestId('action-table-save').click();
+    await expect(page.locator('.gn-tooltip-error')).toContainText(why);
+  }
+  await cell(page, code, 'url').click();
+  await page.keyboard.press('Delete');
+  await saveTable(page);
+  expect((await found(page, code)).url).toBeNull();
+  await call(page, 'delete', `/programs/${code}`);
+});
+
+test('an area or a group leads to the standard menu, which names it', async ({ page }) => {
+  await open(page, '/system/en/programs?q=MDM_CMP_PTN');
+  await cell(page, 'GROUP:MDM_CMP', 'name').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open in the standard menu' }).click();
+  await expect(page).toHaveURL(/\/system\/en\/menu\?open=GROUP\.MDM_CMP$/);
 });
 
 test('AC-27, AC-29 an added program is out of the menu until it is shown there, and may have another name there', async ({ page }) => {

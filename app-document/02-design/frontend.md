@@ -111,36 +111,38 @@ downloaded when the application is built and served by us, so no user's browser 
 
 ## Addresses
 
-**Built**, asked for by the owner on 2026-12-23. Reasons: [decision 0013](decisions/0013-addresses.md).
+**Built**, asked for by the owner on 2026-12-23. Reasons: [decision 0013](decisions/0013-addresses.md) and, for the url, [ADR 0032](decisions/0032-the-url-of-a-program.md).
 
 ```text
-/u/{n}/{lang}/{tab}?{search}
+/u/{n}/{lang}/{url}?{search}
 
-/u/0/vi/ADM_ORG_ROL_5
-/u/0/vi/MDM_CMP_PTN?q=blue&page=2&open=5
+/u/0/vi/roles/5
+/u/0/vi/partners?q=blue&page=2&open=5
 ```
 
 | Part | Meaning |
 | --- | --- |
 | `{n}` | The account in this browser, as Gmail does |
 | `{lang}` | `en` or `vi`. It wins over the cookie, which remembers the last choice for the sign-in page |
-| `{tab}` | The program's code, then `_` and the record's id. The code alone is the list; `_new` is a new record, `_new?from=5` one that starts as a copy |
+| `{url}` | The url of the program, set on the screen Programs, then `/` and the record's id. The url alone is the list; `/new` is a new record, `/new?from=5` one that starts as a copy. A program without a url, the profile and the trial pages have their code here |
 | `{search}` | What a list is showing: `q`, `page`, `size` when the user chose the rows on a page, its filters, and `open`, the record beside it. A user can edit, bookmark and send it |
 
-A tab is known by `{tab}`, and by `i` when the same one is open more than once: `MDM_CMP_PTN?i=2` is the second copy. What the copy opens in
+Inside the application a target is `{tab}?{search}`, with the code: `MDM_CMP_PTN`, `ADM_ORG_ROL_5`, `ADM_ORG_ROL_new`. So no screen knows a url, and an address with the code still opens: it is
+redirected to the one with the url. A tab is known by `{tab}`, and by `i` when the same one is open more than once: `MDM_CMP_PTN?i=2` is the second copy. What the copy opens in
 its own list stays in it; the screens do not know about `i`. Changing the language or the search keeps the same tab open; each tab remembers its own search,
 also after a reload. The menu leads back to an open tab as it was left: of several copies to the one that is shown, else the first. Pages count from 1 in the address and from 0 in the API.
-An invalid value is ignored, never an error. An unknown `{tab}` answers 404. The access cookie is bound to `/u/{n}`.
+An invalid value is ignored, never an error. An unknown `{url}` answers 404, also one of a program that this user may not open. The access cookie is bound to `/u/{n}`.
 
-An address without account or language is redirected to the complete one, with its search: `/MDM_CMP_PTN?q=blue` becomes
-`/u/0/en/MDM_CMP_PTN?q=blue`. Home is `/u/0/en`.
+An address without account or language is redirected to the complete one, with its search: `/partners?q=blue` becomes
+`/u/0/en/partners?q=blue`. Home is `/u/0/en`.
 
 System administrators have `/system/{lang}/{page}?{search}`, without an account ([ADR 0024](decisions/0024-system-address.md)). Inside
 `src/system` a target is `{page}?{search}`, opened with the same `AppLink` and `useNavigate`: the frame says which site it is.
 
 | Where | What it does |
 | --- | --- |
-| `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}` |
+| `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}`, `urlOfTab` and `tabOfUrl` turn it into what the address shows and back |
+| `common/navigation/urls.ts` | The urls of the programs of this user. One that is changed does not close the page that a user has open |
 | `shell/pages.ts` | **Declares the pages that there are**, by name. The database says which program opens which. `RECORD_PAGES` holds those of one record in a tab. `/system` has its own, `system/shell/pages.ts`, because the two sites share no pages |
 | `index.ts` in the folder of a page | The page: its component and what the server loads for it. |
 | `can` of a screen | Whether the user has a control, as `can('partner:write')`. Draw only the buttons it allows |

@@ -31,7 +31,7 @@ public interface ContextMapper {
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")
     @Mapping(target = "icon", source = "program.icon")
     @Mapping(target = "hidden", source = "hidden")
-    ProgramResponse toResponse(MenuNode program, String page, AreaResponse area, MenuEntryResponse group, List<MenuControl> controls, boolean hidden, @Context Locale locale);
+    ProgramResponse toResponse(MenuNode program, String page, String url, AreaResponse area, MenuEntryResponse group, List<MenuControl> controls, boolean hidden, @Context Locale locale);
 
     @Mapping(target = "code", source = "program.code")
     @Mapping(target = "name", expression = "java(program.nameIn(locale))")

@@ -1,6 +1,8 @@
 {
   "controls": "Các nút",
   "page": "Trang",
+  "url": "URL",
+  "noUrl": "Dùng mã",
   "noPage": "Chưa có trang",
   "inMenu": "Mở trong menu chuẩn",
   "turn": "Bật hoặc tắt {name}",
@@ -24,7 +26,7 @@
   "needsPackage": "Chưa công ty nào thấy màn hình được thêm cho đến khi gói của họ có nó và menu chuẩn cho hiện.",
   "notShown": "Menu chuẩn đang không hiện màn hình này.",
   "toPackages": "Đến các gói",
-  "reservedText": "Sản phẩm giữ mã này cho một màn hình chưa làm. Chọn dòng của nó rồi bấm “Thêm mới” để thêm ngay.",
+  "reservedText": "Sản phẩm giữ mã này cho một màn hình chưa làm. Sửa ô bất kỳ trên dòng của nó rồi lưu để dùng ngay.",
   "deleteText": "Màn hình rời khỏi menu chuẩn và các vai trò ban đầu mất các nút của nó. Nếu sản phẩm giữ mã này, mã đó lại được giữ chỗ.",
   "pageUnknown": "Phiên bản này không có trang đó. Ai mở màn hình sẽ thấy báo trang không tồn tại.",
   "buttonsOf": "Các nút của {name}",

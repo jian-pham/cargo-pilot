@@ -133,6 +133,6 @@ Not tried: saving to the backend, amounts as text (ADR 0020), undoing a paste, o
 ## Answered by the owner on 2026-12-23
 
 1. A user may have two new records of one kind open.
-2. The form of `{tab}` in the address is `MDM_CMP_PTN_5` and `MDM_CMP_PTN_new` ([ADR 0013](decisions/0013-addresses.md)).
+2. The form of `{tab}` is `MDM_CMP_PTN_5` and `MDM_CMP_PTN_new` ([ADR 0013](decisions/0013-addresses.md)). The address shows the url of the program instead ([ADR 0032](decisions/0032-the-url-of-a-program.md)).
 3. Both sides have texts of errors: a refusal shows the backend's `message`, and the frontend has its own for what never
    reached the backend, such as no answer.

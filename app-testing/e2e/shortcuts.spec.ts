@@ -15,10 +15,10 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await page.keyboard.press('Control+k');
   await page.getByTestId('menu-search').fill('partners');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
   await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
   await page.keyboard.press('Alt+n');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  await expect(page).toHaveURL('/u/0/en/partners?open=new');
   // Also while typing in a field.
   await page.getByLabel('Name').press('Control+s');
   await expect(page.getByText('Required').first()).toBeVisible();
@@ -27,7 +27,7 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
   await expect(page.getByTestId('tab-HOME')).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL('/u/0/en');
   await page.keyboard.press('Alt+PageDown');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  await expect(page).toHaveURL('/u/0/en/partners?open=new');
   await partners(page);
   await page.keyboard.press('Alt+w');
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveCount(0);
@@ -40,7 +40,7 @@ test('a popup covers the shortcuts of its screen, also a question, and those of 
   await expect(list).toContainText('On this screen');
   await expect(list).toContainText('Alt + N');
   await page.keyboard.press('Alt+n');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
   await page.keyboard.press('Escape');
   await expect(list).toBeHidden();
 
@@ -52,7 +52,7 @@ test('a popup covers the shortcuts of its screen, also a question, and those of 
   await expect(page).toHaveURL('/u/0/en');
   await expect(page.getByRole('alertdialog')).toBeHidden();
   await page.keyboard.press('Alt+PageDown');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?open=new');
+  await expect(page).toHaveURL('/u/0/en/partners?open=new');
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByTestId('action-cancel').click();
   await expect(page.getByRole('alertdialog')).toBeHidden();

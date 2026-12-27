@@ -14,9 +14,9 @@ test('a click chooses a row, a double click does no more, and a right click open
   await signIn(page, 'acme', 'ops');
   await page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true }).click();
   await page.getByRole('gridcell', { name: /^Blue Ocean Garments/ }).click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
   await page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true }).dblclick();
-  await expectNothingOpened(page, '/u/0/en/MDM_CMP_PTN');
+  await expectNothingOpened(page, '/u/0/en/partners');
   // Nothing of ours stands in the row.
   await expect(rowOf(page, 'BLUEOCEAN').getByRole('button')).toHaveCount(0);
 
@@ -40,7 +40,7 @@ test('the keys open the menu of a row, and from there the row', async ({ page })
   await signIn(page, 'acme', 'viewer');
   await page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true }).click();
   await page.keyboard.press('Enter');
-  await expectNothingOpened(page, '/u/0/en/MDM_CMP_PTN');
+  await expectNothingOpened(page, '/u/0/en/partners');
   // Enter went to the cell below, as in a spreadsheet.
   await page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true }).click();
   await page.keyboard.press('Shift+F10');
@@ -58,7 +58,7 @@ test('a role opens in its tab from the menu of its row, and is deleted there aft
   await page.getByTestId('field-name').fill('To delete');
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
+  await expect(page).toHaveURL(/roles\/\d+$/);
   const address = page.url();
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');
   await search(page, code);

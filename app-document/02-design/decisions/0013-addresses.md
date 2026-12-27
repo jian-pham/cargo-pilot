@@ -1,7 +1,7 @@
 # 0013. Addresses name the account, the language, the tab and the search
 
 - **Date:** 2026-12-23
-- **Status:** Accepted by the owner on 2026-12-24
+- **Status:** Accepted by the owner on 2026-12-24. Point 2 was changed by [0032](0032-the-url-of-a-program.md): the address shows a url instead of the code
 
 ## Context
 

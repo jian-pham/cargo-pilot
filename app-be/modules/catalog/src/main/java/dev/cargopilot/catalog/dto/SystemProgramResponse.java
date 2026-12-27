@@ -11,8 +11,9 @@ import java.util.List;
  * @param own the system administrator added it. Only such a one can be deleted, and its controls changed
  * @param reserved the product keeps the code for a screen that is not built. It is in the menu only, and cannot be sold, until it is added or a release brings it
  * @param page which page of the frontend it opens, or null
+ * @param url what the address shows instead of the code, or null
  * @param packages how many have it
  * @param version null for a reserved one, which is stored nowhere in the catalog
  */
 public record SystemProgramResponse(String code, String name, boolean active, boolean fixed, boolean own, boolean reserved, boolean sold,
-        String page, long packages, List<ButtonResponse> controls, Integer version) {}
+        String page, String url, long packages, List<ButtonResponse> controls, Integer version) {}

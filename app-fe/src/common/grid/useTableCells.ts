@@ -17,7 +17,20 @@ type Options<T> = {
 };
 /** The record with what was typed in its cells. */
 const typedRow = <T,>(columns: Column<T>[], line: TableLine<T>) => columns.reduce((row, { key, edit }) => (edit && key in line.typed ? edit.put(row, line.typed[key]!) : row), line.row);
+/** The errors of a row as the grid takes them. A field without a column, such as the version, is about the whole row. */
+const marksOf = <T,>(columns: Column<T>[], rowId: string, fields: { field: string; message: string }[]) => (
+  fields.map(({ field, message }) => ({ rowId, colId: columns.find(({ key, edit }) => (edit?.field ?? key) === field)?.key, message })));
 type Change<T> = { changes: { node: { data: TableLine<T> }; colId: string }[] };
+
+/** A refusal also loads the list again. When those rows come after the marks, the grid has forgotten them. */
+function useMarks<T>(grid: GridApi<TableLine<T>> | null, lines: TableLine<T>[], table: TableEditing<T> | undefined, columns: Column<T>[]) {
+  const now = useLatest({ table, columns });
+  useEffect(() => {
+    const { table, columns } = now.current;
+    const marks = table ? table.refusals.flatMap(({ key, fields }) => marksOf(columns, key, fields)) : [];
+    if (marks.length) grid?.showErrors(marks, { focus: false });
+  }, [grid, lines, now]);
+}
 
 /** Joins the cells of gridnova with a `TableEditing`: its editors, its paste, fill and undo all end in `table.change`. */
 export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<T>) {
@@ -53,10 +66,8 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
         }
         return wrong;
       },
-      // A field without a column, such as the version, is about the whole row.
       show: (refused) => {
-        const errors = Object.entries(refused).flatMap(([rowId, fields]) => fields.map(({ field, message }) => (
-          { rowId, colId: latest.current.columns.find(({ key, edit }) => (edit?.field ?? key) === field)?.key, message })));
+        const errors = Object.entries(refused).flatMap(([rowId, fields]) => marksOf(latest.current.columns, rowId, fields));
         // Both shake the table. Without a cell to go to, as when the backend does not answer, that is all.
         if (errors.length) grid.showErrors(errors);
         else grid.shake();
@@ -67,6 +78,7 @@ export function useTableCells<T>({ table, columns, rows, ready, grid }: Options<
   // The keyboard goes to the first cell of a new row, as soon as the grid has the row and the list is there. The cell is chosen, not opened: typing opens it.
   const fresh = table?.fresh ?? null;
   const { lines } = shown;
+  useMarks(grid, lines, table, columns);
   useEffect(() => {
     if (fresh === null || !ready || !grid || !rowKey) return;
     const at = lines.findIndex((line) => rowKey(line.row) === fresh);

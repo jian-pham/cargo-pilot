@@ -1,9 +1,10 @@
 /**
  * The whole form of an address, for the proxy, the server and the browser:
  *
- *   /u/{account}/{language}/{tab}?{search}      /u/0/vi/MDM_CMP_PTN?q=blue&page=2
+ *   /u/{account}/{language}/{url}?{search}      /u/0/vi/partners?q=blue&page=2
  *
- * Nothing else may know it. Inside the app a target is only `{tab}?{search}`; the home screen is the empty string.
+ * Nothing else may know it. Inside the app a target is only `{tab}?{search}`, with the code of the program: `MDM_CMP_PTN?q=blue`. The home
+ * screen is the empty string.
  */
 /**
  * Those that the pages have texts for, the default first. The backend's configuration has the list that counts (ADR 0029): it is asked
@@ -27,6 +28,34 @@ export const tabName = (code: string, id: string | number = '') => (id === '' ? 
 export function parseTab(tab: string): { code: string; id: string } | null {
   const match = /^([A-Z][A-Z0-9_]*?)(?:_(new|[1-9]\d{0,17}))?$/.exec(tab);
   return match?.[1] ? { code: match[1], id: match[2] ?? '' } : null;
+}
+
+// {url}: what stands in the address for {tab}. The database gives each program one, and it can change (ADR 0032).
+
+/** A program as an address needs it. */
+export type Addressed = { code: string; url?: string | null };
+
+/** `partners` is the list, `partners/5` and `partners/new` are records. */
+const URL_PARTS = /^(.*?)(?:\/(new|[1-9]\d{0,17}))?$/;
+
+/** As the backend takes them: words in small letters, digits and -, with / between them. The last is no number and not "new". */
+export const isUrl = (url: string) => /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/.test(url) && !/(^|\/)(new|\d+)$/.test(url);
+
+/** Whether it may be the address of a program, for a server that does not know the programs of this user. */
+export const looksLikeUrl = (part: string) => isUrl(URL_PARTS.exec(part)?.[1] ?? '');
+
+/** A program without a url, and a page that is no program, keep their code in the address. */
+export function urlOfTab(tab: string, programs: Addressed[]): string {
+  const target = parseTab(tab);
+  const url = target && programs.find(({ code }) => code === target.code)?.url;
+  return url ? url + (target.id && `/${target.id}`) : tab;
+}
+
+/** What is no url of these programs stays as it is: it may be a {tab} already, as in a link from before there were urls. */
+export function tabOfUrl(part: string, programs: Addressed[]): string {
+  const [, url, id] = URL_PARTS.exec(part) ?? [];
+  const program = url && programs.find((one) => one.url === url);
+  return program ? tabName(program.code, id) : part;
 }
 
 /** The address of the nth new record. */

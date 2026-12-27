@@ -11,7 +11,7 @@ async function newPartner(page: Page, code: string) {
   await page.getByLabel('Name').fill('First name');
   await page.getByLabel('Email').fill('old@example.com');
   await save(page);
-  await expect(page).toHaveURL(/MDM_CMP_PTN\?open=\d+$/);
+  await expect(page).toHaveURL(/partners\?open=\d+$/);
 }
 
 const edit = (page: Page) => page.getByTestId('action-edit').click();
@@ -78,12 +78,12 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
 
   await page.goto('/u/0/en');
   await openScreen(page, 'ADM_LOG_ACT', 'ADM');
-  await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT');
+  await expect(page).toHaveURL('/u/0/en/history');
   await page.getByLabel('Login ID').fill('admin');
   await page.getByLabel('Result').click();
   await page.getByRole('option', { name: 'Refused' }).click();
   await page.getByTestId('action-search').click();
-  await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT?loginId=admin&result=refused');
+  await expect(page).toHaveURL('/u/0/en/history?loginId=admin&result=refused');
   const refused = page.getByRole('row').filter({ hasText: 'changed by somebody else' }).first();
   await expect(refused).toContainText('Trade partners');
   await openMenu(page, refused);
@@ -107,7 +107,7 @@ test('AC-2: a refused save is among the actions with its reason, and changed not
   await expect(panel(page)).toContainText('PUT /api/partners/{id}');
   await panel(page).getByTestId('action-close-panel').click();
   await expect(panel(page)).toBeHidden();
-  await expect(page).toHaveURL('/u/0/en/ADM_LOG_ACT?loginId=admin&result=refused');
+  await expect(page).toHaveURL('/u/0/en/history?loginId=admin&result=refused');
 });
 
 test('the filters of the actions stay in the address, and an action shows its changes', async ({ page }) => {

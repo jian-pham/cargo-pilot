@@ -31,7 +31,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await expect(shown(page).getByTestId('time-there')).toContainText(/\d\d:\d\d/);
   await save(page);
   await confirmSave(page);
-  await expect(page).toHaveURL(/ADM_ORG_OFC\?open=\d+$/);
+  await expect(page).toHaveURL(/offices\?open=\d+$/);
   await expect(shown(page).getByRole('heading', { name: code })).toBeVisible();
 
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');
@@ -43,7 +43,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await expect(shown(page).getByTestId('right-partner:read')).toBeChecked();
   await save(page);
   await confirmSave(page);
-  await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
+  await expect(page).toHaveURL(/roles\/\d+$/);
 
   await openScreen(page, 'ADM_ORG_USR', 'ADM');
   await expect(shown(page).getByTestId('user-limit')).toHaveText(/^\d+ of 50 active users$/);
@@ -59,7 +59,7 @@ test('users AC-1, AC-3, AC-4: an office, a role and a user are made on the scree
   await confirmSave(page);
   const link = await shown(page).getByTestId('link').inputValue();
   expect(link).toContain('/password#acme.');
-  await expect(page).toHaveURL(/ADM_ORG_USR\?open=\d+$/);
+  await expect(page).toHaveURL(/users\?open=\d+$/);
 
   const nora = await (await browser.newContext()).newPage();
   await nora.goto(link);
@@ -121,7 +121,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await search(page, 'OPERATOR');
   await openRow(page, 'OPERATOR');
   await shown(page).getByTestId('action-copy-role').click();
-  await expect(page).toHaveURL(/ADM_ORG_ROL_new\?from=\d+$/);
+  await expect(page).toHaveURL(/roles\/new\?from=\d+$/);
   await expect(shown(page).getByTestId('right-partner:write')).toBeChecked();
   await shown(page).getByTestId('field-code').fill(code);
   await shown(page).getByTestId('field-name').fill('Copied');
@@ -132,7 +132,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await shown(page).getByTestId('right-activity:read').click();
   await save(page);
   await confirmSave(page);
-  await expect(page).toHaveURL(/ADM_ORG_ROL_\d+$/);
+  await expect(page).toHaveURL(/roles\/\d+$/);
 
   // Name and rights are two calls; both arrive.
   await shown(page).getByTestId('field-name').fill('Renamed');
@@ -151,7 +151,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
 
   await shown(page).getByTestId('action-delete').click();
   await page.getByTestId('action-confirm').click();
-  await expect(page).toHaveURL(/\/u\/0\/en\/ADM_ORG_ROL(\?q=OPERATOR)?$/);
+  await expect(page).toHaveURL(/\/u\/0\/en\/roles(\?q=OPERATOR)?$/);
   await expect(page.getByRole('tab', { name: code })).toHaveCount(0);
   await page.getByRole('searchbox').fill(code);
   await page.getByRole('searchbox').press('Enter');
@@ -168,7 +168,7 @@ test('offices: another time zone is asked about first, and in Vietnamese the scr
   await choose(page, 'field-timeZone', 'Toronto', 'America/Toronto');
   await save(page);
   await confirmSave(page);
-  await expect(page).toHaveURL(/ADM_ORG_OFC\?open=\d+$/);
+  await expect(page).toHaveURL(/offices\?open=\d+$/);
   await panel(page).getByTestId('action-edit').click();
   await choose(page, 'field-timeZone', 'Halifax', 'America/Halifax');
   await save(page);

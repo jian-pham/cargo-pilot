@@ -18,7 +18,7 @@ test('an area opens a panel over the screen, and choosing a screen opens a tab a
   await expect(screen).toBeVisible();
   expect(await main.boundingBox()).toEqual(before);
   await screen.click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
   await expect(page.getByTestId('tab-MDM_CMP_PTN')).toHaveAttribute('aria-selected', 'true');
   await expect(screen).toBeHidden();
 
@@ -78,7 +78,7 @@ test('the search finds a screen without accents, and the keyboard opens it', asy
   await expect(box).not.toBeFocused();
   await page.keyboard.press('ArrowUp');
   await box.press('Enter');
-  await expect(page).toHaveURL('/u/0/vi/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/vi/partners');
   await expect(box).toBeHidden();
 });
 

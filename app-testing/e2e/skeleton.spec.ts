@@ -9,7 +9,7 @@ test('an unknown visitor signs in and lands on the page they asked for', async (
   await signIn(page, 'acme', 'admin', 'wrong');
   await expect(page.getByRole('alert').filter({ hasText: 'wrong' })).toBeVisible();
   await signIn(page, 'acme', 'admin');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
   await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
 });
 
@@ -48,7 +48,7 @@ test('a new record stays beside its list, survives a reload, and unsaved text su
   await page.getByRole('button', { name: 'Save' }).click();
   await confirmSave(page);
   await expect(page.getByRole('status')).toHaveText('Saved.');
-  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN\?open=\d+$/);
+  await expect(page).toHaveURL(/\/u\/0\/en\/partners\?open=\d+$/);
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
   await page.reload();
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
@@ -59,7 +59,7 @@ test('a new record stays beside its list, survives a reload, and unsaved text su
   await expect(page.locator('.gn-pane-center [data-row-id]').filter({ visible: true })).toHaveCount(1);
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
   await panel(page).getByTestId('action-close-panel').click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
+  await expect(page).toHaveURL('/u/0/en/partners?q=blue');
   await expect(panel(page)).toHaveCount(0);
   await page.goBack();
   await expect(panel(page).getByRole('heading', { name: code })).toBeVisible();
@@ -80,7 +80,7 @@ test('two companies in one browser stay apart, and signing out ends both', async
   await expect(page).toHaveURL('/u/0/en');
   await page.goto('/login?add=1&redirect=/MDM_CMP_PTN');
   await signIn(page, 'globex', 'admin');
-  await expect(page).toHaveURL('/u/1/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/1/en/partners');
   await expect(page.getByText('Blue Ocean Garments (cargopilot_globex)')).toBeVisible();
 
   const other = await context.newPage();
@@ -122,7 +122,7 @@ test('the language in the address wins over the remembered one', async ({ page }
   await page.goto('/login?redirect=/u/0/vi/MDM_CMP_PTN?q=blue');
   await signIn(page, 'acme', 'viewer');
   // The cookie still says English; the address says Vietnamese.
-  await expect(page).toHaveURL('/u/0/vi/MDM_CMP_PTN?q=blue');
+  await expect(page).toHaveURL('/u/0/vi/partners?q=blue');
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
   await expect(page.getByRole('tab', { name: 'Đối tác' })).toBeVisible();
   const asked = page.waitForRequest((r) => r.url().includes('/api/partners?q=ocean'));
@@ -135,10 +135,10 @@ test('the language in the address wins over the remembered one', async ({ page }
   await page.getByTestId('account-menu').click();
   await page.getByRole('menuitem', { name: 'Ngôn ngữ' }).click();
   await page.getByRole('menuitemradio', { name: 'English' }).click();
-  await expect(page).toHaveURL(/\/u\/0\/en\/MDM_CMP_PTN\?q=ocean&open=\d+$/);
+  await expect(page).toHaveURL(/\/u\/0\/en\/partners\?q=ocean&open=\d+$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await panel(page).getByTestId('action-close-panel').click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=ocean');
+  await expect(page).toHaveURL('/u/0/en/partners?q=ocean');
 });
 
 test('a language chosen while signing in is the one of the page that follows', async ({ page }) => {
@@ -149,7 +149,7 @@ test('a language chosen while signing in is the one of the page that follows', a
   await page.getByLabel('Tên đăng nhập').fill('viewer');
   await page.getByLabel('Mật khẩu').fill('cargopilot');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await expect(page).toHaveURL('/u/0/vi/MDM_CMP_PTN?q=blue');
+  await expect(page).toHaveURL('/u/0/vi/partners?q=blue');
 });
 
 test('an address without account or language is completed and keeps its search', async ({ page }) => {
@@ -159,8 +159,8 @@ test('an address without account or language is completed and keeps its search',
   const complete: [string, string][] = [
     ['/', '/u/0/en'],
     ['/u/0', '/u/0/en'],
-    ['/MDM_CMP_PTN?q=blue&page=1', '/u/0/en/MDM_CMP_PTN?q=blue&page=1'],
-    ['/vi/MDM_CMP_PTN?q=blue', '/u/0/vi/MDM_CMP_PTN?q=blue'],
+    ['/MDM_CMP_PTN?q=blue&page=1', '/u/0/en/partners?q=blue&page=1'],
+    ['/vi/MDM_CMP_PTN?q=blue', '/u/0/vi/partners?q=blue'],
     ['/u/0/ADM_ORG_ROL_new?a=1', '/u/0/en/ADM_ORG_ROL_new?a=1'],
   ];
   for (const [from, to] of complete) {
@@ -191,17 +191,17 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
   };
   await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await search('seed');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=seed');
+  await expect(page).toHaveURL('/u/0/en/partners?q=seed');
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=seed&page=2');
+  await expect(page).toHaveURL('/u/0/en/partners?q=seed&page=2');
   await expect(page.getByRole('button', { name: 'Previous' })).toBeEnabled();
   await search('blue');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
+  await expect(page).toHaveURL('/u/0/en/partners?q=blue');
   await expect(page.locator('.gn-pane-center [data-row-id]').filter({ visible: true })).toHaveCount(1);
   await expect(page.getByRole('tab')).toHaveCount(1);
 
   await page.goBack();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=seed&page=2');
+  await expect(page).toHaveURL('/u/0/en/partners?q=seed&page=2');
   await expect(box).toHaveValue('seed');
   await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeHidden();
   await page.goForward();
@@ -215,11 +215,11 @@ test('a list keeps its search in the address, in one tab, through reload, Back a
   await page.reload();
   await expect(page.getByRole('tab')).toHaveCount(2);
   await page.getByRole('tab', { name: 'Trade partners' }).click();
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
+  await expect(page).toHaveURL('/u/0/en/partners?q=blue');
   await expect(box).toHaveValue('blue');
   await page.getByRole('link', { name: 'Home' }).click();
   await openScreen(page, 'MDM_CMP_PTN');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN?q=blue');
+  await expect(page).toHaveURL('/u/0/en/partners?q=blue');
   await expect(page.getByRole('tab')).toHaveCount(2);
 });
 
@@ -234,10 +234,10 @@ test('an invalid search is ignored', async ({ page }) => {
 test('the menu works again after an unknown address', async ({ page }) => {
   await page.goto('/login?redirect=/NOTHING_5');
   await signIn(page, 'acme', 'viewer');
-  const missing = page.getByText('This page does not exist.');
+  const missing = page.getByText('This page does not exist.').filter({ visible: true });
   await expect(missing).toBeVisible();
   await openScreen(page, 'MDM_CMP_PTN');
-  await expect(page).toHaveURL('/u/0/en/MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/partners');
   await expect(missing).toBeHidden();
   await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
   await page.goBack();

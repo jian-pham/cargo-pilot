@@ -81,9 +81,9 @@ class AuditTrail {
         }
     }
 
-    record ProgramFacts(String code, String name, boolean active, String page, String controls) {
+    record ProgramFacts(String code, String name, boolean active, String page, String url, String controls) {
         static ProgramFacts of(Program program, List<ProgramControl> controls) {
-            return new ProgramFacts(program.getCode(), program.getName(), program.isActive(), program.getPage(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")));
+            return new ProgramFacts(program.getCode(), program.getName(), program.isActive(), program.getPage(), program.getUrl(), controls.stream().map(ProgramFacts::text).collect(Collectors.joining(", ")));
         }
 
         private static String text(ProgramControl control) {

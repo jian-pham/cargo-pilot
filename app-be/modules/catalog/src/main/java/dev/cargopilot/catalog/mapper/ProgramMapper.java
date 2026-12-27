@@ -21,7 +21,7 @@ public interface ProgramMapper {
 
     /** @param program from the menu, because the catalog has no row for it */
     default SystemProgramResponse toReserved(MenuNode program) {
-        return new SystemProgramResponse(program.code(), program.name(), false, false, false, true, false, null, 0, List.of(), null);
+        return new SystemProgramResponse(program.code(), program.name(), false, false, false, true, false, null, null, 0, List.of(), null);
     }
 
     ButtonResponse toButton(ProgramControl control);

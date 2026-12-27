@@ -12,7 +12,7 @@ import { AppLink } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { PageFailure, RecordMissing } from '../shell/Failures';
 import { usePrograms } from './hooks';
-import { PageOf } from './PageOf';
+import { PageOf, UrlOf } from './PageOf';
 import { StateLabel } from './StateLabel';
 
 /**
@@ -45,6 +45,7 @@ export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuN
           ">{t('inMenu')}</AppLink></Notice>}
           <DetailList items={[
             { label: common('mainName'), value: program.name },
+            { label: t('url'), value: <UrlOf url={program.url} /> },
             { label: t('page'), value: <PageOf page={program.page} /> },
             ...(program.reserved ? [] : [
               {

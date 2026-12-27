@@ -109,11 +109,11 @@ test('the screens the company bought are read, and the rights of a role lead to 
   // AC-12: to its place in the menu, and back.
   await openRowMenu(page, row(page, 'MDM_CMP_PTN'));
   await rowEntry(page, 'menu').click();
-  await expect(page).toHaveURL('/u/0/en/ADM_MNU_MST?open=PROGRAM.MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/menu?open=PROGRAM.MDM_CMP_PTN');
   await expect(row(page, 'PROGRAM:MDM_CMP_PTN').filter({ has: page.locator('[data-open]') })).toHaveCount(1);
   await openRowMenu(page, row(page, 'PROGRAM:MDM_CMP_PTN'));
   await rowEntry(page, 'program').click();
-  await expect(page).toHaveURL('/u/0/en/ADM_MNU_PGM?q=MDM_CMP_PTN');
+  await expect(page).toHaveURL('/u/0/en/programs?q=MDM_CMP_PTN');
   // The search opens the way to it.
   await expect(row(page, 'MDM_CMP_PTN')).toBeVisible();
   await page.goto('/u/0/en/ADM_MNU_ROL');

@@ -102,8 +102,9 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
      *
      * @param names the main name of each program of the product, which the system administrator may have changed
      * @param pages of every program that has one
+     * @param urls of every program that has one
      */
-    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Map<String, String> pages, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
+    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Map<String, String> pages, Map<String, String> urls, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
 
     /** What releases brought, for the comparison with each company's database. */
     private record Release(Set<String> programs, Set<ProgramButton> buttons) {}
@@ -114,7 +115,7 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     private final SoldControlRepository controls;
     private final StandardMenuRepository settings;
     private final TransactionTemplate tx;
-    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of());
+    private volatile Snapshot now = new Snapshot(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new Release(Set.of(), Set.of()), List.of(), List.of());
     /** The menu of the product, from the first company's database that was opened. Every one has the same: one release wrote them all. */
     private volatile List<MenuNode> released;
     /** The same with the programs that the system administrator added. */
@@ -185,6 +186,11 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
         return now.pages();
     }
 
+    @Override
+    public Map<String, String> urls() {
+        return now.urls();
+    }
+
     /** The menu before the standard, with the added programs. Empty until the database of a company was opened. */
     public Optional<MenuTree> product() {
         return Optional.ofNullable(product);
@@ -240,13 +246,14 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
             var states = all.stream().collect(Collectors.toUnmodifiableMap(Program::getCode, p -> new ProgramState(p.isSold(), p.isActive())));
             var names = all.stream().filter(p -> !p.isOwn()).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getName));
             var pages = all.stream().filter(p -> p.getPage() != null).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getPage));
+            var urls = all.stream().filter(p -> p.getUrl() != null).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getUrl));
             var buttons = controls.findAllByOrderBySortOrderAscIdAsc().stream().collect(Collectors.groupingBy(ProgramControl::getProgramCode));
             var release = new Release(all.stream().filter(p -> !p.isOwn()).map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
                     all.stream().filter(p -> !p.isOwn()).flatMap(p -> buttons.getOrDefault(p.getCode(), List.of()).stream())
                             .map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet()));
             var added = all.stream().filter(Program::isOwn).map(p -> new AddedProgram(p.getCode(), p.getName(), p.getNames(), p.getSortOrder(), buttons.getOrDefault(p.getCode(), List.of())
                     .stream().map(c -> new MenuControl(c.getProgramCode(), c.getCode(), c.getName(), c.getNames())).toList())).toList();
-            return new Snapshot(companies, states, names, pages, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
+            return new Snapshot(companies, states, names, pages, urls, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
         });
         merge();
         outdated = false;

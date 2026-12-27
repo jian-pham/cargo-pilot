@@ -28,8 +28,8 @@ import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSavePrograms } from './hooks';
 import { CodeCell, codeLock, LockedCell } from './CodeCell';
 import { ButtonsDialog } from './ButtonsDialog';
-import { blankProgram, controlsText, type EditedRow as Row, isNewProgram, readControls, withNew, wrongControls, wrongPage, wrongProgramCode } from './new-program';
-import { PAGE_NAMES, PageOf } from './PageOf';
+import { blankProgram, controlsText, type EditedRow as Row, isNewProgram, readControls, withNew, wrongControls, wrongPage, wrongProgramCode, wrongUrl } from './new-program';
+import { PAGE_NAMES, PageOf, UrlOf } from './PageOf';
 import { ProgramPanel } from './ProgramPanel';
 import type { Program } from './types';
 
@@ -70,11 +70,11 @@ export function ProgramList() {
   const table = useTableEditing<Row>({
     rowKey: programKey, name: ({ node, program }) => program?.newCode ?? node.code, question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
     submit: async ({ added, changed, before, deleted }) => {
-      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name, page: program!.page ?? '', controls: program!.controls })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
+      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name, page: program!.page ?? '', url: program!.url ?? '', controls: program!.controls })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
       const [now, was] = [program!, before[i]!.program!];
       // Only what was changed.
       return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== now.code && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }),
-        ...(now.page !== was.page && { page: now.page ?? '' }), ...(controlsText(now.controls) !== controlsText(was.controls) && { controls: now.controls }) };
+        ...(now.page !== was.page && { page: now.page ?? '' }), ...(now.url !== was.url && { url: now.url ?? '' }), ...(controlsText(now.controls) !== controlsText(was.controls) && { controls: now.controls }) };
       }) });
       // Nothing has the old code any more.
       if ([...deleted, ...changed.filter(({ program }) => program!.newCode !== undefined && program!.newCode !== program!.code)].some(({ program }) => program!.code === panel.id)) panel.close();
@@ -98,46 +98,50 @@ export function ProgramList() {
   const tree = useTreeRows({ table, draw });
   const rows = shown && { data: tree.rows, meta: null };
   const put = (row: Row, fields: Partial<Program>): Row => ({ ...row, node: { ...row.node, ...(fields.name !== undefined && { name: fields.name }) }, program: { ...row.program!, ...fields } });
-  /** An area or group is only a heading, and a reserved one is only read. */
-  const built = ({ program }: Row) => program !== undefined && !program.reserved;
+  /** An area or group is only a heading, which the standard menu names. A reserved one is a program from the first change on. */
+  const isProgram = ({ program }: Row) => program !== undefined;
   const othersOf = (code: string) => (all ?? []).filter((program) => program.code !== code);
   const columns: ListColumn<Row>[] = [
     {
       key: 'name', header: common('mainName'), minWidth: 210, onNew: true, cell: (row) => <TreeName row={row} now={tree.now(row)} muted={row.program?.reserved} onFlip={flip} />,
-      edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, when: built, put: (row, name) => put(row, { name }) },
+      edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, when: isProgram, put: (row, name) => put(row, { name }) },
     },
     {
-      key: 'code', header: system('code'), width: 160, onNew: true, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
+      key: 'code', header: system('code'), width: 150, onNew: true, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
       edit: {
         value: ({ program }) => program?.newCode ?? program?.code ?? '', required: true, most: 15, upperCase: true, when: ({ program }) => program !== undefined && !codeLock(program),
         check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
       },
     },
     {
-      key: 'page', header: t('page'), width: 240, onNew: true, cell: ({ program }) => program && <PageOf page={program.page} />,
-      edit: { value: ({ program }) => program?.page ?? '', suggestions: PAGE_NAMES, most: 200, when: built, check: wrongPage, put: (row, page) => put(row, { page: page || null }) },
+      key: 'url', header: t('url'), width: 110, onNew: true, cell: ({ program }) => program && <UrlOf url={program.url} />,
+      edit: { value: ({ program }) => program?.url ?? '', most: 100, when: isProgram, check: (url, { program }) => wrongUrl(url, othersOf(program!.code)), put: (row, url) => put(row, { url: url || null }) },
     },
     {
-      key: 'controls', header: t('controls'), width: 170, wrap: true, onNew: true,
-      cell: ({ program }) => program && !program.reserved && (
-        <LockedCell why={program.own ? undefined : t('lockedControls')}>
+      key: 'page', header: t('page'), width: 235, onNew: true, cell: ({ program }) => program && <PageOf page={program.page} />,
+      edit: { value: ({ program }) => program?.page ?? '', suggestions: PAGE_NAMES, most: 200, when: isProgram, check: wrongPage, put: (row, page) => put(row, { page: page || null }) },
+    },
+    {
+      key: 'controls', header: t('controls'), width: 130, wrap: true, onNew: true,
+      cell: ({ program }) => program && (
+        <LockedCell why={program.own || program.reserved ? undefined : t('lockedControls')}>
           {program.controls.map((control) => nameIn(control, locale)).join(', ') || <span className="text-muted-foreground">{t('noButtons')}</span>}
         </LockedCell>
       ),
       edit: {
-        value: ({ program }) => controlsText(program?.controls ?? []), open: (row) => setButtons({ row, open: true }), when: ({ program }) => program?.own === true,
+        value: ({ program }) => controlsText(program?.controls ?? []), open: (row) => setButtons({ row, open: true }), when: ({ program }) => program?.own === true || program?.reserved === true,
         check: (text, { program }) => wrongControls(text, othersOf(program!.code)), put: (row, text) => put(row, { controls: readControls(text) ?? [] }),
       },
     },
-    { key: 'state', header: system('state'), width: 100, cell: ({ program }) => program && !program.reserved && (
+    { key: 'state', header: system('state'), width: 90, cell: ({ program }) => program && (
       <CellSwitch checked={program.active} disabled={program.fixed || table.sending} aria-label={t('turn', { name: program.name })} data-testid={`on-${program.code}`} />
-    ), edit: { toggle: true, field: 'active', value: ({ program }) => String(program?.active ?? false), when: (row) => built(row) && !row.program!.fixed && !isNewProgram(row), put: (row, active) => put(row, { active: active === 'true' }) } },
+    ), edit: { toggle: true, field: 'active', value: ({ program }) => String(program?.active ?? false), when: (row) => isProgram(row) && !row.program!.fixed && !isNewProgram(row), put: (row, active) => put(row, { active: active === 'true' }) } },
   ];
-  const inMenu = (code: string) => `menu${withOpen('', idOf({ kind: 'PROGRAM', code }))}`;
+  const inMenu = (node: MenuNode) => ({ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(`menu${withOpen('', idOf(node))}`) });
   const record = useRecordActions<Row>(panel, { id: ({ node }) => node.code,
-    more: ({ node: { code } }) => [{ key: 'menu', label: t('inMenu'), icon: ListTreeIcon, run: () => nav.push(inMenu(code)) }],
+    more: ({ node }) => [inMenu(node)],
   });
-  const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => flip(node)), of: (row) => (row.program ? record.of(row) : []) };
+  const actions: RowActions<Row> = { ...record, flip: ({ node, program }) => (program ? undefined : () => flip(node)), of: (row) => (row.program ? record.of(row) : [inMenu(row.node)]) };
   const chosen = rows?.data.find((row) => programKey(row) === table.chosen);
   const closeButtons = () => setButtons((now) => now && { ...now, open: false });
   const add = () => { land(undefined); table.addRow((n) => blankProgram(chosen, n)); };

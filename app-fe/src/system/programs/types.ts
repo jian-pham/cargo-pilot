@@ -11,6 +11,8 @@ export type Program = {
   sold: boolean;
   /** Which page of the tenants' site it opens, such as `modules/master/partner`. */
   page: string | null;
+  /** What the address shows instead of the code, such as `partners`. */
+  url: string | null;
   /** How many packages have it. */
   packages: number;
   /** Added by a system administrator, not by a release. Only such a one can be deleted, and get other buttons. */

@@ -4,6 +4,7 @@ import dev.cargopilot.catalog.config.CatalogCopy;
 import dev.cargopilot.catalog.constant.AuditAction;
 import dev.cargopilot.catalog.constant.CatalogDatabase;
 import dev.cargopilot.catalog.constant.CatalogError;
+import dev.cargopilot.catalog.dto.ChangedProgram;
 import dev.cargopilot.catalog.dto.NewControl;
 import dev.cargopilot.catalog.dto.NewProgram;
 import dev.cargopilot.catalog.dto.PackageUses;
@@ -29,7 +30,10 @@ import dev.cargopilot.platform.api.MenuLayer;
 import dev.cargopilot.platform.api.MenuNode;
 import dev.cargopilot.platform.api.MenuValues;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -74,9 +78,13 @@ class ProgramServiceImpl implements ProgramService {
     public List<SystemProgramResponse> list() {
         var listed = programs.findAllByOrderByName();
         var codes = listed.stream().map(Program::getCode).collect(Collectors.toSet());
-        // Empty until the database of a company was opened: only those have the menu of the product.
-        var reserved = copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && !codes.contains(node.code())).map(mapper::toReserved);
-        return Stream.concat(answers(listed).stream(), reserved).toList();
+        return Stream.concat(answers(listed).stream(), reserved(codes).values().stream().map(mapper::toReserved)).toList();
+    }
+
+    /** By code, in the order of the menu. Empty until the database of a company was opened: only those have the menu of the product. */
+    private Map<String, MenuNode> reserved(Set<String> known) {
+        return copy.menu().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && !known.contains(node.code()))
+                .collect(Collectors.toMap(MenuNode::code, Function.identity(), (one, other) -> one, LinkedHashMap::new));
     }
 
     @Override
@@ -84,6 +92,7 @@ class ProgramServiceImpl implements ProgramService {
     public SystemProgramResponse change(String code, ProgramChange body) {
         var program = programs.findByCode(code).orElseThrow(() -> Problem.notFound("program", code));
         Problem.checkVersion(body.version(), program.getVersion());
+        requireFreeUrl(body.url(), code);
         apply(program, body);
         return answers(List.of(program)).getFirst();
     }
@@ -93,8 +102,16 @@ class ProgramServiceImpl implements ProgramService {
     public List<SystemProgramResponse> save(ProgramChanges body) {
         var known = programs.findAllByOrderByName().stream().collect(Collectors.toMap(Program::getCode, Function.identity()));
         check(body, known);
-        body.changed().forEach(row -> apply(known.get(row.code()), row.change()));
-        var added = body.added().reversed().stream().map(row -> insert(row)).toList();
+        var reserved = reserved(known.keySet());
+        body.changed().forEach(row -> {
+            if (known.containsKey(row.code())) {
+                apply(known.get(row.code()), row.change());
+            } else {
+                var name = Objects.requireNonNullElse(row.name(), reserved.get(row.code()).name());
+                known.put(row.code(), insert(new NewProgram(row.code(), name, row.page(), row.url(), row.controls()), Boolean.TRUE.equals(row.active())));
+            }
+        });
+        var added = body.added().reversed().stream().map(row -> insert(row, true)).toList();
         body.deleted().forEach(row -> remove(known.get(row.code())));
         return answers(Stream.concat(added.reversed().stream(), body.changed().stream().map(row -> known.get(row.code()))).toList());
     }
@@ -104,6 +121,7 @@ class ProgramServiceImpl implements ProgramService {
         var wrong = new ArrayList<FieldError>();
         var stale = new ArrayList<FieldError>();
         var seen = new HashSet<String>();
+        var reserved = reserved(known.keySet());
         // Also those that other rows of this table take.
         var codes = new HashSet<>(known.keySet());
         var taken = new HashSet<String>();
@@ -111,9 +129,12 @@ class ProgramServiceImpl implements ProgramService {
             var row = body.changed().get(i);
             var program = known.get(row.code());
             String name = "changed[" + i + "]";
-            if (program == null || !seen.add(row.code())) {
+            boolean takesOver = program == null && row.version() == null && reserved.containsKey(row.code());
+            if (program == null && !takesOver || !seen.add(row.code())) {
                 wrong.add(FieldError.of(name + ".code", FieldError.INVALID));
-            } else if (program.getVersion() != row.version()) {
+            } else if (takesOver) {
+                checkReserved(name, row, codes, taken, wrong);
+            } else if (!Objects.equals(program.getVersion(), row.version())) {
                 stale.add(FieldError.of(name + ".version", FieldError.STALE));
             } else {
                 try {
@@ -162,11 +183,56 @@ class ProgramServiceImpl implements ProgramService {
                 }
             }
         }
+        checkUrls(body, known, wrong);
         if (!wrong.isEmpty()) {
             throw Problem.fields(wrong);
         }
         if (!stale.isEmpty()) {
             throw Problem.stale(stale);
+        }
+    }
+
+    /** One that the product only reserves gets what a new program gets. */
+    private void checkReserved(String name, ChangedProgram row, Set<String> codes, Set<String> taken, List<FieldError> wrong) {
+        if (!codes.add(row.code())) {
+            wrong.add(FieldError.of(name + ".code", FieldError.IN_USE));
+        }
+        if (row.newCode() != null && !row.newCode().equals(row.code())) {
+            wrong.add(FieldError.of(name + ".newCode", FieldError.INVALID));
+        }
+        try {
+            MenuLayer.name(row.name());
+            checkButtons(row.code(), Objects.requireNonNullElse(row.controls(), List.of()), taken);
+        } catch (Problem refused) {
+            wrong.addAll(refused.inRow(name, "controls"));
+        }
+    }
+
+    /** As they are after the save, so that two programs can change places. */
+    private static void checkUrls(ProgramChanges body, Map<String, Program> known, List<FieldError> wrong) {
+        var urls = new HashMap<String, String>();
+        known.values().forEach(program -> urls.put(program.getCode(), Objects.requireNonNullElse(program.getUrl(), "")));
+        body.changed().stream().filter(row -> row.url() != null).forEach(row -> urls.put(row.code(), row.url()));
+        body.deleted().forEach(row -> urls.remove(row.code()));
+        var all = Stream.concat(urls.values().stream(), body.added().stream().map(NewProgram::url).filter(Objects::nonNull)).toList();
+        for (int i = 0; i < body.changed().size(); i++) {
+            checkUrl("changed[" + i + "].url", body.changed().get(i).url(), all, wrong);
+        }
+        for (int i = 0; i < body.added().size(); i++) {
+            checkUrl("added[" + i + "].url", body.added().get(i).url(), all, wrong);
+        }
+    }
+
+    private static void checkUrl(String field, String url, List<String> all, List<FieldError> wrong) {
+        if (url != null && !url.isEmpty() && Collections.frequency(all, url) > 1) {
+            wrong.add(FieldError.of(field, FieldError.IN_USE));
+        }
+    }
+
+    /** @param code of the program that may have it */
+    private void requireFreeUrl(String url, String code) {
+        if (url != null && !url.isEmpty() && programs.findAllByOrderByName().stream().anyMatch(other -> url.equals(other.getUrl()) && !other.getCode().equals(code))) {
+            throw Problem.field("url", FieldError.IN_USE);
         }
     }
 
@@ -211,6 +277,9 @@ class ProgramServiceImpl implements ProgramService {
         }
         if (body.page() != null) {
             program.setPage(body.page());
+        }
+        if (body.url() != null) {
+            program.setUrl(body.url());
         }
         // Flushed here so that the answer carries the new version.
         programs.flush();
@@ -286,10 +355,11 @@ class ProgramServiceImpl implements ProgramService {
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public SystemProgramResponse add(NewProgram body) {
-        return answers(List.of(insert(body))).getFirst();
+        requireFreeUrl(body.url(), body.code());
+        return answers(List.of(insert(body, true))).getFirst();
     }
 
-    private Program insert(NewProgram body) {
+    private Program insert(NewProgram body, boolean active) {
         String code = body.code();
         requireGroup("code", code);
         requireFree(code);
@@ -297,6 +367,8 @@ class ProgramServiceImpl implements ProgramService {
         forget(code);
         var program = new Program(code, MenuLayer.name(body.name()), endOf(code));
         program.setPage(body.page());
+        program.setUrl(body.url());
+        program.setActive(active);
         var added = programs.saveAndFlush(program);
         buttons.replace(code, buttonsOf(body));
         audit.add(AuditAction.ADD_PROGRAM, null, null, factsOf(added));

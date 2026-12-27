@@ -39,7 +39,7 @@ function reset() {
     links: new Map([['expired', null]]),
     // What the menu showed before it could say so. Every other program is out of it until somebody shows it.
     settings: new Map(['SHIPMENT', 'FREIGHT', 'INVOICE', 'MDM_CMP_PTN', 'MDM_LOC_LCN'].map((code) => [`PROGRAM:${code}`, { hidden: false, version: 0 }])), off: new Map(), added: [],
-    roles: [['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
+    roles: [['ACCOUNTANT', 'Accounting', ['partner:read']], ['OPERATOR', 'Operation', ['partner:read']], ['VIEWER', 'Read only', ['partner:read']]].map(([code, name, given]) => ({ code, name, given, version: 0 })),
     customers: [{ id: 1, code: 'DEMO', name: 'Demo Logistics Group', contact: 'owner@demo.example', state: 'ACTIVE', version: 0 },
       ...Array.from({ length: 60 }, (_, i) => ({ id: 10 + i, code: `CUST${String(i + 1).padStart(2, '0')}`, name: `Customer ${i + 1}`, contact: null, state: 'ACTIVE', version: 0 }))],
     packages: [{ id: 1, code: 'BASIC', name: 'Basic', maxUsers: 5, programs: ['MDM_CMP_PTN'], version: 0 }, { id: 2, code: 'PROFESSIONAL', name: 'Professional', maxUsers: 50, programs: ['MDM_CMP_PTN', 'SHIPMENT', 'FREIGHT', 'INVOICE'], version: 0 }],
@@ -78,10 +78,11 @@ function node(kind, code) {
 }
 const menu = () => [...base().map((n) => `${n.kind}:${n.code}`), ...[...db.settings.keys()].filter((key) => !productOf(...key.split(':')))].map((key) => node(...key.split(':')));
 const PAGES = { MDM_CMP_PTN: 'modules/master/partner', MDM_LOC_LCN: 'modules/master/location', ADM_ORG_USR: 'modules/platform/users', ADM_ORG_OFC: 'modules/platform/offices', ADM_ORG_ROL: 'modules/platform/roles' };
+const URLS = { MDM_CMP_PTN: 'partners', MDM_LOC_LCN: 'locations', ADM_ORG_USR: 'users', ADM_ORG_OFC: 'offices', ADM_ORG_ROL: 'roles' };
 const programs = () => base().filter((n) => n.kind === 'PROGRAM').map(({ code, name, fixed, reserved = false, controls: own }) => {
-  if (reserved) return { code, name, active: false, fixed: false, own: false, reserved, sold: false, page: null, packages: 0, controls: [], version: null };
+  if (reserved) return { code, name, active: false, fixed: false, own: false, reserved, sold: false, page: null, url: null, packages: 0, controls: [], version: null };
   const controls = own ?? [['read', 'Open', 'Mở'], ['write', 'Save', 'Lưu']].map(([what, name, vi]) => ({ code: `${{ MDM_CMP_PTN: 'partner', ADM_ORG_USR: 'user', ADM_ORG_OFC: 'office', ADM_ORG_ROL: 'role', MDM_LOC_LCN: 'location' }[code] ?? code.toLowerCase()}:${what}`, name, names: { vi } }));
-  return { code, name, active: true, fixed, own: !!own, reserved, sold: !fixed, page: PAGES[code] ?? null, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
+  return { code, name, active: true, fixed, own: !!own, reserved, sold: !fixed, page: PAGES[code] ?? null, url: URLS[code] ?? null, controls, version: 0, ...db.off.get(code), packages: db.packages.filter((p) => p.programs.includes(code)).length };
 });
 const invalid = (name, code = 'invalid') => { throw new Refusal(400, 'validation', [{ name, code }]); };
 /** A name in a language that is not supported is refused, unless it is there already. */
@@ -104,7 +105,7 @@ function buttonsOf(program, list = []) {
   if (list.length && !seen.has(`${thing}:read`)) invalid('controls');
   return list.map(({ code, name, names }) => ({ code, name: name.trim(), names: names ?? {} }));
 }
-const programFacts = ({ code, name, active, page, controls }) => ({ code, name, active, page, controls: controls.map((c) => `${c.code} (${c.name})`).join(', ') });
+const programFacts = ({ code, name, active, page, url, controls }) => ({ code, name, active, page, url, controls: controls.map((c) => `${c.code} (${c.name})`).join(', ') });
 /** Keeps what differs from the product. */
 function setMenu(kind, code, body) {
   const key = `${kind}:${code}`, product = productOf(kind, code), { version = null, ...own } = db.settings.get(key) ?? {};
@@ -188,7 +189,7 @@ const wrongCode = (code) => {
 };
 const wrongNewCode = (p, code) => (!p.own ? 'programOfProduct' : wrongCode(code) ?? (programs().some((other) => !other.reserved && other.code === code) ? 'inUse' : undefined));
 /** Takes over what was sent for one program, with its buttons and its place in the menu when the code is another one. */
-function changeProgram(id, { newCode = id, name, active, page, version }) {
+function changeProgram(id, { newCode = id, name, active, page, url, version }) {
   const old = programs().find((p) => p.code === id);
   if (newCode !== id) {
     const parentCode = newCode.slice(0, 7), moves = parentCode !== id.slice(0, 7), sortOrder = moves && endOf(parentCode);
@@ -199,17 +200,17 @@ function changeProgram(id, { newCode = id, name, active, page, version }) {
     db.off.delete(id);
     for (const pack of db.packages) pack.programs = pack.programs.map((code) => (code === id ? newCode : code));
   }
-  db.off.set(newCode, { page: page === undefined ? old.page : page || null, name: name?.trim() ?? old.name, active: active ?? old.active, version: version + 1 });
+  db.off.set(newCode, { page: page === undefined ? old.page : page || null, url: url === undefined ? old.url : url || null, name: name?.trim() ?? old.name, active: active ?? old.active, version: version + 1 });
   const made = programs().find((p) => p.code === newCode);
   add('CHANGE_PROGRAM', null, programFacts(old), programFacts(made));
   return made;
 }
-function addProgram({ code, name, page, controls = [] }) {
+function addProgram({ code, name, page, url, controls = [] }) {
   const parentCode = code.slice(0, 7), sortOrder = endOf(parentCode);
   db.settings.delete(`PROGRAM:${code}`);
   db.off.delete(code);
   db.added.push({ kind: 'PROGRAM', code, parentCode, name: name.trim(), names: {}, icon: null, sortOrder, hidden: true, fixed: false, controls: buttonsOf(code, controls) });
-  if (page) db.off.set(code, { page });
+  if (page || url) db.off.set(code, { page: page || null, url: url || null });
   const made = programs().find((p) => p.code === code);
   add('ADD_PROGRAM', null, null, programFacts(made));
   return made;
@@ -304,8 +305,10 @@ const ROUTES = [
   }],
   ['POST', '/programs/changes', ({ body: { added = [], changed, deleted = [] } }) => {
     const one = (code) => programs().find((p) => p.code === code && !p.reserved);
+    // One that the product only reserves is added by its first change.
+    const reserved = (code, version) => version === null && !one(code) && programs().some((p) => p.code === code);
     const wrong = changed.flatMap((row, i) => [
-      ...(one(row.code) ? [] : [['code', 'invalid']]), ...(row.name !== undefined && !row.name?.trim() ? [['name', 'NotBlank']] : []), ...(one(row.code)?.fixed && row.active === false ? [['active', 'menuNeeded']] : []),
+      ...(one(row.code) || reserved(row.code, row.version) ? [] : [['code', 'invalid']]), ...(row.name !== undefined && !row.name?.trim() ? [['name', 'NotBlank']] : []), ...(one(row.code)?.fixed && row.active === false ? [['active', 'menuNeeded']] : []),
       ...(one(row.code) && row.newCode && row.newCode !== row.code && wrongNewCode(one(row.code), row.newCode) ? [['newCode', wrongNewCode(one(row.code), row.newCode)]] : []),
     ].map(([field, code]) => ({ name: `changed[${i}].${field}`, code })));
     deleted.forEach(({ code }, i) => { const p = one(code); const why = !p ? 'invalid' : !p.own ? 'programOfProduct' : p.packages ? 'programInPackage' : null; if (why) wrong.push({ name: `deleted[${i}].code`, code: why }); });
@@ -322,8 +325,8 @@ const ROUTES = [
       }
     };
     changed.forEach(({ code, controls }, i) => {
-      if (!controls || !one(code)) return;
-      if (one(code).own) buttonsIn(`changed[${i}]`, code, controls); else wrong.push({ name: `changed[${i}].controls`, code: 'programOfProduct' });
+      if (!controls) return;
+      if (!one(code) || one(code).own) buttonsIn(`changed[${i}]`, code, controls); else wrong.push({ name: `changed[${i}].controls`, code: 'programOfProduct' });
     });
     added.forEach(({ code, name, controls = [] }, i) => {
       buttonsIn(`added[${i}]`, code, controls);
@@ -331,10 +334,24 @@ const ROUTES = [
       if (why) wrong.push({ name: `added[${i}].code`, code: why });
       if (!name?.trim()) wrong.push({ name: `added[${i}].name`, code: 'NotBlank' });
     });
+    // As they are after the save.
+    const urls = new Map(programs().map((p) => [p.code, p.url]));
+    for (const { code, url } of changed) if (url !== undefined) urls.set(code, url);
+    for (const { code } of deleted) urls.delete(code);
+    const all = [...urls.values(), ...added.map(({ url }) => url)];
+    for (const [name, rows] of [['changed', changed], ['added', added]]) {
+      rows.forEach(({ url }, i) => { if (url && all.filter((other) => other === url).length > 1) wrong.push({ name: `${name}[${i}].url`, code: 'inUse' }); });
+    }
     if (wrong.length) throw new Refusal(400, 'validation', wrong);
-    const stale = changed.flatMap((row, i) => (one(row.code).version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
+    const stale = changed.flatMap((row, i) => (!one(row.code) || one(row.code).version === row.version ? [] : [{ name: `changed[${i}].version`, code: 'staleVersion' }]));
     if (stale.length) throw new Refusal(409, 'staleVersion', stale);
-    const made = changed.map(({ code, ...row }) => { if (row.controls) setButtons(code, row.controls); return changeProgram(code, row); });
+    const made = changed.map(({ code, ...row }) => {
+      if (!one(code)) {
+        addProgram({ code, ...row, name: row.name ?? programs().find((p) => p.code === code).name });
+        db.off.set(code, { ...db.off.get(code), active: row.active === true });
+        return one(code);
+      }
+      if (row.controls) setButtons(code, row.controls); return changeProgram(code, row); });
     // The newest stands first in the table.
     const typed = added.toReversed().map(addProgram).toReversed();
     for (const { code } of deleted) deleteProgram(code);
