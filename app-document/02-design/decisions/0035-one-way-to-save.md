@@ -1,7 +1,7 @@
 # 0035. Every record is saved the same way, with a before and an after
 
 - **Date:** 2026-12-27
-- **Status:** Proposed, a sketch waiting for the owner. Nothing here is built. The owner asked for one base for every save, with logic before and after it.
+- **Status:** Accepted, 2026-12-27. The owner asked for one base for every save, with logic before and after it, and approved this with the recommended answers.
 
 ## Context
 
@@ -58,25 +58,17 @@ one row. Deleting has its own check and its own after, in the same frame.
 
 ## How it looks in code
 
-A sketch, to show the size of it. The names may change.
+`Saves`, `SaveSteps` and `Saving` are in `common/saving`. All that is special about a partner:
 
 ```java
-// common: written once
-public interface SaveSteps<N, C, E extends BaseEntity> {
-    String program();                                 // whose rules count: "MDM_CMP_PTN"
-    E create(N body);                                 // 2, for a new record
-    void change(E record, C body);                    // 2, for a stored one
-    default void check(Saving<E> saving) {}           // 3: saving.wrong("taxId", MISSING)
-    default void writeLines(Saving<E> saving) {}      // 4: its own lines, such as containers
-    default void after(Saving<E> saving) {}           // 5: saving.tell("partner.saved", payload)
-}
-
-// master: all that is special about a partner
 @Component
 class TradePartnerSave implements SaveSteps<PartnerRequest, PartnerRequest, TradePartner> {
-    public String program() { return "MDM_CMP_PTN"; }
+    // the constructor
+    public String name() { return "trade partner"; }
+    public TradePartnerRepository repository() { return repository; }
     public TradePartner create(PartnerRequest body) { return mapper.toEntity(body); }
     public void change(TradePartner partner, PartnerRequest body) { mapper.update(partner, body); }
+    // check, writeLines and after when there is something to do; find when the record must be locked
 }
 
 // and its service
@@ -86,11 +78,11 @@ public PartnerResponse update(long id, PartnerRequest body) {
 }
 ```
 
-- `Saving` holds the record, the declared fields **as they were before**, who is calling, and what is wrong so far. So a check can ask "was it changed?".
+- `Saving` holds the record and what is wrong so far. With the rules it also gets the declared fields **as they were before**, so that a check can ask "was it changed?".
 - The service still opens the transaction, because the catalog has another database than the companies. The frame refuses to run without one.
 - History stays with Hibernate ([ADR 0019](0019-history-of-changes.md)), and `Idempotency-Key` ([ADR 0023](0023-saving-twice.md)) gets one place to be checked, before step 1.
 - `common` knows the steps and no rule of the business ([ADR 0005](0005-modular-monolith.md)). It asks for the rules through an interface, as it does for settings.
-- A test fails when a service writes a business record in another way. Exceptions, such as sessions, are listed in it.
+- `ModuleBoundariesTest` fails when a class outside its list writes with a repository. It does not see a record that is changed in a transaction and never saved by name.
 
 ## Examples
 
@@ -102,6 +94,13 @@ public PartnerResponse update(long id, PartnerRequest body) {
 | After | Nothing | The booking gets its new state through the save of bookings; an event for EDI |
 
 The second column shows the shape only. How bills and shipments work is not decided.
+
+## State
+
+**Built:** the frame for one record, with partners and locations on it. A change to the record in step 5 is noticed by its version, and the whole save is refused. That also ends a circle of saves.
+A location now names all its wrong fields at once instead of the first.
+
+**Not built:** rules, warnings, the values from before, a whole table, deleting, and `Idempotency-Key`. No record has lines or an "after" yet: only tests run those two steps.
 
 ## Order of work
 
@@ -129,9 +128,9 @@ The second column shows the shape only. How bills and shipments work is not deci
   ask for the same record have to be written with that in mind.
 - A long chain of "after" makes one long transaction with many locks. What can wait goes through the outbox instead.
 
-## Open questions
+## Answered by the owner on 2026-12-27
 
-1. **May a rule set on a screen also act after a save, from the start?** Recommended: not yet. The step is there, but nothing sends mail today, and nothing but EDI reads the outbox. The first action
+1. A rule set on a screen does not act after a save yet. The step is there, but nothing sends mail today, and nothing but EDI reads the outbox. The first action
    comes with the first real case.
-2. **Do actions such as "confirm" or "issue an invoice" take the same way?** Recommended: yes, with their own before and after, because most rules of a business screen belong to them. Built with
+2. Actions such as "confirm" or "issue an invoice" take the same way, with their own before and after, because most rules of a business screen belong to them. Built with
    the first such action.

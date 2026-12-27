@@ -85,6 +85,13 @@ class LocationsTest extends CompanyTest {
     }
 
     @Test
+    void everythingThatIsWrongIsSaidAtOnce() throws Exception {
+        var reply = call("POST", PATH, token("acme", "admin"), OWN.formatted("X-WRONG", "\"ZZ\"", "\"SEAPORT\"").replace(SAIGON, "Nowhere/City"));
+        assertThat(reply.status()).isEqualTo(400);
+        assertThat(reply.body().path("fields").findValuesAsString("name")).containsExactlyInAnyOrder("country", "kinds", "timeZone");
+    }
+
+    @Test
     void ac4ATimeZoneIsAPlace() throws Exception {
         String admin = token("acme", "admin");
         for (String zone : List.of("", "+7", "+07:00", "UTC+7", "Etc/GMT-7", "Nowhere/City")) {

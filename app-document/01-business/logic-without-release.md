@@ -1,7 +1,7 @@
 # Logic without a release
 
-- **Status:** Draft. Asked for by the owner on 2026-12-27. Nothing of it is built.
-- **Technical side:** [One way to save](../02-design/decisions/0035-one-way-to-save.md), a proposal
+- **Status:** Approved by the owner on 2026-12-27. No rule can be set yet: only the way to save, on which rules will stand, is built.
+- **Technical side:** [One way to save](../02-design/decisions/0035-one-way-to-save.md)
 
 ## Goal
 
@@ -32,7 +32,7 @@ Every save has a before and an after. Logic is added there, never in the middle.
 
 | When | What a rule can do | Now |
 | --- | --- | --- |
-| **Before saving** | Fill in an empty field, refuse, warn and let the user go on | Proposed for the first version |
+| **Before saving** | Fill in an empty field, refuse, warn and let the user go on | The first version |
 | **After saving** | Start an action from a list, such as sending a mail or telling another system | Later, with the first real case. Nothing sends mail today |
 
 When a button can be pressed is part of [Buttons](buttons.md).
@@ -83,8 +83,11 @@ System administrators only.
 - **AC-6** Given a rule for company A only, when a user of company B saves the same values, then the rule does not count.
 - **AC-7** Given a rule that fills in a field and one that refuses when it is empty, then the record is saved with the value.
 
-## Open questions
+## Answered by the owner on 2026-12-27
 
-1. **Where to begin?** Proposed: partners, because that screen exists.
-2. **May a rule count for chosen companies only?** Proposed: yes, from the start. Companies differ here sooner than in their buttons, and adding it later changes every stored rule.
-3. **Which real cases come from the work?** Two or three show whether these comparisons are enough, or whether an action after saving must come earlier.
+1. Rules begin with partners, because that screen exists.
+2. A rule can count for chosen companies only, from the start. Companies differ here sooner than in their buttons, and adding it later would change every stored rule.
+
+## Open question
+
+1. **Which real cases come from the work?** Two or three show whether these comparisons are enough, or whether an action after saving must come earlier.

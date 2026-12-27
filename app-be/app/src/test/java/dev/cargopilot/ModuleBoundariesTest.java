@@ -22,7 +22,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.error.ErrorController;
@@ -182,6 +184,23 @@ class ModuleBoundariesTest {
                 .filter(type -> type.getRawInterfaces().stream().noneMatch(i -> i.getSimpleName().concat("Impl").equals(type.getSimpleName())))
                 .map(JavaClass::getName).toList();
         assertThat(alone).isEmpty();
+    }
+
+    /** ADR 0035. Whoever moves one of these to Saves takes it off the list; a new service is never added to write a business record. */
+    @Test
+    void aBusinessRecordIsSavedOnlyThroughSaves() {
+        var writers = classes.stream().filter(type -> partOf(type).length() > 0 && !partOf(type).equals("common"))
+                .filter(type -> type.getMethodCallsFromSelf().stream().anyMatch(call -> call.getTargetOwner().isAssignableTo(Repository.class)
+                        && Set.of("save", "saveAll", "saveAndFlush", "saveAllAndFlush", "flush").contains(call.getTarget().getName())))
+                .map(JavaClass::getSimpleName).collect(Collectors.toCollection(TreeSet::new));
+        assertThat(writers).containsExactlyInAnyOrder(
+                // Still to be moved.
+                "AdministratorServiceImpl", "CustomerServiceImpl", "OfficeServiceImpl", "PackageServiceImpl", "ProgramServiceImpl", "RoleServiceImpl",
+                "UserServiceImpl",
+                // Settings, the menu, companies, logs and jobs: not decided yet which of them count as business records.
+                "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupJob", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
+                "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
+                "SubscriptionPeriods", "SystemSettingServiceImpl", "TenantAnswers", "TenantServiceImpl", "TenantSetupServiceImpl");
     }
 
     private Stream<JavaClass> entities() {

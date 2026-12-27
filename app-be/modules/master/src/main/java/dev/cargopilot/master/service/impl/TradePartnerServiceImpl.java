@@ -1,10 +1,10 @@
 package dev.cargopilot.master.service.impl;
 
-import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.saving.Saves;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.master.api.PartnerLookup;
 import dev.cargopilot.master.api.PartnerRef;
@@ -33,12 +33,17 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     private final TradePartnerMapper mapper;
     private final History history;
     private final CompanySettings settings;
+    private final Saves saves;
+    private final TradePartnerSave steps;
 
-    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper, History history, CompanySettings settings) {
+    TradePartnerServiceImpl(TradePartnerRepository partners, TradePartnerMapper mapper, History history, CompanySettings settings, Saves saves,
+            TradePartnerSave steps) {
         this.partners = partners;
         this.mapper = mapper;
         this.history = history;
         this.settings = settings;
+        this.saves = saves;
+        this.steps = steps;
     }
 
     @Override
@@ -60,16 +65,13 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     @Override
     @Transactional
     public PartnerResponse create(PartnerRequest body) {
-        return save(mapper.toEntity(body));
+        return mapper.toResponse(saves.create(steps, body));
     }
 
     @Override
     @Transactional
     public PartnerResponse update(long id, PartnerRequest body) {
-        var partner = existing(id);
-        Problem.checkVersion(body.version(), partner.getVersion());
-        mapper.update(partner, body);
-        return save(partner);
+        return mapper.toResponse(saves.change(steps, id, body.version(), body));
     }
 
     @Override
@@ -83,12 +85,7 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
                 .collect(Collectors.toMap(PartnerRef::id, Function.identity()));
     }
 
-    private PartnerResponse save(TradePartner partner) {
-        // Flushed here so that the answer carries the new version and a refusal by the database surfaces.
-        return mapper.toResponse(partners.saveAndFlush(partner));
-    }
-
     private TradePartner existing(long id) {
-        return partners.findById(id).orElseThrow(() -> Problem.notFound("trade partner", id));
+        return steps.find(id);
     }
 }

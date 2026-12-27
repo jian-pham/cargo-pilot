@@ -1,19 +1,15 @@
 package dev.cargopilot.master.service.impl;
 
-import dev.cargopilot.common.error.FieldError;
-import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.history.History;
 import dev.cargopilot.common.i18n.Countries;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.saving.Saves;
 import dev.cargopilot.common.settings.CompanySettings;
-import dev.cargopilot.common.time.TimeZones;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.master.api.LocationLookup;
 import dev.cargopilot.master.api.LocationRef;
-import dev.cargopilot.master.constant.LocationCode;
-import dev.cargopilot.master.constant.LocationKind;
 import dev.cargopilot.master.dto.LocationChange;
 import dev.cargopilot.master.dto.LocationFilter;
 import dev.cargopilot.master.dto.LocationResponse;
@@ -26,14 +22,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Rule numbers: app-document/01-business/locations.md. */
 @Service
 @Transactional(readOnly = true)
 class LocationServiceImpl implements LocationService, LocationLookup {
@@ -43,12 +37,16 @@ class LocationServiceImpl implements LocationService, LocationLookup {
     private final LocationMapper mapper;
     private final History history;
     private final CompanySettings settings;
+    private final Saves saves;
+    private final LocationSave steps;
 
-    LocationServiceImpl(LocationRepository locations, LocationMapper mapper, History history, CompanySettings settings) {
+    LocationServiceImpl(LocationRepository locations, LocationMapper mapper, History history, CompanySettings settings, Saves saves, LocationSave steps) {
         this.locations = locations;
         this.mapper = mapper;
         this.history = history;
         this.settings = settings;
+        this.saves = saves;
+        this.steps = steps;
     }
 
     @Override
@@ -72,16 +70,13 @@ class LocationServiceImpl implements LocationService, LocationLookup {
     @Override
     @Transactional
     public LocationResponse create(NewLocation body) {
-        return save(mapper.toEntity(body, checked(body.code(), body.country(), body.kinds(), body.timeZone())));
+        return mapper.toResponse(saves.create(steps, body));
     }
 
     @Override
     @Transactional
     public LocationResponse update(long id, LocationChange body) {
-        var location = existing(id);
-        Problem.checkVersion(body.version(), location.getVersion());
-        mapper.update(location, body, checked(location.getCode(), body.country(), body.kinds(), body.timeZone()));
-        return save(location);
+        return mapper.toResponse(saves.change(steps, id, body.version(), body));
     }
 
     @Override
@@ -94,34 +89,7 @@ class LocationServiceImpl implements LocationService, LocationLookup {
         return locations.findAllById(ids).stream().map(mapper::toRef).collect(Collectors.toMap(LocationRef::id, Function.identity()));
     }
 
-    /** Refuses what the form of each value alone does not show, and answers the country. */
-    private static String checked(String code, String country, Set<LocationKind> kinds, String timeZone) {
-        boolean own = LocationCode.isOwn(code);
-        String result = own ? country : LocationCode.countryOf(code);
-        if (own && country == null) {
-            throw Problem.field("country", FieldError.MISSING);
-        }
-        // Rule 3. In a UN/LOCODE the wrong country is a wrong code.
-        require(Countries.exists(result), own ? "country" : "code");
-        require(country == null || country.equals(result), "country");
-        // Rule 2.
-        require(!own || kinds.equals(Set.of(LocationKind.INLAND)), "kinds");
-        require(TimeZones.find(timeZone).isPresent(), "timeZone");
-        return result;
-    }
-
-    private static void require(boolean right, String field) {
-        if (!right) {
-            throw Problem.field(field, FieldError.INVALID);
-        }
-    }
-
-    private LocationResponse save(Location location) {
-        // Flushed here so that the answer carries the new version and a refusal by the database surfaces.
-        return mapper.toResponse(locations.saveAndFlush(location));
-    }
-
     private Location existing(long id) {
-        return locations.findById(id).orElseThrow(() -> Problem.notFound("location", id));
+        return steps.find(id);
     }
 }

@@ -77,7 +77,7 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
 /** The word before a number, as in "users AC-3" or `andTenantsAc9`, and the document it means. */
 const FEATURES = {
   history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',
-  users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment', locations: 'locations', buttons: 'buttons',
+  users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment', locations: 'locations', buttons: 'buttons', logic: 'logic-without-release',
 };
 /** What a number without a word means in these files. The first match counts. */
 const DEFAULTS = [

@@ -1,0 +1,39 @@
+package dev.cargopilot.master.service.impl;
+
+import dev.cargopilot.common.saving.SaveSteps;
+import dev.cargopilot.master.dto.PartnerRequest;
+import dev.cargopilot.master.entity.TradePartner;
+import dev.cargopilot.master.mapper.TradePartnerMapper;
+import dev.cargopilot.master.repository.TradePartnerRepository;
+import org.springframework.stereotype.Component;
+
+@Component
+class TradePartnerSave implements SaveSteps<PartnerRequest, PartnerRequest, TradePartner> {
+    private final TradePartnerRepository repository;
+    private final TradePartnerMapper mapper;
+
+    TradePartnerSave(TradePartnerRepository repository, TradePartnerMapper mapper) {
+        this.repository = repository;
+        this.mapper = mapper;
+    }
+
+    @Override
+    public String name() {
+        return "trade partner";
+    }
+
+    @Override
+    public TradePartnerRepository repository() {
+        return repository;
+    }
+
+    @Override
+    public TradePartner create(PartnerRequest body) {
+        return mapper.toEntity(body);
+    }
+
+    @Override
+    public void change(TradePartner partner, PartnerRequest body) {
+        mapper.update(partner, body);
+    }
+}

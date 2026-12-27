@@ -49,7 +49,8 @@ A test fails when a class is in another package, or when an arrow goes another w
 | What the company set | `CompanySettings`, by the code of the screen and the name of the [setting](settings.md) | A constant, or a query |
 | Limits of a list | `PageLimits` | Numbers |
 | A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
-| Two people editing | `Problem.checkVersion(sent, stored)` | |
+| Saving a business record | `Saves`, with a `{Record}Save` of the module that says what is special: see below | `repository.save` in a service |
+| Two people editing | `Saves` checks it. In a service that is not moved yet: `Problem.checkVersion(sent, stored)` | |
 | Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language. A system administrator has no tenant, office or permissions | Reading them from the body |
 | A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
 | A time in a request | `Instant` in the DTO; it arrives as epoch milliseconds | Text |
@@ -69,6 +70,15 @@ A test fails when a class is in another package, or when an arrow goes another w
    `ADMIN` has it at once; other roles get it from the administrator of each company.
 4. A row in [API](api.md). Without it a test fails.
 5. A text in `messages/en` and `messages/vi` for each new error code. Without it a test fails.
+
+## Save a record
+
+Every business record goes through `Saves` ([ADR 0035](decisions/0035-one-way-to-save.md)). `LocationSave` is the example.
+
+1. A class `{Record}Save` in `service.impl`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
+2. `create` and `change` copy and fill in, and refuse nothing. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
+3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
+4. The service calls `saves.create` or `saves.change` in a method with `@Transactional`.
 
 ## Add a function for buttons
 

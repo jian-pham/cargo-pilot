@@ -16,6 +16,8 @@ and state of each feature.
   another only through its `api` package. No SQL or foreign key crosses schemas. `common` holds no business rule.
 - Every backend module has the packages in `app-document/02-design/backend.md` and no others. A service is an interface with a
   `ServiceImpl`; JPA first; MapStruct; enums and constants before literals.
+- A business record is saved only through `Saves` (ADR 0035), with a `{Record}Save` in `service.impl`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
+  customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
   and its text in `messages/en` and `messages/vi`.
 - A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean. `catalog` has none: its schema is in the catalog database only.
