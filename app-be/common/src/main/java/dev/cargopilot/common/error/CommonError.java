@@ -19,6 +19,8 @@ public enum CommonError implements ErrorCode {
     METHOD_NOT_ALLOWED(405, "methodNotAllowed"),
     CONFLICT(409, "conflict"),
     STALE_VERSION(409, "staleVersion"),
+    /** A rule of the system administrator warns. The fields say which, and the caller can accept them. */
+    WARNINGS_TO_ACCEPT(409, "warningsToAccept"),
     /** Of a company, or of the system: somebody must be left who can let the others in. */
     LAST_ADMINISTRATOR(409, "lastAdministrator"),
     /** An area or group of the menu cannot be deleted while something is in it. */

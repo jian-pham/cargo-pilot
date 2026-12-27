@@ -1,5 +1,6 @@
 package dev.cargopilot.master.service.impl;
 
+import dev.cargopilot.common.rules.RecordFields;
 import dev.cargopilot.common.saving.SaveSteps;
 import dev.cargopilot.master.dto.PartnerRequest;
 import dev.cargopilot.master.entity.TradePartner;
@@ -9,6 +10,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 class TradePartnerSave implements SaveSteps<PartnerRequest, PartnerRequest, TradePartner> {
+    private static final RecordFields<TradePartner> FIELDS = RecordFields.<TradePartner>of("MDM_CMP_PTN", PartnerRequest.class)
+            .text("code", TradePartner::getCode)
+            .text("name", TradePartner::getName)
+            .text("taxId", TradePartner::getTaxId, TradePartner::setTaxId)
+            .text("address", TradePartner::getAddress, TradePartner::setAddress)
+            .text("email", TradePartner::getEmail, TradePartner::setEmail)
+            .yesNo("active", TradePartner::isActive);
+
     private final TradePartnerRepository repository;
     private final TradePartnerMapper mapper;
 
@@ -25,6 +34,11 @@ class TradePartnerSave implements SaveSteps<PartnerRequest, PartnerRequest, Trad
     @Override
     public TradePartnerRepository repository() {
         return repository;
+    }
+
+    @Override
+    public RecordFields<TradePartner> fields() {
+        return FIELDS;
     }
 
     @Override

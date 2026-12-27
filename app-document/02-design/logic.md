@@ -1,6 +1,6 @@
 # Logic of a program: design
 
-- **Status:** Draft, waiting for the owner. Nothing of it is built, except the way to save on which it stands.
+- **Status:** Approved (2026-12-27, by the owner), with values that are typed in for "Try it". Built so far: see [Tasks](#tasks).
 - **Business:** [Logic without a release](../01-business/logic-without-release.md)
 - **Module:** `common/saving`, `catalog`, `master`; `app-fe/src/system/programs` and `app-fe/src/common/api`
 - **Decision:** [ADR 0035](decisions/0035-one-way-to-save.md)
@@ -45,7 +45,7 @@ BEFORE SAVING                                  < All rules            Tax id nee
 ### Try it
 
 It opens below the rule: the fields of a record to type into, "before" and "now", and the result as the user would get it. It uses what stands in the form, also when it is not saved.
-Nothing of any company is read or written (question 1).
+Nothing of any company is read or written.
 
 ### Earlier versions
 
@@ -62,15 +62,15 @@ A list of when, who and what the rule was. "Use this one" puts the old values in
 1. `SaveSteps` of a record names its program and its fields. This is the only place where a developer makes a record ready for rules:
 
 ```java
-public String program() { return "MDM_CMP_PTN"; }
+private static final RecordFields<TradePartner> FIELDS = RecordFields.<TradePartner>of("MDM_CMP_PTN", PartnerRequest.class)
+        .text("code", TradePartner::getCode)                              // can only be asked
+        .text("taxId", TradePartner::getTaxId, TradePartner::setTaxId)    // can be filled in too
+        .yesNo("active", TradePartner::isActive);
 
-public RecordFields<TradePartner> fields() {
-    return RecordFields.of(TradePartner.class)
-            .text("code", TradePartner::getCode)                              // can only be asked
-            .text("taxId", TradePartner::getTaxId, TradePartner::setTaxId)    // can be filled in too
-            .yesNo("active", TradePartner::isActive);
-}
+public RecordFields<TradePartner> fields() { return FIELDS; }
 ```
+
+   The names are those of the request, whose annotations say what may be filled in. A record without `fields()` takes no rules.
 
 2. `Saves` asks for the rules of this company and program, then: keep the values from before, fill in by the source, fill in by rules, check by the source, check by rules, write.
 3. The refusals of the source and those of the rules are answered together. Warnings are only looked at when nothing is refused.
@@ -93,7 +93,7 @@ public RecordFields<TradePartner> fields() {
 | Column | Holds |
 | --- | --- |
 | `program_id`, `number` | Unique together: two administrators who save at once cannot both make number 7 |
-| `rules` | `jsonb`: a list of `{id, name, state, companies, conditions, action, field, value, message, messages}`. `companies` is null for all |
+| `rules` | `jsonb`: `lastId`, the highest `id` so far, and a list of `{id, name, state, companies, conditions, action, field, value, message, messages}`. `companies` is null for all |
 | The columns of every entity | Who and when |
 
 - `id` is a number that a program never uses twice, so an old version finds its rule again.
@@ -105,8 +105,8 @@ public RecordFields<TradePartner> fields() {
 
 | Call | |
 | --- | --- |
-| `GET /api/system/programs/{code}/rules` | `{code, number, setAt, fields, rules}`. `setAt` is the other program when the page belongs to it. `fields`: `{name, type, values, fill}`. Each rule also has `missing` |
-| `PUT`, the same | `{number, rules}`, all of them in their order. Wrong values are said at their field, such as `rules[2].conditions[0].field`; 409 `staleVersion` when somebody was faster |
+| `GET /api/system/programs/{code}/rules` | `{code, number, setAt, fields, rules}`. `setAt` is the other program when the page belongs to it. `fields`: `{name, values, fill}`, with `values` empty for a free text. `rules`: `{missing, rule}` |
+| `PUT`, the same | `{number, rules}`, all of them in their order. Wrong values are said at their field, such as `rules[2].conditions[0]`. A rule whose field is missing may stay, and be turned off; 409 `staleVersion` when somebody was faster |
 | `GET /api/system/programs/{code}/rules/{id}/versions` | `[{number, time, by, rule}]`, only those where this rule differs from the version before |
 | `POST /api/system/programs/{code}/rules/try` | `{rule, before, now}`; `before` is null for a new record. Answers `{met, value, message}` and changes nothing |
 
@@ -152,16 +152,18 @@ Rules are set in `/system` only, and count for saves of companies. The records o
 - **A list of warnings as a new part of an answer.** Every caller would have to learn it. A field with a message is what all screens show already.
 - **Accepting warnings in the body.** Every request of every screen would need one field more.
 
-## Open questions
+## Answered by the owner on 2026-12-27
 
-1. **May "Try it" read a real partner of a company?** The approved text says "on an existing record". A system administrator cannot see the records of companies today, and this would open them.
-   Recommended: **no, values are typed in**. Rule 7 and AC-3 of the business file then change to "on values that are typed in".
-2. **Two or three real rules from the work.** The rules above are invented. Real ones show whether these comparisons are enough.
+- "Try it" reads no partner of a company: values are typed in. A system administrator cannot see the records of companies today, and this would open them.
+
+## Open question
+
+1. **Two or three real rules from the work.** The rules above are invented. Real ones show whether these comparisons are enough.
 
 ## Tasks
 
-- [ ] 1. The fields of a record, the values from before, and rules that fill in and refuse, in `Saves`; one way to compare for buttons and rules (AC-1, 7)
-- [ ] 2. The table, the calls to read and save, companies, the log, and the copy in memory (AC-1, 4, 5, 6)
-- [ ] 3. Warnings, in the backend and as a question in the frontend (AC-2)
+- [x] 1. The fields of a record, the values from before, and rules that fill in and refuse, in `Saves`; one way to compare for buttons and rules (AC-1, 7)
+- [x] 2. The table, the calls to read and save, companies, the log, and the copy in memory (AC-1, 4, 5, 6)
+- [ ] 3. Warnings, in the backend (done) and as a question in the frontend (AC-2)
 - [ ] 4. The tab "Logic": list, one rule, saving (E2E of AC-1, 2, 5, 6)
 - [ ] 5. "Try it" and "Earlier versions" (AC-3, 4)

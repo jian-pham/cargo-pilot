@@ -21,6 +21,10 @@ rules:
   - { method: PUT, path: "/api/system/programs/{code}", access: system }
   - { method: GET, path: "/api/system/programs/{code}/buttons", access: system }
   - { method: PUT, path: "/api/system/programs/{code}/buttons", access: system }
+  - { method: GET, path: "/api/system/programs/{code}/rules", access: system }
+  - { method: PUT, path: "/api/system/programs/{code}/rules", access: system }
+  - { method: GET, path: "/api/system/programs/{code}/rules/{id}/versions", access: system }
+  - { method: POST, path: "/api/system/programs/{code}/rules/try", access: system }
   - { method: DELETE, path: "/api/system/programs/{code}", access: system }
   - { method: GET, path: "/api/system/menu", access: system }
   - { method: POST, path: "/api/system/menu/changes", access: system }

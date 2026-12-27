@@ -56,7 +56,7 @@ class CatalogCopyTest {
     /** The application does not start when no company agrees with the catalog, and does when one of them does. */
     @Test
     void theStartFailsOnlyWhenEveryDatabaseDiffers() {
-        var copy = new CatalogCopy(null, null, null, null, null, null, null);
+        var copy = new CatalogCopy(null, null, null, null, null, null, null, null);
         copy.mustHaveAgreed();
         var other = new Product(List.of(), Set.of("NEW"), Set.of(new ProgramButton("NEW", "new:read")));
         assertThatThrownBy(() -> copy.compare(other)).isInstanceOf(ProductDifference.class).hasMessageContaining("NEW not in the catalog").hasMessageContaining("new:read");

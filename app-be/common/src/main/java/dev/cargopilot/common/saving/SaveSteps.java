@@ -2,6 +2,7 @@ package dev.cargopilot.common.saving;
 
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.rules.RecordFields;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
@@ -16,6 +17,11 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
 
     JpaRepository<E, Long> repository();
 
+    /** What the rules of the system administrator can ask and fill in. Always the same answer. */
+    default RecordFields<E> fields() {
+        return RecordFields.none();
+    }
+
     /** Replace it to lock the record, or whatever must not change meanwhile. */
     default E find(long id) {
         return repository().findById(id).orElseThrow(() -> Problem.notFound(name(), id));
@@ -27,7 +33,7 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
     /** Before: the same for a stored record. */
     void change(E record, C body);
 
-    /** Before: says everything that is wrong, with {@link Saving#wrong}. Changes nothing. */
+    /** Before: says everything that is wrong, with {@link Saving#wrong}. Changes nothing. Rules have filled in already, and check next. */
     default void check(Saving<E> saving) {}
 
     /** The lines that belong to the record, such as containers. The record has its id. */

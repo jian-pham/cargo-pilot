@@ -56,7 +56,12 @@ public class Problem extends RuntimeException {
         if (fields.isEmpty()) {
             return List.of(FieldError.of(row + "." + otherwise, error.code(), values));
         }
-        return fields.stream().map(field -> new FieldError(row + "." + field.name(), field.code(), field.values())).toList();
+        return fields.stream().map(field -> new FieldError(row + "." + field.name(), field.code(), field.values(), field.said())).toList();
+    }
+
+    /** Nothing is saved, and the caller may send the same again and pass over these. */
+    public static Problem warnings(List<FieldError> warnings) {
+        return new Problem(CommonError.WARNINGS_TO_ACCEPT, warnings.size() + " warnings were not accepted", List.copyOf(warnings));
     }
 
     /** Several records at once: the fields say which of them somebody else changed first. */

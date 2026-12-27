@@ -92,6 +92,10 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/system/programs/{code}` | system | | 204. Only for an `own` one | 404 `notFound`, 409 `programOfProduct`, `programInPackage` |
 | GET | `/api/system/programs/{code}/buttons` | system | | 200, `ProgramButtons`: `{code, version, controls, places, fields, functions, groups, buttons}` ([Buttons](buttons.md#calls)) | 404 `notFound`, also for a `reserved` one |
 | PUT | `/api/system/programs/{code}/buttons` | system | `{version, controls, groups, buttons}`, all of them in their order. `controls` only for an `own` one; absent, they stay | 200, the same | 400 `validation` at the field, 404 `notFound`, 409 `staleVersion`, `programOfProduct` |
+| GET | `/api/system/programs/{code}/rules` | system | | 200, `ProgramRules`: `{code, number, setAt, fields, rules}` ([Logic](logic.md#calls)) | 404 `notFound`, also for a `reserved` one |
+| PUT | `/api/system/programs/{code}/rules` | system | `{number, rules}`, all of them in their order. A new one has no `id` | 200, the same. They count from the next save | 400 `validation` at the field, 404 `notFound`, 409 `staleVersion` |
+| GET | `/api/system/programs/{code}/rules/{id}/versions` | system | | 200, `[{number, time, by, rule}]`, the times when this rule changed, the latest first | 404 `notFound` |
+| POST | `/api/system/programs/{code}/rules/try` | system | `{rule, before, now}`: values by field, `before` null for a new record | 200, `{met, value, message}`. Reads and writes no record | 400 `validation` at the field, 404 `notFound` |
 | GET | `/api/system/menu` | system | | 200, every `MenuEntry` of the standard | 503 `unavailable` while no company's database could be opened since the start |
 | POST | `/api/system/menu/changes` | system | As `/api/menu/changes` | 200 `[MenuEntry]` | 400 `validation`, 409 `staleVersion`, 503 `unavailable` |
 | PUT | `/api/system/menu/{kind}/{code}` | system | As `/api/menu/{kind}/{code}` | 200 `MenuEntry` | 404 `notFound`, 409 `menuNeeded`, `staleVersion`, 503 `unavailable` |

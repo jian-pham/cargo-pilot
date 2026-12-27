@@ -1,6 +1,6 @@
 # Logic without a release
 
-- **Status:** Approved by the owner on 2026-12-27. No rule can be set yet: only the way to save, on which rules will stand, is built.
+- **Status:** Approved by the owner on 2026-12-27. Built in the backend, for partners. The screen is not built yet.
 - **Technical side:** [One way to save](../02-design/decisions/0035-one-way-to-save.md)
 
 ## Goal
@@ -65,7 +65,7 @@ It is put together from lists. Only the value and the message are typed.
 4. Several rules that refuse are all shown at once, not one after the other. When one refuses, nothing is asked about warnings.
 5. A rule touches only the record that is being saved, never another one.
 6. Records that are already saved are not changed. They meet the rule when they are saved the next time.
-7. A draft can be tried on an existing record. The answer says what would happen, and nothing is saved.
+7. A draft can be tried on values that are typed in, never on a record of a company. The answer says what would happen, and nothing is saved.
 8. Each change makes a version. An older one can be brought back, and the log says who did it.
 9. A refusal names the rule. A rule whose field the running version lacks is marked and does nothing.
 
@@ -77,7 +77,7 @@ System administrators only.
 
 - **AC-1** Given a rule that is on and refuses, when a record that meets its conditions is saved, then nothing is saved and the message stands at the field, also for a direct call.
 - **AC-2** Given a rule that warns, then the user can go on after a question; given one that fills in, then an empty field gets the value and a filled one stays.
-- **AC-3** Given a draft, when it is tried on a record, then the result is shown and nothing changes; given that it is not on, then saving does not meet it.
+- **AC-3** Given a draft, when it is tried on values that are typed in, then the result is shown and nothing changes; given that it is not on, then saving does not meet it.
 - **AC-4** Given a changed rule, when an older version is brought back, then that one counts from the next save, and both changes are in the log.
 - **AC-5** Given a rule about a field that the version lacks, then saving works and the rule is marked.
 - **AC-6** Given a rule for company A only, when a user of company B saves the same values, then the rule does not count.
@@ -87,6 +87,8 @@ System administrators only.
 
 1. Rules begin with partners, because that screen exists.
 2. A rule can count for chosen companies only, from the start. Companies differ here sooner than in their buttons, and adding it later would change every stored rule.
+
+3. "Try it" takes values that are typed in, because a system administrator cannot see the records of companies.
 
 ## Open question
 

@@ -1,6 +1,6 @@
 package dev.cargopilot.platform.dto;
 
-import dev.cargopilot.platform.api.ButtonCondition;
+import dev.cargopilot.common.rules.Condition;
 import dev.cargopilot.platform.api.ButtonOtherwise;
 import dev.cargopilot.platform.api.ButtonPlace;
 import dev.cargopilot.platform.api.ButtonStyle;
@@ -13,7 +13,7 @@ import java.util.List;
  * @param reason why it is grey while its conditions are not met
  */
 public record ScreenButtonResponse(String id, String function, String target, String name, String icon, ButtonStyle style, ButtonPlace place, Group group,
-        List<ButtonCondition> conditions, ButtonOtherwise otherwise, String reason) {
+        List<Condition> conditions, ButtonOtherwise otherwise, String reason) {
     /** @param menu its buttons open from one button */
     public record Group(String id, String name, boolean menu) {}
 }

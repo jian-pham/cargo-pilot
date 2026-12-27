@@ -32,10 +32,15 @@ public final class Names {
      *     seen nor changed on a screen. It therefore stays, sent or not, until the entry itself goes back or is deleted
      */
     public static Map<String, String> checked(String field, Map<String, String> sent, Map<String, String> had, Languages languages) {
+        return checked(field, sent, had, languages, MOST_LETTERS);
+    }
+
+    /** The same for a text that is no name. */
+    public static Map<String, String> checked(String field, Map<String, String> sent, Map<String, String> had, Languages languages, int most) {
         var clean = new TreeMap<String, String>();
         sent.forEach((language, text) -> {
             String name = TextCleaner.clean(text);
-            if (name == null || name.length() > MOST_LETTERS) {
+            if (name == null || name.length() > most) {
                 throw Problem.field(field, FieldError.INVALID);
             }
             if (!languages.supports(language) && !name.equals(had.get(language))) {

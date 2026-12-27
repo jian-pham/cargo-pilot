@@ -54,6 +54,7 @@ its own connection pool, persistence unit and migration history.
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
 | `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`), its main name, and in `buttons` what was set for its [buttons](buttons.md). Also those that the system administrator added (`own`), which no company's database has |
 | `program_control` | The rights of each, and the buttons that its page brings: the same list as in every company but for those of `own` programs |
+| `program_rules` | [Logic](logic.md#tables) that the system administrator adds to a save: one row for each saved version of all rules of a program. The latest counts, and none is changed |
 | `package`, `package_program` | What is sold together |
 | `menu_setting` | What the standard menu changes of the product, the same shape as in a company. For a program also that it is shown: `hidden` false |
 | `starting_role`, `starting_role_control` | What the roles of a new company may do. Read when it is activated for the first time |
@@ -72,6 +73,7 @@ erDiagram
     package ||--o{ package_program : lists
     program ||--o{ package_program : "is in"
     program ||--o{ program_control : "can be allowed on"
+    program ||--o{ program_rules : "has versions of"
     starting_role ||--o{ starting_role_control : gives
     program_control ||--o{ starting_role_control : "is given by"
     system_account ||--o{ system_refresh_token : holds

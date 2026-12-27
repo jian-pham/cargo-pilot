@@ -78,7 +78,7 @@ public PartnerResponse update(long id, PartnerRequest body) {
 }
 ```
 
-- `Saving` holds the record and what is wrong so far. With the rules it also gets the declared fields **as they were before**, so that a check can ask "was it changed?".
+- `Saving` holds the record and what is wrong so far. It also has the declared fields **as they were before**, so that a check can ask "was it changed?".
 - The service still opens the transaction, because the catalog has another database than the companies. The frame refuses to run without one.
 - History stays with Hibernate ([ADR 0019](0019-history-of-changes.md)), and `Idempotency-Key` ([ADR 0023](0023-saving-twice.md)) gets one place to be checked, before step 1.
 - `common` knows the steps and no rule of the business ([ADR 0005](0005-modular-monolith.md)). It asks for the rules through an interface, as it does for settings.
@@ -97,10 +97,10 @@ The second column shows the shape only. How bills and shipments work is not deci
 
 ## State
 
-**Built:** the frame for one record, with partners and locations on it. A change to the record in step 5 is noticed by its version, and the whole save is refused. That also ends a circle of saves.
+**Built:** the frame for one record, with partners and locations on it. [Rules and warnings](../logic.md) on partners, with the values from before. A change to the record in step 5 is noticed by its version, and the whole save is refused. That also ends a circle of saves.
 A location now names all its wrong fields at once instead of the first.
 
-**Not built:** rules, warnings, the values from before, a whole table, deleting, and `Idempotency-Key`. No record has lines or an "after" yet: only tests run those two steps.
+**Not built:** a whole table, deleting, and `Idempotency-Key`. No record has lines or an "after" yet: only tests run those two steps.
 
 ## Order of work
 

@@ -199,7 +199,7 @@ class ModuleBoundariesTest {
                 "UserServiceImpl",
                 // Settings, the menu, companies, logs and jobs: not decided yet which of them count as business records.
                 "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupJob", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
-                "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
+                "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
                 "SubscriptionPeriods", "SystemSettingServiceImpl", "TenantAnswers", "TenantServiceImpl", "TenantSetupServiceImpl");
     }
 

@@ -13,6 +13,7 @@ import dev.cargopilot.catalog.entity.SystemAccount;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.entity.TenantDatabase;
 import dev.cargopilot.catalog.repository.AuditLogRepository;
+import dev.cargopilot.common.rules.RuleSet;
 import dev.cargopilot.platform.api.ButtonSettings;
 import dev.cargopilot.platform.api.MenuNode;
 import java.time.LocalDate;
@@ -90,13 +91,25 @@ class AuditTrail {
 
         /** Only what was set, such as ButtonValues[id=print, icon=printer]. */
         private static String text(ButtonSettings set) {
-            return Stream.concat(set.groups().stream(), set.buttons().stream()).map(one -> one.toString().replaceAll("\\w+=(null|\\[]|\\{}|)(, |(?=]))", "")).collect(Collectors.joining("; "));
+            return Stream.concat(set.groups().stream(), set.buttons().stream()).map(AuditTrail::said).collect(Collectors.joining("; "));
         }
 
         private static String text(ProgramControl control) {
             String names = AuditTrail.text(control.getNames());
             return control.getCode() + " (" + control.getName() + (names.isEmpty() ? "" : "; " + names) + ")";
         }
+    }
+
+    /** @param rules only those that the other version does not have like this */
+    record RuleFacts(String code, String rules) {
+        static RuleFacts of(String program, RuleSet version, RuleSet other) {
+            return new RuleFacts(program, version.rules().stream().filter(rule -> !other.rules().contains(rule)).map(AuditTrail::said).collect(Collectors.joining("; ")));
+        }
+    }
+
+    /** A record without its fields that are empty. */
+    private static String said(Object value) {
+        return value.toString().replaceAll("\\w+=(null|\\[]|\\{}|)(, |(?=]))", "");
     }
 
     /** Such as "ja: …, vi: …". */

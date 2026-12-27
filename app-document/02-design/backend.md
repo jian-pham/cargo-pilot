@@ -78,7 +78,9 @@ Every business record goes through `Saves` ([ADR 0035](decisions/0035-one-way-to
 1. A class `{Record}Save` in `service.impl`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
 2. `create` and `change` copy and fill in, and refuse nothing. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
 3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
-4. The service calls `saves.create` or `saves.change` in a method with `@Transactional`.
+4. `fields()` when the system administrator may set [rules](logic.md) for it: a `RecordFields` with the program, the request and every field that a rule can ask. Give the setter only for a field that a rule may fill in.
+   Then the label of each field in `messages/*/system/programRules.json`.
+5. The service calls `saves.create` or `saves.change` in a method with `@Transactional`.
 
 ## Add a function for buttons
 

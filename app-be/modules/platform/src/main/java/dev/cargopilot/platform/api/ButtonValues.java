@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.api;
 
+import dev.cargopilot.common.rules.Condition;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,7 +16,7 @@ import java.util.Objects;
  * @param reason why it is grey while its conditions are not met
  */
 public record ButtonValues(String id, String function, String target, String name, Map<String, String> names, String icon, ButtonStyle style, ButtonPlace place, String group,
-        Boolean shown, List<ButtonCondition> conditions, ButtonOtherwise otherwise, String reason, Map<String, String> reasons) {
+        Boolean shown, List<Condition> conditions, ButtonOtherwise otherwise, String reason, Map<String, String> reasons) {
     /** The function that every page has. */
     public static final String OPEN_PROGRAM = "open-program";
     /** No icon, also where the page has one. */

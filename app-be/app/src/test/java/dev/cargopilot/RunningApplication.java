@@ -25,6 +25,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -128,11 +129,16 @@ public abstract class RunningApplication {
 
     /** The same call, to a server on another port. */
     protected Reply callAt(int port, String method, String path, String token, String body) throws Exception {
+        return callAt(port, method, path, token, body, Map.of());
+    }
+
+    protected Reply callAt(int port, String method, String path, String token, String body, Map<String, String> headers) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
+        headers.forEach(request::header);
         var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         return new Reply(response.statusCode(), json.readTree(response.body().isEmpty() ? "null" : response.body()));
     }

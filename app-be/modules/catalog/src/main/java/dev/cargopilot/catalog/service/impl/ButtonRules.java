@@ -5,7 +5,8 @@ import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.mapping.TextCleaner;
-import dev.cargopilot.platform.api.ButtonCondition;
+import dev.cargopilot.common.rules.Comparison;
+import dev.cargopilot.common.rules.Condition;
 import dev.cargopilot.platform.api.ButtonGroup;
 import dev.cargopilot.platform.api.ButtonOtherwise;
 import dev.cargopilot.platform.api.ButtonPlace;
@@ -145,11 +146,9 @@ class ButtonRules {
         }
     }
 
-    private static boolean isRight(ButtonCondition condition, PageDeclaration page) {
+    private static boolean isRight(Condition condition, PageDeclaration page) {
         var declared = page.fields().stream().filter(one -> one.name().equals(condition.field())).findFirst();
-        return declared.isPresent() && condition.comparison() != null && condition.comparison().takes(condition.values().size())
-                && condition.values().stream().allMatch(value -> !value.isBlank() && value.length() <= MOST_LETTERS)
-                && (declared.get().values().isEmpty() || declared.get().values().containsAll(condition.values()));
+        return declared.isPresent() && condition.comparison() != Comparison.CHANGED && condition.fits(declared.get().values());
     }
 
     private static String text(String field, String typed, boolean needed, List<FieldError> wrong) {

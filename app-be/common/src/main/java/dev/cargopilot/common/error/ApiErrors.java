@@ -51,6 +51,9 @@ public class ApiErrors {
     }
 
     private String text(FieldError field, Locale locale) {
+        if (field.said() != null) {
+            return field.said().in(locale);
+        }
         String text = messages.getMessage(field.messageKey(), field.values().toArray(), null, locale);
         return text != null ? text : messages.getMessage("field." + FieldError.INVALID, null, locale);
     }
