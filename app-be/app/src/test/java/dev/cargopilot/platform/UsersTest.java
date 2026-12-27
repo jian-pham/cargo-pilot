@@ -75,7 +75,7 @@ class UsersTest extends CompanyTest {
 
         var session = tryLogin("acme", "usr-nora", "a good password").body().path("data");
         String nora = session.path("accessToken").asString();
-        assertThat(done("GET", "/api/context", nora, null).path("programs").findValuesAsString("page")).containsExactly("modules/master/partner", "modules/master/location");
+        assertThat(done("GET", "/api/context", nora, null).path("programs").findValuesAsString("url")).containsExactly("partners", "locations");
         refused(403, "forbidden", "GET", "/api/users", nora, null);
 
         // Rule 4: a new link ends the sessions, and works in place of the old one.

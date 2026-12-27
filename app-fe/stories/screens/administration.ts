@@ -8,14 +8,14 @@ import type { User } from '@/modules/platform/users/types';
 import { BACKEND, CONTEXT, historyOf, ok } from './data';
 
 const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
-const screenOf = (code: string, name: string, right: string, page: string) =>
-  ({ code, page: `modules/platform/${page}`, name, ...ADM, controls: [{ code: `${right}:read`, name: `See ${name.toLowerCase()}` }, { code: `${right}:write`, name: `Add and change ${name.toLowerCase()}` }] });
+const screenOf = (code: string, name: string, right: string) =>
+  ({ code, name, ...ADM, controls: [{ code: `${right}:read`, name: `See ${name.toLowerCase()}` }, { code: `${right}:write`, name: `Add and change ${name.toLowerCase()}` }] });
 const MNU = { code: 'MNU', name: 'Menu' };
 const ADMINISTRATOR: AppContext = {
-  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office', 'offices'), screenOf('ADM_ORG_USR', 'Users', 'user', 'users'), screenOf('ADM_ORG_ROL', 'Roles', 'role', 'roles'),
-    { ...screenOf('ADM_SYS_OPT', 'Options', 'option', 'options'), group: { code: 'SYS', name: 'System' } },
-    { ...screenOf('ADM_MNU_MST', 'Master menu', 'menu', 'menu'), group: MNU }, { code: 'ADM_MNU_PGM', page: 'modules/platform/menu/programs', name: 'Programs', ...ADM, group: MNU, controls: [] },
-    { code: 'ADM_MNU_ROL', page: 'modules/platform/roles', name: 'Rights of roles', ...ADM, group: MNU, controls: [] }],
+  ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), screenOf('ADM_ORG_USR', 'Users', 'user'), screenOf('ADM_ORG_ROL', 'Roles', 'role'),
+    { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: { code: 'SYS', name: 'System' } },
+    { ...screenOf('ADM_MNU_MST', 'Master menu', 'menu'), group: MNU }, { code: 'ADM_MNU_PGM', name: 'Programs', ...ADM, group: MNU, controls: [] },
+    { code: 'ADM_MNU_ROL', name: 'Rights of roles', ...ADM, group: MNU, controls: [] }],
 };
 
 const office = (id: number, code: string, name: string, timeZone: string, activeUsers: number, active = true): Office => ({ id, code, name, timeZone, activeUsers, active, version: 1 });

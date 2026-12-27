@@ -6,6 +6,7 @@ import { useMenuNodes } from '@/common/menu/hooks';
 import { holding, programKey, type ProgramRow, programRows } from '@/common/menu/program-tree';
 import { keyOf } from '@/common/menu/tree';
 import { TreeName } from '@/common/menu/TreeName';
+import { shownCode } from '@/common/navigation/address';
 import type { MenuNode } from '@/common/menu/types';
 import { useProgramNames } from '../programs/hooks';
 import { systemApi } from '../session/client';
@@ -30,7 +31,7 @@ export function PackagePrograms({ codes }: { codes: string[] }) {
   const flip = (node: MenuNode) => setClosed((now) => { const next = new Set(now); if (!next.delete(keyOf(node))) next.add(keyOf(node)); return next; });
   const columns: ListColumn<Row>[] = [
     { key: 'name', header: t('programs'), minWidth: 220, cell: (row) => <TreeName row={row} onFlip={flip} /> },
-    { key: 'code', header: system('code'), width: 150, cell: ({ node }) => node.code },
+    { key: 'code', header: system('code'), width: 150, cell: ({ node }) => shownCode(node) },
   ];
   return <CargoListGrid columns={columns} query={{ ...menu, data: data && { data, meta: null } }} rowKey={programKey} empty={t('noPrograms')} />;
 }

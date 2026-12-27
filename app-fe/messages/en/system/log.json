@@ -15,7 +15,7 @@
   "fields": {
     "code": "Code", "name": "Name", "names": "Other names", "state": "State", "contact": "Contact", "host": "Host", "port": "Port", "databaseName": "Database",
     "username": "User", "poolSize": "Pool size", "maxUsers": "Most users", "programs": "Programs", "loginId": "Login ID",
-    "displayName": "Name", "active": "Active", "controls": "Buttons", "page": "Page", "url": "URL",
+    "displayName": "Name", "active": "Active", "controls": "Buttons", "alias": "Code shown", "page": "Page", "url": "URL",
     "kind": "Kind", "parentCode": "In", "icon": "Icon", "sortOrder": "Order", "hidden": "Hidden",
     "packageCode": "Package", "startsOn": "Start", "endsOn": "End", "customerCode": "Customer", "language": "Language", "email": "Email"
   }

@@ -5,7 +5,6 @@
   "programCode": "Area, group and screen of three capital letters each, such as ACC_OPR_INV; _002 to _099 for a further version. No part is NEW.",
   "programGroup": "The menu of the product has no such area and group.",
   "buttonCode": "Two words in small letters with a colon between, such as invoice:write.", "buttonThing": "All codes must begin with the same word.",
-  "page": "Names of folders with / between them, such as modules/master/partner.",
   "url": "Small letters, digits and -, with / between words, such as partners or sea/bookings. The last word is no number and not “new”.",
   "urlUsed": "Another program has this URL.",
   "buttonRead": "One button must be “read”, which opens the screen.",

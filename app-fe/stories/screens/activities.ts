@@ -6,7 +6,7 @@ import { BACKEND, CONTEXT, moment, ok } from './data';
 export const AUDITOR: AppContext = {
   ...CONTEXT,
   programs: [...CONTEXT.programs, {
-    code: 'ADM_LOG_ACT', page: 'modules/platform/history', name: 'Actions of users', area: { code: 'ADM', name: 'Administration' }, group: { code: 'LOG', name: 'History' },
+    code: 'ADM_LOG_ACT', name: 'Actions of users', area: { code: 'ADM', name: 'Administration' }, group: { code: 'LOG', name: 'History' },
     controls: [{ code: 'activity:read', name: 'See the actions of users' }],
   }],
 };

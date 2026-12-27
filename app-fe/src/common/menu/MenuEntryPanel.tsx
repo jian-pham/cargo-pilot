@@ -5,6 +5,7 @@ import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { shownCode } from '@/common/navigation/address';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { type MenuApi, useMenuNodes } from './hooks';
 import { iconOf } from './icons';
@@ -30,7 +31,7 @@ export function MenuEntryPanel({ panel, api }: { panel: PanelState; api: MenuApi
   const levels = [];
   for (let level = parentOf(nodes, node); level; level = parentOf(nodes, level)) levels.unshift(nameIn(level, locale));
   return (
-    <RecordPanel panel={panel} title={node.code} note={nameIn(node, locale)}>
+    <RecordPanel panel={panel} title={shownCode(node)} note={nameIn(node, locale)}>
       <DetailList items={[
         { label: common('mainName'), value: node.name },
         { label: common('otherNames'), value: namesLine(node.names) || null },

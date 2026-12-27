@@ -62,13 +62,12 @@ class ContextServiceImpl implements ContextService {
                 .forEach(program -> codes.add(program.getCode()));
         added.values().stream().filter(program -> administers || program.controls().stream().map(MenuControl::code).anyMatch(caller.permissions()::contains))
                 .filter(program -> packages.shows(caller.tenant(), program.code())).forEach(program -> codes.add(program.code()));
-        var pages = standard.pages();
         var urls = standard.urls();
         var allowed = controls.byProgram();
         var tree = menu.now();
         var screens = tree.inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && codes.contains(node.code())).map(node -> {
             var group = tree.parent(node);
-            return mapper.toResponse(node, pages.get(node.code()), urls.get(node.code()), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
+            return mapper.toResponse(node, urls.get(node.code()), mapper.toArea(tree.parent(group), caller.locale()), mapper.toGroup(group, caller.locale()),
                     allowed.getOrDefault(node.code(), List.of()).stream().filter(control -> caller.permissions().contains(control.code())).toList(), tree.isOutOfSight(node), caller.locale());
         }).toList();
         return mapper.toResponse(caller, tenants.nameOf(caller.tenant()), office, screens, settings.of(caller.loginId()));

@@ -4,6 +4,8 @@ export type MenuNode = {
   kind: Kind;
   /** `ADM`, `ADM_ORG`, `ADM_ORG_ROL`: the code of a group has its area in front, because its own is unique in its area only. */
   code: string;
+  /** The code to show for a program instead of its own, which a system administrator gave it. */
+  alias?: string | null;
   parentCode: string | null; name: string; names: Record<string, string>; icon: string | null; sortOrder: number; hidden: boolean;
   /** Made by this administrator, so it can be deleted. */
   own: boolean;

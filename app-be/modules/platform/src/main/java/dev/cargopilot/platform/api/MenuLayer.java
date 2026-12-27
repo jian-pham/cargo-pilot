@@ -61,7 +61,7 @@ public final class MenuLayer {
     private MenuEntry entry(MenuNode node, Integer version) {
         var old = before.find(node.kind(), node.code());
         return new MenuEntry(node.kind(), node.code(), node.parentCode(), node.name(), node.names(), node.icon(), node.sortOrder(), tree.isHidden(node),
-                old.isEmpty(), old.map(was -> changed(was, node, showsPrograms(node.kind()))).orElse(List.of()), tree.isNeeded(node), version);
+                old.isEmpty(), old.map(was -> changed(was, node, showsPrograms(node.kind()))).orElse(List.of()), tree.isNeeded(node), version, node.alias());
     }
 
     /** Only the standard says whether a program is in the menu. Nothing before it does, so there is nothing to go back to. */

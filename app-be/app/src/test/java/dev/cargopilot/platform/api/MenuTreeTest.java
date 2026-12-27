@@ -151,7 +151,7 @@ class MenuTreeTest {
                 .isEqualTo(new MenuValues(MenuKind.GROUP, "OCE_JOB", null, null, Map.of("vi", "Jobs vi"), null, null, null));
         assertThat(layer.changed(MenuKind.GROUP, "OCE_JOB", change(null, " OCE_JOB en ", "OCE_JOB vi", null, false)).isEmpty()).isTrue();
         assertThat(layer.entry(MenuKind.GROUP, "OCE_JOB", 3))
-                .isEqualTo(new MenuEntry(MenuKind.GROUP, "OCE_JOB", "OCE", "Jobs", Map.of("vi", "Jobs vi"), null, 10, true, false, List.of("name", "names", "hidden"), false, 3));
+                .isEqualTo(new MenuEntry(MenuKind.GROUP, "OCE_JOB", "OCE", "Jobs", Map.of("vi", "Jobs vi"), null, 10, true, false, List.of("name", "names", "hidden"), false, 3, null));
     }
 
     @Test

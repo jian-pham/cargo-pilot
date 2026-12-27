@@ -93,6 +93,7 @@ class ProgramServiceImpl implements ProgramService {
         var program = programs.findByCode(code).orElseThrow(() -> Problem.notFound("program", code));
         Problem.checkVersion(body.version(), program.getVersion());
         requireFreeUrl(body.url(), code);
+        requireFreeCode("newCode", body.newCode(), code);
         apply(program, body);
         return answers(List.of(program)).getFirst();
     }
@@ -141,7 +142,7 @@ class ProgramServiceImpl implements ProgramService {
                     if (row.controls() != null) {
                         checkButtons(row.code(), row.controls(), taken);
                     }
-                    if (row.newCode() != null && !codes.add(row.newCode()) && !row.newCode().equals(row.code())) {
+                    if (renames(program, row.newCode()) && !codes.add(row.newCode())) {
                         wrong.add(FieldError.of(name + ".newCode", FieldError.IN_USE));
                     }
                 } catch (Problem refused) {
@@ -183,6 +184,7 @@ class ProgramServiceImpl implements ProgramService {
             }
         }
         checkUrls(body, known, wrong);
+        checkCodes(body, known, reserved.keySet(), wrong);
         if (!wrong.isEmpty()) {
             throw Problem.fields(wrong);
         }
@@ -195,9 +197,6 @@ class ProgramServiceImpl implements ProgramService {
     private void checkReserved(String name, ChangedProgram row, Set<String> codes, Set<String> taken, List<FieldError> wrong) {
         if (!codes.add(row.code())) {
             wrong.add(FieldError.of(name + ".code", FieldError.IN_USE));
-        }
-        if (row.newCode() != null && !row.newCode().equals(row.code())) {
-            wrong.add(FieldError.of(name + ".newCode", FieldError.INVALID));
         }
         try {
             MenuLayer.name(row.name());
@@ -222,6 +221,36 @@ class ProgramServiceImpl implements ProgramService {
         }
     }
 
+    /** The codes that are shown, as they are after the save. An added program may take one that the product only reserves. */
+    private void checkCodes(ProgramChanges body, Map<String, Program> known, Set<String> reserved, List<FieldError> wrong) {
+        var shown = new HashMap<String, String>();
+        reserved.forEach(code -> shown.put(code, code));
+        known.values().forEach(program -> shown.put(program.getCode(), program.getShownCode()));
+        body.changed().stream().filter(row -> row.newCode() != null).forEach(row -> {
+            shown.put(row.code(), row.newCode());
+            if (known.containsKey(row.code()) && renames(known.get(row.code()), row.newCode()) && reserved.contains(row.newCode())) {
+                shown.remove(row.newCode());
+            }
+        });
+        body.deleted().forEach(row -> shown.remove(row.code()));
+        body.added().stream().map(NewProgram::code).filter(reserved::contains).forEach(shown::remove);
+        var all = Stream.concat(shown.values().stream(), body.added().stream().map(NewProgram::code)).toList();
+        for (int i = 0; i < body.changed().size(); i++) {
+            checkCode("changed[" + i + "].newCode", body.changed().get(i).newCode(), all, wrong);
+        }
+        for (int i = 0; i < body.added().size(); i++) {
+            // Two that are added with one code were found before.
+            String code = body.added().get(i).code();
+            checkCode("added[" + i + "].code", code, Stream.concat(shown.values().stream(), Stream.of(code)).toList(), wrong);
+        }
+    }
+
+    private static void checkCode(String field, String code, List<String> all, List<FieldError> wrong) {
+        if (code != null && Collections.frequency(all, code) > 1 && wrong.stream().noneMatch(error -> error.name().equals(field))) {
+            wrong.add(FieldError.of(field, FieldError.IN_USE));
+        }
+    }
+
     private static void checkUrl(String field, String url, List<String> all, List<FieldError> wrong) {
         if (url != null && !url.isEmpty() && Collections.frequency(all, url) > 1) {
             wrong.add(FieldError.of(field, FieldError.IN_USE));
@@ -233,6 +262,22 @@ class ProgramServiceImpl implements ProgramService {
         if (url != null && !url.isEmpty() && programs.findAllByOrderByName().stream().anyMatch(other -> url.equals(other.getUrl()) && !other.getCode().equals(code))) {
             throw Problem.field("url", FieldError.IN_USE);
         }
+    }
+
+    /** @param code of the program that may show it */
+    private void requireFreeCode(String field, String wanted, String code) {
+        if (wanted != null && programs.findAllByOrderByName().stream().anyMatch(other -> wanted.equals(other.getShownCode()) && !other.getCode().equals(code))) {
+            throw Problem.field(field, FieldError.IN_USE);
+        }
+    }
+
+    /**
+     * Whether this code becomes that of the program itself. The database of each company has one of the product, and one that it reserves would come
+     * back as a second line, so those get an alias. So does one that takes over what another program was called before, which still has it inside.
+     */
+    private boolean renames(Program program, String newCode) {
+        return newCode != null && !newCode.equals(program.getShownCode()) && !newCode.equals(program.getCode()) && program.isOwn() && !copy.isOfProduct(program.getCode())
+                && programs.findByCode(newCode).isEmpty();
     }
 
     private void checkButtons(String program, List<NewControl> wanted, Set<String> taken) {
@@ -253,9 +298,8 @@ class ProgramServiceImpl implements ProgramService {
         if (body.controls() != null && !program.isOwn()) {
             throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "the buttons of " + code + " come with a release");
         }
-        if (body.newCode() != null && !body.newCode().equals(code)) {
+        if (renames(program, body.newCode())) {
             // Packages know it by its id, so it may be in some.
-            requireOwn(program);
             requireGroup("newCode", body.newCode());
         }
     }
@@ -264,18 +308,16 @@ class ProgramServiceImpl implements ProgramService {
         check(program, body);
         var before = factsOf(program);
         int version = program.getVersion();
-        if (body.newCode() != null && !body.newCode().equals(program.getCode())) {
-            requireFree(body.newCode());
+        if (renames(program, body.newCode())) {
             rename(program, body.newCode());
+        } else if (body.newCode() != null) {
+            program.setAlias(body.newCode());
         }
         if (body.name() != null) {
             program.setName(MenuLayer.name(body.name()));
         }
         if (body.active() != null) {
             program.setActive(body.active());
-        }
-        if (body.page() != null) {
-            program.setPage(body.page());
         }
         if (body.url() != null) {
             program.setUrl(body.url());
@@ -355,6 +397,7 @@ class ProgramServiceImpl implements ProgramService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public SystemProgramResponse add(NewProgram body) {
         requireFreeUrl(body.url(), body.code());
+        requireFreeCode("code", body.code(), body.code());
         return answers(List.of(insert(body))).getFirst();
     }
 
@@ -364,7 +407,7 @@ class ProgramServiceImpl implements ProgramService {
         requireFree(code);
         // What was typed now counts.
         forget(code);
-        return store(new Program(code, MenuLayer.name(body.name()), Map.of(), endOf(code)), body.page(), body.url(), buttonsOf(body));
+        return store(new Program(code, MenuLayer.name(body.name()), Map.of(), endOf(code)), body.url(), buttonsOf(body));
     }
 
     /**
@@ -382,7 +425,8 @@ class ProgramServiceImpl implements ProgramService {
         }
         var program = new Program(code, typed != null ? typed : shown.name(), product.names(), product.sortOrder());
         program.setActive(Boolean.TRUE.equals(row.active()));
-        return store(program, row.page(), row.url(), Objects.requireNonNullElse(row.controls(), List.of()));
+        program.setAlias(row.newCode());
+        return store(program, row.url(), Objects.requireNonNullElse(row.controls(), List.of()));
     }
 
     /** So that the menu follows the main name. */
@@ -395,8 +439,7 @@ class ProgramServiceImpl implements ProgramService {
         settings.flush();
     }
 
-    private Program store(Program program, String page, String url, List<NewControl> its) {
-        program.setPage(page);
+    private Program store(Program program, String url, List<NewControl> its) {
         program.setUrl(url);
         var added = programs.saveAndFlush(program);
         buttons.replace(program.getCode(), its);

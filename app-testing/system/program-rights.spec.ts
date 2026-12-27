@@ -92,17 +92,18 @@ test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given 
   await visitor.getByTestId('area-MDM').click();
   await expect(visitor.getByTestId('menu-MDM_CMP_PTN')).toHaveCount(0);
   await visitor.getByTestId(`menu-${code}`).click();
-  // menu AC-36: without a page, or with one that this version does not have, it is answered with 404.
+  // menu AC-36: with a code that this version has no page for, it is answered with 404.
   await expect(shown(visitor).getByTestId('screen-missing')).toContainText('404');
-  const setPage = async (name: string) => {
-    const { version } = (await call(page, 'get', '/programs')).find((one: { code: string }) => one.code === code);
-    await call(page, 'put', `/programs/${code}`, { version, page: name });
+  /** The code that everyone sees, of the added program and of the offices, whose page it borrows. */
+  const setCodes = async (own: string, offices: string) => {
+    const all: { code: string; version: number }[] = await call(page, 'get', '/programs');
+    const changed = Object.entries({ [code]: own, ADM_ORG_OFC: offices }).map(([one, newCode]) => ({ code: one, newCode, version: all.find((program) => program.code === one)!.version }));
+    await call(page, 'post', '/programs/changes', { added: [], changed });
   };
   const address = `/u/0/en/${code}`;
-  await setPage('modules/visit');
   expect((await company.goto(address))!.status()).toBe(404);
   await expect(shown(company).getByTestId('screen-missing')).toBeVisible();
-  await setPage('modules/platform/offices');
+  await setCodes('ADM_ORG_OFC', `${code}_099`);
   expect((await company.goto(address))!.status()).toBe(200);
   await expect(shown(company).getByRole('grid')).toBeVisible();
 
@@ -122,9 +123,12 @@ test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given 
   expect((await company.goto(`/u/0/en/${url}/list`))!.status()).toBe(200);
   await expect(shown(company).getByRole('grid')).toBeVisible();
   await setUrl('');
+  // Without a url the address has the code that is shown.
   await company.goto(address);
-  await expect(company).toHaveURL(address);
+  await expect(company).toHaveURL('/u/0/en/ADM_ORG_OFC');
   await expect(shown(company).getByRole('grid')).toBeVisible();
+  await setCodes(code, 'ADM_ORG_OFC');
+  expect((await company.goto(address))!.status()).toBe(404);
   await company.goto(`/u/0/en/ADM_ORG_ROL_${roles.find((role) => role.code === 'VIEWER')!.id}`);
   const asBob = await member(visitor, tenant, 'bob');
   expect((await asBob('GET', '/context')).permissions).toEqual(expect.arrayContaining([read.code, write.code]));

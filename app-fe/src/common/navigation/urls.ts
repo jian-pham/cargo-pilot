@@ -16,7 +16,7 @@ export const programHere = () => parseTab(tabOfUrl(parseAddress(location.pathnam
 /** The programs with their urls, and behind them the urls that they had before: one that is changed does not take away the page that a user has open. */
 export function useKnownUrls(programs: Addressed[] = NONE): Addressed[] {
   const [seen, setSeen] = useState({ programs, all: programs });
-  if (seen.programs !== programs) setSeen({ programs, all: [...programs, ...seen.all.filter((old) => old.url && !programs.some(({ url }) => url === old.url))] });
+  if (seen.programs !== programs) setSeen({ programs, all: [...programs, ...seen.all.filter((old) => (old.url || old.alias) && !programs.some(({ url, alias }) => url === old.url && alias === old.alias))] });
   // Before the effects of the page, which make its first calls.
   useLayoutEffect(() => { known = seen.all; }, [seen]);
   return seen.all;

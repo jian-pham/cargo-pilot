@@ -7,12 +7,12 @@ import { RecordPanel } from '@/common/components/RecordPanel';
 import { nameIn } from '@/common/menu/names';
 import { idOf } from '@/common/menu/tree';
 import type { MenuNode } from '@/common/menu/types';
-import { withOpen } from '@/common/navigation/address';
+import { shownCode, withOpen } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { PageFailure, RecordMissing } from '../shell/Failures';
 import { usePrograms } from './hooks';
-import { PageOf, UrlOf } from './PageOf';
+import { UrlLink } from './cells';
 import { StateLabel } from './StateLabel';
 
 /**
@@ -35,7 +35,7 @@ export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuN
   }
   const hidden = !program.reserved && nodes.some(({ kind, code, hidden: out }) => kind === 'PROGRAM' && code === program.code && out);
   return (
-    <RecordPanel panel={panel} title={program.code} note={program.name} status={program.reserved ? undefined : <StateLabel program={program} />}>
+    <RecordPanel panel={panel} title={shownCode(program)} note={program.name} status={program.reserved ? undefined : <StateLabel program={program} />}>
           {program.reserved && <Notice tone="info">{t('reservedText')}</Notice>}
           {program.own && program.packages === 0 && (
             <Notice tone="warning">{t('needsPackage')} <AppLink href="packages" data-testid="link-packages" className="underline">{t('toPackages')}</AppLink></Notice>
@@ -45,8 +45,7 @@ export function ProgramPanel({ panel, nodes }: { panel: PanelState; nodes: MenuN
           ">{t('inMenu')}</AppLink></Notice>}
           <DetailList items={[
             { label: common('mainName'), value: program.name },
-            { label: t('url'), value: <UrlOf url={program.url} /> },
-            { label: t('page'), value: <PageOf page={program.page} /> },
+            { label: t('url'), value: <UrlLink program={program} saved={!program.reserved} /> },
             ...(program.reserved ? [] : [
               {
                 label: t('controls'),

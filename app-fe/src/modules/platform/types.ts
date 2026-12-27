@@ -5,8 +5,8 @@ export type MenuEntry = { code: string; name: string };
 type Placed = MenuEntry & { icon?: string | null };
 /** A screen and the two levels of the menu above it. */
 export type Program = Placed & { area: Placed; group: Placed;
-  /** Which page it opens, by its name in `src/shell/pages.ts`. A system administrator sets it. */
-  page?: string | null;
+  /** The code that a system administrator gave it, shown instead of its own (ADR 0033). */
+  alias?: string | null;
   /** What the address shows instead of the code, such as `partners`. A system administrator sets it. */
   url?: string | null;
   /** Not in the menu, though its address opens: hiding is no right. */

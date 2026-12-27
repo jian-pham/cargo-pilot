@@ -1,4 +1,5 @@
 import { plain } from '@/common/menu/tree';
+import { shownCode } from '@/common/navigation/address';
 import type { Program } from '@/modules/platform/types';
 
 export type MenuGroup = Program['group'] & { programs: Program[] };
@@ -21,7 +22,7 @@ export function buildTree(programs: Program[]): MenuArea[] {
 export function searchPrograms(programs: Program[], text: string): Program[] {
   const words = plain(text).split(/\s+/).filter(Boolean);
   return programs.filter((p) => {
-    const names = plain([p.area.name, p.group.name, p.name, p.code].join(' '));
+    const names = plain([p.area.name, p.group.name, p.name, shownCode(p)].join(' '));
     return words.every((word) => names.includes(word));
   });
 }

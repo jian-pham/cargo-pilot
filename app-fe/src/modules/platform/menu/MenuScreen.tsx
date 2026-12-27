@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/common/api/client';
 import { MenuEditor } from '@/common/menu/MenuEditor';
 import { ENTRY_ID } from '@/common/menu/tree';
-import { formatListSearch, tabName } from '@/common/navigation/address';
+import { formatListSearch, shownCode, tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
@@ -26,7 +26,7 @@ export function MenuScreen({ can, search }: Pick<ScreenProps, 'can' | 'search'>)
   const all = table?.role.system ?? false;
   const sees = useCallback((program: string) => all || (given?.has(program) ?? false), [all, given]);
   return (
-    <MenuEditor api={api} panel={panel} toProgram={(code) => nav.push(toProgram(code))} prefix="X_" canWrite={can('menu:write')} canReset
+    <MenuEditor api={api} panel={panel} toProgram={(program) => nav.push(toProgram(shownCode(program)))} prefix="X_" canWrite={can('menu:write')} canReset
       viewer={{ roles: roles.map(({ id, name }) => ({ value: String(id), label: name })), role, onRole: setRole, sees: table ? sees : null }} />
   );
 }

@@ -12,7 +12,7 @@ import { holding, programKey, type ProgramRow, programRows } from '@/common/menu
 import { idOf } from '@/common/menu/tree';
 import { TreeName } from '@/common/menu/TreeName';
 import { useLevels } from '@/common/menu/useLevels';
-import { formatListSearch, parseListSearch, tabName, withOpen } from '@/common/navigation/address';
+import { formatListSearch, parseListSearch, shownCode, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
 import { useAppContext } from '../hooks';
@@ -35,7 +35,7 @@ export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   const rows = useMemo(() => all && nodes && { data: programRows(all, nodes, open, q), meta: null }, [all, nodes, open, q]);
   const columns: ListColumn<Row>[] = [
     { key: 'name', header: t('name'), minWidth: 260, cell: (row) => <TreeName row={row} onFlip={flip} /> },
-    { key: 'code', header: t('code'), width: 150, cell: ({ node }) => node.code },
+    { key: 'code', header: t('code'), width: 150, cell: ({ node }) => shownCode(node) },
     { key: 'controls', header: t('controls'), wrap: true, cell: ({ program }) => program?.controls.map(({ name }) => name).join(', ') },
   ];
   const seesMenu = useAppContext({ refetchOnMount: false }).data?.data.programs.some(({ code }) => code === 'ADM_MNU_MST');

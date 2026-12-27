@@ -15,9 +15,9 @@ import java.util.List;
  * @param version null for a reserved one
  */
 public record ChangedProgram(@NotBlank @Size(max = 30) String code, @Pattern(regexp = AddedProgram.CODE) String newCode, @Size(max = 100) String name, Boolean active,
-        @Size(max = 200) @Pattern(regexp = NewProgram.PAGE) String page, @Size(max = 100) @Pattern(regexp = NewProgram.URL) String url,
+        @Size(max = 100) @Pattern(regexp = NewProgram.URL) String url,
         @Size(max = 50) List<@NotNull @Valid NewControl> controls, Integer version) {
     public ProgramChange change() {
-        return new ProgramChange(newCode, name, active, page, url, controls, version);
+        return new ProgramChange(newCode, name, active, url, controls, version);
     }
 }

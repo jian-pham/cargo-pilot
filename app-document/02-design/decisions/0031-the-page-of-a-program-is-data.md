@@ -1,6 +1,6 @@
 # 0031. Which page a program opens is set in the database
 
-- **Status:** Accepted, 2026-12-27. Decided by the owner.
+- **Status:** Superseded by [0033](0033-the-page-is-found-by-the-code.md) on the same day, 2026-12-27. Decided by the owner.
 - Takes the place of the owner's decision of 2026-12-24 that `src/shell/pages.ts` is the only place that says it.
 
 ## Context

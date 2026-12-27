@@ -368,20 +368,17 @@ test('AC-35 a button that the backend refuses is marked at its cell', async ({ p
   expect(await found(page, first)).toBeUndefined();
 });
 
-test('AC-26 a reserved program is listed without a page and turned off, and is added with its code and name', async ({ page }) => {
+test('AC-26 a reserved program is listed turned off, and is added with its code and name', async ({ page }) => {
   await open(page, '/system/en/programs');
   const reserved = (await call(page, 'get', '/programs')).find((one: { reserved?: boolean }) => one.reserved);
   await find(page, reserved.code);
   const line = row(page, reserved.code);
-  await expect(line).toContainText('No page yet');
   await expect(line.getByRole('switch')).not.toBeChecked();
   await openRow(page, reserved.code);
   await expect(panel(page)).toContainText('The product keeps this code');
   await expect(panel(page).getByTestId('action-edit')).toHaveCount(0);
   await panel(page).getByTestId('action-close-panel').click();
   await cell(page, reserved.code, 'code').click();
-  await page.keyboard.press('F2');
-  await expect(page.locator('.gn-editor')).toHaveCount(0);
   await expect(page.getByTestId('action-list-delete')).toBeDisabled();
   await page.getByTestId('action-new').click();
   await expect(cell(page, '#1', 'code')).toHaveText(reserved.code);
@@ -408,15 +405,8 @@ test('AC-31 the code of an added program is changed in its cell, also while a pa
   await open(page, '/system/en/programs?q=MDM_CMP');
   await call(page, 'post', '/programs', { code, name: 'Visits', controls: [{ code: `${code.slice(-3).toLowerCase()}x:read`, name: 'Open' }] });
   await page.reload();
-  // One of the product keeps its code, and says so.
-  const lock = (key: string) => cell(page, key, 'code').getByRole('img');
-  await expect(lock('MDM_CMP_PTN')).toHaveAccessibleName(/^This code comes with the product/);
-  await expect(lock(code)).toHaveCount(0);
-  await cell(page, 'MDM_CMP_PTN', 'code').click();
-  await page.keyboard.press('F2');
-  await expect(page.locator('.gn-editor')).toHaveCount(0);
   await cell(page, code, 'code').click();
-  await page.keyboard.type('mdm_cmp_ptn');
+  await page.keyboard.type('MDM_CMP_PTN');
   await page.keyboard.press('Enter');
   await page.getByTestId('action-table-save').click();
   await expect(page.locator('.gn-tooltip-error')).toHaveText('This code is already used.');
@@ -430,7 +420,6 @@ test('AC-31 the code of an added program is changed in its cell, also while a pa
   const pack = await call(page, 'post', '/packages', { code: `P${code}`, name: 'With it', maxUsers: 1, programs: [other] });
   await page.reload();
   await expect(row(page, other)).toBeVisible();
-  await expect(lock(other)).toHaveCount(0);
   await typeInto(page, other, 'code', third);
   await saveTable(page);
   expect((await call(page, 'get', `/packages/${pack.id}`)).programs).toEqual([third]);
@@ -439,36 +428,30 @@ test('AC-31 the code of an added program is changed in its cell, also while a pa
   await call(page, 'delete', `/programs/${third}`);
 });
 
-test('AC-32, AC-36 the page of a program is chosen or typed in its cell', async ({ page }) => {
+test('AC-32, AC-36 the code of a program of the product is changed in its cell', async ({ page }) => {
   const code = programCode();
-  await open(page, '/system/en/programs?q=MDM_CMP');
-  await expect(cell(page, 'MDM_CMP_PTN', 'page')).toHaveText('modules/master/partner');
-  await page.getByTestId('action-new').click();
-  await typeInto(page, '#1', 'name', 'Visits');
-  await typeInto(page, '#1', 'code', code);
-  await expect(cell(page, '#1', 'page')).toHaveText('No page yet');
-  await cell(page, '#1', 'page').click();
-  await page.keyboard.type('location');
-  await page.getByRole('option', { name: 'modules/master/location' }).click();
-  await page.keyboard.press('Enter');
-  await expect(cell(page, '#1', 'page')).toHaveText('modules/master/location');
-  await saveTable(page);
-  expect((await found(page, code)).page).toBe('modules/master/location');
-  // One that this version does not have is taken too, and marked.
-  await typeInto(page, code, 'page', 'modules/visit');
-  await expect(cell(page, code, 'page').locator('[data-missing]')).toHaveAttribute('title', /^This version has no such page/);
-  await saveTable(page);
-  await cell(page, code, 'page').click();
-  await page.keyboard.type('../visit');
-  await page.keyboard.press('Enter');
+  await open(page, '/system/en/programs?q=MDM_LOC');
+  await typeInto(page, 'MDM_LOC_LCN', 'code', 'MDM_CMP_PTN');
   await page.getByTestId('action-table-save').click();
-  await expect(page.locator('.gn-tooltip-error')).toContainText('Names of folders');
-  await cell(page, code, 'page').click();
-  await page.keyboard.press('Delete');
+  await expect(page.locator('.gn-tooltip-error')).toHaveText('This code is already used.');
+  await typeInto(page, 'MDM_LOC_LCN', 'code', code);
   await saveTable(page);
-  await expect(cell(page, code, 'page')).toHaveText('No page yet');
-  expect((await found(page, code)).page).toBeNull();
-  await call(page, 'delete', `/programs/${code}`);
+  await expect(cell(page, 'MDM_LOC_LCN', 'code')).toHaveText(code);
+  expect(await found(page, 'MDM_LOC_LCN')).toMatchObject({ alias: code, own: false });
+  // The frontend has no page for that code, so the link is marked.
+  await expect(cell(page, 'MDM_LOC_LCN', 'url').getByRole('link')).toHaveAttribute('title', /^This version has no page for this code/);
+  // It is found and shown by that code, also in the standard menu.
+  await find(page, code);
+  await expect(row(page, 'MDM_LOC_LCN')).toHaveCount(1);
+  await openRow(page, 'MDM_LOC_LCN');
+  await expect(panel(page)).toContainText(code);
+  await page.goto('/system/en/menu?open=PROGRAM.MDM_LOC_LCN');
+  await expect(cell(page, 'PROGRAM:MDM_LOC_LCN', 'code')).toHaveText(code);
+  await page.goto('/system/en/programs?q=MDM_LOC');
+  await typeInto(page, 'MDM_LOC_LCN', 'code', 'MDM_LOC_LCN');
+  await saveTable(page);
+  expect((await found(page, 'MDM_LOC_LCN')).alias).toBeNull();
+  await expect(cell(page, 'MDM_LOC_LCN', 'url').getByRole('link')).toHaveAttribute('title', /^Open the page/);
 });
 
 test('AC-38 a reserved program is set up in its own row, and reserved again when it is deleted', async ({ page }) => {
@@ -477,12 +460,13 @@ test('AC-38 a reserved program is set up in its own row, and reserved again when
   const { code, name } = (await call(page, 'get', '/programs')).filter((one: { reserved?: boolean }) => one.reserved)[1];
   await find(page, code);
   await typeInto(page, code, 'url', code.toLowerCase().replaceAll('_', '-'));
-  await typeInto(page, code, 'page', 'modules/master/partner');
+  const alias = programCode();
+  await typeInto(page, code, 'code', alias);
   await page.getByTestId(`on-${code}`).click();
   await saveTable(page);
-  expect(await found(page, code)).toMatchObject({ name, own: true, reserved: false, active: true, page: 'modules/master/partner', url: code.toLowerCase().replaceAll('_', '-') });
+  expect(await found(page, code)).toMatchObject({ name, own: true, reserved: false, active: true, alias, url: code.toLowerCase().replaceAll('_', '-') });
   await call(page, 'delete', `/programs/${code}`);
-  expect(await found(page, code)).toMatchObject({ name, own: false, reserved: true, active: false, page: null, url: null });
+  expect(await found(page, code)).toMatchObject({ name, own: false, reserved: true, active: false, alias: null, url: null });
   // Turned on only when somebody does that.
   await page.reload();
   await typeInto(page, code, 'name', 'Set up later');
@@ -494,14 +478,20 @@ test('AC-38 a reserved program is set up in its own row, and reserved again when
 test('AC-37 the url of a program is typed in its cell', async ({ page }) => {
   const code = programCode(), url = code.toLowerCase().replaceAll('_', '-');
   await open(page, '/system/en/programs?q=MDM_CMP');
-  await expect(cell(page, 'MDM_CMP_PTN', 'url')).toHaveText('partners');
+  // One click opens the page on the tenants' site, in a new tab. A double click beside the link edits the cell.
+  const link = (key: string) => cell(page, key, 'url').getByRole('link');
+  await expect(link('MDM_CMP_PTN')).toHaveText('partners');
+  await expect(link('MDM_CMP_PTN')).toHaveAttribute('href', '/u/0/en/partners');
+  const [opened] = await Promise.all([page.waitForEvent('popup'), link('MDM_CMP_PTN').click()]);
+  await opened.waitForURL(/partners/);
+  await opened.close();
   await page.getByTestId('action-new').click();
   await typeInto(page, '#1', 'name', 'Visits');
   await typeInto(page, '#1', 'code', code);
-  await expect(cell(page, '#1', 'url')).toHaveText('The code');
   await typeInto(page, '#1', 'url', url);
   await saveTable(page);
   expect((await found(page, code)).url).toBe(url);
+  await expect(link(code)).toHaveAttribute('href', `/u/0/en/${url}`);
   for (const [wrong, why] of [['partners', 'Another program has this URL.'], ['Visits/5', 'Small letters, digits']] as const) {
     await typeInto(page, code, 'url', wrong);
     await page.getByTestId('action-table-save').click();
@@ -511,6 +501,8 @@ test('AC-37 the url of a program is typed in its cell', async ({ page }) => {
   await page.keyboard.press('Delete');
   await saveTable(page);
   expect((await found(page, code)).url).toBeNull();
+  // Without a url the address has the code.
+  await expect(link(code)).toHaveAttribute('href', `/u/0/en/${code}`);
   await call(page, 'delete', `/programs/${code}`);
 });
 

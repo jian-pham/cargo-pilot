@@ -1,3 +1,4 @@
+import { shownCode } from '../navigation/address';
 import { keyOf, parentOf, plain, type Row, rowsOf } from './tree';
 import type { MenuNode } from './types';
 
@@ -6,14 +7,14 @@ export type ProgramRow<P> = Row & { program?: P };
 export const programKey = <P,>({ node }: ProgramRow<P>) => (node.kind === 'PROGRAM' ? node.code : keyOf(node));
 
 /** The programs below their area and group, in the order of the menu. One that the menu does not know stands at the end, without a level. */
-export function programRows<P extends { code: string; name: string }>(programs: P[], nodes: MenuNode[], open: ReadonlySet<string>, search: string, kept: ReadonlySet<string> = new Set()): ProgramRow<P>[] {
+export function programRows<P extends { code: string; alias?: string | null; name: string }>(programs: P[], nodes: MenuNode[], open: ReadonlySet<string>, search: string, kept: ReadonlySet<string> = new Set()): ProgramRow<P>[] {
   const byCode = new Map(programs.map((program) => [program.code, program]));
   const inMenu = nodes.filter(({ kind, code }) => kind !== 'PROGRAM' || byCode.has(code));
   const known = new Set(inMenu.map(keyOf));
-  const others = programs.filter(({ code, name }) => !known.has(`PROGRAM:${code}`) && (kept.has(`PROGRAM:${code}`) || plain(`${code} ${name}`).includes(plain(search))));
+  const others = programs.filter((program) => !known.has(`PROGRAM:${program.code}`) && (kept.has(`PROGRAM:${program.code}`) || plain(`${shownCode(program)} ${program.name}`).includes(plain(search))));
   return [
     ...rowsOf(inMenu, open, search, null, kept).map((row) => ({ ...row, program: row.node.kind === 'PROGRAM' ? byCode.get(row.node.code) : undefined })),
-    ...others.map((program) => ({ node: { ...NOWHERE, code: program.code, name: program.name }, depth: 0, children: 0, open: false, program })),
+    ...others.map((program) => ({ node: { ...NOWHERE, code: program.code, alias: program.alias, name: program.name }, depth: 0, children: 0, open: false, program })),
   ];
 }
 const NOWHERE: MenuNode = { kind: 'PROGRAM', code: '', parentCode: null, name: '', names: {}, icon: null, sortOrder: 0, hidden: false, own: false, changed: [], fixed: false, version: null };

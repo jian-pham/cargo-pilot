@@ -11,24 +11,26 @@ import { users } from '@/modules/platform/users';
 import { trialPages, trialRecords } from './trial/screens';
 
 /**
- * The pages that there are, each under the folder it is in. It only declares them: which program opens which page is set on the screen Programs
- * and stands in the database (ADR 0031). A program whose page is not here is answered with 404.
+ * Which page opens for which code (ADR 0033). The codes of the programs are set on the screen Programs and stand in the database. A program whose
+ * code is not here is answered with 404.
  */
 export const PAGES: Record<string, Page> = {
-  'modules/master/location': locations,
-  'modules/master/partner': partners,
-  'modules/platform/history': activities,
-  'modules/platform/menu': menu,
-  'modules/platform/menu/programs': programs,
-  'modules/platform/offices': offices,
-  'modules/platform/options': options,
-  'modules/platform/roles': roles,
-  'modules/platform/users': users,
+  MDM_LOC_LCN: locations,
+  MDM_CMP_PTN: partners,
+  ADM_LOG_ACT: activities,
+  ADM_MNU_MST: menu,
+  ADM_MNU_PGM: programs,
+  ADM_MNU_ROL: roles,
+  ADM_ORG_OFC: offices,
+  ADM_SYS_OPT: options,
+  ADM_ORG_ROL: roles,
+  ADM_ORG_USR: users,
 };
 
-/** The pages of one record in a tab of its own, such as ADM_ORG_ROL_5, by the page of its list. Other records open beside their list (ADR 0026). */
+/** The pages of one record in a tab of its own, such as ADM_ORG_ROL_5, by the code of the program with its list. Other records open beside their list (ADR 0026). */
 export const RECORD_PAGES: Record<string, Page> = {
-  'modules/platform/roles': role,
+  ADM_ORG_ROL: role,
+  ADM_MNU_ROL: role,
 };
 
 /** Those that are no program, by what stands in the address. The database does not know them. */

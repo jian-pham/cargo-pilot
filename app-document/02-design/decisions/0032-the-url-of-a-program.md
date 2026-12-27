@@ -18,7 +18,7 @@ also know the program by it. The owner sees the code as an internal id, and want
 
 ## Rejected alternatives
 
-- **Changing the codes of the product.** They stand in every company's database, in the access rules and in migrations, and nobody but the administrator would see the change.
+- **Changing the codes of the product** ([0033](0033-the-page-is-found-by-the-code.md) now shows another code instead). They stand in every company's database, in the access rules and in migrations, and nobody but the administrator would see the change.
 - **Urls inside the frontend too.** Every screen names the ones it leads to, and would break when somebody changes a url.
 - **A url for each company.** A link in a manual or from our support would then be right in one company only.
 - **Keeping old urls, to lead them on.** It needs a table of its own, and an old url could not be given to another program. It can be added later.

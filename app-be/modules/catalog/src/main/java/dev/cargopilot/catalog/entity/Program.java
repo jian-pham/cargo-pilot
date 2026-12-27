@@ -13,7 +13,10 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(schema = "catalog")
 public class Program extends BaseEntity {
+    /** What everything knows it by. One of the product never changes. */
     private String code;
+    /** The code that is shown instead, or null. */
+    private String alias;
     /** The main name. What the menu calls it is a {@link MenuSetting}. */
     private String name;
 
@@ -33,8 +36,6 @@ public class Program extends BaseEntity {
     /** The place in its group. Null for one of the product, which has it in each company's database. */
     private Integer sortOrder;
 
-    /** Which page of the frontend it opens, such as modules/master/partner. Null without one. */
-    private String page;
     /** What the address shows instead of the code, such as partners. Null without one. */
     private String url;
 
@@ -62,7 +63,22 @@ public class Program extends BaseEntity {
     /** Another code, at this place in the group that it names. */
     public void rename(String code, int sortOrder) {
         this.code = code;
+        this.alias = null;
         this.sortOrder = sortOrder;
+    }
+
+    public String getAlias() {
+        return alias;
+    }
+
+    /** @param alias its own code or null for none */
+    public void setAlias(String alias) {
+        this.alias = code.equals(alias) ? null : alias;
+    }
+
+    /** What everyone reads as its code. */
+    public String getShownCode() {
+        return alias == null ? code : alias;
     }
 
     public String getName() {
@@ -71,15 +87,6 @@ public class Program extends BaseEntity {
 
     public void setName(String name) {
         this.name = name;
-    }
-
-    public String getPage() {
-        return page;
-    }
-
-    /** @param page empty or null for none */
-    public void setPage(String page) {
-        this.page = page == null || page.isEmpty() ? null : page;
     }
 
     public String getUrl() {

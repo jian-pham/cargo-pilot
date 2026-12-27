@@ -4,13 +4,12 @@ import type { Named } from '@/common/menu/names';
 export type Control = Named & { code: string };
 /** `fixed` cannot be turned off: the screens of administration. */
 export type Program = {
-  code: string;
+  /** It never changes. `alias` is what a system administrator typed instead, and everyone reads (ADR 0033). */
+  code: string; alias?: string | null;
   /** The main one. The standard menu may call it otherwise, also in other languages. */
   name: string; active: boolean; fixed: boolean;
   /** In packages. Any other belongs to every company. */
   sold: boolean;
-  /** Which page of the tenants' site it opens, such as `modules/master/partner`. */
-  page: string | null;
   /** What the address shows instead of the code, such as `partners`. */
   url: string | null;
   /** How many packages have it. */

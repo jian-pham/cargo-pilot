@@ -104,8 +104,8 @@ class AddedProgramTest extends CompanyTest {
     @Test
     void ac17And19And20AnAddedProgramIsArrangedLikeAnyOtherAndGoesAgain() throws Exception {
         var added = add(CODE, "");
-        assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"name\":\"Visits\",\"active\":true,\"fixed\":false,\"own\":true,"
-                + "\"reserved\":false,\"sold\":true,\"page\":null,\"url\":null,\"packages\":0,\"controls\":[],\"version\":0}");
+        assertThat(added.toString()).isEqualTo("{\"code\":\"MDM_CMP_ZZZ\",\"alias\":null,\"name\":\"Visits\",\"active\":true,\"fixed\":false,\"own\":true,"
+                + "\"reserved\":false,\"sold\":true,\"url\":null,\"packages\":0,\"controls\":[],\"version\":0}");
         assertThat(lastLog()).startsWith("ADD_PROGRAM sysadmin - ").contains(CODE);
         assertThat(find(PROGRAMS, CODE)).isEqualTo(added);
         var group = new ArrayList<String>();
@@ -159,9 +159,7 @@ class AddedProgramTest extends CompanyTest {
 
         refusedField("newCode", "PUT", PROGRAMS + "/" + CODE, "{\"newCode\":\"wrong\",\"version\":0}");
         refusedField("newCode", "PUT", PROGRAMS + "/" + CODE, "{\"newCode\":\"ZZZ_CMP_ONE\",\"version\":0}");
-        refused(409, "conflict", "PUT", PROGRAMS + "/" + CODE, system, "{\"newCode\":\"MDM_CMP_PTN\",\"version\":0}");
-        int partners = find(PROGRAMS, "MDM_CMP_PTN").path("version").asInt();
-        refused(409, "programOfProduct", "PUT", PROGRAMS + "/MDM_CMP_PTN", system, "{\"newCode\":\"%s\",\"version\":%d}".formatted(other, partners));
+        refusedField("newCode", "PUT", PROGRAMS + "/" + CODE, "{\"newCode\":\"MDM_CMP_PTN\",\"version\":0}");
         refusedField("changed[0].newCode", "POST", PROGRAMS + "/changes", "{\"changed\":[{\"code\":\"%s\",\"newCode\":\"MDM_CMP_PTN\",\"version\":0}]}".formatted(CODE));
 
         var changed = done("POST", PROGRAMS + "/changes", system, "{\"changed\":[{\"code\":\"%s\",\"newCode\":\"%s\",\"name\":\"Calls\",\"version\":0}]}".formatted(CODE, other)).get(0);
@@ -267,8 +265,8 @@ class AddedProgramTest extends CompanyTest {
         all.forEach(program -> codes.add(program.path("code").asString()));
         assertThat(codes).hasSizeGreaterThan(200).containsExactlyInAnyOrderElementsOf(inMenu);
         var reserved = find(PROGRAMS, code);
-        assertThat(reserved.toString()).isEqualTo(("{\"code\":\"OCE_MST_OEM\",\"name\":%s,\"active\":false,\"fixed\":false,\"own\":false,\"reserved\":true,"
-                + "\"sold\":false,\"page\":null,\"url\":null,\"packages\":0,\"controls\":[],\"version\":null}").formatted(find(MENU, code).path("name")));
+        assertThat(reserved.toString()).isEqualTo(("{\"code\":\"OCE_MST_OEM\",\"alias\":null,\"name\":%s,\"active\":false,\"fixed\":false,\"own\":false,\"reserved\":true,"
+                + "\"sold\":false,\"url\":null,\"packages\":0,\"controls\":[],\"version\":null}").formatted(find(MENU, code).path("name")));
 
         refused(404, "notFound", "PUT", PROGRAMS + "/" + code, system, "{\"active\":true,\"version\":0}");
         refused(404, "notFound", "DELETE", PROGRAMS + "/" + code, system, null);
@@ -402,23 +400,42 @@ class AddedProgramTest extends CompanyTest {
         }
     }
 
+    /** Everything goes on knowing one of the product by its own code: the menu, packages, rights and the database of each company. */
     @Test
-    void ac36ThePageOfAProgramIsSetAndTheUserGetsIt() throws Exception {
+    void ac36TheCodeOfEveryProgramCanBeChanged() throws Exception {
         String admin = token("acme", "admin");
-        assertThat(seen(admin, "MDM_CMP_PTN").path("page").asString()).isEqualTo("modules/master/partner");
-        refusedField("page", "POST", PROGRAMS, "{\"code\":\"%s\",\"name\":\"x\",\"page\":\"../partner\"}".formatted(CODE));
-        var added = add(CODE, ",\"page\":\"modules/visit\"");
-        assertThat(added.path("page").asString()).isEqualTo("modules/visit");
-        assertThat(lastLog()).contains("modules/visit");
-        // Also one of the product, and back.
-        String change = "{\"changed\":[{\"code\":\"MDM_CMP_PTN\",\"page\":\"%s\",\"version\":%d}]}";
-        try {
-            done("POST", PROGRAMS + "/changes", system, change.formatted("", find(PROGRAMS, "MDM_CMP_PTN").path("version").asInt()));
-            assertThat(seen(admin, "MDM_CMP_PTN").path("page").isNull()).isTrue();
-        } finally {
-            done("POST", PROGRAMS + "/changes", system, change.formatted("modules/master/partner", find(PROGRAMS, "MDM_CMP_PTN").path("version").asInt()));
+        String changes = PROGRAMS + "/changes";
+        String change = "{\"changed\":[{\"code\":\"MDM_CMP_PTN\",\"newCode\":\"%s\",\"version\":%d}]}";
+        assertThat(seen(admin, "MDM_CMP_PTN").path("alias").isNull()).isTrue();
+        // A code that is shown already, also one that the product only reserves, and what is no code.
+        for (String wrong : List.of("MDM_LOC_LCN", "SAL_CTR_CTR", "partners")) {
+            refusedField("changed[0].newCode", "POST", changes, change.formatted(wrong, versionOf("MDM_CMP_PTN")));
         }
-        assertThat(seen(admin, "MDM_CMP_PTN").path("page").asString()).isEqualTo("modules/master/partner");
+        try {
+            // Its area and group need not exist: its place is that of the menu.
+            var saved = done("POST", changes, system, change.formatted("PAR_TNR_LST", versionOf("MDM_CMP_PTN"))).get(0);
+            assertThat(saved.path("code").asString() + " " + saved.path("alias").asString()).isEqualTo("MDM_CMP_PTN PAR_TNR_LST");
+            assertThat(lastLog()).startsWith("CHANGE_PROGRAM").contains("PAR_TNR_LST");
+            assertThat(find(MENU, "MDM_CMP_PTN").path("alias").asString()).isEqualTo("PAR_TNR_LST");
+            assertThat(seen(admin, "MDM_CMP_PTN").path("alias").asString()).isEqualTo("PAR_TNR_LST");
+            assertThat(done("GET", "/api/partners", admin, null)).isNotEmpty();
+            refusedField("code", "POST", PROGRAMS, "{\"code\":\"PAR_TNR_LST\",\"name\":\"x\"}");
+            // Two change places in one save.
+            String swap = "{\"changed\":[{\"code\":\"MDM_CMP_PTN\",\"newCode\":\"%s\",\"version\":%d},{\"code\":\"MDM_LOC_LCN\",\"newCode\":\"%s\",\"version\":%d}]}";
+            done("POST", changes, system, swap.formatted("MDM_LOC_LCN", versionOf("MDM_CMP_PTN"), "MDM_CMP_PTN", versionOf("MDM_LOC_LCN")));
+            assertThat(seen(admin, "MDM_LOC_LCN").path("alias").asString()).isEqualTo("MDM_CMP_PTN");
+            // An added one can have the code that one of the product had.
+            done("POST", changes, system, swap.formatted("PAR_TNR_LST", versionOf("MDM_CMP_PTN"), "PAR_TNR_TWO", versionOf("MDM_LOC_LCN")));
+            add(CODE, "");
+            var added = done("PUT", PROGRAMS + "/" + CODE, system, "{\"newCode\":\"MDM_CMP_PTN\",\"version\":0}");
+            assertThat(added.path("code").asString() + " " + added.path("alias").asString()).isEqualTo(CODE + " MDM_CMP_PTN");
+            done("DELETE", PROGRAMS + "/" + CODE, system, null);
+        } finally {
+            String back = "{\"changed\":[{\"code\":\"MDM_CMP_PTN\",\"newCode\":\"MDM_CMP_PTN\",\"version\":%d},{\"code\":\"MDM_LOC_LCN\",\"newCode\":\"MDM_LOC_LCN\",\"version\":%d}]}";
+            done("POST", changes, system, back.formatted(versionOf("MDM_CMP_PTN"), versionOf("MDM_LOC_LCN")));
+        }
+        assertThat(seen(admin, "MDM_CMP_PTN").path("alias").isNull()).isTrue();
+        assertThat(find(PROGRAMS, "MDM_LOC_LCN").path("alias").isNull()).isTrue();
     }
 
     @Test
@@ -452,17 +469,21 @@ class AddedProgramTest extends CompanyTest {
         var inMenu = find(MENU, code);
         assertThat(inMenu.path("names").path("vi").asString()).isNotEmpty();
         String change = "{\"changed\":[{\"code\":\"" + code + "\",%s\"version\":%s}]}";
-        refusedField("changed[0].newCode", "POST", changes, change.formatted("\"newCode\":\"SAL_CTR_ZZZ\",", "null"));
+        refusedField("changed[0].newCode", "POST", changes, change.formatted("\"newCode\":\"MDM_CMP_PTN\",", "null"));
         refusedField("changed[0].controls[0].code", "POST", changes, change.formatted("\"controls\":[{\"code\":\"user:read\",\"name\":\"x\"}],", "null"));
         refusedField("changed[0].code", "POST", changes, change.formatted("", "3"));
         assertThat(find(PROGRAMS, code)).isEqualTo(reserved);
         try {
-            var saved = done("POST", changes, system, change.formatted("\"url\":\"contracts\",\"page\":\"modules/contract\",\"controls\":" + BUTTONS + ",", "null")).get(0);
+            var saved = done("POST", changes, system, change.formatted("\"url\":\"contracts\",\"newCode\":\"SAL_CTR_ZZZ\",\"controls\":" + BUTTONS + ",", "null")).get(0);
             assertThat(saved.path("name")).isEqualTo(reserved.path("name"));
-            assertThat(saved.path("url").asString() + saved.path("page").asString() + saved.path("own") + saved.path("reserved") + saved.path("active")).isEqualTo("contractsmodules/contracttruefalsefalse");
+            assertThat(saved.path("url").asString() + " " + saved.path("code").asString() + " " + saved.path("alias").asString() + " " + saved.path("own") + saved.path("reserved") + saved.path("active")).isEqualTo("contracts SAL_CTR_CTR SAL_CTR_ZZZ truefalsefalse");
             assertThat(saved.path("controls").size()).isEqualTo(2);
             assertThat(find(MENU, code).path("names")).as("its names in other languages stay").isEqualTo(inMenu.path("names"));
             assertThat(find(MENU, code).path("sortOrder")).as("and its place").isEqualTo(inMenu.path("sortOrder"));
+            // It is one program with another code, not a second one beside the reserved.
+            assertThat(find(PROGRAMS, "SAL_CTR_ZZZ").isNull()).isTrue();
+            done("POST", changes, system, change.formatted("\"newCode\":\"SAL_CTR_YYY\",", versionOf(code)));
+            assertThat(find(PROGRAMS, code).path("alias").asString()).isEqualTo("SAL_CTR_YYY");
             // Somebody else who still sees it as reserved does not overwrite that.
             refused(409, "staleVersion", "POST", changes, system, change.formatted("\"active\":true,", "null"));
         } finally {
@@ -508,12 +529,12 @@ class AddedProgramTest extends CompanyTest {
         sql.sql("insert into catalog.package (code, name, max_users, created_by, created_at, updated_by, updated_at) values ('OWN', 'Own', 5, 'a', now(), 'a', now())").update();
         sql.sql("insert into catalog.package_program select p.id, g.id from catalog.package p, catalog.program g where p.code = 'OWN' and g.code = 'MDM_CMP_ZZZ'").update();
 
-        sql.sql("insert into catalog.program (code, name, names, sold, page, url, created_by, created_at, updated_by, updated_at) values "
-                + "('MDM_CMP_ZZX', 'Beside', '{}', true, null, 'beside', 'system', now(), 'system', now()), ('MDM_CMP_ZZZ', 'Released', '{\"vi\": \"Moi\"}', true, 'modules/x', 'released', 'system', now(), 'system', now())").update();
+        sql.sql("insert into catalog.program (code, name, names, sold, url, created_by, created_at, updated_by, updated_at) values "
+                + "('MDM_CMP_ZZX', 'Beside', '{}', true, 'beside', 'system', now(), 'system', now()), ('MDM_CMP_ZZZ', 'Released', '{\"vi\": \"Moi\"}', true, 'released', 'system', now(), 'system', now())").update();
         sql.sql("insert into catalog.program_control (program_code, code, name, sort_order) values ('MDM_CMP_ZZZ', 'visit:read', 'Open', 10), ('MDM_CMP_ZZZ', 'route:read', 'Routes', 20)").update();
 
-        assertThat(sql.sql("select code || ' ' || name || ' ' || names || ' ' || own || ' ' || active || coalesce(' ' || page, '') from catalog.program where code like 'MDM\\_CMP\\_ZZ%' order by code").query(String.class).list())
-                .containsExactly("MDM_CMP_ZZX Beside {} false true", "MDM_CMP_ZZY Other {} true true", "MDM_CMP_ZZZ Released {\"vi\": \"Moi\"} false true modules/x");
+        assertThat(sql.sql("select code || ' ' || name || ' ' || names || ' ' || own || ' ' || active from catalog.program where code like 'MDM\\_CMP\\_ZZ%' order by code").query(String.class).list())
+                .containsExactly("MDM_CMP_ZZX Beside {} false true", "MDM_CMP_ZZY Other {} true true", "MDM_CMP_ZZZ Released {\"vi\": \"Moi\"} false true");
         assertThat(sql.sql("select code || ' ' || coalesce(url, '-') from catalog.program where code like 'MDM\\_CMP\\_ZZ%' order by code").query(String.class).list())
                 .as("a url that was typed stays, and none is taken from another").containsExactly("MDM_CMP_ZZX -", "MDM_CMP_ZZY beside", "MDM_CMP_ZZZ typed");
         assertThat(sql.sql("select program_code || ' ' || code || ' ' || name from catalog.program_control where program_code like 'MDM\\_CMP\\_ZZ%' order by sort_order").query(String.class).list())

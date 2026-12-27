@@ -101,10 +101,10 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
      * Everything that was read at one moment.
      *
      * @param names the main name of each program of the product, which the system administrator may have changed
-     * @param pages of every program that has one
+     * @param aliases of every program that has one
      * @param urls of every program that has one
      */
-    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Map<String, String> pages, Map<String, String> urls, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
+    private record Snapshot(Map<String, Company> companies, Map<String, ProgramState> programs, Map<String, String> names, Map<String, String> aliases, Map<String, String> urls, Release release, List<AddedProgram> added, List<MenuValues> menu) {}
 
     /** What releases brought, for the comparison with each company's database. */
     private record Release(Set<String> programs, Set<ProgramButton> buttons) {}
@@ -182,11 +182,6 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     }
 
     @Override
-    public Map<String, String> pages() {
-        return now.pages();
-    }
-
-    @Override
     public Map<String, String> urls() {
         return now.urls();
     }
@@ -194,6 +189,11 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
     /** The menu before the standard, with the added programs. Empty until the database of a company was opened. */
     public Optional<MenuTree> product() {
         return Optional.ofNullable(product);
+    }
+
+    /** Whether each company's database has this program, built or not. False until one was opened. */
+    public boolean isOfProduct(String program) {
+        return released != null && released.stream().anyMatch(node -> node.kind() == MenuKind.PROGRAM && node.code().equals(program));
     }
 
     /**
@@ -231,6 +231,7 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
             // After the others: one with a code that the product reserves takes the place of that entry.
             now.added().stream().map(AddedProgram::toNode).filter(node -> released.stream().anyMatch(group -> group.kind() == MenuKind.GROUP && group.code().equals(node.parentCode())))
                     .forEach(nodes::add);
+            nodes.replaceAll(node -> node.kind() == MenuKind.PROGRAM ? node.shownAs(now.aliases().get(node.code())) : node);
             product = MenuTree.of(nodes);
             standard = product.with(now.menu(), MenuLayer.STANDARD_PREFIX);
         }
@@ -245,7 +246,7 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
             var all = programs.findAllByOrderByName();
             var states = all.stream().collect(Collectors.toUnmodifiableMap(Program::getCode, p -> new ProgramState(p.isSold(), p.isActive())));
             var names = all.stream().filter(p -> !p.isOwn()).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getName));
-            var pages = all.stream().filter(p -> p.getPage() != null).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getPage));
+            var aliases = all.stream().filter(p -> p.getAlias() != null).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getAlias));
             var urls = all.stream().filter(p -> p.getUrl() != null).collect(Collectors.toUnmodifiableMap(Program::getCode, Program::getUrl));
             var buttons = controls.findAllByOrderBySortOrderAscIdAsc().stream().collect(Collectors.groupingBy(ProgramControl::getProgramCode));
             var release = new Release(all.stream().filter(p -> !p.isOwn()).map(Program::getCode).collect(Collectors.toUnmodifiableSet()),
@@ -253,7 +254,7 @@ public class CatalogCopy implements TenantPackages, StandardMenu {
                             .map(c -> new ProgramButton(c.getProgramCode(), c.getCode())).collect(Collectors.toUnmodifiableSet()));
             var added = all.stream().filter(Program::isOwn).map(p -> new AddedProgram(p.getCode(), p.getName(), p.getNames(), p.getSortOrder(), buttons.getOrDefault(p.getCode(), List.of())
                     .stream().map(c -> new MenuControl(c.getProgramCode(), c.getCode(), c.getName(), c.getNames())).toList())).toList();
-            return new Snapshot(companies, states, names, pages, urls, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
+            return new Snapshot(companies, states, names, aliases, urls, release, added, settings.findAll().stream().map(MenuSetting::values).toList());
         });
         merge();
         outdated = false;

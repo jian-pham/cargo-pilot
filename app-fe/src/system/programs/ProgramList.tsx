@@ -19,17 +19,16 @@ import { TreeName } from '@/common/menu/TreeName';
 import type { MenuNode } from '@/common/menu/types';
 import { useLevels } from '@/common/menu/useLevels';
 import { useTreeRows } from '@/common/menu/useTreeRows';
-import { withOpen } from '@/common/navigation/address';
+import { shownCode, withOpen } from '@/common/navigation/address';
 import { systemApi } from '../session/client';
 import { useNavigate } from '@/common/navigation/links';
 import { useSystemPanel } from '../shell/navigation';
 import { Page } from '../shell/Page';
 import { useListSearch } from '../shell/useListSearch';
 import { usePrograms, useSavePrograms } from './hooks';
-import { CodeCell, codeLock, LockedCell } from './CodeCell';
+import { LockedCell, UrlLink } from './cells';
 import { ButtonsDialog } from './ButtonsDialog';
-import { blankProgram, controlsText, type EditedRow as Row, isNewProgram, readControls, withNew, wrongControls, wrongPage, wrongProgramCode, wrongUrl } from './new-program';
-import { PAGE_NAMES, PageOf, UrlOf } from './PageOf';
+import { blankProgram, controlsText, type EditedRow as Row, isNewProgram, readControls, withNew, wrongControls, wrongProgramCode, wrongUrl } from './new-program';
 import { ProgramPanel } from './ProgramPanel';
 import type { Program } from './types';
 
@@ -68,16 +67,16 @@ export function ProgramList() {
     };
   };
   const table = useTableEditing<Row>({
-    rowKey: programKey, name: ({ node, program }) => program?.newCode ?? node.code, question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
+    rowKey: programKey, name: ({ node, program }) => program?.newCode ?? shownCode(node), question, canDelete: ({ program }) => program?.own === true, deleteText: t('deleteText'),
     submit: async ({ added, changed, before, deleted }) => {
-      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name, page: program!.page ?? '', url: program!.url ?? '', controls: program!.controls })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
+      await save.mutateAsync({ added: added.map(({ program }) => ({ code: program!.newCode!, name: program!.name, url: program!.url ?? '', controls: program!.controls })), deleted: deleted.map(({ program }) => ({ code: program!.code, version: program!.version })), changed: changed.map(({ program }, i) => {
       const [now, was] = [program!, before[i]!.program!];
       // Only what was changed.
-      return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== now.code && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }),
-        ...(now.page !== was.page && { page: now.page ?? '' }), ...(now.url !== was.url && { url: now.url ?? '' }), ...(controlsText(now.controls) !== controlsText(was.controls) && { controls: now.controls }) };
+      return { code: now.code, version: now.version, ...(now.name !== was.name && { name: now.name }), ...(now.newCode !== undefined && now.newCode !== shownCode(now) && { newCode: now.newCode }), ...(now.active !== was.active && { active: now.active }),
+        ...(now.url !== was.url && { url: now.url ?? '' }), ...(controlsText(now.controls) !== controlsText(was.controls) && { controls: now.controls }) };
       }) });
-      // Nothing has the old code any more.
-      if ([...deleted, ...changed.filter(({ program }) => program!.newCode !== undefined && program!.newCode !== program!.code)].some(({ program }) => program!.code === panel.id)) panel.close();
+      // Nothing has the old code of one that was added any more. The others keep theirs inside.
+      if ([...deleted, ...changed.filter(({ program }) => program!.own && program!.newCode !== undefined && program!.newCode !== shownCode(program!))].some(({ program }) => program!.code === panel.id)) panel.close();
       land(added.at(-1)?.program!.newCode);
       // Each went to the end of the group that its code names, and is not lost from sight.
       for (const { program } of added) {
@@ -89,8 +88,8 @@ export function ProgramList() {
   // The place is that of the menu, and the name that of the program: the menu may call it otherwise.
   const shown = useMemo(() => {
     if (!all || !nodes) return undefined;
-    const names = new Map(all.map(({ code, name }) => [code, name]));
-    return holding(nodes, all).map((node) => (node.kind === 'PROGRAM' ? { ...node, name: names.get(node.code) ?? node.name, names: {}, icon: null } : node));
+    const byCode = new Map(all.map((program) => [program.code, program]));
+    return holding(nodes, all).map((node) => (node.kind === 'PROGRAM' ? { ...node, name: byCode.get(node.code)?.name ?? node.name, alias: byCode.get(node.code)?.alias, names: {}, icon: null } : node));
   }, [all, nodes]);
   const draw = useCallback((kept: ReadonlySet<string>, added: Row[]) => (
     all && shown ? withNew(programRows(all, shown, open, q, new Set([...kept, ...added.flatMap(({ after }) => after ?? [])])), added) : []
@@ -109,19 +108,18 @@ export function ProgramList() {
       edit: { value: ({ program }) => program?.name ?? '', required: true, most: 100, when: isProgram, put: (row, name) => put(row, { name }) },
     },
     {
-      key: 'code', header: system('code'), width: 150, onNew: true, cell: ({ node, program }) => (program ? <CodeCell code={program.newCode ?? node.code} program={program} /> : node.code),
+      key: 'code', header: system('code'), width: 150, onNew: true, cell: ({ node, program }) => program?.newCode ?? shownCode(node),
       edit: {
-        value: ({ program }) => program?.newCode ?? program?.code ?? '', required: true, most: 15, upperCase: true, when: ({ program }) => program !== undefined && !codeLock(program),
-        check: (code, { program }) => (code === program?.code ? undefined : wrongProgramCode(code, all ?? [], nodes ?? NONE) ?? (waits(code) ? 'codeUsed' : undefined)), put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
+        value: ({ program }) => (program ? program.newCode ?? shownCode(program) : ''), required: true, most: 15, upperCase: true, when: isProgram,
+        // As for the url, what a program has that waits may be free after the save. A reserved one that waits is there already.
+        check: (code, row) => wrongProgramCode(code, othersOf(row.program!.code).filter((other) => !waits(other.code)), isNewProgram(row) ? nodes : undefined)
+          ?? (code !== row.program!.code && waits(code) && all?.some((other) => other.code === code && other.reserved) ? 'codeUsed' : undefined),
+        put: (row, newCode) => ({ ...row, program: { ...row.program!, newCode } }),
       },
     },
     {
-      key: 'url', header: t('url'), width: 110, onNew: true, cell: ({ program }) => program && <UrlOf url={program.url} />,
+      key: 'url', header: t('url'), width: 180, onNew: true, cell: (row) => row.program && <UrlLink program={row.program} saved={!row.program.reserved && !isNewProgram(row) && !waits(row.program.code)} />,
       edit: { value: ({ program }) => program?.url ?? '', most: 100, when: isProgram, check: (url, { program }) => wrongUrl(url, othersOf(program!.code).filter(({ code }) => !waits(code))), put: (row, url) => put(row, { url: url || null }) },
-    },
-    {
-      key: 'page', header: t('page'), width: 235, onNew: true, cell: ({ program }) => program && <PageOf page={program.page} />,
-      edit: { value: ({ program }) => program?.page ?? '', suggestions: PAGE_NAMES, most: 200, when: isProgram, check: wrongPage, put: (row, page) => put(row, { page: page || null }) },
     },
     {
       key: 'controls', header: t('controls'), width: 130, wrap: true, onNew: true,
@@ -157,7 +155,7 @@ export function ProgramList() {
         {tree.added.length > 0 && <Notice tone="info">{t('newText')}</Notice>}
         <CargoListGrid columns={columns} query={{ ...query, data: rows, refetch: () => Promise.all([query.refetch(), menu.refetch()]) }} rowKey={programKey} actions={actions} table={table} fillHandle={false}
           toRow={panel.id || landed} empty={t('noMatch', { q })} />
-        {buttons && <ButtonsDialog open={buttons.open} program={{ ...buttons.row.program!, code: buttons.row.program!.newCode ?? buttons.row.program!.code }} others={othersOf(buttons.row.program!.code)}
+        {buttons && <ButtonsDialog open={buttons.open} program={{ ...buttons.row.program!, code: buttons.row.program!.newCode ?? shownCode(buttons.row.program!) }} others={othersOf(buttons.row.program!.code)}
           onCancel={closeButtons} onDone={(controls) => { table.write(programKey(buttons.row), 'controls', controlsText(controls)); closeButtons(); }} />}
       </Page>
     </ListWithPanel>

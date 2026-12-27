@@ -1,5 +1,5 @@
 import type { Fetcher } from '@/common/api/types';
-import { parseTab } from '@/common/navigation/address';
+import { parseTab, shownCode } from '@/common/navigation/address';
 import type { Page } from '@/common/navigation/page';
 import { HomeScreen } from '@/modules/platform/HomeScreen';
 import type { Program } from '@/modules/platform/types';
@@ -11,7 +11,7 @@ const HOME: Page = { component: HomeScreen, open: true };
 const find = (pages: Record<string, Page>, name: string | null | undefined) => (name && Object.hasOwn(pages, name) ? pages[name] : undefined);
 
 /** Whether there is a page for this entry of the menu. The menu also lists those that are still to come. */
-export const hasPage = ({ code, page }: Program) => (find(OWN_PAGES, code) ?? find(PAGES, page)) !== undefined;
+export const hasPage = (program: Program) => (find(OWN_PAGES, program.code) ?? find(PAGES, shownCode(program))) !== undefined;
 
 /** The form of a code (ADR 0025). Whether there is such a program, only the backend knows. */
 const CODE = /^[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0\d\d)?$/;
@@ -28,7 +28,8 @@ export function matchRoute(tab: string, programs: Program[] = []): Route | null 
   const own = find(id === '' ? OWN_PAGES : OWN_RECORD_PAGES, code);
   if (own) return { code, id, page: own };
   if (!CODE.test(code)) return null;
-  return { code, id, page: find(id === '' ? PAGES : RECORD_PAGES, programs.find((program) => program.code === code)?.page) };
+  const program = programs.find((one) => one.code === code);
+  return { code, id, page: find(id === '' ? PAGES : RECORD_PAGES, program && shownCode(program)) };
 }
 
 /** Whether the answer is 404: no address of ours, or a program of this user without a page. */

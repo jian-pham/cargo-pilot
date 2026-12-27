@@ -15,6 +15,7 @@ import { Notice } from '@/common/components/Notice';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
+import { shownCode } from '@/common/navigation/address';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
@@ -49,7 +50,7 @@ type Props = {
   /** What the site puts around the list, such as the head of a page. */
   frame?: (list: ReactNode) => ReactNode;
   /** The way to a program in the list of programs. */
-  toProgram: (code: string) => void;
+  toProgram: (program: MenuNode) => void;
 };
 
 /**
@@ -144,7 +145,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     {
       key: 'code', header: t('code'), width: 130, onNew: true, cell: ({ node }) => (isNewNode(node) ? <span className="
         text-muted-foreground
-      ">{prefix}</span> : node.code),
+      ">{prefix}</span> : shownCode(node)),
       edit: { value: ({ node }) => (isNewNode(node) ? prefix : node.code), put: (row, code) => put(row, { code }), required: true, most: 22, upperCase: true, when: (_, isNew) => isNew, check: (code, { node }) => wrongCode(nodes ?? [], node.kind, prefix, code) },
     },
     ...(SHOWS_STATE ? [{
@@ -161,7 +162,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
     id: ({ node }) => idOf(node),
     more: ({ node }) => {
       const jump: RowAction[] = node.kind === 'PROGRAM'
-        ? [{ key: 'program', label: t('toProgram'), icon: ListIcon, run: () => toProgram(node.code) }] : [];
+        ? [{ key: 'program', label: t('toProgram'), icon: ListIcon, run: () => toProgram(node) }] : [];
       if (!canWrite) return jump;
       const siblings = siblingsOf(nodes ?? [], node);
       const up = moved(siblings, node, -1);

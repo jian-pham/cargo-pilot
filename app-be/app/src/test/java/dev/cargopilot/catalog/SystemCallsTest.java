@@ -230,7 +230,7 @@ class SystemCallsTest extends RunningApplication {
 
     @Test
     void packagesListTheirProgramsAndCountTheirTenants() throws Exception {
-        assertThat(ok(200, "GET", "/programs", null).toString()).contains("{\"code\":\"MDM_CMP_PTN\",\"name\":\"Trade partners\"");
+        assertThat(ok(200, "GET", "/programs", null).toString()).contains("{\"code\":\"MDM_CMP_PTN\",\"alias\":null,\"name\":\"Trade partners\"");
         var made = ok(201, "POST", "/packages", "{\"code\":\"STARTER\",\"name\":\"Starter\",\"maxUsers\":3,\"programs\":[\"MDM_CMP_PTN\"]}");
         assertThat(made.propertyNames()).containsExactlyInAnyOrder("id", "code", "name", "maxUsers", "programs", "tenants", "version");
         assertThat(made.path("programs").toString()).isEqualTo("[\"MDM_CMP_PTN\"]");

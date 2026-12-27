@@ -111,11 +111,11 @@ One entry of a menu, for both administrators. The answer to `GET` is all of them
 
 | Call | Body or answer |
 | --- | --- |
-| `GET /api/system/programs` | For each program `code`, `name` (the main one), `active`, `fixed`, `packages` (how many have it), `own`, `reserved`, `sold`, `controls` `[{code, name, names}]`, `version`. A `reserved` one has `active`, `own` and `sold` false, `packages` 0, no `controls`, and `version` null. PUT and DELETE answer 404 for it |
-| `PUT /api/system/programs/{code}` | `version` and those of `{newCode, name, active, page}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded`. `newCode` only for an added one. An empty `page` takes it away |
-| `POST /api/system/programs` | `{code, name, page, controls}`, the last two may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
+| `GET /api/system/programs` | For each program `code`, `alias`, `name` (the main one), `active`, `fixed`, `packages` (how many have it), `own`, `reserved`, `sold`, `controls` `[{code, name, names}]`, `version`. A `reserved` one has `active`, `own` and `sold` false, `packages` 0, no `controls`, and `version` null. PUT and DELETE answer 404 for it |
+| `PUT /api/system/programs/{code}` | `version` and those of `{newCode, name, active, url}` that were changed. A `fixed` one cannot be turned off: 409 `menuNeeded`. `newCode` renames an added one, and becomes the `alias` of any other. An empty `url` takes it away |
+| `POST /api/system/programs` | `{code, name, url, controls}`, the last two may be absent. `controls` are `{code, name, names}`. 201 with the program as in `GET`, where `own` is true for an added one |
 | `PUT /api/system/programs/{code}` | Also `controls` for an added one: all of them, in their order. Absent: they stay. For one of the product 409 `programOfProduct` as soon as they are sent |
-| `POST /api/system/programs/changes` | `added` `[{code, name, page, controls}]`, `changed` and `deleted`. Of several in one group, the last of `added` stands first, because the table has the newest first |
+| `POST /api/system/programs/changes` | `added` `[{code, name, url, controls}]`, `changed` and `deleted`. Of several in one group, the last of `added` stands first, because the table has the newest first |
 | `DELETE /api/system/programs/{code}` | 204, also when the standard menu had changed it. 409 `programOfProduct` for one that a release brought, 409 `programInPackage` while a package has it |
 | `GET /api/system/starting-roles` | `[{code, name}]` without `ADMIN`, which always has everything |
 | `GET`, `PUT /api/system/starting-roles/{code}/controls` | `{role: {code, name}, controls, version}` with `controls` as in `RoleControls`; takes `{controls, version}` |
@@ -180,42 +180,41 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 | Hidden at first | Every program of the product and every added one enters the tree with `hidden` true. A migration of the catalog writes `hidden` false into `menu_setting` for each program that is in the catalog then and has no value of its own there. Those of `NeededPrograms` are never hidden, as today |
 | Icon | The check that allows an `icon` for an `AREA` only goes, in `menu_setting` of both databases, and with it the refusal in `MenuLayer`. `GET /api/context` also gives the `icon` of the group and of the program. The panel draws one only where it was chosen |
 | Change of a code | The row in `POST /api/system/programs/changes`, and the body of `PUT`, may have `newCode`. One transaction changes `program`, `program_control`, `starting_role_control` and `menu_setting` of the catalog. If the new code is of another group, the program goes to the end of that group, unless the menu had moved it |
-| Refusals of it | As for a new code; 409 `programOfProduct`. A company's own setting for the old code stays behind without effect, as for a deleted program |
-| Page | `page` of `catalog.program` ([ADR 0031](decisions/0031-the-page-of-a-program-is-data.md)). See [Page and buttons in the table](#page-and-buttons-in-the-table) |
+| Refusals of it | As for a new code. A company's own setting for the old code stays behind without effect, as for a deleted program |
+| Code of the product | `alias` of `catalog.program` ([ADR 0033](decisions/0033-the-page-is-found-by-the-code.md)). See [Code and buttons in the table](#code-and-buttons-in-the-table) |
 | Calls | `names` leaves the bodies of `/api/system/programs`. `packages` stays in the answer: the question before turning one off needs it |
 
 | Screen | Changes |
 | --- | --- |
-| Programs | Columns: name, code, URL, page, buttons, state. The code is edited in its cell where it may be changed. Any other has a lock, which says why when the mouse rests on the cell. A new one is typed in a line of the table, and a note says that it must be shown in the menu |
+| Programs | Columns: name, code, URL, buttons, state. The code is edited in its cell. A new one is typed in a line of the table, and a note says that it must be shown in the menu |
 | Standard menu, and the menu of a company | The icon can be chosen in every row. The rest is as built |
 | Packages | `RecordPanel` gets the tabs "Details" and "Programs". The second is the tree of `program-tree.ts`, only to read. Which programs a package has is still changed in the cell of the list |
 
 **Rejected alternatives**
 
 - **Names by language in both screens**, as the legacy system has them. There they are names of different things: its menus hold no programs. Here one tree holds all three levels.
-- **Changing any code.** Codes stand in the databases of companies, in bookmarks and in the source.
+- **Really renaming programs of the product.** Codes stand in the databases of companies, in bookmarks and in the source.
 
-### Page and buttons in the table
+### Code and buttons in the table
 
 Asked for by the owner on 2026-12-27, and built. This text was written with it and is not reviewed yet.
 
 | Subject | Design |
 | --- | --- |
-| Page | A cell with gridnova's `combo` (`suggestEditor.ts`, so that it keeps other texts too): the names in `src/common/navigation/page-folders.json` are offered, any other is taken. One that this version does not have is marked. A migration gave the programs of the product theirs |
-| To the user | `CatalogCopy` has the pages in memory, and `GET /api/context` gives the `page` of each program. `platform.program` has no `path` any more |
+| Code | A cell for every program. An added one is renamed. One whose code the product knows gets an `alias`, also a `reserved` one, so that no second line appears for it; so does an added one that takes a code which another program still has inside. Typing the own code again takes the alias away |
+| To the user | `CatalogCopy` puts the `alias` on the entry of the menu, so both menus, `GET /api/programs` and `GET /api/context` have it. The frontend shows it, searches by it and finds the page by it |
 | Buttons | A double click, Enter or typing on the cell opens `ButtonsDialog`. "Done" puts the buttons into the table as one value; Save sends them. `edit.open` of a column does this for any value that is more than a cell can hold |
-| URL | A cell. `urls()` of `StandardMenu` and `GET /api/context` carry it as the page. The unique key is checked at the end of the transaction, so two programs can change places in one save ([ADR 0032](decisions/0032-the-url-of-a-program.md)) |
+| URL | A cell with a link to the page on the tenants' site, in a new tab; without a URL it shows the code. Marked when this version has no page for the code (`page-ids.json`). Not a link before the row is saved. `urls()` of `StandardMenu` and `GET /api/context` carry it. The unique keys of URL and `alias` are checked at the end of the transaction, so two programs can change places in one save ([ADR 0032](decisions/0032-the-url-of-a-program.md)) |
 | Areas and groups | Only headings here. The menu of a right click leads to the standard menu, where their name, icon and place are changed |
 | Side panel | Only read: the table has everything that can be changed |
 | Buttons of the product | Locked. Its source asks for their codes, and the application does not start when they differ from those in the database of a company |
-| Code of the product | Locked, for the same reason: `platform.program` of every company, the access rules and later migrations name it. The owner calls it an internal id: what users see is the URL, which can be changed |
 
 **Tasks**
 
 - [x] 6. Names and hidden at first: the two sources, the migration, the merge (AC-27, AC-28, AC-29)
 - [x] 7. Icons on every level, both sites (AC-30)
 - [x] 8. Change of a code (AC-31)
-- [x] 9. The page, and the columns of Programs (AC-32)
+- [x] 9. The columns of Programs, and the mark of a code without a page (AC-32, AC-36)
 - [x] 10. The tab of a package (AC-33)
 
 ## Rejected alternatives

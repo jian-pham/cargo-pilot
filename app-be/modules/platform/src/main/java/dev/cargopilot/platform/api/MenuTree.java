@@ -71,7 +71,7 @@ public final class MenuTree {
         if (before != null) {
             boolean moves = value.parentCode() != null && soFar.containsKey(new Key(value.kind().parent(), value.parentCode()));
             return Optional.of(new MenuNode(value.kind(), value.code(), moves ? value.parentCode() : before.parentCode(), or(value.name(), before.name()),
-                    both(before.names(), value.names()), or(value.icon(), before.icon()), or(value.sortOrder(), before.sortOrder()), or(value.hidden(), before.hidden())));
+                    both(before.names(), value.names()), or(value.icon(), before.icon()), or(value.sortOrder(), before.sortOrder()), or(value.hidden(), before.hidden()), before.alias()));
         }
         if (value.kind() == MenuKind.PROGRAM || !value.code().startsWith(ownPrefix) || value.name() == null) {
             return Optional.empty();

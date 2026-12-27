@@ -1,3 +1,4 @@
+import { shownCode } from '../navigation/address';
 import type { Kind, MenuChange, MenuNode } from './types';
 
 /** What names a program, also in an address. */
@@ -72,7 +73,7 @@ export type Row = { node: MenuNode; depth: number; children: number; open: boole
  */
 export function rowsOf(nodes: MenuNode[], open: ReadonlySet<string>, search: string, sees: ((node: MenuNode) => boolean) | null, kept: ReadonlySet<string>): Row[] {
   const words = plain(search).split(/\s+/).filter(Boolean);
-  const matches = (node: MenuNode) => { const names = plain([node.code, node.name, ...Object.values(node.names)].join(' ')); return words.every((word) => names.includes(word)); };
+  const matches = (node: MenuNode) => { const names = plain([shownCode(node), node.name, ...Object.values(node.names)].join(' ')); return words.every((word) => names.includes(word)); };
   const byParent = new Map<string | null, MenuNode[]>();
   for (const node of nodes) byParent.set(parentKeyOf(node), [...(byParent.get(parentKeyOf(node)) ?? []), node]);
   for (const list of byParent.values()) list.sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));

@@ -33,7 +33,11 @@ export function parseTab(tab: string): { code: string; id: string } | null {
 // {url}: what stands in the address for {tab}. The database gives each program one, and it can change (ADR 0032).
 
 /** A program as an address needs it. */
-export type Addressed = { code: string; url?: string | null };
+export type Addressed = Coded & { url?: string | null };
+/** `code` never changes, so everything inside uses it. A system administrator can give the program another one to show, its `alias` (ADR 0033). */
+export type Coded = { code: string; alias?: string | null };
+/** What a reader sees as the code of a program, and what `src/shell/pages.ts` finds its page by. */
+export const shownCode = ({ code, alias }: Coded) => alias ?? code;
 
 /** `partners` is the list, `partners/5` and `partners/new` are records. */
 const URL_PARTS = /^(.*?)(?:\/(new|[1-9]\d{0,17}))?$/;
@@ -47,15 +51,19 @@ export const looksLikeUrl = (part: string) => isUrl(URL_PARTS.exec(part)?.[1] ??
 /** A program without a url, and a page that is no program, keep their code in the address. */
 export function urlOfTab(tab: string, programs: Addressed[]): string {
   const target = parseTab(tab);
-  const url = target && programs.find(({ code }) => code === target.code)?.url;
-  return url ? url + (target.id && `/${target.id}`) : tab;
+  const program = target && programs.find(({ code }) => code === target.code);
+  if (!program) return tab;
+  return program.url ? program.url + (target.id && `/${target.id}`) : tabName(shownCode(program), target.id);
 }
 
 /** What is no url of these programs stays as it is: it may be a {tab} already, as in a link from before there were urls. */
 export function tabOfUrl(part: string, programs: Addressed[]): string {
   const [, url, id] = URL_PARTS.exec(part) ?? [];
   const program = url && programs.find((one) => one.url === url);
-  return program ? tabName(program.code, id) : part;
+  if (program) return tabName(program.code, id);
+  const target = parseTab(part);
+  const renamed = target && programs.find(({ alias }) => alias === target.code);
+  return renamed ? tabName(renamed.code, target.id) : part;
 }
 
 /** The address of the nth new record. */

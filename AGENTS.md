@@ -23,9 +23,10 @@ and state of each feature.
 - An address is `/u/{n}/{lang}/{url}?{search}` (decision 0013). The url of a program is data of the catalog, its code only an internal id (ADR 0032).
   Only `src/common/navigation/address.ts` knows that form. Inside the
   frontend a target is `{tab}?{search}`, built with `tabName` and opened with `AppLink` or `useNavigate`.
-- A new screen: a row in `platform.program` with its `menu_group` (migration), an `index.ts` in the folder of the page, one line with the path of that folder in
-  `src/shell/pages.ts`, which only declares pages, and that path as `page` and a `url` of the program in `catalog.program` (migration, ADR 0031, 0032). A program without a declared page answers 404.
-  Then `node scripts/page-folders.mjs` in `app-fe`. Companies see the screen only once the standard menu shows it: a row in `menu_setting` of the catalog.
+- A new screen: a row in `platform.program` with its `menu_group` (migration), an `index.ts` in the folder of the page, one line with the code of the program and its page in
+  `src/shell/pages.ts`, and a `url` of the program in `catalog.program` (migration, ADR 0032). A program whose code is not in `pages.ts` answers 404 (ADR 0033).
+  A system administrator can change every code: `alias` is then what is shown (`shownCode`), and `code` stays what everything inside uses.
+  Then `node scripts/page-ids.mjs` in `app-fe`. Companies see the screen only once the standard menu shows it: a row in `menu_setting` of the catalog.
 - A component reaches the backend only through a hook in its feature's `hooks.ts` (TanStack Query over `api`, which is axios).
   `queries.ts` holds the query definitions; the server prefetches with them, so it never imports the browser client.
 - Every table is gridnova (ADR 0012): `CargoListGrid` for a list, `CargoDataGrid` for editing, `cargoColumns` for the usual columns. Never a raw or shadcn table.
