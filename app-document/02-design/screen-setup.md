@@ -1,6 +1,6 @@
 # Set up this screen: design
 
-- **Status:** Draft (2026-12-28), details of the approved settings.md, not reviewed by the owner yet
+- **Status:** Approved (2026-12-28, by the owner), details of the approved settings.md, and built
 - **Business:** [Options of a tenant](../01-business/tenant-options.md), rules 3 to 8, 11, 12 and 14
 - **Module:** `platform` stores and answers; `src/common/settings` applies; `src/modules/platform/setup` is the mode; `src/shell` joins them
 - **Builds on:** [Settings](settings.md), its task 6, and the [configuration file](settings-file.md)

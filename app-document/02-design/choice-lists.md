@@ -1,6 +1,6 @@
 # Choice lists: design
 
-- **Status:** Draft (2026-12-28), not reviewed by the owner yet
+- **Status:** Approved (2026-12-28, by the owner), and built
 - **Business:** [Choice lists](../01-business/code-lists.md), approved
 - **Module:** `platform` and `src/modules/platform/choice-lists` own the lists; `common/choices` connects them to other modules; `master` is the first to use one
 
