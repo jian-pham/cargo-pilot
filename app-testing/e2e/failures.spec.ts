@@ -1,5 +1,5 @@
 import { request } from 'node:http';
-import { expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { HAS_LOG, linesWith, lineWith, newTrace } from '../web-log';
 import { closePanel, confirmSave, openScreen, panel, signIn } from './session';
 
@@ -65,6 +65,52 @@ test('401: when the session ends, the sign-in page says why and leads back', asy
   await page.getByLabel('Password').fill('cargopilot');
   await page.getByTestId('action-submit').click();
   await expect(page).toHaveURL(/\/u\/0\/en\/partners/);
+});
+
+/** The session is over: the access token is gone, and the refresh token is refused. */
+async function endSession(page: Page, context: BrowserContext) {
+  await context.clearCookies({ name: 'cp_access_0' });
+  await page.evaluate(() => {
+    const key = 'cargo-pilot.accounts';
+    const accounts = JSON.parse(localStorage.getItem(key)!) as object[];
+    localStorage.setItem(key, JSON.stringify(accounts.map((account) => ({ ...account, refreshToken: 'over' }))));
+  });
+}
+
+test('401: with something typed, the user signs in on top of the page, and the save goes on', async ({ page, context }) => {
+  const code = `E2E-${Date.now().toString(36)}`.toUpperCase();
+  await page.goto(`/login?redirect=${encodeURIComponent('/MDM_CMP_PTN?open=new')}`);
+  await signIn(page, 'acme', 'admin');
+  await page.getByLabel('Code').fill(code);
+  await page.getByLabel('Name').fill('Typed before the end');
+  await endSession(page, context);
+  await page.getByTestId('action-submit').click();
+  await confirmSave(page);
+  const asked = page.getByTestId('session-ended');
+  await expect(asked).toBeVisible();
+  // Nobody is signed in, so Escape must not bring the page back.
+  await page.keyboard.press('Escape');
+  await expect(asked).toBeVisible();
+  await asked.getByLabel('Password').fill('not the password');
+  await asked.getByTestId('action-submit').click();
+  await expect(asked.getByRole('alert')).toBeVisible();
+  await asked.getByLabel('Password').fill('cargopilot');
+  await asked.getByTestId('action-submit').click();
+  await expect(asked).toBeHidden();
+  await expect(page).toHaveURL(/partners\?open=\d+$/);
+  await expect(panel(page).getByRole('definition').filter({ hasText: 'Typed before the end' })).toBeVisible();
+});
+
+test('401: whoever would rather leave gets the sign-in page', async ({ page, context }) => {
+  await page.goto(`/login?redirect=${encodeURIComponent('/MDM_CMP_PTN?open=new')}`);
+  await signIn(page, 'acme', 'admin');
+  await page.getByLabel('Name').fill('Not worth it');
+  await endSession(page, context);
+  await page.getByRole('searchbox').first().fill('blue');
+  await page.getByRole('searchbox').first().press('Enter');
+  await page.getByTestId('session-ended').getByTestId('action-leave').click();
+  await expect(page).toHaveURL(/\/login\?redirect=/);
+  await expect(page.getByText('Your session has ended')).toBeVisible();
 });
 
 const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');

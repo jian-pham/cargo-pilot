@@ -3,5 +3,7 @@
   "chooseAccount": "Chọn tài khoản", "signedOut": "Đã đăng xuất", "useAnother": "Dùng tài khoản khác",
   "backToAccounts": "Quay lại danh sách tài khoản", "remove": "Xóa {name} khỏi danh sách",
   "sessionEnded": "Phiên làm việc đã hết",
-  "sessionEndedText": "Hãy đăng nhập lại để quay về màn hình đang mở."
+  "sessionEndedText": "Hãy đăng nhập lại để quay về màn hình đang mở.",
+  "typedTextStays": "Hãy đăng nhập lại để làm tiếp. Những gì bạn đã nhập vẫn còn.",
+  "leaveWithoutText": "Rời đi, không lưu"
 }

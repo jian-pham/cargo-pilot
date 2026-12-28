@@ -1,6 +1,7 @@
 'use client';
 import axios from 'axios';
 import { createApi, failureOf } from '@/common/api/http';
+import { resume } from '@/common/api/resume';
 import type { Envelope } from '@/common/api/types';
 
 type Access = { accessToken: string; expiresIn: number };
@@ -45,6 +46,7 @@ export const systemApi = createApi('/api/system', {
   token: async () => access ?? renew(),
   // Another call may have renewed it meanwhile.
   renew: async (rejected) => (access && access !== rejected ? access : renew()),
+  resume,
   leave: () => {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load drops everything that was shown
     location.assign(`/system/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);

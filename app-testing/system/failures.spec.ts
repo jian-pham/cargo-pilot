@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { HAS_LOG, lineWith, newTrace } from '../web-log';
-import { cell, confirmSave, open, typeInto } from './session';
+import { cell, confirmSave, open, row, typeInto, uniqueCode } from './session';
 
 const customers = /\/api\/system\/customers\?/;
 /** No row can be drawn from this, so the page throws. */
@@ -64,4 +64,23 @@ test('errors AC-3: a table that is refused with 500 keeps what was typed, and na
   await expect(page.getByTestId('status-code')).toHaveText('500');
   await expect(page.getByTestId('trace-id')).toContainText(trace);
   await expect(cell(page, 'new-1', 'name')).toHaveText('Typed with care');
+});
+
+test('401: with something typed, the administrator signs in on top of the page, and the save goes on', async ({ page, context }) => {
+  const code = uniqueCode('S').toUpperCase();
+  await open(page, `/system/en/customers?q=${code}`);
+  await page.getByTestId('action-new').click();
+  await typeInto(page, 'new-1', 'code', code);
+  await typeInto(page, 'new-1', 'name', 'Typed before the end');
+  await context.clearCookies();
+  // The access token is in memory, so the backend must refuse it, once.
+  await page.route('**/api/system/customers/changes', (route) => route.fulfill({ status: 401, json: { status: 401, code: 'unauthenticated', message: '', detail: '', fields: [] } }), { times: 1 });
+  await page.getByTestId('action-table-save').click();
+  await confirmSave(page);
+  const asked = page.getByTestId('session-ended');
+  await asked.getByLabel('Password').fill('cargopilot');
+  await asked.getByTestId('action-submit').click();
+  await expect(asked).toBeHidden();
+  await expect(page.getByText('1 row saved.')).toBeVisible();
+  await expect(row(page, code).or(page.getByRole('gridcell', { name: code })).first()).toBeVisible();
 });

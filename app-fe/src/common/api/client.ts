@@ -2,6 +2,7 @@ import { readAccessToken, refresh } from '../auth/accounts';
 import { parseAddress } from '../navigation/address';
 import { programHere } from '../navigation/urls';
 import { createApi } from './http';
+import { resume } from './resume';
 import { askWarnings } from './warnings';
 
 const slotOfPage = () => parseAddress(location.pathname).account ?? 0;
@@ -10,6 +11,7 @@ const slotOfPage = () => parseAddress(location.pathname).account ?? 0;
 export const api = createApi('/api', {
   token: async () => readAccessToken(slotOfPage()) ?? refresh(slotOfPage(), null),
   renew: (rejected) => refresh(slotOfPage(), rejected),
+  resume,
   screen: programHere,
   accept: askWarnings,
   leave: () => {

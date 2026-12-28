@@ -7,8 +7,10 @@ import { BrandMark } from '@/common/art/SignInArt';
 import { Loading } from '@/common/components/Loading';
 import { ReadFailure } from '@/common/components/StatePage';
 import { useHydrated } from '@/common/components/useHydrated';
+import { SessionEnded } from '@/common/components/SessionEnded';
 import { WarningQuestion } from '@/common/components/WarningQuestion';
 import type { Theme } from '@/common/components/theme';
+import { signIn } from '@/common/auth/accounts';
 import { reportAs } from '@/common/failures/report';
 import { formatAddress, parseAddress, tabId, urlOfTab } from '@/common/navigation/address';
 import { replaceAddress, SiteProvider } from '@/common/navigation/links';
@@ -65,6 +67,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
       {context && isMissing(route, context.programs) && <div hidden>{children}</div>}
       <ShortcutHelp own={context?.shortcuts} keep={useKeepOwnShortcuts()} />
       <WarningQuestion />
+      {tenant && loginId && <SessionEnded loginId={loginId} wrong={t('errors.badCredentials')} signIn={async (password) => (await signIn(tenant, loginId, password)) !== null} />}
       <Toaster />
     </UrlProvider></SiteProvider>
   );

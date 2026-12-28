@@ -1,7 +1,7 @@
 # Frontend: failures, logs and reports
 
 - **Status:** Approved by the owner on 2026-12-24. All five tasks are built, on both sites. See "Failures" in Storybook, port 6008.
-  What is left out is under "Not done yet" and "Limits".
+  What is left out is under "Limits".
 
 How an answer of the backend becomes a text is in [Frontend](frontend.md#failures). This file is where the text is shown, what
 happens when our own code fails, and how we hear of it.
@@ -11,7 +11,7 @@ happens when our own code fails, and how we hear of it.
 | What happened | Reading (GET) | Writing (POST, PUT) |
 | --- | --- | --- |
 | 400 | Page "something went wrong" | On the form, beside the fields |
-| 401, after renewing failed | Sign-in page, and back afterwards | The same |
+| 401, after renewing failed | Sign-in page, and back afterwards. With something typed: the password on top of the page | The same |
 | 403 | Page "no access" | Message on the form |
 | 404 | Page "does not exist" | Message on the form: somebody removed it |
 | 409 | | Message on the form. For `staleVersion`, with a button to load the new version |
@@ -43,9 +43,12 @@ of this itself: `ReadFailure` for a list or a screen, `RecordFailure` for a reco
 - A screen the user may not open gets the page without a tab. When the right is taken away while the tab is open, the page is in the tab.
 - Each one is a story in the group "Failures" of the Storybook of the screens.
 
-**Not done yet:**
+**A session that ends while something is typed** (built on 2026-12-28, both sites): `SessionEnded` asks for the password on top of the page, and the call that was refused is sent again.
 
-- After a 401 the text that was typed is lost, because the sign-in page replaces the screen. Signing in on top of it would keep the text.
+- Only when something is not saved. Otherwise the sign-in page comes as before.
+- Only the same user can sign in there, because the page shows what they may see. "Leave without saving" leads to the sign-in page.
+- It hides the page, and Escape does not close it: nobody is signed in.
+- What is typed stays in the memory of the page. Closing or reloading it still loses it, after the question of the browser.
 
 ## When our own code fails
 

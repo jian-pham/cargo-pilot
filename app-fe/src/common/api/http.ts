@@ -32,6 +32,8 @@ export type Session = {
   token: () => Promise<string | null>;
   /** A new token instead of the one the backend refused, or null when the session is over. */
   renew: (rejected: string) => Promise<string | null>;
+  /** Lets the same user sign in again on top of the page, when leaving it would lose what was typed. False: leave. */
+  resume: () => Promise<boolean>;
   /** Leaves the page, so the caller never gets an answer. */
   leave: () => Promise<never>;
   /** The code of the screen that calls, for the history. A client without screens leaves it out. */
@@ -51,7 +53,7 @@ export function createApi(baseURL: string, session: Session) {
   const http = axios.create({ baseURL });
 
   http.interceptors.request.use(async (config) => {
-    const token = await session.token();
+    const token = await session.token() ?? ((await session.resume()) ? await session.token() : null);
     if (!token) return session.leave();
     config.headers.set('Authorization', `Bearer ${token}`);
     config.headers.set('Accept-Language', document.documentElement.lang);
@@ -71,7 +73,7 @@ export function createApi(baseURL: string, session: Session) {
     const config: Config = error.config;
     if (error.response.status === 401) {
       const rejected = String(config.headers.get('Authorization')).slice('Bearer '.length);
-      if (config.renewed || !(await session.renew(rejected))) return session.leave();
+      if (config.renewed || !((await session.renew(rejected)) || (await session.resume()))) return session.leave();
       const again: Config = { ...config, renewed: true };
       return http.request(again);
     }

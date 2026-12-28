@@ -3,5 +3,7 @@
   "chooseAccount": "Choose an account", "signedOut": "Signed out", "useAnother": "Use another account",
   "backToAccounts": "Back to accounts", "remove": "Remove {name} from this list",
   "sessionEnded": "Your session has ended",
-  "sessionEndedText": "Sign in again to go back to where you were."
+  "sessionEndedText": "Sign in again to go back to where you were.",
+  "typedTextStays": "Sign in again to go on. What you typed is still there.",
+  "leaveWithoutText": "Leave without saving"
 }

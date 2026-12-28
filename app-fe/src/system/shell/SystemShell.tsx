@@ -12,6 +12,7 @@ import { BrandMark } from '@/common/art/SignInArt';
 import { AccountAvatar } from '@/common/components/AccountAvatar';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { Loading } from '@/common/components/Loading';
+import { SessionEnded } from '@/common/components/SessionEnded';
 import { PreferenceMenus } from '@/common/components/PreferenceMenus';
 import { reportAs } from '@/common/failures/report';
 import type { Theme } from '@/common/components/theme';
@@ -26,7 +27,7 @@ import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/common/ui/dropdown-menu';
-import { signOut, systemApi } from '../session/client';
+import { signIn, signOut, systemApi } from '../session/client';
 import { PageFailure } from './Failures';
 import { isPage } from './pages';
 import { SystemTabs } from './SystemTabs';
@@ -105,6 +106,7 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
           : error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}
       </main>
       <ShortcutHelp own={user?.shortcuts} keep={keep} actions={ACTIONS} />
+      {loginId && <SessionEnded loginId={loginId} wrong={t('badCredentials')} signIn={(password) => signIn(loginId, password)} />}
       <Toaster />
     </div>
     <ConfirmDialog open={asking} title={texts('signOutTitle')} text={texts('signOutText')} action={texts('signOutAnyway')} onCancel={() => setAsking(false)} onConfirm={leave} />
