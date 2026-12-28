@@ -10,6 +10,7 @@ import { RecordFailure } from '@/common/components/StatePage';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
+import { choiceName } from '@/common/settings/fields';
 import { useFieldSettings } from '@/common/settings/hooks';
 import { RecordHistory } from '@/modules/platform/api';
 import { usePartner } from './hooks';
@@ -32,6 +33,7 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
   }
   const partner = data?.data;
   if (!partner) return <RecordPanel panel={panel} title={t('partner.one')}>{error ? <RecordFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  const group = partner.partnerGroup && choiceName(fields.choices('partnerGroup'), partner.partnerGroup);
   // The form starts from what the backend holds now, not from what was read when the panel was opened.
   const edit = () => void refetch().then(() => { setSaved(false); setEditing(true); });
   const reload = () => void refetch().then(({ isSuccess }) => { if (isSuccess) setRound(round + 1); });
@@ -44,7 +46,7 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
         : (
           <>
             {saved && <Notice tone="success">{t('common.saved')}</Notice>}
-            <DetailList items={(['name', 'taxId', 'address', 'email'] as const).filter((name) => !fields.hidden(name)).map((name) => ({ label: t(`partner.${name}`), value: partner[name] }))} />
+            <DetailList items={(['name', 'partnerGroup', 'taxId', 'address', 'email'] as const).filter((name) => !fields.hidden(name)).map((name) => ({ label: t(`partner.${name}`), value: name === 'partnerGroup' ? group : partner[name] }))} />
             <PageButtons place="PANEL" buttons={buttons} record={partner} />
           </>
         )}

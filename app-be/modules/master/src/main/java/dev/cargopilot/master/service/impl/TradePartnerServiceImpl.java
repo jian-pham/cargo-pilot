@@ -8,6 +8,7 @@ import dev.cargopilot.common.saving.Saves;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.master.api.PartnerLookup;
 import dev.cargopilot.master.api.PartnerRef;
+import dev.cargopilot.master.dto.PartnerFilter;
 import dev.cargopilot.master.dto.PartnerRequest;
 import dev.cargopilot.master.dto.PartnerResponse;
 import dev.cargopilot.master.entity.TradePartner;
@@ -47,9 +48,9 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     }
 
     @Override
-    public PageResult<PartnerResponse> list(PageQuery asked) {
+    public PageResult<PartnerResponse> list(PageQuery asked, PartnerFilter filter) {
         var query = asked.orSize(() -> settings.pageSize("MDM_CMP_PTN"));
-        return PageResult.of(query, partners.search(query.like(), query.toPageable(BY_CODE)), mapper::toResponse);
+        return PageResult.of(query, partners.search(query.like(), filter.partnerGroup(), query.toPageable(BY_CODE)), mapper::toResponse);
     }
 
     @Override

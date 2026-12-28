@@ -11,6 +11,7 @@ import tools.jackson.databind.JsonNode;
  * @param columns of the grid, in the order in which they stand
  * @param ownColumns whether this user arranged them, so there is something to undo
  * @param columnsLocked whether users follow the company
+ * @param choices what each field with a choice list offers, inactive ones too, because records may have them
  */
 public record SettingsResponse(String place, Map<String, JsonNode> values, Map<String, Map<String, JsonNode>> popups,
-        List<ColumnResponse> columns, boolean ownColumns, boolean columnsLocked) {}
+        List<ColumnResponse> columns, boolean ownColumns, boolean columnsLocked, Map<String, List<ChoiceOption>> choices) {}

@@ -27,7 +27,7 @@ The directories follow the life of a feature. Each stage starts from the output 
 | Shortcuts, also of a user's own | Asked for by the owner, no file | [Shortcuts](02-design/shortcuts.md), [of a user](02-design/shortcuts-of-users.md), approved | Built at both sites | Backend tests and E2E at both sites |
 | Animations, switched off by each user | Asked for by the owner, no file | [Frontend](02-design/frontend-structure.md#animations), [storing](02-design/settings.md#what-users-set-for-the-whole-application), not reviewed yet | Built at both sites | Backend tests and E2E at both sites |
 | [Locations](01-business/locations.md), with the ports | Approved | [Approved](02-design/locations.md) | Built | Backend tests of all; E2E of AC-1, 5, 7, 8, 10, 11 |
-| [Choice lists](01-business/code-lists.md), known elsewhere as master and sub codes | Approved | [Not reviewed yet](02-design/choice-lists.md) | | |
+| [Choice lists](01-business/code-lists.md), known elsewhere as master and sub codes | Approved | [Not reviewed yet](02-design/choice-lists.md) | Built, with "Partner group" of trade partners as the first list | Backend tests of all; E2E of AC-2, 4, 5 |
 | [Shipment](01-business/shipment.md) | **Draft, waiting for the owner** | | | |
 | Freight, invoice, print, EDI content | [Rules proposed](01-business/scope.md) | | | |
 

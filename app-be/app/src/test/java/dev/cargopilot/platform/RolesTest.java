@@ -43,10 +43,10 @@ class RolesTest extends CompanyTest {
                 .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true,\"shared\":false}");
         assertThat(viewer.path("controls").findValuesAsString("code"))
                 .containsExactly("partner:read", "partner:write", "location:read", "location:write", "office:read", "office:write", "user:read", "user:write", "user:password-link", "role:read", "role:write", "menu:read", "menu:write", "option:read", "option:write",
-                        "activity:read");
+                        "choice-list:read", "choice-list:write", "activity:read");
         assertThat(viewer.path("controls").get(6).path("programCode").asString()).isEqualTo("ADM_ORG_USR");
         // Rule 2: every one, without a list.
-        assertThat(given(done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null))).hasSize(16);
+        assertThat(given(done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null))).hasSize(18);
     }
 
     @Test

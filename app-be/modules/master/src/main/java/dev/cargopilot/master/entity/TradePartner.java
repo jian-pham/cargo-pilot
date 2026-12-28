@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 public class TradePartner extends BaseEntity {
     private String code;
     private String name;
+    /** The code of a choice of the list partner-group. */
+    private String partnerGroup;
     private String taxId;
     private String address;
     private String email;
@@ -28,6 +30,14 @@ public class TradePartner extends BaseEntity {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getPartnerGroup() {
+        return partnerGroup;
+    }
+
+    public void setPartnerGroup(String partnerGroup) {
+        this.partnerGroup = partnerGroup;
     }
 
     public String getTaxId() {

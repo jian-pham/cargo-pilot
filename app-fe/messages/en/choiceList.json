@@ -1,0 +1,7 @@
+{
+  "lists": "Lists", "kinds": { "OPEN": "Open: you can add choices", "FIXED": "Fixed" }, "usedOn": "Used on: {screens}",
+  "code": "Code", "sortOrder": "Order", "active": "Active", "activeOf": "{code} is active", "remark": "Remark", "from": "From", "product": "Product", "own": "Own",
+  "readOnly": "You can view these choices but not change them.",
+  "fixedText": "This list takes no new choices. You can rename, order and hide those that it has.",
+  "empty": "No choices yet.", "noLists": "No screen of your package has such a list."
+}

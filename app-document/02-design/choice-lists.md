@@ -4,7 +4,7 @@
 - **Business:** [Choice lists](../01-business/code-lists.md), approved
 - **Module:** `platform` and `src/modules/platform/choice-lists` own the lists; `common/choices` connects them to other modules; `master` is the first to use one
 
-Nothing of this is built.
+Built.
 
 ## The idea in one picture
 
@@ -85,7 +85,7 @@ There is no table of lists: they are in the source. A partner gets `partner_grou
 | Migration | Holds |
 | --- | --- |
 | `platform/V25__choice_lists.sql` | The table and the changes of the menu below |
-| `platform/V26__choices_of_partner_group.sql` | The choices that "Partner group" starts with. **Written only when the open question is answered**: an applied migration is never edited, and a choice of the product is never deleted |
+| `platform/V26__choices_of_partner_group.sql` | The choices that "Partner group" starts with. Never edited again, because a choice of the product is never deleted |
 | `catalog/V27__screen_of_choice_lists.sql` | The program, its buttons, its place in the standard menu |
 | `master/V3__group_of_partners.sql` | `trade_partner.partner_group` |
 
@@ -299,23 +299,22 @@ With the commit of the documents, because the hook already fails without it:
 
 Backend:
 
-- [ ] 1. Declarations, table, `ChoiceSave`, the three calls, program, menu, rights, `api.md`, `schema.md`, and in ADR 0035, "State", that choices are deleted outside the frame (AC-1, 3, 6, 8, 9, 10)
-- [ ] 2. `common/choices`, the check in `Saves`, `choices` in the settings (AC-2, 6)
-- [ ] 3. `partnerGroup` in `master`: column, body, filter, option, `RecordFields`, `PartnerGroupUse`, and the label `fields.partnerGroup` in `programButtons.json` of the frontend in both languages, which the hook asks for (AC-2, 4, 5, 7)
+- [x] 1. Declarations, table, `ChoiceSave`, the three calls, program, menu, rights, `api.md`, `schema.md`, and in ADR 0035, "State", that choices are deleted outside the frame (AC-1, 3, 6, 8, 9, 10)
+- [x] 2. `common/choices`, the check in `Saves`, `choices` in the settings (AC-2, 6)
+- [x] 3. `partnerGroup` in `master`: column, body, filter, option, `RecordFields`, `PartnerGroupUse`, and the label `fields.partnerGroup` in `programButtons.json` of the frontend in both languages, which the hook asks for (AC-2, 4, 5, 7)
 
 Frontend:
 
-- [ ] 4. `choices` in the settings, `useChoices`, `ChoiceInput`
-- [ ] 5. The screen, `pages.ts`, `page-ids.json`, texts in both languages, words of the history, stories. One of them opens the screen with `at('ADM_SYS_MCD')`, in the same commit as `pages.ts`
-- [ ] 6. The group in the form, details, column and filter of partners, the copy in `FormSettings`, and the headings in `settings.spec.ts`
+- [x] 4. `choices` in the settings, `useChoices`, `ChoiceInput`
+- [x] 5. The screen, `pages.ts`, `page-ids.json`, texts in both languages, words of the history, stories. One of them opens the screen with `at('ADM_SYS_MCD')`, in the same commit as `pages.ts`
+- [x] 6. The group in the form, details, column and filter of partners, the copy in `FormSettings`, and the headings in `settings.spec.ts`
 
 Together:
 
-- [ ] 7. `V26` with the choices of "Partner group", after the open question
-- [ ] 8. E2E of AC-2, 4 and 5, and the feature table in `app-document/README.md`
+- [x] 7. `V26` with the choices of "Partner group"
+- [x] 8. E2E of AC-2, 4 and 5, and the feature table in `app-document/README.md`
 
-## Open question
+## Answered by the owner on 2026-12-28
 
-1. **Which choices does "Partner group" start with?** The business document does not say. Proposal: Direct customer (`DIRECT`), Forwarder (`FORWARDER`), Overseas agent (`AGENT`), Carrier (`CARRIER`), Other vendor (`VENDOR`). They are only for
-   people: when the program must know that a partner is a carrier, that becomes a field of its own.
-   **Only `V26` waits for the answer.** Until then the list is empty, a company can fill it itself, and a later release adds the choices without loss.
+"Partner group" starts with Direct customer (`DIRECT`), Forwarder (`FORWARDER`), Overseas agent (`AGENT`), Carrier (`CARRIER`) and Other vendor (`VENDOR`). They are only for
+people: when the program must know that a partner is a carrier, that becomes a field of its own.

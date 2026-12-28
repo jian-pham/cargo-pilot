@@ -73,5 +73,8 @@ export function useFieldSettings(place: string, id: string) {
   const { data } = useQuery({
     ...query, queryKey: [...query.queryKey, 'details', id], staleTime: 0, gcTime: 0, placeholderData: () => client.getQueryData<Envelope<Settings>>(query.queryKey),
   });
-  return fieldSettings(data?.data.values);
+  return fieldSettings(data?.data);
 }
+
+/** The same for a list, from the settings that it loads anyway: the names of its choices, and what the company hides. They can be five minutes old. */
+export const useChoices = (place: string) => fieldSettings(useQuery(settingsQuery(api.get, place)).data?.data);

@@ -3,6 +3,7 @@ package dev.cargopilot.master.controller;
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.web.Envelope;
+import dev.cargopilot.master.dto.PartnerFilter;
 import dev.cargopilot.master.dto.PartnerRequest;
 import dev.cargopilot.master.dto.PartnerResponse;
 import dev.cargopilot.master.service.TradePartnerService;
@@ -29,8 +30,8 @@ class TradePartnerController {
     }
 
     @GetMapping
-    public Envelope<List<PartnerResponse>> list(@Valid PageQuery query) {
-        return Envelope.page(partners.list(query));
+    public Envelope<List<PartnerResponse>> list(@Valid PageQuery query, @Valid PartnerFilter filter) {
+        return Envelope.page(partners.list(query, filter));
     }
 
     @GetMapping("/{id}")

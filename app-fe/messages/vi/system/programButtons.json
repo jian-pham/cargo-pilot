@@ -52,6 +52,7 @@
   "fields": {
     "code": "Mã",
     "name": "Tên",
+    "partnerGroup": "Nhóm đối tác",
     "taxId": "Mã số thuế",
     "address": "Địa chỉ",
     "email": "Email",

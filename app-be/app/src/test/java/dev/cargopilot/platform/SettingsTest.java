@@ -30,18 +30,18 @@ class SettingsTest extends CompanyTest {
     void ac1AndAc2AUserArrangesTheirOwnColumnsAndNobodyElses() throws Exception {
         String mia = userWith("acme", "set-mia", "UTC", "partner:read");
         var before = done("GET", PARTNERS, mia, null);
-        assertThat(shown(before)).isEqualTo("code name taxId email status");
+        assertThat(shown(before)).isEqualTo("code name partnerGroup taxId email status");
         assertThat(before.path("ownColumns").asBoolean()).isFalse();
 
         String wanted = "{\"columns\":[{\"name\":\"name\",\"width\":300},{\"name\":\"code\"},{\"name\":\"email\",\"hidden\":true}]}";
         var saved = done("PUT", OWN, mia, wanted);
         // What was not named keeps its order behind the others.
-        assertThat(shown(saved)).isEqualTo("name300 code -email taxId status");
+        assertThat(shown(saved)).isEqualTo("name300 code -email partnerGroup taxId status");
         assertThat(saved.path("ownColumns").asBoolean()).isTrue();
         assertThat(done("GET", PARTNERS, mia, null)).isEqualTo(saved);
 
-        assertThat(shown(done("GET", PARTNERS, userWith("acme", "set-ben", "UTC", "partner:read"), null))).isEqualTo("code name taxId email status");
-        assertThat(shown(done("GET", PARTNERS, userWith("globex", "set-mia", "UTC", "partner:read"), null))).isEqualTo("code name taxId email status");
+        assertThat(shown(done("GET", PARTNERS, userWith("acme", "set-ben", "UTC", "partner:read"), null))).isEqualTo("code name partnerGroup taxId email status");
+        assertThat(shown(done("GET", PARTNERS, userWith("globex", "set-mia", "UTC", "partner:read"), null))).isEqualTo("code name partnerGroup taxId email status");
 
         // Saving the same again changes nothing, so the history has one line.
         done("PUT", OWN, mia, wanted);
@@ -62,12 +62,12 @@ class SettingsTest extends CompanyTest {
             // No call sets a value of the company yet.
             company("insert into platform.setting_value (place, name, value, created_by, created_at, updated_by, updated_at) "
                     + "values ('MDM_CMP_PTN', 'columns', '[{\"name\":\"code\"},{\"name\":\"gone\"},{\"name\":\"taxId\",\"hidden\":true}]', 'x', now(), 'x', now())");
-            assertThat(shown(done("GET", PARTNERS, userWith("acme", "set-kim", "UTC", "partner:read"), null))).isEqualTo("code -taxId name email status");
-            assertThat(shown(done("GET", PARTNERS, eve, null))).isEqualTo("status code name taxId email");
+            assertThat(shown(done("GET", PARTNERS, userWith("acme", "set-kim", "UTC", "partner:read"), null))).isEqualTo("code -taxId name partnerGroup email status");
+            assertThat(shown(done("GET", PARTNERS, eve, null))).isEqualTo("status code name partnerGroup taxId email");
 
             company("update platform.setting_value set locked = true where login_id is null");
             var locked = done("GET", PARTNERS, eve, null);
-            assertThat(shown(locked)).isEqualTo("code -taxId name email status");
+            assertThat(shown(locked)).isEqualTo("code -taxId name partnerGroup email status");
             assertThat(locked.path("columnsLocked").asBoolean()).isTrue();
             refused(409, "settingLocked", "PUT", OWN, eve, "{\"columns\":[]}");
         } finally {

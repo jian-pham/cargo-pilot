@@ -6,7 +6,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | Schema | Tables |
 | --- | --- |
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
-| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `menu_setting`, `setting_value`, `option_version`, `option_backup` |
+| `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `menu_setting`, `setting_value`, `option_version`, `option_backup`, `choice` |
 | `master` | `trade_partner`, `location` |
 
 ```mermaid
@@ -38,6 +38,9 @@ compares the two lists, without what is `own`, each time it opens a company's da
 
 `menu_setting` is what the company changed in its menu, one row for an area, group or screen, and only the values that differ from the
 standard. No key points from it to them: one that is gone is passed over ([Menu and programs](menu-management.md)).
+
+`choice` holds what the fields of a company offer, with the code of its list. Which lists there are is in the source, `choice-lists/{module}.yml`. A record such as
+`trade_partner.partner_group` keeps the code without a key, because no key crosses schemas ([Choice lists](choice-lists.md#tables)).
 
 A role with `system`, which is `ADMIN`, has every control and no rows in `role_permission`. `app_user.role_code` is empty and not used:
 only an old migration of the sample data still writes it, and a later one moves it to `user_role`.

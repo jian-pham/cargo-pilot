@@ -1,0 +1,7 @@
+{
+  "lists": "Các danh sách", "kinds": { "OPEN": "Mở: thêm được lựa chọn", "FIXED": "Cố định" }, "usedOn": "Dùng ở: {screens}",
+  "code": "Mã", "sortOrder": "Thứ tự", "active": "Đang dùng", "activeOf": "{code} đang dùng", "remark": "Ghi chú", "from": "Nguồn", "product": "Có sẵn", "own": "Tự thêm",
+  "readOnly": "Bạn xem được các lựa chọn này nhưng không sửa được.",
+  "fixedText": "Danh sách này không thêm được lựa chọn mới. Bạn đổi được tên, thứ tự và ẩn các lựa chọn đang có.",
+  "empty": "Chưa có lựa chọn nào.", "noLists": "Không có màn hình nào trong gói của bạn dùng danh sách như vậy."
+}

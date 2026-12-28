@@ -1,0 +1,5 @@
+# The choice lists of this module (02-design/choice-lists.md). Their choices stand in a migration of platform.
+# kind: open, a company adds its own choices, or fixed. fields: which use the list, by the code of the program.
+# The names stand in messages/{language}/master.properties, under choice-list.
+lists:
+  partner-group: { kind: open, fields: { MDM_CMP_PTN: [partnerGroup] } }

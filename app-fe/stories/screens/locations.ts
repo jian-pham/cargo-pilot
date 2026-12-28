@@ -31,7 +31,7 @@ export const BACKEND: Backend = {
   'GET /context': ok(context),
   'GET /locations': list,
   'GET /settings/MDM_LOC_LCN': ok({
-    ...COLUMNS, place: 'MDM_LOC_LCN',
+    ...COLUMNS, place: 'MDM_LOC_LCN', choices: {},
     columns: ['code', 'name', 'country', 'kinds', 'timeZone', 'status'].map((name) => ({ name, width: null, hidden: false, fixed: name === 'code' })),
   }),
   [`GET /locations/${FIRST.id}`]: ok(FIRST),

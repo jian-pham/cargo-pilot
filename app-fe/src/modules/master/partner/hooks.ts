@@ -1,12 +1,11 @@
 'use client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
-import type { ListSearch } from '@/common/navigation/address';
-import { partnerListQuery, partnerQuery } from './queries';
+import { partnerListQuery, partnerQuery, type PartnerSearch } from './queries';
 import type { Partner, PartnerInput } from './types';
 
 /** The page shown stays until the next one has arrived. */
-export const usePartnerList = (search: ListSearch) =>
+export const usePartnerList = (search: PartnerSearch) =>
   useQuery({ ...partnerListQuery(api.get, search), placeholderData: keepPreviousData });
 
 /**

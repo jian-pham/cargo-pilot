@@ -1,5 +1,6 @@
 package dev.cargopilot.common.saving;
 
+import dev.cargopilot.common.choices.Choices;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.persistence.BaseEntity;
@@ -20,10 +21,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class Saves {
     private final RuleSource source;
     private final CompanySettings settings;
+    private final Choices choices;
 
-    Saves(RuleSource source, CompanySettings settings) {
+    Saves(RuleSource source, CompanySettings settings, Choices choices) {
         this.source = source;
         this.settings = settings;
+        this.choices = choices;
     }
 
     public <N, E extends BaseEntity> E create(SaveSteps<N, ?, E> steps, N body) {
@@ -46,6 +49,7 @@ public class Saves {
         rules.stream().filter(rule -> rule.action() == RuleAction.FILL && isMet(rule, steps, saving)).forEach(rule -> steps.fields().fill(saving.record(), rule.field(), rule.value()));
         steps.check(saving);
         checkRequired(steps, saving);
+        checkChoices(steps, saving);
         rules.stream().filter(rule -> rule.action() == RuleAction.REFUSE && isMet(rule, steps, saving)).forEach(rule -> saving.wrong(rule.refusal()));
         if (!saving.allWrong().isEmpty()) {
             throw Problem.fields(saving.allWrong());
@@ -78,10 +82,33 @@ public class Saves {
         var required = settings.requiredFields(steps.fields().program());
         var now = steps.fields().valuesOf(saving.record());
         now.forEach((field, value) -> {
-            if (required.contains(field) && value.isBlank() && saving.allWrong().stream().noneMatch(one -> one.name().equals(field))) {
+            if (required.contains(field) && value.isBlank() && !isWrong(saving, field)) {
                 saving.wrong(field, FieldError.MISSING);
             }
         });
+    }
+
+    /** A new choice must be one that the list offers. One that the record had already stays, also when it is inactive by now (choice-lists.md). */
+    private <E extends BaseEntity> void checkChoices(SaveSteps<?, ?, E> steps, Saving<E> saving) {
+        if (steps.fields().program() == null) {
+            return;
+        }
+        var lists = choices.fieldsOf(steps.fields().program());
+        if (lists.isEmpty()) {
+            return;
+        }
+        var now = steps.fields().valuesOf(saving.record());
+        lists.forEach((field, list) -> {
+            String code = now.get(field);
+            boolean same = !saving.added() && code.equals(saving.before().get(field));
+            if (!code.isEmpty() && !same && !isWrong(saving, field) && !choices.offers(list, code)) {
+                saving.wrong(field, FieldError.INVALID);
+            }
+        });
+    }
+
+    private static boolean isWrong(Saving<?> saving, String field) {
+        return saving.allWrong().stream().anyMatch(one -> one.name().equals(field));
     }
 
     /** Those that count for this company, and whose fields this version has. */

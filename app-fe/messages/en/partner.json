@@ -1,5 +1,5 @@
-{ "code": "Code", "name": "Name", "taxId": "Tax ID", "address": "Address", "email": "Email", "active": "Active", "newTitle": "New partner",
+{ "code": "Code", "name": "Name", "partnerGroup": "Partner group", "anyGroup": "Any group", "taxId": "Tax ID", "address": "Address", "email": "Email", "active": "Active", "newTitle": "New partner",
   "status": "Status", "inactive": "Inactive",
   "empty": "No partners yet.", "noMatch": "No partner matches “{q}”.",
-  "one": "Partner"
+  "noneInGroup": "No partner is in this group.", "one": "Partner"
 }

@@ -5,8 +5,8 @@
 places:
   MDM_CMP_PTN:
     uses: [list]
-    columns: { code: { fixed: true }, name: {}, taxId: {}, email: {}, status: {} }
-    fields: { taxId: { optional: true }, address: { optional: true }, email: { optional: true } }
+    columns: { code: { fixed: true }, name: {}, partnerGroup: {}, taxId: {}, email: {}, status: {} }
+    fields: { partnerGroup: { optional: true }, taxId: { optional: true }, address: { optional: true }, email: { optional: true } }
   MDM_LOC_LCN:
     uses: [list]
     columns: { code: { fixed: true }, name: {}, country: {}, kinds: {}, timeZone: {}, status: {} }

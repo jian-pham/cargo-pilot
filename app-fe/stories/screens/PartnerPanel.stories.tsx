@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { BACKEND, COLUMNS, ok, READER, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
 
@@ -52,6 +52,27 @@ export const FieldsNotLoaded: Story = {
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getByText(/You see the usual fields/)).toBeVisible(), { timeout: 5000 });
     await expect(canvas.getByTestId('field-email')).toBeVisible();
+  },
+};
+
+/** What the record had when the form opened stays to be chosen, and no other inactive one. */
+export const InactiveGroup: Story = {
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText('Old group', { selector: 'dd' })).toBeVisible());
+    await userEvent.click(await canvas.findByTestId('action-edit'));
+    const group = await canvas.findByTestId('field-partnerGroup');
+    await expect(group).toHaveValue('Old group');
+    await userEvent.click(group);
+    await waitFor(() => expect(screen.getAllByRole('option').map((one) => one.textContent)).toEqual(['Overseas agent', 'Key customer', 'Old group']));
+  },
+};
+export const GroupHidden: Story = {
+  parameters: { backend: { ...BACKEND, 'GET /settings/MDM_CMP_PTN': ok({ ...COLUMNS, values: { 'field.partnerGroup.use': 'hidden' } }) } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('action-edit'));
+    await expect(await canvas.findByTestId('field-name')).toBeVisible();
+    await expect(canvas.queryByTestId('field-partnerGroup')).toBeNull();
+    await expect(canvas.queryByTestId('filter-partnerGroup')).toBeNull();
   },
 };
 

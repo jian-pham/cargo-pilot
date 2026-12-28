@@ -99,6 +99,8 @@ The second column shows the shape only. How bills and shipments work is not deci
 
 **Built:** the frame for one record, with partners and locations on it. [Rules and warnings](../logic.md) on partners, with the values from before. A change to the record in step 5 is noticed by its version, and the whole save is refused. That also ends a circle of saves.
 A location now names all its wrong fields at once instead of the first.
+[Choices](../choice-lists.md#saving-a-list) are added and changed through the frame, row by row. Their service checks the whole table before that, and deletes outside the frame.
+The frame itself checks that a record gets only a choice which its list offers.
 
 **Not built:** a whole table, deleting, and `Idempotency-Key`. No record has lines or an "after" yet: only tests run those two steps.
 

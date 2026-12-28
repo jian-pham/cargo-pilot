@@ -52,6 +52,7 @@
   "fields": {
     "code": "Code",
     "name": "Name",
+    "partnerGroup": "Partner group",
     "taxId": "Tax ID",
     "address": "Address",
     "email": "Email",

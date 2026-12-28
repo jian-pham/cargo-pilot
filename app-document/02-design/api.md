@@ -46,6 +46,9 @@ or names another access than the `access-rules` files.
 | GET | `/api/options/backups` | `option:read` | | 200 `[{id, kind, period, createdAt, version}]`, the newest first | |
 | GET | `/api/options/backups/{id}` | `option:read` | | 200 `{backup, file, compared}` | 404 `notFound` |
 | POST | `/api/options/backups/{id}/restore` | `option:write` | `{version}`, that of `Compared` | 204 | 403 `subscriptionReadOnly`, 404 `notFound`, 409 `staleVersion` |
+| GET | `/api/choice-lists` | `choice-list:read` | | 200 `[ChoiceList]`, by name | |
+| GET | `/api/choice-lists/{list}/choices` | `choice-list:read` | | 200 `[Choice]`, all of them in their order, not paged | 404 `notFound` |
+| POST | `/api/choice-lists/{list}/changes` | `choice-list:write` | `{added: [...], changed: [...], deleted: [{id, version}]}`, at most 200 of each. An added row is `{code, name, names, sortOrder, active, remark}`, a changed one has `id` and `version` instead of `code`. `deleted` may be left out | 200 `[Choice]`, the added ones first. Everything is saved, or nothing ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)) | 400 `validation`, 409 `staleVersion`, both with the rows in `fields`, 403 `subscriptionReadOnly`, 404 `notFound`, 409 `conflict` |
 | GET | `/api/roles` | `role:read`, `user:read` | `?q=&page=0&size=50` | 200, one page of `Role` | |
 | POST | `/api/roles` | `role:write` | `{code, name, controls}`. A copy sends the controls of the other role | 201 `RoleControls` | 403 `notInPackage`, 409 `conflict`, `notYoursToGive` |
 | PUT | `/api/roles/{id}` | `role:write` | `{name, version}` | 200 `Role` | 404 `notFound`, 409 `roleIsSystem`, `staleVersion` |
@@ -54,11 +57,11 @@ or names another access than the `access-rules` files.
 | PUT | `/api/roles/{id}/controls` | `role:write` | `{controls, version}`, the codes of all controls the role shall have | 200 `RoleControls`. In force from the next request | 403 `notInPackage`, 404 `notFound`, 409 `roleIsSystem`, `notYoursToGive`, `staleVersion` |
 | GET | `/api/activities` | `activity:read` | `?from=&to=&loginId=&screen=&action=&result=&page=0&size=50`. Days as `2026-12-23` in the reader's office, both included; `result` is `done`, `refused` or a code | 200, one page of what users did, newest first | |
 | GET | `/api/activities/{id}` | `activity:read` | | 200 `{activity, changes}` | 404 `notFound` |
-| GET | `/api/partners` | `partner:read` | `?q=&page=0&size=50` | 200, one page | |
+| GET | `/api/partners` | `partner:read` | `?q=&partnerGroup=&page=0&size=50`, `partnerGroup` being the code of a choice | 200, one page | |
 | GET | `/api/partners/{id}` | `partner:read` | | 200 | 404 `notFound` |
 | GET | `/api/partners/{id}/history` | `partner:read` | `?page=0&size=50` | 200, one page of changes, newest first | 404 `notFound` |
-| POST | `/api/partners` | `partner:write` | Partner | 201 | 409 `conflict` |
-| PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
+| POST | `/api/partners` | `partner:write` | Partner. `partnerGroup` is the code of an active choice of the list `partner-group`, or null | 201 | 409 `conflict` |
+| PUT | `/api/partners/{id}` | `partner:write` | Partner with the `version` that was read. A `partnerGroup` that it had already may be inactive | 200 | 404 `notFound`, 409 `staleVersion`, `conflict` |
 | GET | `/api/locations` | `location:read` | `?q=&kind=&active=&page=0&size=50`, `kind` being `SEAPORT`, `AIRPORT` or `INLAND` | 200, one page of `Location` | |
 | GET | `/api/locations/{id}` | `location:read` | | 200 `Location` | 404 `notFound` |
 | GET | `/api/locations/{id}/history` | `location:read` | `?page=0&size=50` | 200, one page of changes, newest first | 404 `notFound` |
@@ -170,11 +173,18 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 - `code` of a `group` in `/api/context` and `/api/programs` has its area in front, `MDM_CMP`, as in `MenuEntry`.
 - After the end of the subscription the menu is read only, as offices are.
 
+## Bodies of choice lists
+
+`ChoiceList` is `{code, name, kind, screens}`: `kind` is `OPEN` or `FIXED`, and `screens` are the names of those that use it. A list whose screens the company
+does not have is left out, and answers 404. `Choice` is `{id, code, name, names, sortOrder, active, product, remark, version}`. The refusals of a row are in
+[Choice lists](choice-lists.md#saving-a-list).
+
 ## Body of settings
 
-`Settings` is `{place, values, popups, columns, ownColumns, columnsLocked}`, already decided between the levels ([Settings](settings.md)).
+`Settings` is `{place, values, popups, columns, ownColumns, columnsLocked, choices}`, already decided between the levels ([Settings](settings.md)).
 `values` are by name, `popups` hold the values of each popup when this screen opens it, and `columns` are `{name, width, hidden, fixed}` in
-order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller arranged them.
+order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller arranged them. `choices` are by field, `{partnerGroup: [{code, name, active}]}`, in
+their order and named for the reader, inactive ones too. It is `{}` for a screen without such a field.
 
 `OptionSubject` is `{place, label, options}`, and each option `{name, label, help, type, choices, min, max, initial, value, screens}`: what a
 company can set for all its users. `type` is `boolean`, `number`, `text`, `choice`, `country` or `time-zone`; the last two take an empty text for none.

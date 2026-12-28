@@ -49,6 +49,11 @@ class PlatformModule {
     }
 
     @Bean
+    ChoiceListDeclarations choiceListDeclarations() {
+        return ChoiceListDeclarations.load();
+    }
+
+    @Bean
     PageDeclarations pageDeclarations() {
         return PageDeclarations.load();
     }

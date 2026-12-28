@@ -104,6 +104,7 @@ function Buttons({ canWrite, onCancel }: { canWrite: boolean; onCancel?: () => v
 const loading = () => <Skeleton className="h-13" />;
 const SelectInput = dynamic(() => import('./SelectInput').then((m) => m.SelectInput), { loading });
 const ComboInput = dynamic(() => import('./ComboInput').then((m) => m.ComboInput), { loading });
+const ChoiceInput = dynamic(() => import('./ChoiceInput').then((m) => m.ChoiceInput), { loading });
 const TreeInput = dynamic(() => import('./TreeInput').then((m) => m.TreeInput), { loading });
 const NamesInput = dynamic(() => import('./NamesInput').then((m) => m.NamesInput), { loading });
 const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), { loading });
@@ -112,6 +113,6 @@ const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), 
 export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, TreeInput, NamesInput, DateInput, RadioInput, CheckInput, CheckListInput, SwitchInput },
+  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, ChoiceInput, TreeInput, NamesInput, DateInput, RadioInput, CheckInput, CheckListInput, SwitchInput },
   formComponents: { Frame, SubmitButton, Fields, Buttons },
 });

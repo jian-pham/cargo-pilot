@@ -13,14 +13,14 @@ test('ac3 a user arranges the columns of a list, finds them again, and goes back
   const company = page.getByRole('menuitem', { name: "Back to the company's columns" });
   // An earlier run may have been stopped halfway.
   if (await company.isEnabled()) { const gone = saved(page, 'DELETE'); await company.click(); await gone; await page.getByTestId('action-columns').click(); }
-  await expect(headings(page)).toHaveText(['Code', 'Name', 'Tax ID', 'Email', 'Status']);
+  await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Tax ID', 'Email', 'Status']);
 
   await expect(page.getByRole('menuitemcheckbox', { name: 'Code' })).toBeDisabled();
   const hidden = saved(page, 'PUT');
   await page.getByRole('menuitemcheckbox', { name: 'Tax ID' }).click();
   await hidden;
   await page.keyboard.press('Escape');
-  await expect(headings(page)).toHaveText(['Code', 'Name', 'Email', 'Status']);
+  await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Email', 'Status']);
 
   // Without a row there is no grid. The one that comes back is as the user left it.
   await page.getByTestId('search').fill('nothing has this name');
@@ -28,12 +28,12 @@ test('ac3 a user arranges the columns of a list, finds them again, and goes back
   await expect(headings(page)).toHaveCount(0);
   await page.getByTestId('search').fill('');
   await page.keyboard.press('Enter');
-  await expect(headings(page)).toHaveText(['Code', 'Name', 'Email', 'Status']);
+  await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Email', 'Status']);
 
   const moved = saved(page, 'PUT');
-  await headings(page).nth(3).dragTo(headings(page).nth(0), { targetPosition: { x: 4, y: 10 } });
+  await headings(page).nth(4).dragTo(headings(page).nth(0), { targetPosition: { x: 4, y: 10 } });
   await moved;
-  await expect(headings(page)).toHaveText(['Status', 'Code', 'Name', 'Email']);
+  await expect(headings(page)).toHaveText(['Status', 'Code', 'Name', 'Partner group', 'Email']);
 
   const name = headings(page).nth(2);
   const before = (await name.boundingBox())!;
@@ -47,12 +47,12 @@ test('ac3 a user arranges the columns of a list, finds them again, and goes back
   expect(wide).toBeGreaterThan(before.width + 60);
 
   await page.reload();
-  await expect(headings(page)).toHaveText(['Status', 'Code', 'Name', 'Email']);
+  await expect(headings(page)).toHaveText(['Status', 'Code', 'Name', 'Partner group', 'Email']);
   await expect(async () => expect(Math.abs((await headings(page).nth(2).boundingBox())!.width - wide)).toBeLessThan(2)).toPass();
 
   await page.getByTestId('action-columns').click();
   const gone = saved(page, 'DELETE');
   await company.click();
   await gone;
-  await expect(headings(page)).toHaveText(['Code', 'Name', 'Tax ID', 'Email', 'Status']);
+  await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Tax ID', 'Email', 'Status']);
 });

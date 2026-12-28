@@ -4,11 +4,11 @@ import type { Partner } from '@/modules/master/partner/types';
 import type { AppContext } from '@/modules/platform/types';
 
 const partner = (id: number, code: string, name: string, more: Partial<Partner> = {}): Partner =>
-  ({ id, code, name, taxId: `03${String(id).padStart(8, '0')}`, address: null, email: `${code.toLowerCase()}@example.com`, active: true, version: 1, ...more });
+  ({ id, code, name, taxId: `03${String(id).padStart(8, '0')}`, address: null, partnerGroup: null, email: `${code.toLowerCase()}@example.com`, active: true, version: 1, ...more });
 
 export const PARTNERS = [
-  partner(1, 'BLUEWAVE', 'Blue Wave Shipping Co., Ltd'),
-  partner(2, 'DELTA', 'Delta Freight Forwarding JSC', { address: '12 Harbour Street, District 4' }),
+  partner(1, 'BLUEWAVE', 'Blue Wave Shipping Co., Ltd', { partnerGroup: 'AGENT' }),
+  partner(2, 'DELTA', 'Delta Freight Forwarding JSC', { address: '12 Harbour Street, District 4', partnerGroup: 'OLD' }),
   partner(3, 'EASTGATE', 'Eastgate Trading', { active: false, taxId: null }),
   partner(4, 'LONGNAME', 'Pacific and Atlantic International Logistics, Warehousing and Customs Services Company Limited'),
   partner(5, 'NORDIC', 'Nordic Timber AS', { email: null }),
@@ -36,14 +36,15 @@ export const historyOf = (entity: string, path: string) => ok([
 
 const list = ({ query }: Call) => {
   const q = String(query.q ?? '').toLowerCase();
-  const found = PARTNERS.filter((p) => `${p.code} ${p.name}`.toLowerCase().includes(q));
+  const found = PARTNERS.filter((p) => `${p.code} ${p.name}`.toLowerCase().includes(q) && (!query.partnerGroup || p.partnerGroup === query.partnerGroup));
   return ok(found, { page: Number(query.page ?? 0), size: 50, total: found.length });
 };
 
 /** The columns as the product has them. */
 export const COLUMNS: Settings = {
   place: 'MDM_CMP_PTN', values: {}, popups: {}, ownColumns: false, columnsLocked: false,
-  columns: ['code', 'name', 'taxId', 'email', 'status'].map((name) => ({ name, width: null, hidden: false, fixed: name === 'code' })),
+  choices: { partnerGroup: [{ code: 'AGENT', name: 'Overseas agent', active: true }, { code: 'VIP', name: 'Key customer', active: true }, { code: 'OLD', name: 'Old group', active: false }] },
+  columns: ['code', 'name', 'partnerGroup', 'taxId', 'email', 'status'].map((name) => ({ name, width: null, hidden: false, fixed: name === 'code' })),
 };
 export const OWN_COLUMNS: Settings = {
   ...COLUMNS, ownColumns: true,

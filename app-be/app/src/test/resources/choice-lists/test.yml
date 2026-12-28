@@ -1,0 +1,3 @@
+# A fixed list, which the product does not have yet. Its field is invented: locations take no rules, so no save asks for it.
+lists:
+  test-fixed: { kind: fixed, fields: { MDM_LOC_LCN: [testChoice] } }

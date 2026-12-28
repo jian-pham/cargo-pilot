@@ -2,6 +2,7 @@ import type { Page } from '@/common/navigation/page';
 import { locations } from '@/modules/master/location';
 import { partners } from '@/modules/master/partner';
 import { profile } from '@/modules/platform/account';
+import { choiceLists } from '@/modules/platform/choice-lists';
 import { activities } from '@/modules/platform/history';
 import { menu, programs } from '@/modules/platform/menu';
 import { offices } from '@/modules/platform/offices';
@@ -22,6 +23,7 @@ export const PAGES: Record<string, Page> = {
   ADM_MNU_PGM: programs,
   ADM_MNU_ROL: roles,
   ADM_ORG_OFC: offices,
+  ADM_SYS_MCD: choiceLists,
   ADM_SYS_OPT: options,
   ADM_ORG_ROL: roles,
   ADM_ORG_USR: users,

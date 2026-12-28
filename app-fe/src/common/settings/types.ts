@@ -1,6 +1,9 @@
 /** One column of a grid, as somebody arranged it. Without a `width` it takes its share of the room. */
 export type ColumnChoice = { name: string; width: number | null; hidden: boolean };
 
+/** One entry of a choice list, with the name for the reader. One that is not `active` is only shown, not offered (choice-lists.md). */
+export type Choice = { code: string; name: string; active: boolean };
+
 /** What counts for this user on one screen. The backend has decided between the levels already (02-design/settings.md). */
 export type Settings = {
   place: string; values: Record<string, unknown>; popups: Record<string, Record<string, unknown>>;
@@ -10,4 +13,6 @@ export type Settings = {
   ownColumns: boolean;
   /** Users follow the company. */
   columnsLocked: boolean;
+  /** By field, in their order. Inactive ones too, because records may have them. */
+  choices: Record<string, Choice[]>;
 };

@@ -13,6 +13,8 @@ class TradePartnerSave implements SaveSteps<PartnerRequest, PartnerRequest, Trad
     private static final RecordFields<TradePartner> FIELDS = RecordFields.<TradePartner>of("MDM_CMP_PTN", PartnerRequest.class)
             .text("code", TradePartner::getCode)
             .text("name", TradePartner::getName)
+            // Only asked: each company has choices of its own, so no rule for all of them can fill one in.
+            .text("partnerGroup", TradePartner::getPartnerGroup)
             .text("taxId", TradePartner::getTaxId, TradePartner::setTaxId)
             .text("address", TradePartner::getAddress, TradePartner::setAddress)
             .text("email", TradePartner::getEmail, TradePartner::setEmail)

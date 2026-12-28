@@ -41,6 +41,9 @@ rules:
   - { method: POST, path: "/api/options/backups/{id}/restore", access: ["option:write"], program: ADM_SYS_OPT, action: RESTORE }
   - { method: PUT, path: "/api/options/{place}/{name}", access: ["option:write"], program: ADM_SYS_OPT }
   - { method: DELETE, path: "/api/options/{place}/{name}", access: ["option:write"], program: ADM_SYS_OPT }
+  - { method: GET, path: "/api/choice-lists", access: ["choice-list:read"], program: ADM_SYS_MCD }
+  - { method: GET, path: "/api/choice-lists/{list}/choices", access: ["choice-list:read"], program: ADM_SYS_MCD }
+  - { method: POST, path: "/api/choice-lists/{list}/changes", access: ["choice-list:write"], program: ADM_SYS_MCD }
   - { method: GET, path: "/api/menu", access: ["menu:read"], program: ADM_MNU_MST }
   - { method: POST, path: "/api/menu/changes", access: ["menu:write"], program: ADM_MNU_MST }
   - { method: PUT, path: "/api/menu/{kind}/{code}", access: ["menu:write"], program: ADM_MNU_MST }

@@ -3,12 +3,13 @@ package dev.cargopilot.master.service;
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.master.dto.PartnerFilter;
 import dev.cargopilot.master.dto.PartnerRequest;
 import dev.cargopilot.master.dto.PartnerResponse;
 
 /** What the screens may do with trade partners. Other modules use PartnerLookup instead. */
 public interface TradePartnerService {
-    PageResult<PartnerResponse> list(PageQuery query);
+    PageResult<PartnerResponse> list(PageQuery query, PartnerFilter filter);
 
     PartnerResponse get(long id);
 

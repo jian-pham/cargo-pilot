@@ -261,8 +261,10 @@ class RulesTest extends CompanyTest {
     @Test
     void aProgramSaysWhichFieldsItsRecordOffers() throws Exception {
         var fields = done("GET", RULES, system, null).path("fields");
-        assertThat(fields.findValuesAsString("name")).containsExactly("code", "name", "taxId", "address", "email", "active");
-        assertThat(fields.get(5).toString()).isEqualTo("{\"name\":\"active\",\"values\":[\"true\",\"false\"],\"fill\":false}");
+        assertThat(fields.findValuesAsString("name")).containsExactly("code", "name", "partnerGroup", "taxId", "address", "email", "active");
+        // Companies have different choices, so no rule for all of them fills one in.
+        assertThat(fields.get(2).path("fill").asBoolean()).isFalse();
+        assertThat(fields.get(6).toString()).isEqualTo("{\"name\":\"active\",\"values\":[\"true\",\"false\"],\"fill\":false}");
         assertThat(done("GET", "/api/system/programs/ADM_ORG_USR/rules", system, null).path("fields")).isEmpty();
     }
 }

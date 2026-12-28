@@ -1,5 +1,5 @@
-{ "code": "Mã", "name": "Tên", "taxId": "Mã số thuế", "address": "Địa chỉ", "email": "Email", "active": "Đang dùng", "newTitle": "Đối tác mới",
+{ "code": "Mã", "name": "Tên", "partnerGroup": "Nhóm đối tác", "anyGroup": "Mọi nhóm", "taxId": "Mã số thuế", "address": "Địa chỉ", "email": "Email", "active": "Đang dùng", "newTitle": "Đối tác mới",
   "status": "Trạng thái", "inactive": "Ngừng dùng",
   "empty": "Chưa có đối tác nào.", "noMatch": "Không có đối tác nào khớp với “{q}”.",
-  "one": "Đối tác"
+  "noneInGroup": "Không có đối tác nào trong nhóm này.", "one": "Đối tác"
 }

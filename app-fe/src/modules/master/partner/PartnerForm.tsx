@@ -14,6 +14,7 @@ import type { Partner } from './types';
 const FIELDS = [
   { name: 'code', maxLength: 20, upperCase: true, required: true },
   { name: 'name', maxLength: 200, upperCase: false, required: true },
+  { name: 'partnerGroup', maxLength: 20, upperCase: true, required: false },
   { name: 'taxId', maxLength: 30, upperCase: false, required: false },
   { name: 'address', maxLength: 500, upperCase: false, required: false },
   { name: 'email', maxLength: 200, upperCase: false, required: false },
@@ -30,11 +31,11 @@ function PartnerFields({ partner, canWrite, fields, onSaved, onReload, onCancel 
   const save = useSavePartner(start?.id ?? null);
   const form = useAppForm({
     defaultValues: {
-      code: start?.code ?? '', name: start?.name ?? '', taxId: start?.taxId ?? '', address: start?.address ?? '', email: start?.email ?? '', active: start?.active ?? true,
+      code: start?.code ?? '', name: start?.name ?? '', partnerGroup: start?.partnerGroup ?? '', taxId: start?.taxId ?? '', address: start?.address ?? '', email: start?.email ?? '', active: start?.active ?? true,
     },
     onSubmit: async ({ value }) => {
       try {
-        onSaved((await save.mutateAsync({ ...value, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version: start?.version ?? 0 })).data);
+        onSaved((await save.mutateAsync({ ...value, partnerGroup: value.partnerGroup || null, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version: start?.version ?? 0 })).data);
       } catch { /* shown below the fields */ }
     },
   });
@@ -45,7 +46,9 @@ function PartnerFields({ partner, canWrite, fields, onSaved, onReload, onCancel 
         <form.Fields canWrite={canWrite}>
           {FIELDS.filter((one) => !fields.hidden(one.name)).map((one) => (
             <form.AppField key={one.name} name={one.name} validators={one.required || fields.required(one.name) ? { onSubmit: required } : undefined}>
-              {(field) => <field.TextInput label={t(`partner.${one.name}`)} maxLength={one.maxLength} upperCase={one.upperCase} />}
+              {(field) => (one.name === 'partnerGroup'
+                ? <field.ChoiceInput label={t('partner.partnerGroup')} choices={fields.choices('partnerGroup')} saved={start?.partnerGroup} disabled={!canWrite} />
+                : <field.TextInput label={t(`partner.${one.name}`)} maxLength={one.maxLength} upperCase={one.upperCase} />)}
             </form.AppField>
           ))}
           <form.AppField name="active">{(field) => <field.CheckInput label={t('partner.active')} disabled={!canWrite} />}</form.AppField>

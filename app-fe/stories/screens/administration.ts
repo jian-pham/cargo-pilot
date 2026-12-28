@@ -2,6 +2,7 @@ import type { ScreenButton } from '@/common/buttons/types';
 import type { Backend } from '../../.storybook/screens/backend';
 import type { MenuNode } from '@/common/menu/types';
 import type { Office } from '@/modules/platform/offices/types';
+import type { ChoiceList, ListChoice } from '@/modules/platform/choice-lists/types';
 import type { Backup, BackupDetail, Compared, OptionSubject } from '@/modules/platform/options/types';
 import type { RoleControls } from '@/modules/platform/roles/types';
 import type { AppContext } from '@/modules/platform/types';
@@ -15,10 +16,11 @@ const PASSWORD_LINK: ScreenButton = {
   id: 'password-link', function: 'password-link', target: '', name: 'New password link', icon: 'key', style: 'NORMAL', place: 'PANEL', group: null,
   conditions: [{ field: 'active', comparison: 'IS', values: ['true'] }], otherwise: 'HIDDEN', reason: '',
 };
+const SYS = { code: 'SYS', name: 'System' };
 const MNU = { code: 'MNU', name: 'Menu' };
 const ADMINISTRATOR: AppContext = {
   ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), { ...screenOf('ADM_ORG_USR', 'Users', 'user'), buttons: [PASSWORD_LINK] }, screenOf('ADM_ORG_ROL', 'Roles', 'role'),
-    { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: { code: 'SYS', name: 'System' } },
+    { ...screenOf('ADM_SYS_MCD', 'Choice lists', 'choice-list'), group: SYS }, { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: SYS },
     { ...screenOf('ADM_MNU_MST', 'Master menu', 'menu'), group: MNU }, { code: 'ADM_MNU_PGM', name: 'Programs', ...ADM, group: MNU, controls: [] },
     { code: 'ADM_MNU_ROL', name: 'Rights of roles', ...ADM, group: MNU, controls: [] }],
 };
@@ -83,6 +85,15 @@ export const MENU: MenuNode[] = [
   node('PROGRAM', 'ADM_ORG_USR', 'ADM_ORG', 'Users', 'Người dùng', 10, { fixed: true }),
   node('PROGRAM', 'ADM_ORG_OFC', 'ADM_ORG', 'Offices', 'Văn phòng', 20, { hidden: true, changed: ['hidden'], version: 2 }),
 ];
+export const CHOICE_LISTS: ChoiceList[] = [
+  { code: 'freight-terms', name: 'Freight terms', kind: 'FIXED', screens: ['Shipments', 'Invoices'] }, { code: 'partner-group', name: 'Partner group', kind: 'OPEN', screens: ['Partners'] },
+];
+const choice = (id: number, code: string, name: string, vi: string, sortOrder: number, more: Partial<ListChoice> = {}): ListChoice =>
+  ({ id, code, name, names: vi ? { vi } : {}, sortOrder, active: true, product: true, remark: null, version: 0, ...more });
+export const GROUPS = [
+  choice(3, 'AGENT', 'Overseas agent', 'Đại lý nước ngoài', 10), choice(4, 'OLD', 'Old group', '', 20, { active: false }),
+  choice(5, 'VIP', 'Key customer', 'Khách hàng lớn', 60, { product: false, remark: 'Agreed with sales' }),
+];
 const page = (rows: unknown[]) => ok(rows, { page: 0, size: 50, total: rows.length });
 
 /** What an administrator of a company sees. */
@@ -99,6 +110,10 @@ export const ADMINISTRATION: Backend = {
   'GET /users/3': ok(USERS[2]),
   'GET /users/2/history': historyOf('AppUser', 'users'),
   'POST /users/2/password-link': ok(LINK),
+  'GET /choice-lists': ok(CHOICE_LISTS),
+  'GET /choice-lists/freight-terms/choices': ok([choice(1, 'PREPAID', 'Prepaid', 'Trả trước', 10), choice(2, 'COLLECT', 'Collect', 'Trả sau', 20)]),
+  'GET /choice-lists/partner-group/choices': ok(GROUPS),
+  'POST /choice-lists/partner-group/changes': ok(GROUPS),
   'GET /options': ok(OPTIONS),
   'GET /options/backups': ok(BACKUPS),
   'GET /options/backups/2': ok(BACKUP),
