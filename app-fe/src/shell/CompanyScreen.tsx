@@ -21,20 +21,24 @@ type Props = { tab: Tab; code: string; title: string; page: Page & { names: NonN
   draw: (search: string, inSetup: boolean) => ReactNode;
 };
 
-/** A screen that a company can set up (02-design/screen-setup.md): it has the names of the company, and `setup=1` in the address turns it into the mode for that. */
-export function CompanyScreen({ tab, code, title, page, draw }: Props) {
-  const common = useTranslations('common');
-  const nav = useNavigate();
+/** No name changes before the eyes of the user, so the page waits once until they are `known`. Its data is asked for meanwhile. */
+function useNames(code: string, page: Page, search: string) {
   const client = useQueryClient();
   const { data, isError } = useQuery(settingsQuery(api.get, code));
-
-  // No name changes before the eyes of the user, so the page waits once for them. Its data is asked for meanwhile.
   const [known, setKnown] = useState(data !== undefined || isError);
   if (!known && (data !== undefined || isError)) setKnown(true);
   useEffect(() => {
     if (known) return;
-    for (const query of page.queries?.(api.get, '', tab.search) ?? []) if (query.queryKey[0] !== 'settings') void client.prefetchQuery(query);
-  }, [known, page, client, tab.search]);
+    for (const query of page.queries?.(api.get, '', search) ?? []) if (query.queryKey[0] !== 'settings') void client.prefetchQuery(query);
+  }, [known, page, client, search]);
+  return { labels: data?.data.labels, known };
+}
+
+/** A screen that a company can set up (02-design/screen-setup.md): it has the names of the company, and `setup=1` in the address turns it into the mode for that. */
+export function CompanyScreen({ tab, code, title, page, draw }: Props) {
+  const common = useTranslations('common');
+  const nav = useNavigate();
+  const { labels, known } = useNames(code, page, tab.search);
 
   const canSetUp = useCanSetUp()(code);
   const inSetup = (search: string) => canSetUp && isSetup(search);
@@ -53,7 +57,7 @@ export function CompanyScreen({ tab, code, title, page, draw }: Props) {
 
   if (!known) return <Loading />;
   return (
-    <ScreenNames names={page.names} labels={data?.data.labels ?? OURS}>
+    <ScreenNames names={page.names} labels={labels ?? OURS}>
       {inSetup(search) ? <SetupScreen place={code} title={title} list={draw('', true)} form={page.form} onDone={() => { setByDone(unsaved); nav.push(tab.path + withSetup(search, false)); }} /> : draw(search, false)}
       <ConfirmDialog open={turns && unsaved} title={common('leaveTitle')} text={common('leaveText')} action={common('leave')}
         onCancel={() => { if (byDone) window.history.back(); else nav.replace(tab.path + search); }}

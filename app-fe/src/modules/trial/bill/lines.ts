@@ -4,9 +4,9 @@ import type { Bill, BillLine } from './types';
 
 /** `id` is only for the table, which needs a key for each row. */
 export type EditedLine = BillLine & { id: number };
-export type LineField = keyof BillLine;
+type LineField = keyof BillLine;
 /** `code` is a key of `fieldErrors`, for what we found ourselves. */
-export type WrongCell = { line: number; field: LineField; code?: 'NotBlank' | 'invalid'; message?: string };
+type WrongCell = { line: number; field: LineField; code?: 'NotBlank' | 'invalid'; message?: string };
 
 export const MOST_LINES = 50;
 let last = 0;

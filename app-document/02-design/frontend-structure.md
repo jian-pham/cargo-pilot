@@ -4,7 +4,7 @@
 
 ## Folders of a module
 
-**Planned.** Today the files of a feature lie side by side in one folder.
+**Built** in `src/modules`.
 
 ```text
 src/

@@ -1,5 +1,5 @@
-export type VatWay = 'BY_HAND' | 'ONE_LINE' | 'PER_RATE';
-export type RateDateFrom = 'BILL_DATE' | 'DEPARTURE_DATE';
+type VatWay = 'BY_HAND' | 'ONE_LINE' | 'PER_RATE';
+type RateDateFrom = 'BILL_DATE' | 'DEPARTURE_DATE';
 /** Amounts are texts, because a number here is a double (ADR 0020). */
 export type BillLine = { description: string; amount: string; vatPercent: string };
 /** `percent` is null when the line is about more than one, or was typed. */

@@ -2,7 +2,8 @@ import type { Page } from '@/common/navigation/page';
 import type { Program } from '@/modules/platform/types';
 import { ComponentsTrial } from './ComponentsTrial';
 import { FreightTrial } from './FreightTrial';
-import { RecordTrialList, RecordTrialTab } from './RecordTrial';
+import { RecordTrialList } from './record/RecordTrialList';
+import { RecordTrialTab } from './record/RecordTrialTab';
 
 /**
  * Pages to look at and test every shared component, at /u/0/en/COMPONENTS, FREIGHT_TRIAL and RECORD_TRIAL. They are for developers: their

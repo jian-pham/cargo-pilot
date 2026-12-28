@@ -14,7 +14,7 @@ export const hasPage = (program: Program) => (find(OWN_PAGES, program.code) ?? f
 const CODE = /^[A-Z]{3}_[A-Z]{3}_[A-Z]{3}(_0\d\d)?$/;
 
 /** `code` is empty for the home page, `id` for a list. Without a `page` the program has none that we know, or is not one of this user. */
-export type Route = { code: string; id: string; page?: Page };
+type Route = { code: string; id: string; page?: Page };
 
 /** Which {tab} of the address is which page, for the server and the browser, with the programs of this user. null is no address of ours. */
 export function matchRoute(tab: string, programs: Program[] = []): Route | null {

@@ -2,7 +2,7 @@ import { plain } from '@/common/menu/tree';
 import { shownCode } from '@/common/navigation/address';
 import type { Program } from '@/modules/platform/types';
 
-export type MenuGroup = Program['group'] & { programs: Program[] };
+type MenuGroup = Program['group'] & { programs: Program[] };
 export type MenuArea = Program['area'] & { groups: MenuGroup[] };
 
 /** The backend sends the screens in the order of the menu, each with its area and group. */

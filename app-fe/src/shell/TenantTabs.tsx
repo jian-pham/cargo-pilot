@@ -2,18 +2,15 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
 import { api } from '@/common/api/client';
-import type { ScreenButton } from '@/common/buttons/types';
 import { parseTab } from '@/common/navigation/address';
 import { CanSetUpProvider } from '@/common/settings/setup';
-import type { Tab } from '@/common/navigation/tabs';
 import { TabHost, type TabSite } from '@/common/tabs/TabHost';
 import { contextQuery } from '@/modules/platform/queries';
 import type { AppContext, Program } from '@/modules/platform/types';
-import { CompanyScreen } from './CompanyScreen';
-import { ForbiddenScreen, UnknownScreen } from './Missing';
+import { ForbiddenScreen } from './Missing';
 import { matchRoute } from './routes';
+import { TabScreen } from './TabScreen';
 
-const NO_BUTTONS: ScreenButton[] = [];
 /** The programs of this user with their names, rights and buttons, and with them the menu. */
 const AROUND = [contextQuery(api.get).queryKey];
 
@@ -46,19 +43,4 @@ export function TenantTabs({ context, ...address }: { context: AppContext; path:
     draw: (tab) => <TabScreen tab={tab} programs={context.programs} />,
   };
   return <CanSetUpProvider value={mayBeSetUp}><TabHost site={site} forbidden={<ForbiddenScreen />} {...address} /></CanSetUpProvider>;
-}
-
-function TabScreen({ tab, programs }: { tab: Tab; programs: Program[] }) {
-  const route = matchRoute(tab.path, programs);
-  const program = programs.find(({ code }) => code === route?.code);
-  // A right can be taken away while the tab is open.
-  if (!route) return null;
-  if (!route.page?.open && !program) return <ForbiddenScreen />;
-  if (!route.page) return <UnknownScreen />;
-  // The same component for ADM_ORG_ROL_new and ADM_ORG_ROL_5, so saving a new record does not mount the form again.
-  const { component: Component, names } = route.page;
-  const draw = (search: string, inSetup = false) => (
-    <Component id={route.id} search={search} tabKey={tab.key} can={(control) => program?.controls.some(({ code }) => code === control) ?? false} buttons={inSetup ? NO_BUTTONS : program?.buttons ?? NO_BUTTONS} />
-  );
-  return names ? <CompanyScreen tab={tab} code={route.code} title={program?.name ?? ''} page={{ ...route.page, names }} draw={draw} /> : draw(tab.search);
 }

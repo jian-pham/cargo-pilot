@@ -19,32 +19,38 @@ import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext, useKeepOwnShortcuts } from '@/modules/platform/hooks';
+import type { Program } from '@/modules/platform/types';
+import { SideMenu } from './menu/SideMenu';
 import { UnknownScreen } from './Missing';
 import { isMissing, matchRoute } from './routes';
-import { SideMenu } from './menu/SideMenu';
 import { TenantTabs } from './TenantTabs';
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });
 
-export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme: Theme; wideMenu: boolean; children: ReactNode }) {
-  const t = useTranslations();
+/** What the address asks for. `programs` are those of this user, once they are known. */
+function useAddress(programs: Program[] | undefined) {
   const url = parseAddress(usePathname()).tab;
   const query = useSearchParams().toString();
-  const search = query && `?${query}`;
+  const urls = useKnownUrls(programs);
+  const path = useTabOfUrl(url, urls);
+  const wanted = urlOfTab(path, urls);
+  // An address with the code, or with a url from before, becomes the one of today.
+  useEffect(() => {
+    if (wanted !== url) replaceAddress(formatAddress({ ...parseAddress(location.pathname + location.search), tab: wanted }));
+  }, [wanted, url]);
+  return { urls, path, search: query && `?${query}` };
+}
+
+export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme: Theme; wideMenu: boolean; children: ReactNode }) {
+  const t = useTranslations();
   useAskBeforeLeaving();
   const { data, error, refetch } = useAppContext();
   const context = data?.data;
   const { tenant, loginId } = context ?? {};
   // Before the first drawing is done: a screen that crashes in it is reported at once.
   useInsertionEffect(() => { if (tenant && loginId) reportAs({ tenant, user: loginId }); }, [tenant, loginId]);
-  const urls = useKnownUrls(context?.programs);
-  const path = useTabOfUrl(url, urls);
+  const { urls, path, search } = useAddress(context?.programs);
   const route = matchRoute(path);
-  const wanted = urlOfTab(path, urls);
-  // An address with the code, or with a url from before, becomes the one of today.
-  useEffect(() => {
-    if (wanted !== url) replaceAddress(formatAddress({ ...parseAddress(location.pathname + location.search), tab: wanted }));
-  }, [wanted, url]);
 
   return (
     <SiteProvider value={slot}><UrlProvider value={urls}>
