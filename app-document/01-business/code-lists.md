@@ -1,6 +1,6 @@
 # Choice lists
 
-- **Status:** Draft (2026-12-28), waiting for the owner
+- **Status:** Approved (2026-12-28)
 
 ## Goal
 
@@ -84,10 +84,9 @@ The system administrator sees no company's choices.
 - **AC-9** Given a renamed choice, then the history shows who, when and both names, and records still have the same code.
 - **AC-10** Given a company that renamed a choice, when a release adds another one to the list, then the new one appears and the name of the company stays.
 
-## Open questions
+## Answered by the owner on 2026-12-28
 
-1. **Is "Choice lists" the name?** Recommended: yes, "Danh sách lựa chọn" in Vietnamese. "Master code" says nothing to a new user.
-2. **One screen instead of two?** Recommended: yes. A choice is never looked at without its list.
-3. **Who changes them?** Recommended: the company's `ADMIN`. The product, by a release, says which lists exist and which are fixed.
-4. **Which list comes first?** No screen of today has a field for one: the kinds of a location are states that the code acts on. Recommended: build this with the
-   first field that needs it, to have something to try. A candidate without shipment is "Partner group", a new field of trade partners.
+1. The name is "Choice lists", in Vietnamese "Danh sách lựa chọn".
+2. One screen instead of two.
+3. The company's `ADMIN` changes the choices. The product says which lists exist and which are fixed.
+4. The first list is "Partner group", an open list and a new, optional field of trade partners.

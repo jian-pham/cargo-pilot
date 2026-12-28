@@ -84,10 +84,11 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
 const FEATURES = {
   history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',
   users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment', locations: 'locations', buttons: 'buttons', logic: 'logic-without-release',
+  choice: 'code-lists',
 };
 /** What a number without a word means in these files. The first match counts. */
 const DEFAULTS = [
-  [/Buttons|buttons/, 'buttons'], [/Rules|rules|warnings/, 'logic'],
+  [/Choice|choice/, 'choice'], [/Buttons|buttons/, 'buttons'], [/Rules|rules|warnings/, 'logic'],
   [/Location|location/, 'locations'],
   [/History|history|Gateway/, 'history'], [/Setting|Option|settings|options/, 'settings'], [/PackageOnEach|SystemCalls|Catalog|tenants/, 'tenants'],
   [/Roles|Rights|controls/, 'roles'], [/Users|Offices|administration/, 'users'], [/Menu|Program|menu|programs/, 'menu'],
