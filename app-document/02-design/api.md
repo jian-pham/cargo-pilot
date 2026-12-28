@@ -177,11 +177,12 @@ Outside this list only `GET /actuator/health` answers, and in development the Sw
 order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller arranged them.
 
 `OptionSubject` is `{place, label, options}`, and each option `{name, label, help, type, choices, min, max, initial, value, screens}`: what a
-company can set for all its users. `value` is null while the company follows `initial`, the value of the product. `screens` are
+company can set for all its users. `type` is `boolean`, `number`, `text`, `choice`, `country` or `time-zone`; the last two take an empty text for none.
+A field of a form is `field.{name}.use` or `field.{name}.initial` ([values](settings.md#how-a-field-is-set-task-4)). `value` is null while the company follows `initial`, the value of the product. `screens` are
 `{code, name, value}`, those that share the option, with a `value` where one differs. A screen outside the package is left out.
 
 `OptionFile` is the [configuration file](settings-file.md#the-file). `Compared` is `{version, differences, leftOut}`: each difference is
-`{place, placeLabel, name, label, now, then}`, where null means no value of its own, and `leftOut` names what the product or the package no longer has.
+`{place, placeLabel, name, label, type, now, then}`, where null means no value of its own, and `leftOut` names what the product or the package no longer has.
 
 A list that is asked for without `size` has the rows that the company set for its screen; the `50` above is the value of the product.
 The history of one record always has 50.

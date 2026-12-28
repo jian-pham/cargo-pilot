@@ -244,7 +244,7 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 - [x] 1. Declaration, table, resolving with tests of each level, `GET /api/settings/{place}`
 - [x] 2. Columns of a user: order, width, hidden. Useful at once, and proves the way from table to grid. On the list of trade partners
 - [x] 3. `ADM_SYS_OPT` with the values of a company for blocks and for one screen. The first is `page-size`, for all five lists
-- [ ] 4. Fields: required, hidden, offered first; the backend checks required
+- [x] 4. Fields: required, hidden, offered first; the backend checks required. On partners and locations, set in `ADM_SYS_OPT` until task 6
 - [ ] 5. Popups and buttons
 - [ ] 6. Set up this screen
 - [ ] 7. Rules with a date, when the first calculation exists
@@ -258,15 +258,36 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 - Names and explanations stand in `messages/{language}` of the backend, under `setting.`, beside the declaration they belong to.
 - A test fails for an option without a name, and for one that no code reads.
 
-## What tasks 1 to 3 left for later
+## How a field is set (task 4)
+
+```yaml
+fields: { taxId: { optional: true }, country: { offers: country } }
+```
+
+| Declared | Setting | Values |
+| --- | --- | --- |
+| `optional`: the product does not require it | `field.taxId.use` | `optional` (default), `required`, `hidden` |
+| `offers`: a kind of value | `field.country.initial` | A country or a time zone, or empty for none |
+
+- **One setting for required and hidden,** not two as first drafted: together they would make a form that nobody can save.
+- **Required is checked in `Saves`,** after the rules of the system administrator filled in. So it needs a record that declares its `RecordFields`. It counts at
+  every save, also of an older record. Users and offices follow when they are saved that way.
+- **The form asks for a required field before it sends anything,** as for those of the product. So a rule that fills in helps only calls that do not come from the form.
+- **Hidden is only about the form and the details.** What a record holds is kept. The column of the list stays; each user hides it there.
+- **Offered first is only for a new record,** and only the form applies it.
+- The details ask for the settings with each record. A form asks each time it opens, and keeps them while it is open. This replaces the version in `GET /api/context`, which was
+  planned for it: one small call, and nothing to compare.
+- A popup does not take over the fields of the screen that opened it, because its form is another one.
+
+## What tasks 1 to 4 left for later
 
 | Not built | Comes with |
 | --- | --- |
 | Columns of the company, and locking them: only the resolving knows them, no call sets them | Task 6 |
 | Rows on a page kept for each user. A user chooses them below the list, but that is only in the address (`size`) and lasts as long as the tab; a list opened anew has the company's | When somebody asks |
+| Read-only fields and own labels | Task 6 |
 | The search on the screen of options, and inputs for a number and a text | The first options that need them |
-| The version in `GET /api/context`. The browser keeps no value of the company yet; columns are kept for five minutes like every answer | Task 4 |
-| `fields` and `actions` in the declaration, frozen columns and own labels | Tasks 4 to 6 |
+| `actions` in the declaration, and frozen columns | Tasks 5 and 6 |
 | `valid_from` in the table | Task 7 |
 | The configuration file and its backups | Built, by [a design of its own](settings-file.md) |
 

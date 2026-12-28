@@ -1,6 +1,9 @@
 package dev.cargopilot.platform.config;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dev.cargopilot.common.i18n.Countries;
+import dev.cargopilot.common.time.TimeZones;
+import dev.cargopilot.platform.constant.FieldUse;
 import dev.cargopilot.platform.constant.SettingType;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -16,6 +19,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.StringNode;
 
 /**
  * Everything that can be set, as the modules declare it in settings/{module}.yml. A mistake in a file stops the start.
@@ -26,6 +30,10 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<String, Place> places, Map<String, Place> popups) {
     private static final String FILES = "classpath*:settings/*.yml";
+    /** Before the name of a field, in the name of a setting: field.taxId.use, field.country.initial. */
+    public static final String FIELD = "field.";
+    private static final String OFFERED = ".initial";
+    private static final JsonNode NOTHING = StringNode.valueOf("");
     private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     /**
@@ -33,15 +41,37 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
      * @param values its own settings, which no other place has
      * @param columns of its grid, in the order of the product
      * @param popups that can be opened from it
+     * @param fields of its form
      */
-    public record Place(List<String> uses, Map<String, Setting> values, Map<String, Column> columns, List<String> popups) {
+    public record Place(List<String> uses, Map<String, Setting> values, Map<String, Column> columns, List<String> popups, Map<String, FormField> fields) {
         public Place {
             uses = uses == null ? List.of() : uses;
             values = values == null ? Map.of() : values;
             columns = columns == null ? Map.of() : columns;
             popups = popups == null ? List.of() : popups;
+            fields = fields == null ? Map.of() : fields;
+        }
+
+        /** What only this place has: its values, and what can be set of each field. */
+        public Map<String, Setting> own() {
+            var own = new LinkedHashMap<>(values);
+            fields.forEach((name, field) -> {
+                if (field.optional()) {
+                    own.put(FieldUse.settingOf(name), FieldUse.SETTING);
+                }
+                if (field.offers() != null) {
+                    own.put(FIELD + name + OFFERED, new Setting(field.offers(), NOTHING, null, null, null, false));
+                }
+            });
+            return own;
         }
     }
+
+    /**
+     * @param optional the product does not require it, so a company may require or hide it
+     * @param offers the kind of value that a company can offer first in a new record
+     */
+    public record FormField(boolean optional, SettingType offers) {}
 
     /** @param fixed it cannot be hidden */
     public record Column(boolean fixed) {}
@@ -58,6 +88,8 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
         public boolean allows(JsonNode value) {
             return switch (type) {
                 case BOOLEAN -> value.isBoolean();
+                case COUNTRY -> value.isString() && (value.asString().isEmpty() || Countries.exists(value.asString()));
+                case TIME_ZONE -> value.isString() && (value.asString().isEmpty() || TimeZones.find(value.asString()).isPresent());
                 case CHOICE -> choices.contains(value);
                 case TEXT -> value.isString() && (max == null || value.asString().length() <= max);
                 case NUMBER -> value.isNumber() && (min == null || value.asDouble() >= min) && (max == null || value.asDouble() <= max);
@@ -74,6 +106,8 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
         all.putAll(popups);
         for (var place : all.entrySet()) {
             place.getValue().values().forEach((setting, declared) -> check(place.getKey() + "." + setting, declared));
+            place.getValue().fields().forEach((field, declared) ->
+                    must(declared != null && (declared.optional() || declared.offers() != null), place.getKey() + " has a field with nothing to set: " + field));
             for (String block : place.getValue().uses()) {
                 must(blocks.containsKey(block), place.getKey() + " uses an unknown block: " + block);
             }

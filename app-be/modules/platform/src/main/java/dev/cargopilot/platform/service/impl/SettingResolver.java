@@ -38,10 +38,12 @@ record SettingResolver(SettingDeclarations declared, List<Stored> stored) {
     }
 
     Map<String, JsonNode> ofScreen(String screen) {
-        return values(List.of(screen), List.of(declared.places().get(screen)));
+        var values = values(List.of(screen), List.of(declared.places().get(screen)));
+        declared.places().get(screen).own().forEach((name, setting) -> values.computeIfAbsent(name, key -> value(key, setting, List.of(screen))));
+        return values;
     }
 
-    /** What the popup does not have itself it takes from the screen that opened it. */
+    /** What the popup does not have itself it takes from the screen that opened it. Not the fields: a form in it is another one. */
     Map<String, JsonNode> ofPopup(String screen, String popup) {
         return values(List.of(screen + "/" + popupPlace(popup), popupPlace(popup), screen),
                 List.of(declared.popups().get(popup), declared.places().get(screen)));

@@ -89,9 +89,9 @@ class OptionFileTest extends CompanyTest {
 
         var compared = done("POST", FILE + "/differences", admin, file);
         assertThat(compared.path("differences").toString()).isEqualTo("["
-                + "{\"place\":\"ADM_ORG_USR\",\"placeLabel\":\"Users\",\"name\":\"page-size\",\"label\":\"Rows on a page\",\"now\":null,\"then\":50},"
-                + "{\"place\":\"MDM_CMP_PTN\",\"placeLabel\":\"Trade partners\",\"name\":\"page-size\",\"label\":\"Rows on a page\",\"now\":100,\"then\":null},"
-                + "{\"place\":\"block:list\",\"placeLabel\":\"Lists\",\"name\":\"page-size\",\"label\":\"Rows on a page\",\"now\":20,\"then\":200}]");
+                + "{\"place\":\"ADM_ORG_USR\",\"placeLabel\":\"Users\",\"name\":\"page-size\",\"label\":\"Rows on a page\",\"type\":\"choice\",\"now\":null,\"then\":50},"
+                + "{\"place\":\"MDM_CMP_PTN\",\"placeLabel\":\"Trade partners\",\"name\":\"page-size\",\"label\":\"Rows on a page\",\"type\":\"choice\",\"now\":100,\"then\":null},"
+                + "{\"place\":\"block:list\",\"placeLabel\":\"Lists\",\"name\":\"page-size\",\"label\":\"Rows on a page\",\"type\":\"choice\",\"now\":20,\"then\":200}]");
         assertThat(sections().has("ADM_ORG_USR")).as("comparing changes nothing").isFalse();
 
         int version = compared.path("version").asInt();

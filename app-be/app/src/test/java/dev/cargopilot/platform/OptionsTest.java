@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.common.i18n.Language;
 import dev.cargopilot.common.i18n.Languages;
+import dev.cargopilot.common.saving.RuledRecords;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.platform.config.SettingDeclarations;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,6 +33,8 @@ class OptionsTest extends CompanyTest {
     MessageSource texts;
     @Autowired
     Languages languages;
+    @Autowired
+    RuledRecords records;
 
     @AfterEach
     void asTheProductHasIt() {
@@ -151,6 +156,78 @@ class OptionsTest extends CompanyTest {
             has(name + ".help");
             assertThat(code).as("nothing reads " + name).contains("\"" + name + "\"");
         }
+    }
+
+    /** A company may only touch fields that the save knows and that the product does not require anyway. */
+    @Test
+    void everyFieldThatCanBeSetIsKnownToTheSaveAndNamed() throws Exception {
+        for (var place : declared.places().entrySet()) {
+            for (var field : place.getValue().fields().entrySet()) {
+                has(place.getKey() + "." + field.getKey());
+                if (field.getValue().optional()) {
+                    var fields = records.of(place.getKey()).orElseThrow();
+                    assertThat(fields.find(field.getKey())).as(field.getKey()).isPresent();
+                    var type = fields.request().getDeclaredField(field.getKey());
+                    assertThat(type.isAnnotationPresent(NotBlank.class) || type.isAnnotationPresent(NotNull.class)).as(field.getKey()).isFalse();
+                }
+            }
+        }
+        for (String text : new String[] {"field.use", "field.use.help", "field.initial", "field.initial.help"}) {
+            has(text);
+        }
+    }
+
+    private static String partner(String code, String taxId, int version) {
+        return "{\"code\":\"%s\",\"name\":\"x\",\"taxId\":%s,\"active\":true,\"version\":%d}".formatted(code, taxId, version);
+    }
+
+    @Test
+    void aFieldThatTheCompanyRequiresIsAskedForAtEverySave() throws Exception {
+        String admin = userWith("acme", "opt-fields", "UTC", "option:read", "option:write", "partner:read", "partner:write");
+        String other = userWith("globex", "opt-fields", "UTC", "partner:read", "partner:write");
+        String path = "/api/options/MDM_CMP_PTN/field.taxId.use";
+        int old = call("POST", "/api/partners", admin, partner("OPT-OLD", "null", 0)).body().path("data").path("id").asInt();
+        assertThat(old).isPositive();
+
+        done("PUT", path, admin, "{\"value\":\"required\"}");
+        assertThat(done("GET", "/api/settings/MDM_CMP_PTN", admin, null).path("values").path("field.taxId.use").asString()).isEqualTo("required");
+        for (String empty : new String[] {"null", "\"\"", "\"  \""}) {
+            var reply = call("POST", "/api/partners", admin, partner("OPT-NEW", empty, 0));
+            assertThat(reply.status()).as(empty).isEqualTo(400);
+            assertThat(reply.body().path("fields").findValuesAsString("name")).containsExactly("taxId");
+        }
+        assertThat(call("PUT", "/api/partners/" + old, admin, partner("OPT-OLD", "null", 0)).status()).as("an older record").isEqualTo(400);
+        assertThat(call("PUT", "/api/partners/" + old, admin, partner("OPT-OLD", "\"T1\"", 0)).status()).isEqualTo(200);
+        assertThat(call("POST", "/api/partners", other, partner("OPT-NEW", "null", 0)).status()).as("AC-1").isEqualTo(201);
+
+        // Hidden is for the form: what a record holds is kept, and a call may leave it out.
+        done("PUT", path, admin, "{\"value\":\"hidden\"}");
+        assertThat(call("POST", "/api/partners", admin, partner("OPT-NEW", "null", 0)).status()).isEqualTo(201);
+        refused(400, "validation", "PUT", path, admin, "{\"value\":\"gone\"}");
+        // The product requires the name, so there is nothing to set.
+        refused(404, "notFound", "PUT", "/api/options/MDM_CMP_PTN/field.name.use", admin, "{\"value\":\"hidden\"}");
+    }
+
+    @Test
+    void whatIsOfferedFirstMustBeARealCountryOrTimeZone() throws Exception {
+        String admin = userWith("acme", "opt-offers", "UTC", "option:read", "option:write", "location:read");
+        done("PUT", "/api/options/MDM_LOC_LCN/field.country.initial", admin, "{\"value\":\"VN\"}");
+        done("PUT", "/api/options/MDM_LOC_LCN/field.timeZone.initial", admin, "{\"value\":\"Asia/Ho_Chi_Minh\"}");
+        refused(400, "validation", "PUT", "/api/options/MDM_LOC_LCN/field.country.initial", admin, "{\"value\":\"XX\"}");
+        refused(400, "validation", "PUT", "/api/options/MDM_LOC_LCN/field.timeZone.initial", admin, "{\"value\":\"Etc/GMT+7\"}");
+        var values = done("GET", "/api/settings/MDM_LOC_LCN", admin, null).path("values");
+        assertThat(values.path("field.country.initial").asString()).isEqualTo("VN");
+        assertThat(values.path("field.timeZone.initial").asString()).isEqualTo("Asia/Ho_Chi_Minh");
+        for (var subject : done("GET", "/api/options", admin, null)) {
+            if (subject.path("place").asString().equals("MDM_LOC_LCN")) {
+                var country = subject.path("options").path(0);
+                assertThat(country.path("label").asString()).isEqualTo("Country, offered first");
+                assertThat(country.path("type").asString()).isEqualTo("country");
+                assertThat(country.path("initial").asString()).isEmpty();
+                return;
+            }
+        }
+        throw new AssertionError("no options of locations");
     }
 
     private void has(String text) {

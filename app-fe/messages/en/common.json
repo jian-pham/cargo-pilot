@@ -14,6 +14,7 @@
   "menuHint": "Right-click a row to see what you can do with it.",
   "columns": "Columns", "companyColumns": "Back to the company's columns",
   "columnsNotLoaded": "Your columns could not be loaded. You see the usual ones.",
+  "fieldsNotLoaded": "The settings of your company could not be loaded. You see the usual fields.",
   "columnsNotSaved": "Your columns could not be saved.",
   "goHome": "Go to home",
   "recordMissing": "This record does not exist",

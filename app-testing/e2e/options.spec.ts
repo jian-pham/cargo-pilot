@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { openMenu, openScreen, rowEntry, signIn } from './session';
+import { confirmSave, openMenu, openRow, openScreen, panel, rowEntry, search, signIn } from './session';
 
 /** AC numbers: app-document/01-business/tenant-options.md. In globex, because a company's options change the lists of every test in it. */
 test.describe.configure({ mode: 'serial' });
@@ -93,4 +93,93 @@ test('ac10 a downloaded file is changed, compared and loaded, and a wrong one ch
   await panel.getByTestId('action-restore').click();
   await expect(panel).toHaveCount(0);
   await expect(all).not.toHaveText(new RegExp(`^${value}\\D*$`));
+});
+
+/** Lets an option follow the product, whatever an earlier run left. */
+async function reset(page: Page, option: string) {
+  if (!/Default/.test(await page.getByTestId(option).innerText())) await choose(page, option, /Default/, 'DELETE');
+}
+
+test('ac3 ac14 a company requires one field of a form and hides another, and an open form stays as it is', async ({ page }) => {
+  const [taxId, email] = ['option-field.taxId.use-MDM_CMP_PTN', 'option-field.email.use-MDM_CMP_PTN'];
+  await page.goto('/login?redirect=/u/0/en/ADM_SYS_OPT');
+  await signIn(page, 'globex', 'admin');
+  await expect(page.getByTestId(taxId)).toBeVisible();
+  await reset(page, taxId);
+  await reset(page, email);
+
+  await openScreen(page, 'MDM_CMP_PTN');
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  const code = `OPT-${Date.now().toString(36).toUpperCase()}`;
+  await panel(page).getByTestId('field-code').fill(code);
+  await panel(page).getByTestId('field-name').fill('Partner of the options test');
+  await panel(page).getByTestId('field-email').fill('kept@example.com');
+
+  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await choose(page, taxId, 'Required', 'PUT');
+  await choose(page, email, 'Hidden', 'PUT');
+
+  // AC-14: what is being typed stays as it was, but the backend goes by what counts now.
+  await page.getByTestId('tab-MDM_CMP_PTN').click();
+  await expect(panel(page).getByTestId('field-email')).toHaveValue('kept@example.com');
+  await panel(page).getByTestId('action-submit').click();
+  await confirmSave(page);
+  await expect(panel(page).getByTestId('field-taxId')).toHaveAttribute('aria-invalid', 'true');
+  await panel(page).getByTestId('field-taxId').fill('T1');
+  await panel(page).getByTestId('action-submit').click();
+  await confirmSave(page);
+  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page)).toContainText('T1');
+  await expect(panel(page)).not.toContainText('kept@example.com');
+
+  // A form opened now asks for the one and does not show the other, whose value stays.
+  await panel(page).getByTestId('action-edit').click();
+  await expect(panel(page).getByTestId('field-taxId')).toHaveValue('T1');
+  await expect(panel(page).getByTestId('field-email')).toHaveCount(0);
+  await panel(page).getByTestId('field-taxId').fill('');
+  await panel(page).getByTestId('action-submit').click();
+  await expect(panel(page).getByTestId('field-taxId')).toHaveAccessibleDescription('Required');
+  await panel(page).getByTestId('field-taxId').fill('T2');
+  await panel(page).getByTestId('action-submit').click();
+  await confirmSave(page);
+  await expect(panel(page).getByText('Saved.')).toBeVisible();
+
+  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await reset(page, taxId);
+  await reset(page, email);
+  await page.goto('/u/0/en/MDM_CMP_PTN');
+  await search(page, code);
+  await openRow(page, code);
+  await expect(panel(page)).toContainText('kept@example.com');
+  await expect(panel(page)).toContainText('T2');
+});
+
+test('ac3 a new location starts with the country that the company offers first', async ({ page }) => {
+  const country = page.getByTestId('option-field.country.initial-MDM_LOC_LCN');
+  const offer = async (text: string, entry: RegExp, method: string) => {
+    const done = saved(page, method);
+    await country.fill(text);
+    await page.getByRole('option', { name: entry }).click();
+    await done;
+  };
+  await page.goto('/login?redirect=/u/0/en/ADM_SYS_OPT');
+  await signIn(page, 'globex', 'admin');
+  await expect(country).toBeVisible();
+  // An earlier run may have been stopped halfway.
+  if (!/Default/.test(await country.inputValue())) await offer('Default', /^Default/, 'DELETE');
+  await offer('Singap', /Singapore/, 'PUT');
+  await expect(country).toHaveValue('Singapore (SG)');
+
+  await openScreen(page, 'MDM_LOC_LCN');
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(panel(page).getByTestId('field-country')).toHaveValue('Singapore (SG)');
+  await expect(panel(page).getByTestId('field-timeZone')).toHaveValue('Asia/Singapore');
+  // The country of a code goes before the offered one, and takes the time zone along.
+  await panel(page).getByTestId('field-code').fill('VNSGN');
+  await expect(panel(page).getByTestId('field-country')).toHaveValue('Vietnam (VN)');
+  await expect(panel(page).getByTestId('field-timeZone')).toHaveValue('Asia/Ho_Chi_Minh');
+
+  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await offer('Default', /^Default/, 'DELETE');
+  await expect(country).toHaveValue('Default (nothing)');
 });

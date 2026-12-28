@@ -6,8 +6,10 @@ import { Notice } from '@/common/components/Notice';
 import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { usePlaces } from '@/common/form/places';
-import { onlyTimeZoneOf } from '@/common/form/timeZones';
+import { timeZoneOf } from '@/common/form/timeZones';
 import { required, someChosen } from '@/common/form/validators';
+import { FormSettings } from '@/common/settings/FormSettings';
+import type { FieldSettings } from '@/common/settings/fields';
 import { countryOf, isOwn, locationCode } from './code';
 import { useSaveLocation } from './hooks';
 import { KINDS, type Location, type LocationKind } from './types';
@@ -15,19 +17,22 @@ import { KINDS, type Location, type LocationKind } from './types';
 /** `onReload` starts over from what the backend holds now, when somebody else was faster. */
 type Props = { location: Location | null; canWrite: boolean; onSaved: (location: Location) => void; onReload: () => void; onCancel?: () => void };
 
-export function LocationForm({ location, canWrite, onSaved, onReload, onCancel }: Props) {
+export const LocationForm = (props: Props) => <FormSettings place="MDM_LOC_LCN">{(fields) => <LocationFields {...props} fields={fields} />}</FormSettings>;
+
+function LocationFields({ location, canWrite, fields, onSaved, onReload, onCancel }: Props & { fields: FieldSettings }) {
   const t = useTranslations('location');
   const common = useTranslations('common');
   const { countries, timeZones } = usePlaces();
   // What the form started from. Its version tells the backend whether somebody else was faster.
   const [start] = useState(location);
   const save = useSaveLocation(start?.id ?? null);
-  /** The time zone that the form filled in itself. Another one was chosen, and stays. */
-  const suggested = useRef('');
+  const [offeredZone] = useState(() => fields.initial('timeZone') || timeZoneOf(fields.initial('country')));
+  /** The time zone that the form filled in itself, at first the one that the company offers. Another one was chosen, and stays. */
+  const suggested = useRef(offeredZone);
   const form = useAppForm({
     defaultValues: {
-      code: start?.code ?? '', name: start?.name ?? '', country: start?.country ?? '', kinds: (start?.kinds ?? []) as string[],
-      timeZone: start?.timeZone ?? '', active: start?.active ?? true,
+      code: start?.code ?? '', name: start?.name ?? '', country: start?.country ?? fields.initial('country'), kinds: (start?.kinds ?? []) as string[],
+      timeZone: start?.timeZone ?? offeredZone, active: start?.active ?? true,
     },
     onSubmit: async ({ value }) => {
       try {
@@ -37,7 +42,7 @@ export function LocationForm({ location, canWrite, onSaved, onReload, onCancel }
   });
   const suggestZone = (country: string) => {
     if (start || form.getFieldValue('timeZone') !== suggested.current) return;
-    const zone = onlyTimeZoneOf(country);
+    const zone = timeZoneOf(country, fields.initial('timeZone'));
     if (zone === suggested.current) return;
     suggested.current = zone;
     form.setFieldValue('timeZone', zone);

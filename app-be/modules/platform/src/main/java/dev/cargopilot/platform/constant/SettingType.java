@@ -12,5 +12,11 @@ public enum SettingType {
     TEXT,
     /** One of the values that the declaration lists. */
     @JsonProperty("choice")
-    CHOICE
+    CHOICE,
+    /** The two letters of a country, or an empty text for none. */
+    @JsonProperty("country")
+    COUNTRY,
+    /** The name of a time zone, or an empty text for none. */
+    @JsonProperty("time-zone")
+    TIME_ZONE
 }

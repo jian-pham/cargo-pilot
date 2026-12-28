@@ -23,7 +23,7 @@ class SettingResolverTest {
               list:
                 page-size: { type: choice, choices: [20, 50, 100], default: 50, taste: true }
             places:
-              ACC_OPR_INV: { uses: [list], values: { warn-twice: { type: boolean, default: true } }, popups: [picker] }
+              ACC_OPR_INV: { uses: [list], values: { warn-twice: { type: boolean, default: true } }, popups: [picker], fields: { note: { optional: true } } }
               ACC_OPR_PAY: { uses: [list] }
             popups:
               picker: { uses: [list], values: { start-text: { type: text, max: 5, default: "" } } }
@@ -100,6 +100,14 @@ class SettingResolverTest {
     }
 
     @Test
+    void aFieldBelongsToItsScreenAndNotToAPopupOfIt() throws Exception {
+        var settings = with(company(INVOICE, "field.note.use", "required"));
+        assertThat(settings.ofScreen(INVOICE)).containsEntry("field.note.use", json("required"));
+        assertThat(settings.ofPopup(INVOICE, "picker")).doesNotContainKey("field.note.use");
+        assertThat(with().ofScreen(INVOICE)).containsEntry("field.note.use", json("optional"));
+    }
+
+    @Test
     void everyPlaceThatCountsIsAskedFor() throws Exception {
         assertThat(SettingResolver.placesOf(read(FILE), INVOICE))
                 .containsExactlyInAnyOrder(INVOICE, "GENERAL", "block:list", "popup:picker", INVOICE + "/popup:picker");
@@ -114,6 +122,7 @@ class SettingResolverTest {
         assertThatThrownBy(() -> read("places: { A: { values: { x: { type: choice, default: 1 } } } }")).hasMessageContaining("needs choices");
         assertThatThrownBy(() -> read("places: { A: { values: { x: { type: text, default: a } } }, B: { values: { x: { type: text, default: a } } } }"))
                 .hasMessageContaining("declared twice");
+        assertThatThrownBy(() -> read("places: { A: { fields: { x: {} } } }")).hasMessageContaining("nothing to set");
         assertThatThrownBy(() -> read("places: { A: { colums: {} } }")).hasMessageContaining("colums");
     }
 }

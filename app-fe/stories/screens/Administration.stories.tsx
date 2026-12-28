@@ -58,6 +58,21 @@ export const Options: Story = {
     await expect(canvas.getByTestId('option-page-size-ADM_ORG_USR')).toHaveTextContent('As above (20)');
   },
 };
+export const OptionsOfFields: Story = {
+  parameters: at('ADM_SYS_OPT'),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByTestId('option-field.taxId.use-MDM_CMP_PTN')).toHaveTextContent('Required');
+    await expect(canvas.getByTestId('option-field.address.use-MDM_CMP_PTN')).toHaveTextContent('Default (Optional)');
+    await expect(canvas.getByTestId('option-field.timeZone.initial-MDM_LOC_LCN')).toHaveValue('Default (nothing)');
+    const country = canvas.getByTestId('option-field.country.initial-MDM_LOC_LCN');
+    await expect(country).toHaveValue('Vietnam (VN)');
+    await userEvent.clear(country);
+    await userEvent.type(country, 'norw');
+    await userEvent.click(await screen.findByRole('option', { name: 'Norway (NO)' }));
+    await expect(await canvas.findByText(/subscription has ended/)).toBeVisible();
+    await waitFor(() => expect(country).toHaveValue('Vietnam (VN)'));
+  },
+};
 export const OptionRefused: Story = {
   parameters: { ...at('ADM_SYS_OPT'), backend: { ...ADMINISTRATION, 'PUT /options/block%3Alist/page-size': refusal(403, 'subscriptionReadOnly', 'The subscription has ended. You can read, but not change anything.') } },
   play: async ({ canvas }) => {

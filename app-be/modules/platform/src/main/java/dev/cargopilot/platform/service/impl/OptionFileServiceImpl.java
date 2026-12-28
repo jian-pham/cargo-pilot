@@ -171,7 +171,8 @@ class OptionFileServiceImpl implements OptionFileService {
         var now = now(caller);
         for (Key key : differing(now, wanted)) {
             String label = key.place().startsWith(SettingResolver.BLOCK) ? places.blockLabel(key.place(), caller.locale()) : screens.get(key.place());
-            differences.add(new OptionDifference(key.place(), label, key.name(), places.text(key.name(), caller.locale()), now.get(key), wanted.values().get(key)));
+            differences.add(new OptionDifference(key.place(), label, key.name(), places.label(key.place(), key.name(), caller.locale()),
+                    places.find(key.place(), key.name()).orElseThrow().type(), now.get(key), wanted.values().get(key)));
         }
         return new OptionDifferences(versions.current().getNumber(), differences, wanted.leftOut().stream().map(Key::toString).toList());
     }

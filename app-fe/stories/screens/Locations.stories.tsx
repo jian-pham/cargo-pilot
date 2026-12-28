@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent } from 'storybook/test';
-import { ok, refusal } from './data';
+import { COLUMNS, ok, refusal } from './data';
 import { BACKEND, READER } from './locations';
 import { at, ScreenInShell } from './ScreenInShell';
 
@@ -30,6 +30,23 @@ export const New: Story = {
     await userEvent.type(await canvas.findByTestId('field-code'), 'VNDAD');
     await expect(await canvas.findByTestId('field-country')).toHaveValue('Vietnam (VN)');
     await expect(await canvas.findByTestId('field-country')).toBeDisabled();
+  },
+};
+/** The offered zone gives way to the country of the code, and comes back with its own country. */
+export const NewWithWhatTheCompanyOffers: Story = {
+  parameters: {
+    ...at('MDM_LOC_LCN', { open: 'new' }),
+    backend: { ...BACKEND, 'GET /settings/MDM_LOC_LCN': ok({ ...COLUMNS, values: { 'field.country.initial': 'US', 'field.timeZone.initial': 'America/Chicago' } }) },
+  },
+  play: async ({ canvas }) => {
+    const code = await canvas.findByTestId('field-code');
+    await expect(await canvas.findByTestId('field-country')).toHaveValue('United States (US)');
+    await expect(await canvas.findByTestId('field-timeZone')).toHaveValue('America/Chicago');
+    await userEvent.type(code, 'VNDAD');
+    await expect(canvas.getByTestId('field-timeZone')).toHaveValue('Asia/Ho_Chi_Minh');
+    await userEvent.clear(code);
+    await userEvent.type(code, 'USHOU');
+    await expect(canvas.getByTestId('field-timeZone')).toHaveValue('America/Chicago');
   },
 };
 export const NewOwnPlace: Story = {

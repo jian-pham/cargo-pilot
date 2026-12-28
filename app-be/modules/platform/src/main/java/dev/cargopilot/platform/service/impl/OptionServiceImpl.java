@@ -7,6 +7,7 @@ import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.config.SettingDeclarations;
 import dev.cargopilot.platform.config.SettingDeclarations.Setting;
+import dev.cargopilot.platform.constant.FieldUse;
 import dev.cargopilot.platform.dto.OptionChange;
 import dev.cargopilot.platform.dto.OptionResponse;
 import dev.cargopilot.platform.dto.OptionSubjectResponse;
@@ -20,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,9 +50,23 @@ class OptionServiceImpl implements OptionService, CompanySettings {
 
     @Override
     public int number(String screen, String name) {
+        return valuesOf(screen).get(name).asInt();
+    }
+
+    @Override
+    public Set<String> requiredFields(String screen) {
+        var place = declared.places().get(screen);
+        if (place == null || place.fields().isEmpty()) {
+            return Set.of();
+        }
+        var values = valuesOf(screen);
+        return place.fields().keySet().stream().filter(field -> FieldUse.REQUIRED.is(values.get(FieldUse.settingOf(field)))).collect(Collectors.toSet());
+    }
+
+    private Map<String, JsonNode> valuesOf(String screen) {
         var stored = values.findByLoginIdIsNullAndPlaceIn(SettingResolver.placesOf(declared, screen)).stream()
                 .map(value -> new Stored(value.getPlace(), value.getName(), false, json.readTree(value.getValue()), value.isLocked())).toList();
-        return new SettingResolver(declared, stored).ofScreen(screen).get(name).asInt();
+        return new SettingResolver(declared, stored).ofScreen(screen);
     }
 
     @Override
@@ -69,7 +85,7 @@ class OptionServiceImpl implements OptionService, CompanySettings {
             }
         });
         names.forEach((screen, label) -> {
-            var own = declared.places().get(screen).values();
+            var own = declared.places().get(screen).own();
             if (!own.isEmpty()) {
                 subjects.add(new OptionSubjectResponse(screen, label, options(screen, own, Map.of(), stored, caller.locale())));
             }
@@ -81,7 +97,7 @@ class OptionServiceImpl implements OptionService, CompanySettings {
         return settings.entrySet().stream().map(entry -> {
             String name = entry.getKey();
             var setting = entry.getValue();
-            return new OptionResponse(name, places.text(name, locale), places.text(name + ".help", locale), setting.type(), setting.choices(), setting.min(), setting.max(),
+            return new OptionResponse(name, places.label(place, name, locale), places.help(name, locale), setting.type(), setting.choices(), setting.min(), setting.max(),
                     setting.initial(), counting(setting, stored.get(key(place, name))),
                     screens.entrySet().stream().map(screen -> new OptionResponse.OnScreen(screen.getKey(), screen.getValue(),
                             counting(setting, stored.get(key(screen.getKey(), name))))).toList());

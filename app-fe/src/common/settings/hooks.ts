@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { api } from '@/common/api/client';
 import type { Envelope } from '@/common/api/types';
+import { fieldSettings } from './fields';
 import { settingsQuery } from './queries';
 import type { ColumnChoice, Settings } from './types';
 
@@ -63,4 +64,14 @@ export function useColumnSettings(place: string | null) {
       forget.mutate(undefined, { onSuccess: ({ data: { columns } }) => then(columns) });
     },
   };
+}
+
+/** What the company set for the fields, to show the record `id` that is only read. Asked afresh for each record; until then the answer that the list has counts. */
+export function useFieldSettings(place: string, id: string) {
+  const client = useQueryClient();
+  const query = settingsQuery(api.get, place);
+  const { data } = useQuery({
+    ...query, queryKey: [...query.queryKey, 'details', id], staleTime: 0, gcTime: 0, placeholderData: () => client.getQueryData<Envelope<Settings>>(query.queryKey),
+  });
+  return fieldSettings(data?.data.values);
 }

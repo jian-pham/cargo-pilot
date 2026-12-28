@@ -1,10 +1,12 @@
 package dev.cargopilot.common.saving;
 
+import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.persistence.BaseEntity;
 import dev.cargopilot.common.rules.Rule;
 import dev.cargopilot.common.rules.RuleAction;
 import dev.cargopilot.common.rules.RuleSource;
+import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.tenancy.TenantContext;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -17,9 +19,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Component
 public class Saves {
     private final RuleSource source;
+    private final CompanySettings settings;
 
-    Saves(RuleSource source) {
+    Saves(RuleSource source, CompanySettings settings) {
         this.source = source;
+        this.settings = settings;
     }
 
     public <N, E extends BaseEntity> E create(SaveSteps<N, ?, E> steps, N body) {
@@ -41,6 +45,7 @@ public class Saves {
         var rules = rulesFor(steps);
         rules.stream().filter(rule -> rule.action() == RuleAction.FILL && isMet(rule, steps, saving)).forEach(rule -> steps.fields().fill(saving.record(), rule.field(), rule.value()));
         steps.check(saving);
+        checkRequired(steps, saving);
         rules.stream().filter(rule -> rule.action() == RuleAction.REFUSE && isMet(rule, steps, saving)).forEach(rule -> saving.wrong(rule.refusal()));
         if (!saving.allWrong().isEmpty()) {
             throw Problem.fields(saving.allWrong());
@@ -63,6 +68,20 @@ public class Saves {
             throw new IllegalStateException("the " + steps.name() + " " + record.getId() + " was changed after it was checked and written");
         }
         return record;
+    }
+
+    /** What the company requires (settings.md). After the rules filled in, because what they fill in counts as filled. */
+    private <E extends BaseEntity> void checkRequired(SaveSteps<?, ?, E> steps, Saving<E> saving) {
+        if (steps.fields().program() == null) {
+            return;
+        }
+        var required = settings.requiredFields(steps.fields().program());
+        var now = steps.fields().valuesOf(saving.record());
+        now.forEach((field, value) -> {
+            if (required.contains(field) && value.isBlank() && saving.allWrong().stream().noneMatch(one -> one.name().equals(field))) {
+                saving.wrong(field, FieldError.MISSING);
+            }
+        });
     }
 
     /** Those that count for this company, and whose fields this version has. */

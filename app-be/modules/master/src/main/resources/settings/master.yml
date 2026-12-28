@@ -1,9 +1,13 @@
 # What a company and its users can set on the screens of this module (02-design/settings.md).
+# The names stand in messages/{language}/master.properties, under setting.
 # columns: in the order of the product. fixed: it cannot be hidden.
+# fields: of the form. optional: a company may require or hide it. offers: what a company may offer first in a new record.
 places:
   MDM_CMP_PTN:
     uses: [list]
     columns: { code: { fixed: true }, name: {}, taxId: {}, email: {}, status: {} }
+    fields: { taxId: { optional: true }, address: { optional: true }, email: { optional: true } }
   MDM_LOC_LCN:
     uses: [list]
     columns: { code: { fixed: true }, name: {}, country: {}, kinds: {}, timeZone: {}, status: {} }
+    fields: { country: { offers: country }, timeZone: { offers: time-zone } }

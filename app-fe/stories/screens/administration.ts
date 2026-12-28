@@ -2,11 +2,11 @@ import type { ScreenButton } from '@/common/buttons/types';
 import type { Backend } from '../../.storybook/screens/backend';
 import type { MenuNode } from '@/common/menu/types';
 import type { Office } from '@/modules/platform/offices/types';
-import type { Backup, BackupDetail, OptionSubject } from '@/modules/platform/options/types';
+import type { Backup, BackupDetail, Compared, OptionSubject } from '@/modules/platform/options/types';
 import type { RoleControls } from '@/modules/platform/roles/types';
 import type { AppContext } from '@/modules/platform/types';
 import type { User } from '@/modules/platform/users/types';
-import { BACKEND, CONTEXT, historyOf, ok } from './data';
+import { BACKEND, CONTEXT, historyOf, ok, refusal } from './data';
 
 const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
 const screenOf = (code: string, name: string, right: string) =>
@@ -41,23 +41,32 @@ const USERS = [user(1, 'anna', 'Anna Berg', OFFICES[0]!, [1]), user(2, 'olivia',
 export const LINK = {
   link: 'http://localhost:3000/password#demo.Zm9yLXRoZS1zdG9yeS1vbmx5', expiresAt: { epoch: 1798192800000, local: '2026-12-25T17:00:00+07:00', zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' },
 };
+const fieldOption = (field: string, label: string, value: string | null): OptionSubject['options'][number] =>
+  ({ name: `field.${field}.use`, label, help: 'Whether the form asks for it.', type: 'choice', choices: ['optional', 'required', 'hidden'], initial: 'optional', value, screens: [] });
 export const OPTIONS: OptionSubject[] = [{
   place: 'block:list', label: 'Lists', options: [{
     name: 'page-size', label: 'Rows on a page', help: 'How many records a list shows before you go to its next page. More rows take longer to load.',
     type: 'choice', choices: [20, 50, 100, 200], initial: 50, value: 20,
     screens: [{ code: 'ADM_ORG_OFC', name: 'Offices', value: null }, { code: 'ADM_ORG_USR', name: 'Users', value: null }, { code: 'MDM_CMP_PTN', name: 'Partners', value: 100 }],
   }],
+}, {
+  place: 'MDM_CMP_PTN', label: 'Partners', options: [fieldOption('taxId', 'Tax ID', 'required'), fieldOption('address', 'Address', null), fieldOption('email', 'Email', 'hidden')],
+}, {
+  place: 'MDM_LOC_LCN', label: 'Locations', options: [
+    { name: 'field.country.initial', label: 'Country, offered first', help: 'A new record starts with it.', type: 'country', choices: null, initial: '', value: 'VN', screens: [] },
+    { name: 'field.timeZone.initial', label: 'Time zone, offered first', help: 'A new record starts with it.', type: 'time-zone', choices: null, initial: '', value: null, screens: [] },
+  ],
 }];
 const madeAt = (local: string) => ({ epoch: Date.parse(local), local, zone: 'Asia/Ho_Chi_Minh', offset: '+07:00' });
 const BACKUPS: Backup[] = [
   { id: 2, kind: 'WEEK', period: '2026-12-14', createdAt: madeAt('2026-12-21T00:12:00+07:00'), version: 9 },
   { id: 1, kind: 'MONTH', period: '2026-11-01', createdAt: madeAt('2026-12-01T00:12:00+07:00'), version: 7 },
 ];
-export const COMPARED = {
+export const COMPARED: Compared = {
   version: 12, leftOut: [],
   differences: [
-    { place: 'MDM_CMP_PTN', placeLabel: 'Partners', name: 'page-size', label: 'Rows on a page', now: 100, then: null },
-    { place: 'block:list', placeLabel: 'Lists', name: 'page-size', label: 'Rows on a page', now: 20, then: 50 },
+    { place: 'MDM_CMP_PTN', placeLabel: 'Partners', name: 'page-size', label: 'Rows on a page', type: 'choice', now: 100, then: null },
+    { place: 'block:list', placeLabel: 'Lists', name: 'page-size', label: 'Rows on a page', type: 'choice', now: 20, then: 50 },
   ],
 };
 export const BACKUP: BackupDetail = { backup: BACKUPS[0]!, file: { tenant: 'demo', version: 9 }, compared: COMPARED };
@@ -97,6 +106,7 @@ export const ADMINISTRATION: Backend = {
   'POST /options/file/differences': ok(COMPARED),
   'PUT /options/block%3Alist/page-size': ok(null),
   'DELETE /options/MDM_CMP_PTN/page-size': ok(null),
+  'PUT /options/MDM_LOC_LCN/field.country.initial': refusal(403, 'subscriptionReadOnly', 'The subscription has ended. You can read, but not change anything.'),
   'GET /menu': ok(MENU),
   'GET /programs': ok(ADMINISTRATOR.programs),
   'GET /roles': page(ROLES),

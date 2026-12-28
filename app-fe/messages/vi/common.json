@@ -14,6 +14,7 @@
   "menuHint": "Bấm chuột phải vào dòng để chọn thao tác.",
   "columns": "Cột", "companyColumns": "Về cột của công ty",
   "columnsNotLoaded": "Không tải được cột của bạn. Bạn đang thấy cột mặc định.",
+  "fieldsNotLoaded": "Không tải được cài đặt của công ty. Bạn đang thấy các ô mặc định.",
   "columnsNotSaved": "Không lưu được cột của bạn.",
   "goHome": "Về trang chủ",
   "recordMissing": "Bản ghi này không tồn tại",

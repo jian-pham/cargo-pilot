@@ -1,6 +1,7 @@
 {
   "intro": "What you choose here counts at once, for everybody in your company.", "readOnly": "You can view these options but not change them.",
   "product": "Default", "allScreens": "As above", "yes": "Yes", "no": "No",
+  "use": { "optional": "Optional", "required": "Required", "hidden": "Hidden" }, "nothing": "nothing",
   "usedBy": "{screens, plural, one {Used by # screen} other {Used by # screens}}{differ, plural, =0 {} one {, # differs} other {, # differ}}",
   "fileAndBackups": "File and backups",
   "backupsText": "A backup is made at the end of each week and month. The last 8 weeks and 12 months are kept.",

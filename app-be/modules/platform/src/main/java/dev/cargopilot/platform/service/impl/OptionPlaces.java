@@ -32,7 +32,7 @@ class OptionPlaces {
         var screen = declared.places().get(place);
         if (screen != null) {
             return screen.uses().stream().map(block -> declared.blocks().get(block).get(name)).filter(Objects::nonNull).findFirst()
-                    .or(() -> Optional.ofNullable(screen.values().get(name)));
+                    .or(() -> Optional.ofNullable(screen.own().get(name)));
         }
         return place.startsWith(SettingResolver.BLOCK)
                 ? Optional.ofNullable(declared.blocks().getOrDefault(place.substring(SettingResolver.BLOCK.length()), Map.of()).get(name)) : Optional.empty();
@@ -53,6 +53,24 @@ class OptionPlaces {
 
     String text(String name, Locale locale) {
         return texts.getMessage("setting." + name, null, locale);
+    }
+
+    /** What the option is called: field.taxId.use is called as the field of that screen, "Tax ID". */
+    String label(String place, String name, Locale locale) {
+        if (!name.startsWith(SettingDeclarations.FIELD)) {
+            return text(name, locale);
+        }
+        String field = name.substring(SettingDeclarations.FIELD.length(), name.lastIndexOf('.'));
+        return texts.getMessage("setting." + general(name), new Object[] {text(place + "." + field, locale)}, locale);
+    }
+
+    String help(String name, Locale locale) {
+        return text((name.startsWith(SettingDeclarations.FIELD) ? general(name) : name) + ".help", locale);
+    }
+
+    /** field.taxId.use is explained as field.use: the same for every field. */
+    private static String general(String name) {
+        return SettingDeclarations.FIELD + name.substring(name.lastIndexOf('.') + 1);
     }
 
     String blockLabel(String place, Locale locale) {

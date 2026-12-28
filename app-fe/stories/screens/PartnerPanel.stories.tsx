@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent } from 'storybook/test';
-import { BACKEND, ok, READER, refusal } from './data';
+import { expect, userEvent, waitFor } from 'storybook/test';
+import { BACKEND, COLUMNS, ok, READER, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
 
 const meta = { title: 'Partner/Panel', component: ScreenInShell, parameters: { ...at('MDM_CMP_PTN', { open: '2' }), backend: BACKEND } } satisfies Meta<typeof ScreenInShell>;
@@ -27,6 +27,31 @@ export const RequiredFields: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByTestId('action-submit'));
     await expect((await canvas.findAllByRole('alert')).length).toBe(2);
+  },
+};
+
+const ofCompany = { 'GET /settings/MDM_CMP_PTN': ok({ ...COLUMNS, values: { 'field.taxId.use': 'required', 'field.email.use': 'hidden' } }) };
+export const FieldsOfTheCompany: Story = {
+  parameters: { ...at('MDM_CMP_PTN', { open: 'new' }), backend: { ...BACKEND, ...ofCompany } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('action-submit'));
+    await expect((await canvas.findAllByRole('alert')).length).toBe(3);
+    await expect(canvas.queryByTestId('field-email')).toBeNull();
+  },
+};
+/** Nobody could see why, if the message stood only at the field. */
+export const HiddenFieldRefused: Story = {
+  parameters: { backend: { ...BACKEND, ...ofCompany, 'PUT /partners/2': refusal(400, 'validation', 'Some fields are not right.', [{ name: 'email', code: 'rule:1', message: 'An email is needed.' }]) } },
+  play: async ({ canvas }) => {
+    await change(canvas, 'field-name', ' (Hanoi)');
+    await expect(await canvas.findByText('Email: An email is needed.')).toBeVisible();
+  },
+};
+export const FieldsNotLoaded: Story = {
+  parameters: { ...at('MDM_CMP_PTN', { open: 'new' }), backend: { ...BACKEND, 'GET /settings/MDM_CMP_PTN': refusal(500, 'unexpected', 'Something went wrong. Please try again.') } },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText(/You see the usual fields/)).toBeVisible(), { timeout: 5000 });
+    await expect(canvas.getByTestId('field-email')).toBeVisible();
   },
 };
 

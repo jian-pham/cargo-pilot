@@ -10,6 +10,7 @@ import { RecordFailure } from '@/common/components/StatePage';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
+import { useFieldSettings } from '@/common/settings/hooks';
 import { RecordHistory } from '@/modules/platform/api';
 import { usePartner } from './hooks';
 import { PartnerForm } from './PartnerForm';
@@ -20,6 +21,7 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [round, setRound] = useState(0);
+  const fields = useFieldSettings('MDM_CMP_PTN', panel.id);
   const canWrite = can('partner:write');
   if (panel.id === 'new') {
     return (
@@ -42,7 +44,7 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
         : (
           <>
             {saved && <Notice tone="success">{t('common.saved')}</Notice>}
-            <DetailList items={(['name', 'taxId', 'address', 'email'] as const).map((name) => ({ label: t(`partner.${name}`), value: partner[name] }))} />
+            <DetailList items={(['name', 'taxId', 'address', 'email'] as const).filter((name) => !fields.hidden(name)).map((name) => ({ label: t(`partner.${name}`), value: partner[name] }))} />
             <PageButtons place="PANEL" buttons={buttons} record={partner} />
           </>
         )}

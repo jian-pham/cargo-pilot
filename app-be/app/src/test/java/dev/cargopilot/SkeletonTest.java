@@ -229,7 +229,8 @@ class SkeletonTest extends RunningApplication {
                 .anyMatch(line -> line.matches(".*service TradePartnerServiceImpl.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*controller TradePartnerController.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*failed sql \\d+ms state 23505: insert.*"))
-                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 3 sql \\d+ms"))
+                // The rights, what the company requires, the partner, its history.
+                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 4 sql \\d+ms"))
                 .anyMatch(line -> line.matches(".*POST /api/partners 409 .* at TradePartnerRepository.saveAndFlush"));
         assertThat(log.getOut()).doesNotContain("Private Name").doesNotContain(admin);
     }
