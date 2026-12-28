@@ -1,5 +1,5 @@
 'use client';
-import { ChevronRightIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Loading } from '@/common/components/Loading';
 import { Section } from '@/common/components/Section';
@@ -11,13 +11,12 @@ import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useCanSetUp } from '@/common/settings/setup';
 import { Button } from '@/common/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/common/ui/collapsible';
 import { BackupPanel } from '../components/BackupPanel';
 import { FileAndBackups } from '../components/FileAndBackups';
 import { LogicCard } from '../components/LogicCard';
-import { OptionChoice } from '../components/OptionChoice';
+import { OptionRow } from '../components/OptionRow';
 import { useOptions } from '../hooks';
-import { isChoice, type Option } from '../types';
+import { isChoice } from '../types';
 
 /** What the company sets for all its users, by subject (settings.md). A choice counts at once, for everybody. */
 export function OptionsScreen({ search, can }: Pick<ScreenProps, 'search' | 'can'>) {
@@ -45,32 +44,5 @@ export function OptionsScreen({ search, can }: Pick<ScreenProps, 'search' | 'can
         <FileAndBackups panel={panel} mayChange={mayChange} />
       </div>
     </ListWithPanel>
-  );
-}
-
-function OptionRow({ place, option, disabled }: { place: string; option: Option; disabled: boolean }) {
-  const t = useTranslations('option');
-  const { screens } = option;
-  const differ = screens.filter(({ value }) => value !== null).length;
-  return (
-    <div className="grid gap-3">
-      <OptionChoice place={place} option={option} label={option.label} help={option.help} value={option.value} follows={{ text: t('product'), value: option.initial }} disabled={disabled} />
-      {screens.length > 0 && (
-        <Collapsible>
-          <CollapsibleTrigger data-testid={`screens-${option.name}`} className="
-            group flex items-center gap-1 rounded-sm text-muted-foreground
-            hover:text-foreground
-          ">
-            <ChevronRightIcon aria-hidden className="size-4 transition-transform group-data-panel-open:rotate-90" />
-            {t('usedBy', { screens: screens.length, differ })}
-          </CollapsibleTrigger>
-          <CollapsibleContent className="grid gap-3 border-l border-border pt-3 pl-4">
-            {screens.map(({ code, name, value }) => (
-              <OptionChoice key={code} place={code} option={option} label={name} value={value} follows={{ text: t('allScreens'), value: option.value ?? option.initial }} disabled={disabled} />
-            ))}
-          </CollapsibleContent>
-        </Collapsible>
-      )}
-    </div>
   );
 }

@@ -1,5 +1,4 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/common/api/client';
 import { MenuEditor } from '@/common/menu/MenuEditor';
@@ -10,13 +9,13 @@ import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordPanel } from '@/common/navigation/useRecordPanel';
 import { useAppContext } from '../../hooks';
 import { useRoleControls } from '../../roles/hooks';
-import { roleListQuery } from '../../roles/queries';
+import { useRolesToSeeAs } from '../hooks';
 
 /** ADM_MNU_MST: the menu of this company. A menu can be seen as a role sees it by whoever may also see the roles. */
 export function MenuScreen({ can, search }: Pick<ScreenProps, 'can' | 'search'>) {
   const programs = useAppContext({ refetchOnMount: false }).data?.data.programs ?? [];
   const seesRoles = programs.some(({ controls }) => controls.some(({ code }) => code === 'role:read'));
-  const roles = useQuery({ ...roleListQuery(api.get, { q: '', page: 0 }), enabled: seesRoles }).data?.data ?? [];
+  const roles = useRolesToSeeAs(seesRoles).data?.data ?? [];
   const nav = useNavigate();
   const panel = useRecordPanel('ADM_MNU_MST', search, ENTRY_ID);
   const toProgram = (code: string) => tabName('ADM_MNU_PGM') + formatListSearch({ q: code, page: 0 });

@@ -1,5 +1,4 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { ListTreeIcon } from 'lucide-react';
 import { useMemo } from 'react';
@@ -17,7 +16,7 @@ import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
 import { useAppContext } from '../../hooks';
 import type { Program } from '../../types';
-import { boughtQuery } from '../queries';
+import { useBoughtPrograms } from '../hooks';
 
 type Row = ProgramRow<Program>;
 
@@ -26,7 +25,7 @@ export function ProgramList({ search: address }: Pick<ScreenProps, 'search'>) {
   const t = useTranslations('program');
   const nav = useNavigate();
   const { q } = parseListSearch(address);
-  const query = useQuery(boughtQuery(api.get));
+  const query = useBoughtPrograms();
   const all = query.data?.data;
   const menu = useMenuNodes(api);
   // Without the menu the programs are still there, only not as a tree.

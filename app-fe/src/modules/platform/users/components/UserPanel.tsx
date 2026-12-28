@@ -3,7 +3,6 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PageButtons } from '@/common/buttons/PageButtons';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
@@ -11,13 +10,13 @@ import { RecordPanel } from '@/common/components/RecordPanel';
 import { FailureNotice } from '@/common/components/SaveFailure';
 import { RecordFailure } from '@/common/components/StatePage';
 import { StatusLabel } from '@/common/components/StatusLabel';
-import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import { useEditing } from '@/common/form/useEditing';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { RecordHistory } from '../../history/components/RecordHistory';
 import { useAppContext } from '../../hooks';
 import { usePasswordLink, useUser } from '../hooks';
+import { UserFacts } from './UserFacts';
 import { UserForm } from './UserForm';
 
 export function UserPanel({ panel, can, buttons }: { panel: PanelState } & Pick<ScreenProps, 'can' | 'buttons'>) {
@@ -60,13 +59,7 @@ export function UserPanel({ panel, can, buttons }: { panel: PanelState } & Pick<
           <>
             {(saved || added) && !link && <Notice tone="success">{common('saved')}</Notice>}
             {newLink.isError && <FailureNotice error={newLink.error} />}
-            <DetailList items={[
-              { label: t('displayName'), value: user.displayName },
-              { label: t('email'), value: user.email },
-              { label: t('office'), value: user.office.name },
-              { label: t('roles'), value: user.roles.map(({ name }) => name).join(', ') },
-              { label: common('language'), value: LANGUAGE_OPTIONS.find(({ value }) => value === user.language)?.label },
-            ]} />
+            <UserFacts user={user} />
             <PageButtons place="PANEL" buttons={buttons} record={user} functions={{ 'password-link': { run: () => setAsking(true), disabled: !user.active || newLink.isPending } }} />
           </>
         )}

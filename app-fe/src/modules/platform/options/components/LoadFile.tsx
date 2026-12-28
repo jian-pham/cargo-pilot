@@ -2,28 +2,16 @@
 import { UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ChangeEvent, useRef, useState } from 'react';
-import { ApiFailure, statusOf } from '@/common/api/http';
+import { statusOf } from '@/common/api/http';
 import { Notice } from '@/common/components/Notice';
-import { FailureNotice } from '@/common/components/SaveFailure';
 import { Button } from '@/common/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/common/ui/dialog';
 import { Input } from '@/common/ui/input';
 import { toast } from '@/common/ui/sonner';
-import { Differences } from './Differences';
 import { read } from '../file';
 import { useCompareFile, useLoadFile } from '../hooks';
-
-/** Why a file was refused, with each option that is wrong. */
-function Refused({ error }: { error: unknown }) {
-  const fields = error instanceof ApiFailure ? error.error.fields : [];
-  return (
-    <FailureNotice error={error}>
-      {fields.length > 0 && <ul className="mt-1 list-disc pl-5">{fields.map(({ name, message }) => <li key={name} className="
-        wrap-break-word
-      ">{name.replace(/^(file\.)?sections\./, '')}: {message}</li>)}</ul>}
-    </FailureNotice>
-  );
-}
+import { Differences } from './Differences';
+import { RefusedFile } from './RefusedFile';
 
 /** Chooses a file, shows what it would change, and changes it only after that. */
 export function LoadFile() {
@@ -65,8 +53,8 @@ export function LoadFile() {
           <DialogHeader><DialogTitle>{t('load')}</DialogTitle><DialogDescription>{name}</DialogDescription></DialogHeader>
           {unreadable && <Notice tone="error">{t('unreadable')}</Notice>}
           {compare.isPending && <p className="text-muted-foreground" role="status">{common('loading')}</p>}
-          {compare.isError && <Refused error={compare.error} />}
-          {load.isError && <Refused error={load.error} />}
+          {compare.isError && <RefusedFile error={compare.error} />}
+          {load.isError && <RefusedFile error={load.error} />}
           {data && <Differences compared={data.compared} />}
           <DialogFooter>
             <Button variant="outline" data-testid="action-cancel" onClick={close}>{common('cancel')}</Button>

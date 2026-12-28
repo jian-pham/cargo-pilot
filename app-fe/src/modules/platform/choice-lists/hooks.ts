@@ -8,8 +8,7 @@ import type { ListChoice } from './types';
 
 export const useChoiceLists = () => useQuery(choiceListsQuery(api.get));
 
-/** Without a list nothing is asked. */
-export const useListChoices = (list: string | undefined) => useQuery({ ...choicesQuery(api.get, list ?? ''), enabled: list !== undefined });
+export const useListChoices = (list: string) => useQuery(choicesQuery(api.get, list));
 
 const fieldsOf = ({ name, names, sortOrder, active, remark }: ListChoice) => ({ name, names, sortOrder, active, remark: remark || null });
 

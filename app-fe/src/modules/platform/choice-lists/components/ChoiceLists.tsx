@@ -1,0 +1,37 @@
+'use client';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { useTableEditing } from '@/common/grid/tableEditing';
+import { Button } from '@/common/ui/button';
+import { useSaveChoices } from '../hooks';
+import type { ChoiceList, ListChoice } from '../types';
+import { ChoiceTable } from './ChoiceTable';
+
+const rowKey = ({ id }: ListChoice) => (id > 0 ? String(id) : `new${id}`);
+
+/** The lists, and beside them the choices of the one that is chosen. */
+export function ChoiceLists({ lists, first, canWrite }: { lists: ChoiceList[]; first: ChoiceList; canWrite: boolean }) {
+  const t = useTranslations('choiceList');
+  const common = useTranslations('common');
+  // Not in the address: going back would leave a table with unsaved changes.
+  const [chosen, choose] = useState(first.code);
+  const list = lists.find(({ code }) => code === chosen) ?? first;
+  const { mutateAsync: submit } = useSaveChoices(list.code);
+  const table = useTableEditing<ListChoice>({ rowKey, submit, name: ({ code }) => code, canDelete: ({ product }) => !product });
+  const waits = table.count > 0 || table.typing || table.sending;
+  return (
+    <div className="flex items-start gap-6 @max-3xl:flex-col @max-3xl:items-stretch">
+      {/* A disabled button shows no hint of its own. */}
+      <nav aria-label={t('lists')} title={waits ? common('saveFirst') : undefined} className="grid w-56 shrink-0 gap-1 @max-3xl:w-full">
+        {lists.map(({ code, name, kind }) => (
+          <Button key={code} variant={code === list.code ? 'secondary' : 'ghost'} aria-current={code === list.code || undefined} data-testid={`list-${code}`} disabled={waits && code !== list.code}
+            className="h-auto flex-col items-start gap-0 py-1.5 text-left whitespace-normal" onClick={() => choose(code)}>
+            {name}
+            <span className="text-xs text-muted-foreground">{t(`kinds.${kind}`)}</span>
+          </Button>
+        ))}
+      </nav>
+      <ChoiceTable list={list} table={table} canWrite={canWrite} />
+    </div>
+  );
+}

@@ -4,16 +4,12 @@ import { useState } from 'react';
 import { Notice } from '@/common/components/Notice';
 import type { MadeLink } from '@/common/components/OneTimeLink';
 import { FailureNotice, SaveFailure } from '@/common/components/SaveFailure';
-import { useAppForm } from '@/common/form';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import { required, someChosen } from '@/common/form/validators';
-import { useAddUser, useChangeUser, useOfficeChoices, useRoleChoices } from '../hooks';
-import type { User, UserInput } from '../types';
+import { useOfficeChoices, useRoleChoices } from '../hooks';
+import type { User } from '../types';
+import { useUserForm } from '../useUserForm';
 
-const valuesOf = (user: User | null): UserInput => ({
-  loginId: user?.loginId ?? '', displayName: user?.displayName ?? '', email: user?.email ?? '', office: user?.office.code ?? '',
-  roles: user?.roles.map(({ code }) => code) ?? [], language: user?.language ?? 'en', active: user?.active ?? true,
-});
 /** `link` comes once, with a new user. */
 type Props = {
   user: User | null; canWrite: boolean; onSaved: (user: User, link?: MadeLink) => void; onCancel?: () => void;
@@ -24,27 +20,10 @@ type Props = {
 export function UserForm({ user, canWrite, onSaved, onReload, onCancel }: Props) {
   const t = useTranslations('user');
   const common = useTranslations('common');
-  // What the form started from. Its version tells the backend whether somebody else was faster.
-  const [start] = useState(user);
-  const add = useAddUser();
-  const change = useChangeUser();
-  const refusal = start ? change.error : add.error;
+  const { start, form, refusal, confirm } = useUserForm(user, onSaved);
   const [office, searchOffice] = useState('');
   const offices = useOfficeChoices(office).data?.data.filter(({ active }) => active) ?? [];
   const roles = useRoleChoices();
-  const form = useAppForm({
-    defaultValues: valuesOf(start),
-    onSubmit: async ({ value }) => {
-      try {
-        if (start) onSaved((await change.mutateAsync({ saved: start, input: value })).data);
-        else {
-          const { data: { user: made, ...link } } = await add.mutateAsync(value);
-          onSaved(made, link);
-        }
-      } catch { /* shown below the fields */ }
-    },
-  });
-  const confirm = () => (start?.active && !form.state.values.active ? { title: t('stopTitle', { name: start.displayName }), text: t('stopText'), action: t('stop'), danger: true } : undefined);
   return (
     <form.AppForm>
       <form.Frame refusal={refusal} confirm={confirm} className="grid gap-4">

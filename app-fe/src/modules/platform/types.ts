@@ -1,7 +1,7 @@
 import type { ScreenButton } from '@/common/buttons/types';
 import type { OwnKeys } from '@/common/shortcuts/actions';
 
-export type MenuEntry = { code: string; name: string };
+type MenuEntry = { code: string; name: string };
 /** An entry of the menu, with the icon that an administrator chose. */
 type Placed = MenuEntry & { icon?: string | null };
 /** A screen and the two levels of the menu above it. */
