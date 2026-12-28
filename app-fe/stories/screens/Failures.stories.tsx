@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { CrashPage } from '@/common/failures/CrashPage';
 import { UncaughtErrors } from '@/common/failures/UncaughtErrors';
-import { SignInScreen } from '@/modules/platform/SignInScreen';
+import { SignInScreen } from '@/modules/platform/sign-in/screens/SignInScreen';
 import { ADMINISTRATION } from './administration';
 import { BACKEND, CONTEXT, ok, PARTNERS, READER, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';

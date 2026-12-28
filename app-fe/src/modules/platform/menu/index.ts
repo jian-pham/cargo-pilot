@@ -1,6 +1,6 @@
 import type { Page } from '@/common/navigation/page';
-import { MenuScreen } from './MenuScreen';
-import { ProgramList } from './ProgramList';
+import { MenuScreen } from './screens/MenuScreen';
+import { ProgramList } from './screens/ProgramList';
 import { boughtQuery } from './queries';
 
 export const menu: Page = { component: MenuScreen };

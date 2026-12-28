@@ -13,7 +13,7 @@ import { useUnsaved } from '@/common/navigation/unsaved';
 import { settingsQuery } from '@/common/settings/queries';
 import { ScreenNames } from '@/common/settings/ScreenNames';
 import { useCanSetUp } from '@/common/settings/setup';
-import { SetupScreen } from '@/modules/platform/setup/SetupScreen';
+import { SetupScreen } from '@/modules/platform/setup/screens/SetupScreen';
 
 const OURS = {};
 type Props = { tab: Tab; code: string; title: string; page: Page & { names: NonNullable<Page['names']> };

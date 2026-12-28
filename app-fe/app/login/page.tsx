@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { safeRedirect } from '@/common/auth/redirect';
 import { parseTheme } from '@/common/components/theme';
-import { SignInScreen } from '@/modules/platform/SignInScreen';
+import { SignInScreen } from '@/modules/platform/sign-in/screens/SignInScreen';
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirect?: string | string[]; add?: string; ended?: string }> }) {
   const { redirect, add, ended } = await searchParams;

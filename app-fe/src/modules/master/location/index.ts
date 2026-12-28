@@ -1,7 +1,7 @@
 import { opened, type Page } from '@/common/navigation/page';
 import { settingsQuery } from '@/common/settings/queries';
-import { NewLocation } from './LocationForm';
-import { LocationList } from './LocationList';
+import { NewLocation } from './components/LocationForm';
+import { LocationList } from './screens/LocationList';
 import { locationListQuery, locationQuery, parseLocationSearch } from './queries';
 
 export const locations: Page = {

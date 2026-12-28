@@ -21,7 +21,7 @@ import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext, useKeepOwnShortcuts } from '@/modules/platform/hooks';
 import { UnknownScreen } from './Missing';
 import { isMissing, matchRoute } from './routes';
-import { SideMenu } from './SideMenu';
+import { SideMenu } from './menu/SideMenu';
 import { TenantTabs } from './TenantTabs';
 
 const Toaster = dynamic(() => import('@/common/ui/sonner').then((m) => m.Toaster), { ssr: false });

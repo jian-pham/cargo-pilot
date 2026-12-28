@@ -1,5 +1,5 @@
 import { opened, type Page } from '@/common/navigation/page';
-import { OptionsScreen } from './OptionsScreen';
+import { OptionsScreen } from './screens/OptionsScreen';
 import { backupListQuery, backupQuery, logicQuery, optionsQuery } from './queries';
 
 export const options: Page = {

@@ -1,7 +1,7 @@
 import { opened, type Page } from '@/common/navigation/page';
 import { settingsQuery } from '@/common/settings/queries';
-import { NewPartner } from './PartnerForm';
-import { PartnerList } from './PartnerList';
+import { NewPartner } from './components/PartnerForm';
+import { PartnerList } from './screens/PartnerList';
 import { parsePartnerSearch, partnerListQuery, partnerQuery } from './queries';
 
 export const partners: Page = {

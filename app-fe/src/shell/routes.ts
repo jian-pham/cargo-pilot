@@ -1,12 +1,9 @@
 import type { Fetcher } from '@/common/api/types';
 import { parseTab, shownCode } from '@/common/navigation/address';
 import type { Page } from '@/common/navigation/page';
-import { HomeScreen } from '@/modules/platform/HomeScreen';
+import { home } from '@/modules/platform/home';
 import type { Program } from '@/modules/platform/types';
 import { OWN_PAGES, OWN_RECORD_PAGES, PAGES, RECORD_PAGES } from './pages';
-
-/** For any signed-in user, and without a code. */
-const HOME: Page = { component: HomeScreen, open: true };
 
 const find = (pages: Record<string, Page>, name: string | null | undefined) => (name && Object.hasOwn(pages, name) ? pages[name] : undefined);
 
@@ -21,7 +18,7 @@ export type Route = { code: string; id: string; page?: Page };
 
 /** Which {tab} of the address is which page, for the server and the browser, with the programs of this user. null is no address of ours. */
 export function matchRoute(tab: string, programs: Program[] = []): Route | null {
-  if (tab === '') return { code: '', id: '', page: HOME };
+  if (tab === '') return { code: '', id: '', page: home };
   const target = parseTab(tab);
   if (!target) return null;
   const { code, id } = target;

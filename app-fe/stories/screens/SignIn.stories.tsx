@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent } from 'storybook/test';
-import { SignInScreen } from '@/modules/platform/SignInScreen';
+import { SignInScreen } from '@/modules/platform/sign-in/screens/SignInScreen';
 import { BACKEND } from './data';
 
 const anna = { slot: 0, tenant: 'DEMO', loginId: 'anna', displayName: 'Anna Berg', refreshToken: 'story' };
