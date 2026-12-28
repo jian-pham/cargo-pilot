@@ -25,7 +25,7 @@ connection, a cache and a start-up job lay side by side in `config`.
 2. **A service is a port in `application.port.in`**, with its implementation `...ServiceImpl` in `application.service`.
 3. **What a service needs from outside is a port in `application.port.out`**, named after what the application wants (`LocationStore`), not after what does it (`LocationRepository`).
    A repository extends its port and `JpaRepository`, and is not public. So there is no third class that only passes calls on.
-4. **JPA entities are the domain model.** Annotations of JPA are allowed there, and no other technology.
+4. **JPA entities are the domain model.** Annotations of JPA are allowed there, those of Hibernate where JPA has none (`@JdbcTypeCode`, `@BatchSize`), and no other technology.
 5. **DTOs and mappers belong to the application.** The services take and give them, so in `adapter.in.web` the application would know an adapter.
 6. **`common` goes by concern first** (`saving`, `history`, `security`), and has `port`, `adapter` and `config` inside a concern where it needs them. A small one stays flat.
 7. `Page`, `Pageable`, `Sort` and `@Transactional` of Spring are allowed in the application.

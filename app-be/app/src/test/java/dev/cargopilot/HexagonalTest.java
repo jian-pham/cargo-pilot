@@ -65,7 +65,9 @@ class HexagonalTest {
     @Test
     void theDomainKnowsNothingAroundIt() {
         check(noClasses().that().resideInAPackage(DOMAIN).should().dependOnClassesThat().resideInAnyPackage(APPLICATION, CONFIG, IN, OUT));
-        check(noClasses().that().resideInAPackage(DOMAIN).should().dependOnClassesThat().resideInAnyPackage(TECHNOLOGY));
+        // The entities are the domain model (ADR 0037, point 4), and JPA has no word for some of what their columns need.
+        check(noClasses().that().resideInAPackage(DOMAIN).should().dependOnClassesThat(
+                JavaClass.Predicates.resideInAnyPackage(TECHNOLOGY).and(JavaClass.Predicates.resideOutsideOfPackage("org.hibernate.annotations.."))));
     }
 
     @Test
