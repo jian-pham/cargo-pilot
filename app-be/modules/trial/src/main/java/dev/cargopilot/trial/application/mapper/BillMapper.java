@@ -23,7 +23,6 @@ public interface BillMapper {
     /** Replaces every field a caller may set. What is worked out is set by the save. */
     @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
     @Mapping(target = "typedVat", source = "vat")
-    @Mapping(target = "vat", ignore = true)
     void update(@MappingTarget Bill bill, BillRequest request);
 
     @Mapping(target = "id", source = "bill.id")

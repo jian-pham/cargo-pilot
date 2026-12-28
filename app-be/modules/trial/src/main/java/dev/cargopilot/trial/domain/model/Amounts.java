@@ -29,7 +29,7 @@ public final class Amounts {
     }
 
     /** 100, 100.00 and 1E+2 are one amount, and records compare the digits. */
-    public static BigDecimal plain(BigDecimal number) {
+    static BigDecimal plain(BigDecimal number) {
         if (number == null) {
             return null;
         }

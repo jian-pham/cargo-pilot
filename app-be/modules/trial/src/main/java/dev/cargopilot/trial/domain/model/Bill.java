@@ -2,6 +2,7 @@ package dev.cargopilot.trial.domain.model;
 
 import dev.cargopilot.common.history.RecordCode;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.persistence.StoredAsJson;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,8 +11,6 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** A bill to try logic options on. It keeps the choices that it was made with. */
 @Entity
@@ -34,7 +33,7 @@ public class Bill extends BaseEntity {
     /** From the currency of the bill to that of the company. */
     private BigDecimal rate;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @StoredAsJson
     private List<BillLine> lines;
 
     /** Only when VAT is by hand. */
@@ -43,7 +42,7 @@ public class Bill extends BaseEntity {
     // Worked out at each save.
     private LocalDate rateDate;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @StoredAsJson
     private List<VatLine> vatLines;
 
     private BigDecimal net;
@@ -56,6 +55,15 @@ public class Bill extends BaseEntity {
     public Bill(VatWay vatWay, RateDateFrom rateDateFrom) {
         this.vatWay = vatWay;
         this.rateDateFrom = rateDateFrom;
+    }
+
+    /** Works out every sum. Only for a bill with a currency and a rate. */
+    public void addUp(List<VatLine> vatLines, String localCurrency) {
+        this.vatLines = vatLines;
+        net = Amounts.sum(lines, BillLine::amount);
+        vat = Amounts.sum(vatLines, VatLine::amount);
+        total = net.add(vat);
+        localTotal = Amounts.round(total.multiply(rate), localCurrency);
     }
 
     public VatWay getVatWay() {
@@ -142,39 +150,19 @@ public class Bill extends BaseEntity {
         return vatLines;
     }
 
-    public void setVatLines(List<VatLine> vatLines) {
-        this.vatLines = vatLines;
-    }
-
     public BigDecimal getNet() {
         return net;
-    }
-
-    public void setNet(BigDecimal net) {
-        this.net = net;
     }
 
     public BigDecimal getVat() {
         return vat;
     }
 
-    public void setVat(BigDecimal vat) {
-        this.vat = vat;
-    }
-
     public BigDecimal getTotal() {
         return total;
     }
 
-    public void setTotal(BigDecimal total) {
-        this.total = total;
-    }
-
     public BigDecimal getLocalTotal() {
         return localTotal;
-    }
-
-    public void setLocalTotal(BigDecimal localTotal) {
-        this.localTotal = localTotal;
     }
 }

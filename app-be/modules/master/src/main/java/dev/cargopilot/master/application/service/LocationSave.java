@@ -72,6 +72,19 @@ class LocationSave implements SaveSteps<NewLocation, LocationChange, Location> {
     public void check(Saving<Location> saving) {
         var location = saving.record();
         boolean own = LocationCode.isOwn(location.getCode());
+        checkCountry(saving, own);
+        // Rule 2.
+        if (own && !location.getKinds().equals(Set.of(LocationKind.INLAND))) {
+            saving.wrong("kinds", FieldError.INVALID);
+        }
+        if (TimeZones.find(location.getTimeZone()).isEmpty()) {
+            saving.wrong("timeZone", FieldError.INVALID);
+        }
+    }
+
+    /** Rule 3. */
+    private static void checkCountry(Saving<Location> saving, boolean own) {
+        var location = saving.record();
         String country = location.getCountry();
         if (own && country == null) {
             saving.wrong("country", FieldError.MISSING);
@@ -82,13 +95,6 @@ class LocationSave implements SaveSteps<NewLocation, LocationChange, Location> {
             saving.wrong("code", FieldError.INVALID);
         } else if (!own && !LocationCode.countryOf(location.getCode()).equals(country)) {
             saving.wrong("country", FieldError.INVALID);
-        }
-        // Rule 2.
-        if (own && !location.getKinds().equals(Set.of(LocationKind.INLAND))) {
-            saving.wrong("kinds", FieldError.INVALID);
-        }
-        if (TimeZones.find(location.getTimeZone()).isEmpty()) {
-            saving.wrong("timeZone", FieldError.INVALID);
         }
     }
 }
