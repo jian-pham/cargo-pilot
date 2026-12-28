@@ -2,7 +2,9 @@ package dev.cargopilot.platform.application.service.option;
 
 import dev.cargopilot.platform.domain.model.Setting;
 import dev.cargopilot.platform.domain.model.SettingDeclarations;
+import dev.cargopilot.platform.domain.model.SettingValue;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +13,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Decides between the levels, here and nowhere else: the place nearest to the user's work wins, and at one place the user goes
@@ -22,7 +25,11 @@ record SettingResolver(SettingDeclarations declared, List<Stored> stored) {
     private static final Logger log = LoggerFactory.getLogger(SettingResolver.class);
 
     /** @param own of the user, not of the company */
-    public record Stored(String place, String name, boolean own, JsonNode value, boolean locked) {}
+    record Stored(String place, String name, boolean own, JsonNode value, boolean locked) {
+        static List<Stored> of(Collection<SettingValue> values, JsonMapper json) {
+            return values.stream().map(value -> new Stored(value.getPlace(), value.getName(), value.getLoginId() != null, json.readTree(value.getValue()), value.isLocked())).toList();
+        }
+    }
 
     /** Every place whose values count on a screen. */
     static List<String> placesOf(SettingDeclarations declared, String screen) {

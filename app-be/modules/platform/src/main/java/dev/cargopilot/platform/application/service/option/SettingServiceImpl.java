@@ -34,17 +34,17 @@ class SettingServiceImpl implements SettingService {
     private final ProgramStore programs;
     private final ChoiceListDeclarations lists;
     private final ChoiceStore choices;
-    private final OptionValues optionValues;
+    private final ColumnValues columnValues;
     private final JsonMapper json;
 
     SettingServiceImpl(SettingDeclarations declared, SettingValueStore values, ProgramStore programs, ChoiceListDeclarations lists,
-            ChoiceStore choices, OptionValues optionValues, JsonMapper json) {
+            ChoiceStore choices, ColumnValues columnValues, JsonMapper json) {
         this.declared = declared;
         this.values = values;
         this.programs = programs;
         this.lists = lists;
         this.choices = choices;
-        this.optionValues = optionValues;
+        this.columnValues = columnValues;
         this.json = json;
     }
 
@@ -58,7 +58,7 @@ class SettingServiceImpl implements SettingService {
     @Transactional
     public SettingsResponse arrange(String place, ColumnsChange body, RequestContext caller) {
         mustOpen(place, caller);
-        var wanted = optionValues.acceptedColumns("columns", place, body.columns());
+        var wanted = columnValues.accepted("columns", place, body.columns());
         if (resolver(place, caller.loginId()).columnsLocked(place)) {
             throw Problem.of(PlatformError.SETTING_LOCKED, "the company locked the columns of " + place);
         }
@@ -87,8 +87,7 @@ class SettingServiceImpl implements SettingService {
     }
 
     private SettingResolver resolver(String place, String loginId) {
-        return new SettingResolver(declared, values.findFor(loginId, SettingResolver.placesOf(declared, place)).stream()
-                .map(value -> new Stored(value.getPlace(), value.getName(), value.getLoginId() != null, json.readTree(value.getValue()), value.isLocked())).toList());
+        return new SettingResolver(declared, Stored.of(values.findFor(loginId, SettingResolver.placesOf(declared, place)), json));
     }
 
     private SettingsResponse answer(String place, RequestContext caller) {
@@ -104,7 +103,7 @@ class SettingServiceImpl implements SettingService {
 
     private List<ColumnResponse> columns(String place, JsonNode arranged) {
         var known = declared.places().get(place).columns();
-        return optionValues.allColumns(place, arranged).stream()
+        return columnValues.all(place, arranged).stream()
                 .map(column -> new ColumnResponse(column.name(), column.width(), column.hidden(), known.get(column.name()).fixed())).toList();
     }
 
