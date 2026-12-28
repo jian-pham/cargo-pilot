@@ -28,6 +28,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/common/ui/dropdown-menu';
 import { signIn, signOut, systemApi } from '../session/client';
+import { CONTEXT } from './context';
 import { PageFailure } from './Failures';
 import { isPage } from './pages';
 import { SystemTabs } from './SystemTabs';
@@ -38,7 +39,6 @@ const MENU = [
   ['starting-roles', ShieldCheckIcon], ['administrators', UserCogIcon], ['log', ScrollTextIcon],
 ] as const;
 
-const CONTEXT = ['system', 'context'];
 /** The menu needs no search. */
 const ACTIONS: Action[] = ['help.open', 'tab.next', 'tab.previous', 'tab.refresh', 'tab.close', 'list.new', 'form.save'];
 

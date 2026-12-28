@@ -1,6 +1,9 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import { openMenu, openRow, openScreen, panel, rowEntry, rowOf, signIn } from './session';
 
+// They set the buttons of the same program, so they take turns.
+test.describe.configure({ mode: 'default' });
+
 /** Sets the buttons of a screen as the system administrator, for every company. */
 async function system(request: APIRequestContext) {
   const login = await request.post('/api/system/auth/login', { data: { loginId: 'sysadmin', password: 'cargopilot' } });
@@ -40,6 +43,40 @@ test('buttons AC-1, AC-3, AC-6 what is set for a screen is drawn above the list,
     await expect(page.getByTestId('action-partners')).toBeVisible();
     await page.getByTestId('action-locations').click();
     await expect(page.getByTestId('tab-MDM_LOC_LCN')).toHaveAttribute('aria-selected', 'true');
+  } finally {
+    await set('ADM_ORG_OFC', [], []);
+  }
+});
+
+test('refreshing a tab brings the buttons that were set meanwhile, and leaves the text in another tab', async ({ page, request }) => {
+  const set = await system(request);
+  const refresh = async () => {
+    await page.getByTestId('tab-ADM_ORG_OFC').click({ button: 'right' });
+    await page.getByTestId('action-refresh').click();
+  };
+  try {
+    await set('ADM_ORG_OFC', [], []);
+    await page.goto('/login');
+    await signIn(page, 'acme', 'admin');
+    await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+    await page.getByTestId('action-new').click();
+    await page.getByLabel('Name').fill('Half typed');
+    await openScreen(page, 'ADM_ORG_OFC', 'ADM');
+    await expect(page.getByTestId('search').filter({ visible: true })).toBeVisible();
+    await expect(page.getByTestId('action-late')).toHaveCount(0);
+
+    await set('ADM_ORG_OFC', [], [button('late', 'E2E late', 'LIST')]);
+    await refresh();
+    await expect(page.getByTestId('action-late')).toHaveText('E2E late');
+    await set('ADM_ORG_OFC', [], [button('late', 'E2E renamed', 'LIST')]);
+    await refresh();
+    await expect(page.getByTestId('action-late')).toHaveText('E2E renamed');
+    await set('ADM_ORG_OFC', [], []);
+    await refresh();
+    await expect(page.getByTestId('action-late')).toHaveCount(0);
+
+    await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+    await expect(page.getByLabel('Name')).toHaveValue('Half typed');
   } finally {
     await set('ADM_ORG_OFC', [], []);
   }

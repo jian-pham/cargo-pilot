@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { parseOpen, withOpen } from './address';
 import { pushAddress, replaceAddress, useNavigate } from './links';
 import { useTab } from './tab-context';
+import { useIsShown } from './useIsShown';
 import { useUnsaved } from './unsaved';
 
 export type PanelState = {
@@ -29,6 +30,7 @@ export type PanelState = {
  */
 export function useRecordPanel(list: string, search: string, form?: RegExp): PanelState {
   const nav = useNavigate();
+  const isShown = useIsShown();
   const href = (id: string | number) => nav.href(list + withOpen(search, id));
   const wanted = parseOpen(search, form);
   const tab = useTab()?.key;
@@ -48,7 +50,7 @@ export function useRecordPanel(list: string, search: string, form?: RegExp): Pan
       pushAddress(href(id));
     },
     close: () => pushAddress(href('')),
-    saved: (id) => { setAt({ id: String(id), key: at.key, before: at.id }); replaceAddress(href(id)); },
+    saved: (id) => { if (!isShown()) return; setAt({ id: String(id), key: at.key, before: at.id }); replaceAddress(href(id)); },
     asking: moved && unsaved,
     leave,
     stay: () => replaceAddress(href(at.id)),

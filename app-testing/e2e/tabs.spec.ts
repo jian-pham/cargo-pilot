@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { chooseInMenu, openRow, openScreen, search, signIn } from './session';
+import { chooseInMenu, confirmSave, openRow, panel, openScreen, search, signIn } from './session';
 
 /** Also while a question is open, which hides them from screen readers. */
 const names = (page: Page) => page.getByRole('tab', { includeHidden: true }).evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
@@ -97,7 +97,8 @@ test('refreshing loads one tab again and leaves the others alone', async ({ page
   page.on('request', (request) => { if (request.url().includes('/api/')) calls.push(new URL(request.url()).pathname); });
   await choose(page, 'ADM_ORG_ROL', 'refresh');
   await expect(page.getByRole('gridcell', { name: 'ACCOUNTANT', exact: true })).toBeVisible();
-  expect(calls).toEqual(['/api/roles']);
+  // The rights and buttons of the screens, and its rows.
+  expect(calls).toEqual(['/api/context', '/api/roles']);
   await choose(page, 'ADM_ORG_ROL_new', 'refresh');
   await page.getByTestId('action-confirm').click();
   await page.getByTestId('tab-ADM_ORG_ROL_new').click();
@@ -138,6 +139,67 @@ test('refreshing a record that is open twice leaves the text in the other tab', 
   await expect(name).toHaveValue(before);
   await page.getByTestId(`tab-ADM_ORG_ROL_${id}?i=2`).click();
   await expect(name).toHaveValue('Typed in the copy');
+});
+
+test('a refreshed tab without its search asks again, also for what another tab shows', async ({ page }) => {
+  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await choose(page, 'ADM_ORG_ROL', 'duplicate');
+  await expect(page).toHaveURL('/u/0/en/roles?i=2');
+  await search(page, 'oper');
+  await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
+  await page.waitForLoadState('networkidle');
+  const calls: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/api/')) calls.push(request.url().replace(/^.*\/api/, '')); });
+  await choose(page, 'ADM_ORG_ROL?i=2', 'refresh');
+  await expect(page).toHaveURL('/u/0/en/roles?i=2');
+  await expect.poll(() => calls.filter((call) => /^\/roles(\?|$)/.test(call))).toHaveLength(1);
+});
+
+test('a refreshed tab says when the rights and buttons could not be loaded again', async ({ page }) => {
+  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await page.route('**/api/context', (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ status: 503, code: 'unavailable', message: 'Not now', detail: 'x', fields: [] }) }));
+  await choose(page, 'ADM_ORG_ROL', 'refresh');
+  const notice = page.getByText('This could not be loaded again.').filter({ visible: true });
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'ACCOUNTANT', exact: true })).toBeVisible();
+  await page.unroute('**/api/context');
+  await choose(page, 'ADM_ORG_ROL', 'refresh');
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByRole('gridcell', { name: 'ACCOUNTANT', exact: true })).toBeVisible();
+});
+
+test('two tabs are refreshed at once, and a record that is saved late does not open in the new screen', async ({ page }) => {
+  await openScreen(page, 'ADM_ORG_OFC', 'ADM');
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  // Nothing is saved: the answer is made here, and comes when the test wants it.
+  await page.route('**/api/offices', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    await held;
+    await route.fulfill({ status: 201, json: { data: { ...route.request().postDataJSON(), id: 987654, version: 0, active: true }, meta: null } });
+  });
+  await page.getByTestId('action-new').filter({ visible: true }).click();
+  await panel(page).getByLabel('Code').fill('LATE');
+  await panel(page).getByLabel('Name', { exact: true }).fill('Late');
+  await panel(page).getByTestId('field-timeZone').fill('Toronto');
+  await page.getByRole('option', { name: 'America/Toronto' }).click();
+  const sent = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/api/offices'));
+  await panel(page).getByTestId('action-submit').click();
+  await confirmSave(page);
+  await sent;
+  await choose(page, 'ADM_ORG_OFC', 'refresh');
+  await page.getByTestId('action-confirm').filter({ visible: true }).click();
+  await expect(page).toHaveURL('/u/0/en/offices');
+  // The other one does not wait for its turn.
+  await choose(page, 'ADM_ORG_ROL_new', 'refresh');
+  await page.getByTestId('action-confirm').filter({ visible: true }).click();
+  answer();
+  await expect(page.getByRole('textbox', { name: 'Name' }).filter({ visible: true })).toHaveValue('');
+  await expect(page).toHaveURL('/u/0/en/roles/new');
+  await page.getByTestId('tab-ADM_ORG_OFC').click();
+  await expect(page).toHaveURL('/u/0/en/offices');
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('grid')).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
 });
 
 test('a screen is open twice, each copy with its own search', async ({ page }) => {

@@ -5,7 +5,7 @@ import { StatePage } from '@/common/components/StatePage';
 import { reportError } from '@/common/failures/report';
 import { Button } from '@/common/ui/button';
 
-type Props = { path: string; /** Asks for its data again and draws the tab anew: the same data might fail again. */ onAgain: () => void; children: ReactNode };
+type Props = { path: string; onCrash?: () => void; /** Asks for its data again and draws the tab anew: the same data might fail again. */ onAgain: () => void; children: ReactNode };
 
 /** Around the screen of one tab. When our own code fails in it, only this tab is lost. A class, because React has no hook for this. */
 export class TabBoundary extends Component<Props, { failed: boolean }> {
@@ -17,6 +17,7 @@ export class TabBoundary extends Component<Props, { failed: boolean }> {
 
   componentDidCatch(error: unknown) {
     reportError(error, 'tab', this.props.path);
+    this.props.onCrash?.();
   }
 
   render() {

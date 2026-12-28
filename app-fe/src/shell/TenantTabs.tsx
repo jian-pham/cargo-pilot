@@ -1,17 +1,21 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
+import { api } from '@/common/api/client';
 import type { ScreenButton } from '@/common/buttons/types';
 import { parseTab } from '@/common/navigation/address';
 import { CanSetUpProvider } from '@/common/settings/setup';
 import type { Tab } from '@/common/navigation/tabs';
 import { TabHost, type TabSite } from '@/common/tabs/TabHost';
+import { contextQuery } from '@/modules/platform/queries';
 import type { AppContext, Program } from '@/modules/platform/types';
 import { CompanyScreen } from './CompanyScreen';
 import { ForbiddenScreen, UnknownScreen } from './Missing';
 import { matchRoute } from './routes';
 
 const NO_BUTTONS: ScreenButton[] = [];
+/** The programs of this user with their names, rights and buttons, and with them the menu. */
+const AROUND = [contextQuery(api.get).queryKey];
 
 /** Whether this user may set up the screen: with the rights of the options, and to open the screen itself. The backend checks again. */
 function canSetUp(code: string, programs: Program[]) {
@@ -38,6 +42,7 @@ export function TenantTabs({ context, ...address }: { context: AppContext; path:
       return tab.title ?? (route?.page?.title ? t(route.page.title) : programOf(route?.code)?.name ?? (tab.path || t('home')));
     },
     screen: (path) => parseTab(path)?.code ?? null,
+    around: AROUND,
     draw: (tab) => <TabScreen tab={tab} programs={context.programs} />,
   };
   return <CanSetUpProvider value={mayBeSetUp}><TabHost site={site} forbidden={<ForbiddenScreen />} {...address} /></CanSetUpProvider>;

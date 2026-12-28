@@ -74,7 +74,7 @@ test('the keys go through the tabs, load one again and close it', async ({ page 
   const calls: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/api/system/')) calls.push(new URL(request.url()).pathname); });
   await page.keyboard.press('Alt+r');
-  await expect.poll(() => calls).toEqual(['/api/system/customers']);
+  await expect.poll(() => calls).toEqual(['/api/system/context', '/api/system/customers']);
   await page.keyboard.press('Alt+w');
   await expect.poll(() => names(page)).toEqual(['packages']);
   await expect(page).toHaveURL('/system/en/packages');

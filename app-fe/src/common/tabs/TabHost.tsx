@@ -1,16 +1,18 @@
 'use client';
-import { type Query, useQueryClient } from '@tanstack/react-query';
+import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { Notice } from '@/common/components/Notice';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { Loading } from '@/common/components/Loading';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { noteScreen } from '@/common/failures/actions';
 import { parseNth, startSearch, tabId } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import { HomeContext, TabContext, type TabPlace } from '@/common/navigation/tab-context';
 import { copyTab, MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import { isUnsaved } from '@/common/navigation/unsaved';
+import { readersOf, Renewal, type Renewing } from './Renewal';
 import { TabBoundary } from './TabBoundary';
 import { TabStrip } from './TabStrip';
 
@@ -27,6 +29,11 @@ export type TabSite = {
   title: (tab: Tab) => string;
   /** The code under which the settings of a screen are kept, or null. */
   screen: (path: string) => string | null;
+  /**
+   * What the site loads outside the tabs and their screens are drawn from, such as the rights and buttons of this user. Refreshing a tab loads
+   * it again too. What a screen loads itself needs no line here: that is found out.
+   */
+  around: QueryKey[];
   draw: (tab: Tab) => ReactNode;
 };
 
@@ -41,12 +48,6 @@ type Props = {
 /** A question that waits in the tab `host`. `keys` are the tabs that it is about, `unsaved` those of them whose text would be lost. */
 type Asking = { host: string; action: 'close' | 'refresh'; keys: string[]; unsaved: string[]; names: string[] };
 
-/**
- * A tab that starts over. Its screen is taken away first, which tells what it had loaded: `readers` is how many places read each answer before.
- * `left` is the address that it leaves, or null when that stays.
- */
-type Renewing = { key: string; left: string | null; readers: Map<Query, number> };
-
 const idOf = (tab: Tab) => tabId(tab.path, tab.search);
 
 /**
@@ -55,6 +56,7 @@ const idOf = (tab: Tab) => tabId(tab.path, tab.search);
  */
 export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const t = useTranslations('tabs');
+  const failures = useTranslations('failures');
   const nav = useNavigate();
   const client = useQueryClient();
   const { tabs, ready, set } = useTabs();
@@ -65,7 +67,11 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const here = tabId(path, search);
   const isHere = (tab: Tab) => idOf(tab) === here;
   const [asking, setAsking] = useState<Asking[]>([]);
-  const [renewing, setRenewing] = useState<Renewing | null>(null);
+  const [renewing, setRenewing] = useState<Renewing[]>([]);
+  const isRenewing = ({ key }: Tab) => renewing.some((one) => one.key === key);
+  /** What could not be loaded again around a tab that was refreshed. It is drawn from what was there before, and says so. */
+  const [old, setOld] = useState<{ key: string; error: Error } | null>(null);
+  const crashed = useRef(new Set<string>());
   const known = site.isKnown(path);
   const allowed = known && site.isAllowed(path);
 
@@ -112,20 +118,6 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
     }
   }, [path, search, here, tabs, ready, allowed, set, nav]);
 
-  // The address follows a moment later. Drawn before that, the screen would ask for what it showed last.
-  const waits = renewing !== null && renewing.left === path + search;
-  useEffect(() => {
-    if (!renewing || waits) return;
-    // Here the old screen is gone. What nobody reads any more is forgotten, so that no form starts from an old answer.
-    client.removeQueries({ type: 'inactive' });
-    // What another tab reads too is loaded in place, before this one is drawn: that tab keeps its screen and its text.
-    const shared = (query: Query) => query.getObserversCount() < (renewing.readers.get(query) ?? 0);
-    void client.invalidateQueries({ predicate: shared }).then(() => {
-      set(useTabs.getState().tabs.map((tab) => (tab.key === renewing.key ? { ...tab, key: newTab(tab.path).key } : tab)));
-      setRenewing((now) => (now === renewing ? null : now));
-    });
-  }, [renewing, waits, client, set]);
-
   function title(tab: Tab) {
     const nth = parseNth(tab.search);
     return site.title(tab) + (nth > 1 ? ` (${nth})` : '');
@@ -147,13 +139,22 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
   /** Loads all data of this tab again and draws its screen anew, with this search. The other tabs stay as they are. */
   function renew(key: string | undefined, searchOf: (search: string) => string) {
     const tab = tabs.find((other) => other.key === key);
-    if (!tab || renewing || !site.isKnown(tab.path)) return;
+    if (!tab || isRenewing(tab) || !site.isKnown(tab.path)) return;
     const active = isHere(tab);
     const next = searchOf(active ? search : tab.search);
     const moves = active && next !== search;
-    setRenewing({ key: tab.key, left: moves ? path + search : null, readers: new Map(client.getQueryCache().getAll().map((query) => [query, query.getObserversCount()])) });
+    setRenewing((all) => [...all, { key: tab.key, left: moves ? path + search : null, readers: readersOf(client), crashed: crashed.current.has(tab.key) }]);
     set(tabs.map((other) => (other === tab ? { ...tab, search: next } : other)));
     if (moves) nav.replace(tab.path + next);
+  }
+
+  /** Everything is there, so the tab is drawn anew, under another key. A question that waits means that tab too. */
+  function drawAgain(key: string, error: Error | null) {
+    const { key: fresh } = newTab('');
+    set(useTabs.getState().tabs.map((tab) => (tab.key === key ? { ...tab, key: fresh } : tab)));
+    setAsking((all) => all.map((question) => ({ ...question, keys: question.keys.map((one) => (one === key ? fresh : one)) })));
+    setRenewing((all) => all.filter((one) => one.key !== key));
+    setOld((before) => (error ? { key: fresh, error } : before));
   }
 
   /** As if the tab was just opened: without its search, filters, open record and text. */
@@ -199,9 +200,11 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
       {limitHit && <div className="border-b border-border p-2"><Notice tone="error">{t('tabLimit', { max: MAX_TABS })}</Notice></div>}
       {missing && <div className="min-h-0 flex-1 overflow-auto p-6">{missing}</div>}
       {known && !allowed && !shown.some(isHere) && <div className="min-h-0 flex-1 overflow-auto p-6">{forbidden}</div>}
+      {renewing.map((one) => <Renewal key={one.key} renewing={one} waits={one.left === path + search} around={site.around} onDone={(error) => drawAgain(one.key, error)} />)}
       {shown.map((tab) => (
         <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>
-          {renewing?.key === tab.key ? <Loading /> : <TabBoundary path={tab.path} onAgain={() => renew(tab.key, (same) => same)}>{site.draw(tab)}</TabBoundary>}
+          {old?.key === tab.key && <div className="mb-4"><FailureNotice error={old.error} before={failures('notRefreshed')} /></div>}
+          {isRenewing(tab) ? <Loading /> : <TabBoundary path={tab.path} onCrash={() => crashed.current.add(tab.key)} onAgain={() => renew(tab.key, (same) => same)}>{site.draw(tab)}</TabBoundary>}
           <LeaveQuestion asking={asking.find(({ host }) => host === tab.key)} onCancel={() => forget(tab.key)} onConfirm={agree} />
         </TabPanel>
       ))}
