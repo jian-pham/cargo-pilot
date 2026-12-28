@@ -1,7 +1,8 @@
 'use client';
 import { KeyboardIcon, LanguagesIcon, PaletteIcon, SparklesIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { showKeys, useKeys } from '@/common/shortcuts/registry';
+import { showKeys } from '@/common/shortcuts/keys';
+import { useKeys } from '@/common/shortcuts/registry';
 import { showShortcuts } from '@/common/shortcuts/ShortcutHelp';
 import {
   DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger,

@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/common/ui/tabs';
 import { useShortcuts } from '.';
 import { type Action, ALL_ACTIONS, keysInForce, type OwnKeys } from './actions';
-import { type Layer, listen, type Reachable, reachable, showKeys, useKeys, working } from './registry';
+import { showKeys } from './keys';
+import { type Layer, listen, type Reachable, reachable, useKeys, working } from './registry';
 
 // With the grid, which most pages with a frame do not need for this.
 const ShortcutSettings = dynamic(() => import('./ShortcutSettings').then((m) => m.ShortcutSettings), { loading: () => <Loading /> });
