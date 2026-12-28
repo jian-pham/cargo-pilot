@@ -13,8 +13,9 @@ export const parentOf = (nodes: MenuNode[], node: MenuNode) => nodes.find((other
 
 /** Those beside it, itself included, in the order of the menu. */
 export const siblingsOf = (nodes: MenuNode[], node: MenuNode) => childrenOf(nodes, parentKeyOf(node));
+const byOrder = (a: MenuNode, b: MenuNode) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code);
 export const childrenOf = (nodes: MenuNode[], parent: string | null) =>
-  nodes.filter((other) => parentKeyOf(other) === parent).sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+  nodes.filter((other) => parentKeyOf(other) === parent).sort(byOrder);
 
 export const changeOf = ({ kind, code, version }: MenuNode, fields: Omit<MenuChange, 'kind' | 'code' | 'version'>): MenuChange => ({ kind, code, version, ...fields });
 
@@ -29,7 +30,7 @@ function placed(siblings: MenuNode[], node: MenuNode, to: number): MenuChange[] 
 }
 
 /** What to save so that an entry stands behind the first `to` of the others of a level. */
-export function inserted(rest: MenuNode[], node: MenuNode, to: number): MenuChange[] {
+function inserted(rest: MenuNode[], node: MenuNode, to: number): MenuChange[] {
   const before = rest[to - 1]?.sortOrder ?? 0;
   const after = rest[to]?.sortOrder ?? before + 20;
   const between = Math.floor((before + after) / 2);
@@ -76,7 +77,7 @@ export function rowsOf(nodes: MenuNode[], open: ReadonlySet<string>, search: str
   const matches = (node: MenuNode) => { const names = plain([shownCode(node), node.name, ...Object.values(node.names)].join(' ')); return words.every((word) => names.includes(word)); };
   const byParent = new Map<string | null, MenuNode[]>();
   for (const node of nodes) byParent.set(parentKeyOf(node), [...(byParent.get(parentKeyOf(node)) ?? []), node]);
-  for (const list of byParent.values()) list.sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+  for (const list of byParent.values()) list.sort(byOrder);
   /** Those that are kept, and what leads to them. */
   const lead = new Set<string>();
   for (const node of nodes) {
