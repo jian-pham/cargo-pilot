@@ -13,8 +13,8 @@ const answering = (answer: unknown) => ({ backend: { ...BACKEND, 'GET /partners'
 export const Default: Story = {};
 export const ActionsOfARow: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click((await canvas.findAllByTestId('row-actions'))[1]!);
-    await waitFor(() => expect(screen.getByTestId('action-row-edit')).toBeVisible());
+    await userEvent.pointer({ keys: '[MouseRight]', target: await canvas.findByRole('gridcell', { name: 'DELTA' }) });
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Detail' })).toBeVisible());
   },
 };
 export const ReadOnly: Story = { parameters: { backend: { ...BACKEND, 'GET /context': ok(READER) } } };

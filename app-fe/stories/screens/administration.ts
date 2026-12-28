@@ -36,6 +36,8 @@ const tableOf = (index: number, given: string[]): RoleControls => ({
     ({ ...control, programCode: program.code, programName: program.name, given: ROLES[index]!.system || given.includes(control.code) }))),
 });
 
+export const OPERATOR_RIGHTS = tableOf(2, ['partner:read', 'partner:write']);
+
 const user = (id: number, loginId: string, displayName: string, at: Office, roles: number[], more: Partial<User> = {}): User =>
   ({ id, loginId, displayName, email: `${loginId}@example.com`, office: at, roles: roles.map((index) => ROLES[index]!), language: 'en', active: true, version: 1, ...more });
 const USERS = [user(1, 'anna', 'Anna Berg', OFFICES[0]!, [1]), user(2, 'olivia', 'Olivia Operation', OFFICES[1]!, [0, 2]), user(3, 'paul', 'Paul Left', OFFICES[1]!, [2], { active: false })];
@@ -127,5 +129,5 @@ export const ADMINISTRATION: Backend = {
   'GET /roles': page(ROLES),
   'GET /roles/1/controls': ok(tableOf(0, ['partner:read'])),
   'GET /roles/2/controls': ok(tableOf(1, [])),
-  'GET /roles/3/controls': ok(tableOf(2, ['partner:read', 'partner:write'])),
+  'GET /roles/3/controls': ok(OPERATOR_RIGHTS),
 };

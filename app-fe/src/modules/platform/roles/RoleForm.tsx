@@ -2,10 +2,11 @@
 import { CopyIcon, Trash2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice, SaveFailure } from '@/common/components/SaveFailure';
+import { RecordFailure } from '@/common/components/StatePage';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { copyOf, parseCopied, parseNth, tabName } from '@/common/navigation/address';
@@ -17,7 +18,7 @@ import { RightsTable } from '@/common/rights/RightsTable';
 import { Button } from '@/common/ui/button';
 import { Card, CardContent } from '@/common/ui/card';
 import { FieldSet } from '@/common/ui/field';
-import { useDeleteRole, useRoleControls, useSaveRole } from './hooks';
+import { useDeleteRole, useLatestRole, usePlaces, useRoleControls, useSaveRole } from './hooks';
 import type { RoleControls, RoleInput } from './types';
 
 const valuesOf = (table: RoleControls, isNew: boolean): RoleInput => ({
@@ -26,33 +27,34 @@ const valuesOf = (table: RoleControls, isNew: boolean): RoleInput => ({
 
 /** A new role starts empty, or with the rights of the role that its address names. */
 export function RoleForm({ id, search, tabKey, can }: ScreenProps) {
-  const errorText = useErrorText();
   // Saving gives the tab the number of the new role. The form goes on with what it has, so it keeps the source it started with.
   const [startedNew] = useState(id === 'new');
   const [startedFrom, setStartedFrom] = useState(() => parseCopied(search));
   const from = id === 'new' ? parseCopied(search) : startedFrom;
   if (from !== startedFrom) setStartedFrom(from);
-  const { data, error } = useRoleControls(startedNew ? from : id);
-  if (error) return <Notice tone="error">{errorText.message(error)}</Notice>;
-  if (!data) return <Loading />;
+  const { data, error, refetch } = useRoleControls(startedNew ? from : id);
+  if (!data) return error ? <RecordFailure error={error} onRetry={() => void refetch()} /> : <Loading />;
   return <Editor key={from} table={data.data} isNew={startedNew} nth={parseNth(search)} tabKey={tabKey} canWrite={can('role:write')} />;
 }
 
 function Editor({ table, isNew, nth, tabKey, canWrite }: { table: RoleControls; isNew: boolean; nth: number; tabKey: string; canWrite: boolean }) {
   const t = useTranslations('role');
   const common = useTranslations('common');
-  const errorText = useErrorText();
+  const failures = useTranslations('failures');
   const nav = useNavigate();
   const [saved, setSaved] = useState(isNew ? null : table);
   const title = saved?.role.code ?? t('newTitle') + (nth > 1 ? ` ${nth}` : '');
   const becomes = useRecordTab('ADM_ORG_ROL', tabKey, title);
   const save = useSaveRole(saved, (role) => setSaved((now) => now && { ...now, role }));
   const remove = useDeleteRole();
+  const latest = useLatestRole();
+  const places = usePlaces();
   const [asking, setAsking] = useState(false);
   const canChange = canWrite && !saved?.role.system;
   const form = useAppForm({
     defaultValues: valuesOf(saved ?? table, !saved),
     onSubmit: async ({ value, formApi }) => {
+      latest.reset();
       const before = saved && valuesOf(saved, false);
       const changed = { name: value.name !== before?.name, controls: value.controls.join() !== before?.controls.join() };
       try {
@@ -64,6 +66,16 @@ function Editor({ table, isNew, nth, tabKey, canWrite }: { table: RoleControls; 
       } catch { /* shown below the table */ }
     },
   });
+
+  /** Somebody else was faster: the form starts over from what they saved. */
+  async function reload(id: number) {
+    try {
+      const { data } = await latest.mutateAsync(id);
+      form.reset(valuesOf(data, false));
+      setSaved(data);
+      save.reset();
+    } catch { /* shown below the table */ }
+  }
 
   async function deleteRole(id: number) {
     setAsking(false);
@@ -93,7 +105,7 @@ function Editor({ table, isNew, nth, tabKey, canWrite }: { table: RoleControls; 
         </div>
         {saved && <p className="mt-1 text-muted-foreground">{saved.role.name}</p>}
       </header>
-      {remove.isError && <Notice tone="error">{errorText.message(remove.error)}</Notice>}
+      {remove.isError && <FailureNotice error={remove.error} />}
       {saved?.role.system ? <Notice tone="info">{t('systemText')}</Notice> : !canWrite && <Notice tone="info">{common('readOnly')}</Notice>}
       <form.AppForm>
         <form.Frame refusal={save.error} className="grid gap-4">
@@ -108,9 +120,10 @@ function Editor({ table, isNew, nth, tabKey, canWrite }: { table: RoleControls; 
             </Card>
           </FieldSet>
           <form.AppField name="controls">
-            {(field) => <RightsTable controls={(saved ?? table).controls} chosen={field.state.value} disabled={!canChange} onChange={field.handleChange} />}
+            {(field) => <RightsTable places={places} controls={(saved ?? table).controls} chosen={field.state.value} disabled={!canChange} onChange={field.handleChange} />}
           </form.AppField>
-          {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
+          {save.isError && <SaveFailure error={save.error} onReload={saved ? () => void reload(saved.role.id) : undefined} />}
+          {latest.isError && <FailureNotice error={latest.error} before={failures('notRefreshed')} />}
           {save.isSuccess && <Notice tone="success">{common('saved')}</Notice>}
           {canChange && <form.SubmitButton className="justify-self-start">{common('save')}</form.SubmitButton>}
         </form.Frame>

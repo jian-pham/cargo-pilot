@@ -13,8 +13,11 @@ const FAILED = refusal(500, 'internal', 'Something went wrong. Please try again.
 export const MasterMenu: Story = {};
 export const MasterMenuUnfolded: Story = {
   play: async ({ canvas }) => {
-    for (const code of ['MDM', 'MDM_CMP', 'ADM', 'ADM_ORG']) await userEvent.click(await canvas.findByTestId(`fold-${code}`));
-    await expect(await canvas.findByText('Local lists')).toBeVisible();
+    // What a level holds is waited for: the grid draws the rows below it anew, and a click on an old one is lost.
+    for (const [code, below] of [['MDM', 'Local lists'], ['MDM_CMP', 'Partners'], ['ADM', 'Organisation'], ['ADM_ORG', 'Offices']] as const) {
+      await userEvent.click(await canvas.findByTestId(`fold-${code}`));
+      await expect(await canvas.findByText(below)).toBeVisible();
+    }
   },
 };
 /** An entry beside the tree, to read first. */

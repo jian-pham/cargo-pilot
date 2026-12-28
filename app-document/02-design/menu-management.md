@@ -162,7 +162,11 @@ The codes follow [ADR 0025](decisions/0025-screen-codes.md).
   chosen one (`blankProgram` and `withNew` in `new-program.ts`), with the code and name of a chosen reserved program, or the beginning of a code in the chosen area or group. Without a chosen
   line it is the last one. Saved, the program stands in the group that its code names, and the table scrolls to it. Name, page, and on or off are cells of the table
   for both, and code and buttons for an added one. Save asks once when it turns programs off. "Delete" stands above the list and works only for an added one.
-- Ticking a whole area or group in the rights grid is not built. The grid has a row for each screen.
+- The rights grid has a row for each area and group with a box, half ticked while only some below it are. A click on a half ticked one ticks everything. It does the same
+  as a click on each box below it: `read` comes along, and the backend refuses to save a right that the user may not give. The grid has no search and folds nothing, so
+  everything that a box stands for is a row of the grid.
+- Where a screen stands comes from `GET /api/system/menu` for the starting roles, and from `GET /api/context` for a company, because whoever changes roles may not have
+  `menu:read`. The context has only the screens that this user can open. The others stand last, below no area or group, and are ticked one by one.
 - `ADM_MNU_ROL` shows the list of roles without the button to add one: its buttons belong to `ADM_ORG_ROL`.
 - The preview offers the roles of the first page of the list of roles.
 

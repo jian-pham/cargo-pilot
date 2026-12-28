@@ -70,7 +70,7 @@ export const RenamedColumn: Story = {
   play: async ({ canvas }) => {
     await click(canvas, 'setup-choose-taxId');
     await userEvent.type(await canvas.findByTestId('setup-name'), "Buyer's VAT number ");
-    await expect(headings()).toContain('Tax ID');
+    await waitFor(() => expect(headings()).toContain('Tax ID'));
     await save(canvas);
     await waitFor(() => expect(headings()).toContain("Buyer's VAT number"));
     await expect(setup.kept['MDM_CMP_PTN label.taxId']!.value).toEqual({ en: "Buyer's VAT number" });
@@ -157,7 +157,7 @@ export const WithoutTheRight: Story = {
     await canvas.findByTestId('search');
     await expect(canvas.queryByTestId('setup')).toBeNull();
     await click(canvas, 'action-columns');
-    await expect(await screen.findByText('Back to the company\'s columns')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Back to the company\'s columns')).toBeVisible());
     await expect(screen.queryByTestId('action-set-up')).toBeNull();
   },
 };
@@ -169,7 +169,8 @@ export const LockedColumns: Story = {
   beforeEach: () => { setup.kept = locked; },
   play: async ({ canvas }) => {
     await click(canvas, 'action-columns');
-    await expect(await screen.findByText('Your company decides about these columns.')).toBeVisible();
+    // The menu fades in.
+    await waitFor(() => expect(screen.getByText('Your company decides about these columns.')).toBeVisible());
     await expect(screen.getByRole('menuitemcheckbox', { name: 'Tax ID' })).toHaveAttribute('aria-disabled', 'true');
     await expect(screen.getByTestId('action-set-up')).toBeVisible();
   },

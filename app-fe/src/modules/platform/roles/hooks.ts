@@ -1,7 +1,10 @@
 'use client';
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { api } from '@/common/api/client';
 import type { ListSearch } from '@/common/navigation/address';
+import type { Places } from '@/common/rights/types';
+import { useAppContext } from '../hooks';
 import { controlsQuery, roleListQuery, roleQuery } from './queries';
 import type { Role, RoleControls, RoleInput } from './types';
 
@@ -39,6 +42,20 @@ export function useSaveRole(saved: RoleControls | null, onRenamed: (role: Role) 
     onSuccess: (data) => { client.setQueryData(roleQuery(api.get, String(data.role.id)).queryKey, { data, meta: null }); },
     onSettled: () => refresh(client),
   });
+}
+
+/** The role as the backend holds it now, for a form that starts over. */
+export function useLatestRole() {
+  const client = useQueryClient();
+  // `gcTime` too, or the role would be kept after its form is closed, and opened again as it was then.
+  return useMutation({ mutationFn: (id: number) => client.fetchQuery({ ...roleQuery(api.get, String(id)), staleTime: 0, gcTime: 0 }) });
+}
+
+/** Where the screens stand in the menu, as far as this user can open them. */
+export function usePlaces(): Places | undefined {
+  const { data, isError } = useAppContext({ refetchOnMount: false });
+  const programs = data?.data.programs;
+  return useMemo(() => (programs ? new Map(programs.map(({ code, area, group }) => [code, { area, group }])) : isError ? new Map() : undefined), [programs, isError]);
 }
 
 export function useDeleteRole() {

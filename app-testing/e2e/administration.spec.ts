@@ -158,6 +158,62 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await expect(shown(page).getByText(`No role matches “${code}”.`)).toBeVisible();
 });
 
+test('roles, rule 5: an area and a group are ticked at once, and the version of a colleague is loaded', async ({ page, context }) => {
+  const code = unique('E2E-').toUpperCase();
+  await administrator(page);
+  await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await newRecord(page);
+  await shown(page).getByTestId('field-code').fill(code);
+  await shown(page).getByTestId('field-name').fill('Ticked');
+  const area = shown(page).getByTestId('rights-ADM');
+  const group = shown(page).getByTestId('rights-ADM_ORG');
+  const write = shown(page).getByTestId('right-user:write');
+  await expect(shown(page).getByRole('checkbox', { name: 'All rights in Administration' })).not.toBeChecked();
+  await group.click();
+  await expect(write).toBeChecked();
+  await expect(shown(page).getByTestId('right-office:write')).toBeChecked();
+  await expect(shown(page).getByTestId('right-option:read')).not.toBeChecked();
+  await expect(area).toHaveAttribute('aria-checked', 'mixed');
+  // By keyboard. Partly ticked becomes ticked, and ticked becomes empty.
+  await area.focus();
+  await page.keyboard.press('Space');
+  await expect(area).toBeChecked();
+  await expect(shown(page).getByTestId('right-option:write')).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(write).not.toBeChecked();
+  await group.click();
+  await shown(page).getByTestId('right-user:read').click();
+  await expect(group).toHaveAttribute('aria-checked', 'mixed');
+  await save(page);
+  await confirmSave(page);
+  await expect(page).toHaveURL(/roles\/\d+$/);
+  await page.reload();
+  await expect(group).toHaveAttribute('aria-checked', 'mixed');
+  await expect(shown(page).getByTestId('right-office:write')).toBeChecked();
+  await expect(write).not.toBeChecked();
+
+  const colleague = await context.newPage();
+  await colleague.goto(page.url());
+  await shown(colleague).getByTestId('field-name').fill('By a colleague');
+  await save(colleague);
+  await confirmSave(colleague);
+  await expect(shown(colleague).getByText('Saved.')).toBeVisible();
+  await area.click();
+  await save(page);
+  await confirmSave(page);
+  await shown(page).getByTestId('action-reload').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(shown(page).getByTestId('field-name')).toHaveValue('By a colleague');
+  await expect(area).toHaveAttribute('aria-checked', 'mixed');
+  await area.click();
+  await save(page);
+  await confirmSave(page);
+  await expect(shown(page).getByText('Saved.')).toBeVisible();
+  await shown(page).getByTestId('action-delete').click();
+  await page.getByTestId('action-confirm').click();
+  await expect(page.getByRole('tab', { name: code })).toHaveCount(0);
+});
+
 test('offices: another time zone is asked about first, and in Vietnamese the screens are complete', async ({ page }) => {
   const code = unique('E2E-').toUpperCase().slice(0, 20);
   await administrator(page);

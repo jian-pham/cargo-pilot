@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
-import { ADMINISTRATION, BACKUP } from './administration';
+import type { Backend } from '../../.storybook/screens/backend';
+import { ADMINISTRATION, ADMINISTRATOR, BACKUP, OPERATOR_RIGHTS } from './administration';
 import { ok, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
 
@@ -48,6 +49,67 @@ export const LinkShownOnce: Story = {
 export const Roles: Story = { parameters: at('ADM_ORG_ROL') };
 export const NewRole: Story = { parameters: at('ADM_ORG_ROL_new') };
 export const Role: Story = { parameters: at('ADM_ORG_ROL_3') };
+/** The box of an area or group ticks what is below, and shows when that is only partly ticked. */
+export const RightsOfAnArea: Story = {
+  parameters: at('ADM_ORG_ROL_3'),
+  play: async ({ canvas }) => {
+    const box = (name: string) => canvas.getByRole('checkbox', { name });
+    await waitFor(() => expect(box('All rights in Master data')).toBeVisible());
+    await expect(box('All rights in Administration')).not.toBeChecked();
+    await userEvent.click(canvas.getByTestId('right-user:write'));
+    await expect(canvas.getByTestId('right-user:read')).toBeChecked();
+    await expect(box('All rights in Administration')).toBePartiallyChecked();
+    await expect(box('All rights in Organisation')).toBePartiallyChecked();
+    await expect(box('All rights in System')).not.toBeChecked();
+    // By keyboard, and what was ticked partly becomes ticked.
+    box('All rights in Organisation').focus();
+    await userEvent.keyboard(' ');
+    await expect(box('All rights in Organisation')).toBeChecked();
+    await expect(box('All rights in Organisation')).toHaveFocus();
+    await expect(canvas.getByTestId('right-office:write')).toBeChecked();
+    await expect(canvas.getByTestId('right-option:read')).not.toBeChecked();
+    await userEvent.click(box('All rights in Administration'));
+    await expect(canvas.getByTestId('right-option:write')).toBeChecked();
+    await userEvent.click(box('All rights in Administration'));
+    await expect(canvas.getByTestId('right-office:read')).not.toBeChecked();
+    await expect(canvas.getByTestId('right-partner:write')).toBeChecked();
+  },
+};
+/** This user cannot open the options and lists, so nothing says where those stand in the menu. They come last, and are ticked one by one. */
+export const RightsOutsideTheMenu: Story = {
+  parameters: { ...at('ADM_ORG_ROL_3'), backend: { ...ADMINISTRATION, 'GET /context': ok({ ...ADMINISTRATOR, programs: ADMINISTRATOR.programs.filter(({ group }) => group.code !== 'SYS') }) } },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('checkbox', { name: 'All rights in Administration' })).toBeVisible());
+    await expect(canvas.queryByRole('checkbox', { name: 'All rights in System' })).toBeNull();
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'All rights in Administration' }));
+    await expect(canvas.getByTestId('right-user:write')).toBeChecked();
+    await expect(canvas.getByTestId('right-option:read')).not.toBeChecked();
+  },
+};
+/** A colleague was faster. Their version comes after a question, and what was typed goes. */
+const faster = { asked: 0 };
+export const RoleChangedMeanwhile: Story = {
+  beforeEach: () => { faster.asked = 0; },
+  parameters: {
+    ...at('ADM_ORG_ROL_3'),
+    backend: {
+      ...ADMINISTRATION,
+      'GET /roles/3/controls': () => { const table = OPERATOR_RIGHTS; return ok(faster.asked++ === 0 ? table : { ...table, role: { ...table.role, name: 'Operation, renamed', version: 2 } }); },
+      'PUT /roles/3/controls': refusal(409, 'staleVersion', 'Someone else changed this record. Reload it and try again.'),
+    } satisfies Backend,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('right-user:write'));
+    await userEvent.click(canvas.getByTestId('action-submit'));
+    await userEvent.click(await canvas.findByTestId('action-confirm'));
+    await userEvent.click(await canvas.findByTestId('action-reload'));
+    await userEvent.click(await canvas.findByTestId('action-confirm'));
+    await waitFor(() => expect(canvas.getByTestId('field-name')).toHaveValue('Operation, renamed'));
+    await expect(canvas.getByTestId('right-user:write')).not.toBeChecked();
+    await expect(canvas.getByTestId('right-partner:write')).toBeChecked();
+    await expect(canvas.queryByTestId('action-reload')).toBeNull();
+  },
+};
 export const SystemRole: Story = { parameters: at('ADM_ORG_ROL_2') };
 
 export const Options: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { ACTIVITIES, AUDIT } from './activities';
 import { ok, refusal } from './data';
 import { at, ScreenInShell } from './ScreenInShell';
@@ -17,17 +17,19 @@ export const SecondPage: Story = { parameters: { ...at('ADM_LOG_ACT', { page: '2
 export const Loading: Story = { parameters: answering('never') };
 export const Failed: Story = { parameters: answering(refusal(500, 'internal', 'Something went wrong. Please try again.')) };
 
+/** The tab fades in, so what is there already is not visible yet. */
+const sees = (canvas: { getByText: (text: string) => HTMLElement }, text: string) => waitFor(() => expect(canvas.getByText(text)).toBeVisible());
 export const Saved: Story = {
   parameters: at('ADM_LOG_ACT', { open: '4' }),
-  play: async ({ canvas }) => { await expect(await canvas.findByText('Delta Freight Forwarding JSC')).toBeVisible(); },
+  play: async ({ canvas }) => { await sees(canvas, 'Delta Freight Forwarding JSC'); },
 };
 export const Refused: Story = {
   parameters: at('ADM_LOG_ACT', { open: '5' }),
-  play: async ({ canvas }) => { await expect(await canvas.findByText('This action changed no data.')).toBeVisible(); },
+  play: async ({ canvas }) => { await sees(canvas, 'This action changed no data.'); },
 };
 export const RefusedSignIn: Story = {
   parameters: at('ADM_LOG_ACT', { open: '2' }),
-  play: async ({ canvas }) => { await expect(await canvas.findByText('203.0.113.7')).toBeVisible(); },
+  play: async ({ canvas }) => { await sees(canvas, '203.0.113.7'); },
 };
 export const ActionLoading: Story = { parameters: { ...at('ADM_LOG_ACT', { open: '4' }), backend: { ...AUDIT, 'GET /activities/4': 'never' } } };
 export const ActionMissing: Story = {

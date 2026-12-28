@@ -37,6 +37,7 @@ export const Checkboxes: Story = {
       <div className="flex items-center gap-2"><Checkbox id="a" defaultChecked /><Label htmlFor="a">Insured</Label></div>
       <div className="flex items-center gap-2"><Checkbox id="b" /><Label htmlFor="b">Dangerous goods</Label></div>
       <div className="flex items-center gap-2"><Checkbox id="c" disabled /><Label htmlFor="c">Not available</Label></div>
+      <div className="flex items-center gap-2"><Checkbox id="d" indeterminate /><Label htmlFor="d">Some of what is below</Label></div>
     </div>
   ),
 };
