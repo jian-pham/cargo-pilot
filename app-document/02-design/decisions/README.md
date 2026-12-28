@@ -36,9 +36,9 @@ The file of a decision has its exact status. This table is the overview.
 | [0027](0027-storybook.md) | Designs are kept in Storybook | Yes | Yes |
 | [0028](0028-names-by-language.md) | A main name, and others by language in one column | Yes | Yes |
 | [0029](0029-languages-by-configuration.md) | The backend's configuration has the list of languages | Yes | Yes |
-| [0030](0030-a-table-is-saved-as-a-whole.md) | A table is edited cell by cell and saved as a whole | Yes | One screen, customers |
+| [0030](0030-a-table-is-saved-as-a-whole.md) | A table is edited cell by cell and saved as a whole | Yes | Yes |
 | [0031](0031-the-page-of-a-program-is-data.md) | Which page a program opens is set in the database | Superseded by 0033 | No |
 | [0032](0032-the-url-of-a-program.md) | The address shows the url of a program, not its code | Yes | Yes |
 | [0033](0033-the-page-is-found-by-the-code.md) | The page is found by the code, and every code can be changed | Yes | Yes |
 | [0034](0034-buttons-are-data.md) | The buttons of a screen are data, their functions are source | Yes | Yes |
-| [0035](0035-one-way-to-save.md) | Every record is saved the same way, with a before and an after | Yes | The frame, for partners and locations |
+| [0035](0035-one-way-to-save.md) | Every record is saved the same way, with a before and an after | Yes | Yes, but for programs |

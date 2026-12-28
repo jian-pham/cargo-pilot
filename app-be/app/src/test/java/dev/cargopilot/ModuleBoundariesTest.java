@@ -196,8 +196,8 @@ class ModuleBoundariesTest {
                         && Set.of("save", "saveAll", "saveAndFlush", "saveAllAndFlush", "flush").contains(call.getTarget().getName())))
                 .map(JavaClass::getSimpleName).collect(Collectors.toCollection(TreeSet::new));
         assertThat(writers).containsExactlyInAnyOrder(
-                // Still to be moved.
-                "AdministratorServiceImpl", "PackageServiceImpl", "ProgramServiceImpl", "RoleServiceImpl",
+                // Does not fit the frame: its rows are found by a code that the same save may change, and may be of a program that is not stored yet.
+                "ProgramServiceImpl",
                 // Settings, the menu, companies, logs and jobs: not decided yet which of them count as business records.
                 "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupJob", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
                 "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",

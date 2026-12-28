@@ -1,7 +1,6 @@
 package dev.cargopilot.catalog.service.impl;
 
 import dev.cargopilot.catalog.constant.AuditAction;
-import dev.cargopilot.catalog.constant.CatalogError;
 import dev.cargopilot.catalog.dto.AdministratorChange;
 import dev.cargopilot.catalog.dto.AdministratorChanges;
 import dev.cargopilot.catalog.dto.AdministratorCreated;
@@ -15,21 +14,16 @@ import dev.cargopilot.catalog.entity.SystemRefreshToken;
 import dev.cargopilot.catalog.mapper.AdministratorMapper;
 import dev.cargopilot.catalog.repository.SystemAccountRepository;
 import dev.cargopilot.catalog.service.AdministratorService;
-import dev.cargopilot.common.error.CommonError;
-import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
-import dev.cargopilot.common.mapping.TextCleaner;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
+import dev.cargopilot.common.saving.Saves;
+import dev.cargopilot.common.saving.TableChanges;
 import dev.cargopilot.common.signin.PasswordLinks;
 import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.time.TimeMapper;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
+import java.util.stream.IntStream;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,14 +40,16 @@ class AdministratorServiceImpl implements AdministratorService {
     private final PasswordLinks links;
     private final AuditTrail audit;
     private final AdministratorMapper mapper;
+    private final Saves saves;
 
     AdministratorServiceImpl(SystemAccountRepository accounts, SignIn<SystemAccount, SystemRefreshToken> signIn, PasswordLinks links,
-            AuditTrail audit, AdministratorMapper mapper) {
+            AuditTrail audit, AdministratorMapper mapper, Saves saves) {
         this.accounts = accounts;
         this.signIn = signIn;
         this.links = links;
         this.audit = audit;
         this.mapper = mapper;
+        this.saves = saves;
     }
 
     @Override
@@ -68,92 +64,35 @@ class AdministratorServiceImpl implements AdministratorService {
 
     @Override
     @Transactional(CATALOG)
-    public AdministratorCreated create(NewAdministrator request) {
-        var account = accounts.saveAndFlush(new SystemAccount(request.loginId(), TextCleaner.clean(request.displayName())));
-        var link = link(account);
-        audit.add(AuditAction.CREATE_ADMINISTRATOR, null, null, AuditTrail.Administrator.of(account));
-        // Flushed again, because the link is a change too and the answer carries the version.
-        return new AdministratorCreated(mapper.toResponse(accounts.saveAndFlush(account)), link.link(), link.expiresAt());
+    public AdministratorCreated create(NewAdministrator request, String caller) {
+        var steps = steps(caller, true);
+        return created(saves.create(steps, request), steps.links().getFirst());
     }
 
     @Override
     @Transactional(CATALOG)
     public AdministratorResponse change(long id, AdministratorChange request, String caller) {
-        var active = accounts.findActiveForUpdate();
-        var account = existing(id);
-        Problem.checkVersion(request.version(), account.getVersion());
-        boolean stops = account.isActive() && !request.active();
-        if (stops && account.getLoginId().equals(caller)) {
-            throw Problem.of(CatalogError.OWN_ACCOUNT, "nobody makes their own account inactive");
-        }
-        if (stops && active.size() == 1) {
-            throw Problem.of(CommonError.LAST_ADMINISTRATOR, account.getLoginId() + " is the last active administrator");
-        }
-        return change(account, request.displayName(), request.active());
+        return mapper.toResponse(saves.change(steps(caller, true), id, request.version(),
+                new ChangedAdministrator(id, request.displayName(), request.active(), request.version())));
     }
 
     @Override
     @Transactional(CATALOG)
     public AdministratorsSaved save(AdministratorChanges body, String caller) {
-        var active = accounts.findActiveForUpdate();
-        var known = new HashMap<Long, SystemAccount>();
-        // In one order, so that two tables cannot block each other.
-        body.changed().stream().map(ChangedAdministrator::id).distinct().sorted()
-                .forEach(id -> accounts.findForUpdate(id).ifPresent(account -> known.put(id, account)));
-        check(body, known, active.size(), caller);
-        var added = body.added().stream().map(this::create).toList();
-        var changed = body.changed().stream().map(row -> change(known.get(row.id()), row.displayName(), row.active())).toList();
-        return new AdministratorsSaved(added, changed);
+        var steps = steps(caller, false);
+        var saved = saves.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
+        int added = body.added().size();
+        return new AdministratorsSaved(IntStream.range(0, added).mapToObj(i -> created(saved.get(i), steps.links().get(i))).toList(),
+                saved.stream().skip(added).map(mapper::toResponse).toList());
     }
 
-    /** Before anything is written, so that one answer names every row that is wrong. */
-    private void check(AdministratorChanges body, Map<Long, SystemAccount> known, int active, String caller) {
-        var wrong = new ArrayList<FieldError>();
-        var used = new HashSet<>(accounts.findLoginIds(body.added().stream().map(NewAdministrator::loginId).toList()));
-        for (int i = 0; i < body.added().size(); i++) {
-            if (!used.add(body.added().get(i).loginId())) {
-                wrong.add(FieldError.of("added[" + i + "].loginId", FieldError.IN_USE));
-            }
-        }
-        var stale = new ArrayList<FieldError>();
-        var seen = new HashSet<Long>();
-        var stopped = new ArrayList<String>();
-        for (int i = 0; i < body.changed().size(); i++) {
-            var row = body.changed().get(i);
-            var account = known.get(row.id());
-            if (account == null || !seen.add(row.id())) {
-                wrong.add(FieldError.of("changed[" + i + "].id", FieldError.INVALID));
-            } else if (account.getVersion() != row.version()) {
-                stale.add(FieldError.of("changed[" + i + "].version", FieldError.STALE));
-            } else if (account.isActive() && !row.active()) {
-                String field = "changed[" + i + "].active";
-                if (account.getLoginId().equals(caller)) {
-                    wrong.add(FieldError.of(field, CatalogError.OWN_ACCOUNT.code()));
-                } else {
-                    stopped.add(field);
-                }
-            }
-        }
-        // Somebody who becomes active with this save does not count: they may never have chosen a password.
-        if (stopped.size() >= active) {
-            stopped.forEach(field -> wrong.add(FieldError.of(field, CommonError.LAST_ADMINISTRATOR.code())));
-        }
-        if (!wrong.isEmpty()) {
-            throw Problem.fields(wrong);
-        }
-        if (!stale.isEmpty()) {
-            throw Problem.stale(stale);
-        }
+    /** Locks the active accounts first, so that two administrators cannot make each other inactive. */
+    private AdministratorSave steps(String caller, boolean alone) {
+        return new AdministratorSave(accounts, signIn, audit, this::link, caller, accounts.findActiveForUpdate().size(), alone);
     }
 
-    private AdministratorResponse change(SystemAccount account, String displayName, boolean active) {
-        if (account.isActive() && !active) {
-            signIn.endAll(account);
-        }
-        var before = AuditTrail.Administrator.of(account);
-        account.change(TextCleaner.clean(displayName), active);
-        audit.add(AuditAction.CHANGE_ADMINISTRATOR, null, before, AuditTrail.Administrator.of(account));
-        return mapper.toResponse(accounts.saveAndFlush(account));
+    private AdministratorCreated created(SystemAccount account, PasswordLinkResponse link) {
+        return new AdministratorCreated(mapper.toResponse(account), link.link(), link.expiresAt());
     }
 
     @Override

@@ -108,7 +108,10 @@ Suspending and activating a customer is a save of its state; its companies are s
 The frame itself checks that a record gets only a choice which its list offers.
 
 **Not built:** a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it.
-**Still saved the older way:** administrators, packages, programs and roles, and what the list in `ModuleBoundariesTest` calls undecided. Administrators and packages have a table that would fit the frame.
+Administrators, packages and roles, since 2026-12-28. The link of a new administrator is made in step 4, as that of a user. A role is deleted by its service, because the frame deletes only in a table.
+**Not moved: programs.** The frame finds a row by its id and version. A row of that table is found by its code, which the same save may change, two programs may change codes with each other, and a
+row may be of a program that is only reserved and not stored yet. Bending the frame for this one table would make it harder for all others.
+**Still saved the older way:** what the list in `ModuleBoundariesTest` calls undecided.
 **Rules in a table** count for every row, but no table declares fields yet, so only a test proves it. Users and offices take no rules on purpose ([Logic](../logic.md#not-in-this-version)).
 
 ## Order of work

@@ -17,7 +17,7 @@ public interface AdministratorService {
     AdministratorResponse get(long id);
 
     /** Without a password. The answer has the link to choose one. */
-    AdministratorCreated create(NewAdministrator request);
+    AdministratorCreated create(NewAdministrator request, String caller);
 
     /** Making somebody inactive ends their sessions. Never the caller, and never the last active one. */
     AdministratorResponse change(long id, AdministratorChange request, String caller);

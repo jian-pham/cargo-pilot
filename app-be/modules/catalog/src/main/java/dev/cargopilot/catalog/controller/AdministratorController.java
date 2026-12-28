@@ -46,8 +46,8 @@ class AdministratorController {
     @PostMapping
     @Once
     @ResponseStatus(HttpStatus.CREATED)
-    Envelope<AdministratorCreated> create(@Valid @RequestBody NewAdministrator body) {
-        return Envelope.of(administrators.create(body));
+    Envelope<AdministratorCreated> create(@Valid @RequestBody NewAdministrator body, RequestContext caller) {
+        return Envelope.of(administrators.create(body, caller.loginId()));
     }
 
     @PostMapping("/changes")
