@@ -95,6 +95,12 @@ export function parseNth(search: string): number {
   return /^[1-9]\d?$/.test(i) ? Number(i) : 1;
 }
 
+/** The search of a tab as it is first opened: no filter, page or open record. It stays the same copy, and a new record that copies another one still does. */
+export function startSearch(search: string): string {
+  const from = parseCopied(search);
+  return withNth(from ? `?from=${from}` : '', parseNth(search));
+}
+
 /** What makes two addresses the same tab: {tab}, and which copy of it. */
 export const tabId = (tab: string, search: string) => tab + withNth('', parseNth(search));
 

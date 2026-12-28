@@ -60,7 +60,7 @@ The same on both sites: `common/tabs/TabHost.tsx`, which gets the screens from `
 | Closing a tab, reloading, signing out, or changing account or language asks first when something is not saved. Every form reports itself through `Frame` | Built |
 | Tabs change places by dragging, or with Ctrl+Shift+Left and Right on the tab. The order survives a reload | Built |
 | The right button on a tab: refresh, duplicate, close, close the others, those to the left, those to the right, or all. One question for all tabs with unsaved text, in the first of them or in the one that is shown | Built |
-| Refresh loads the data of that tab's screen again and draws it anew. The other tabs are not touched | Built |
+| Refresh starts the tab over, as if it was just opened: search, filters, page, open record and typed text go, and everything its screen reads is loaded again. It stays the same record or copy. The other tabs keep their screen and text | Built |
 | The screen of a tab fades in within 200 ms when it is shown, and the line above its name grows ([Animations](#animations)) | Built |
 | Two new records of one kind at once: `ADM_ORG_ROL_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 

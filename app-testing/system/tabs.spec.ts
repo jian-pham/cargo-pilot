@@ -80,6 +80,24 @@ test('the keys go through the tabs, load one again and close it', async ({ page 
   await expect(page).toHaveURL('/system/en/packages');
 });
 
+test('refreshing starts a page over, without its search, its text and its open record', async ({ page }) => {
+  await open(page, '/system/en/customers?q=demo');
+  await page.getByTestId('action-new').click();
+  await typeInto(page, 'new-1', 'name', 'Half typed');
+  await choose(page, 'customers', 'refresh');
+  await page.getByTestId('action-confirm').click();
+  await expect(page).toHaveURL('/system/en/customers');
+  await expect(shown(page).getByTestId('search')).toHaveValue('');
+  await expect(shown(page).locator('[data-row-id]').first()).toBeVisible();
+  await expect(cell(page, 'new-1', 'name')).toHaveCount(0);
+
+  await open(page, '/system/en/starting-roles?open=ACCOUNTANT');
+  await expect(page.getByTestId('record-panel')).toBeVisible();
+  await choose(page, 'starting-roles', 'refresh');
+  await expect(page).toHaveURL('/system/en/starting-roles');
+  await expect(page.getByTestId('record-panel')).toHaveCount(0);
+});
+
 test('a question covers its own tab only', async ({ page }) => {
   await open(page, '/system/en/starting-roles?open=ACCOUNTANT');
   await page.getByTestId('action-edit').click();

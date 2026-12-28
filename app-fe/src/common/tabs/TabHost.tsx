@@ -1,11 +1,12 @@
 'use client';
-import { useQueryClient } from '@tanstack/react-query';
+import { type Query, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { Notice } from '@/common/components/Notice';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { Loading } from '@/common/components/Loading';
 import { noteScreen } from '@/common/failures/actions';
-import { parseNth, tabId } from '@/common/navigation/address';
+import { parseNth, startSearch, tabId } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import { HomeContext, TabContext, type TabPlace } from '@/common/navigation/tab-context';
 import { copyTab, MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
@@ -26,8 +27,6 @@ export type TabSite = {
   title: (tab: Tab) => string;
   /** The code under which the settings of a screen are kept, or null. */
   screen: (path: string) => string | null;
-  /** Makes the tab ask for its data again. It is drawn anew after that. */
-  reload: (tab: Tab) => void;
   draw: (tab: Tab) => ReactNode;
 };
 
@@ -41,6 +40,12 @@ type Props = {
 
 /** A question that waits in the tab `host`. `keys` are the tabs that it is about, `unsaved` those of them whose text would be lost. */
 type Asking = { host: string; action: 'close' | 'refresh'; keys: string[]; unsaved: string[]; names: string[] };
+
+/**
+ * A tab that starts over. Its screen is taken away first, which tells what it had loaded: `readers` is how many places read each answer before.
+ * `left` is the address that it leaves, or null when that stays.
+ */
+type Renewing = { key: string; left: string | null; readers: Map<Query, number> };
 
 const idOf = (tab: Tab) => tabId(tab.path, tab.search);
 
@@ -60,6 +65,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const here = tabId(path, search);
   const isHere = (tab: Tab) => idOf(tab) === here;
   const [asking, setAsking] = useState<Asking[]>([]);
+  const [renewing, setRenewing] = useState<Renewing | null>(null);
   const known = site.isKnown(path);
   const allowed = known && site.isAllowed(path);
 
@@ -106,6 +112,20 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
     }
   }, [path, search, here, tabs, ready, allowed, set, nav]);
 
+  // The address follows a moment later. Drawn before that, the screen would ask for what it showed last.
+  const waits = renewing !== null && renewing.left === path + search;
+  useEffect(() => {
+    if (!renewing || waits) return;
+    // Here the old screen is gone. What nobody reads any more is forgotten, so that no form starts from an old answer.
+    client.removeQueries({ type: 'inactive' });
+    // What another tab reads too is loaded in place, before this one is drawn: that tab keeps its screen and its text.
+    const shared = (query: Query) => query.getObserversCount() < (renewing.readers.get(query) ?? 0);
+    void client.invalidateQueries({ predicate: shared }).then(() => {
+      set(useTabs.getState().tabs.map((tab) => (tab.key === renewing.key ? { ...tab, key: newTab(tab.path).key } : tab)));
+      setRenewing((now) => (now === renewing ? null : now));
+    });
+  }, [renewing, waits, client, set]);
+
   function title(tab: Tab) {
     const nth = parseNth(tab.search);
     return site.title(tab) + (nth > 1 ? ` (${nth})` : '');
@@ -124,19 +144,20 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
     set(rest.length ? rest : [newTab(site.home)]);
   }
 
-  /** Loads the data of this tab again and draws its screen anew. The other tabs stay as they are. */
-  function refresh([key]: string[]) {
+  /** Loads all data of this tab again and draws its screen anew, with this search. The other tabs stay as they are. */
+  function renew(key: string | undefined, searchOf: (search: string) => string) {
     const tab = tabs.find((other) => other.key === key);
-    if (!tab || !site.isKnown(tab.path)) return;
-    site.reload(tab);
-    set(tabs.map((other) => (other === tab ? { ...tab, key: newTab(tab.path).key } : other)));
+    if (!tab || renewing || !site.isKnown(tab.path)) return;
+    const active = isHere(tab);
+    const next = searchOf(active ? search : tab.search);
+    const moves = active && next !== search;
+    setRenewing({ key: tab.key, left: moves ? path + search : null, readers: new Map(client.getQueryCache().getAll().map((query) => [query, query.getObserversCount()])) });
+    set(tabs.map((other) => (other === tab ? { ...tab, search: next } : other)));
+    if (moves) nav.replace(tab.path + next);
   }
 
-  /** After a crash. What the failed screen had loaded goes first: drawn from the same data, it would fail again. No other tab uses it. */
-  function openAgain(tab: Tab) {
-    client.removeQueries({ type: 'inactive' });
-    refresh([tab.key]);
-  }
+  /** As if the tab was just opened: without its search, filters, open record and text. */
+  const refresh = ([key]: string[]) => renew(key, startSearch);
 
   /** The same address in one more tab, beside the first, which is then shown. */
   function duplicate(tab: Tab) {
@@ -180,7 +201,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
       {known && !allowed && !shown.some(isHere) && <div className="min-h-0 flex-1 overflow-auto p-6">{forbidden}</div>}
       {shown.map((tab) => (
         <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>
-          <TabBoundary path={tab.path} onAgain={() => openAgain(tab)}>{site.draw(tab)}</TabBoundary>
+          {renewing?.key === tab.key ? <Loading /> : <TabBoundary path={tab.path} onAgain={() => renew(tab.key, (same) => same)}>{site.draw(tab)}</TabBoundary>}
           <LeaveQuestion asking={asking.find(({ host }) => host === tab.key)} onCancel={() => forget(tab.key)} onConfirm={agree} />
         </TabPanel>
       ))}

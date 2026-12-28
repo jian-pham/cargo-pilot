@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { chooseInMenu, openScreen, signIn } from './session';
+import { chooseInMenu, openRow, openScreen, search, signIn } from './session';
 
 /** Also while a question is open, which hides them from screen readers. */
 const names = (page: Page) => page.getByRole('tab', { includeHidden: true }).evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
@@ -102,6 +102,42 @@ test('refreshing loads one tab again and leaves the others alone', async ({ page
   await page.getByTestId('action-confirm').click();
   await page.getByTestId('tab-ADM_ORG_ROL_new').click();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+});
+
+test('refreshing starts a tab over: no search, no open record, and all its data again', async ({ page }) => {
+  await openScreen(page, 'ADM_ORG_USR', 'ADM');
+  await search(page, 'admin');
+  await expect(page).toHaveURL('/u/0/en/users?q=admin');
+  await openRow(page, 'admin');
+  await expect(page).toHaveURL(/open=\d+/);
+  await page.waitForLoadState('networkidle');
+  const calls: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/api/')) calls.push(request.url().replace(/^.*\/api/, '')); });
+  await choose(page, 'ADM_ORG_USR', 'refresh');
+  await expect(page).toHaveURL('/u/0/en/users');
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByTestId('search')).toHaveValue('');
+  await expect.poll(() => calls.filter((call) => /^\/users(\?|$)/.test(call))).toHaveLength(1);
+  await expect.poll(() => calls.some((call) => call.startsWith('/user-limit'))).toBe(true);
+  expect(calls.join()).not.toContain('q=admin');
+});
+
+test('refreshing a record that is open twice leaves the text in the other tab', async ({ page }) => {
+  const name = page.locator('[role=tabpanel]:not([hidden])').getByRole('textbox', { name: 'Name' });
+  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await openRow(page, 'ACCOUNTANT');
+  await expect(page).toHaveURL(/roles\/\d+$/);
+  const id = page.url().split('/').at(-1)!;
+  const before = await name.inputValue();
+  await choose(page, `ADM_ORG_ROL_${id}`, 'duplicate');
+  await expect(page).toHaveURL(/i=2$/);
+  await name.fill('Typed in the copy');
+  await page.getByTestId(`tab-ADM_ORG_ROL_${id}`).click();
+  const loaded = page.waitForResponse((response) => response.url().includes(`/api/roles/${id}`));
+  await choose(page, `ADM_ORG_ROL_${id}`, 'refresh');
+  await loaded;
+  await expect(name).toHaveValue(before);
+  await page.getByTestId(`tab-ADM_ORG_ROL_${id}?i=2`).click();
+  await expect(name).toHaveValue('Typed in the copy');
 });
 
 test('a screen is open twice, each copy with its own search', async ({ page }) => {

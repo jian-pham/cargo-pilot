@@ -1,8 +1,6 @@
 'use client';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
-import { api } from '@/common/api/client';
 import type { ScreenButton } from '@/common/buttons/types';
 import { parseTab } from '@/common/navigation/address';
 import { CanSetUpProvider } from '@/common/settings/setup';
@@ -24,7 +22,6 @@ function canSetUp(code: string, programs: Program[]) {
 /** The screens of the modules in tabs, each as far as this user may use it. */
 export function TenantTabs({ context, ...address }: { context: AppContext; path: string; search: string; missing: ReactNode }) {
   const t = useTranslations('shell');
-  const client = useQueryClient();
   const { programs } = context;
   const mayBeSetUp = useCallback((code: string) => canSetUp(code, programs), [programs]);
   const programOf = (code: string | undefined) => context.programs.find((p) => p.code === code);
@@ -41,10 +38,6 @@ export function TenantTabs({ context, ...address }: { context: AppContext; path:
       return tab.title ?? (route?.page?.title ? t(route.page.title) : programOf(route?.code)?.name ?? (tab.path || t('home')));
     },
     screen: (path) => parseTab(path)?.code ?? null,
-    reload: (tab) => {
-      const route = matchRoute(tab.path, context.programs);
-      for (const { queryKey } of route?.page?.queries?.(api.get, route.id, tab.search) ?? []) void client.resetQueries({ queryKey, exact: true });
-    },
     draw: (tab) => <TabScreen tab={tab} programs={context.programs} />,
   };
   return <CanSetUpProvider value={mayBeSetUp}><TabHost site={site} forbidden={<ForbiddenScreen />} {...address} /></CanSetUpProvider>;
