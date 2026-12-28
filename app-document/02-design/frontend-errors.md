@@ -38,7 +38,7 @@ of this itself: `ReadFailure` for a list or a screen, `RecordFailure` for a reco
 | None: no answer | Error | The same, without a status |
 | None: a screen that is not built | A hammer, in grey | `StatePage` in its tab. Nothing went wrong, so there is no status |
 
-- A warning is what the user can solve, alone or with an administrator. `toneOf` in `common/api/http.ts` is the only place that decides.
+- A warning is what the user can solve, alone or with an administrator. `toneOf` in `common/api/failure.ts` is the only place that decides.
 - Each page says what happened and what to do, and has a way home. The words are in `messages`, those of a refused save come from the backend.
 - A screen the user may not open gets the page without a tab. When the right is taken away while the tab is open, the page is in the tab.
 - Each one is a story in the group "Failures" of the Storybook of the screens.

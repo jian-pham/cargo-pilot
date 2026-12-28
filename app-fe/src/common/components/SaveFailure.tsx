@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { useErrorText } from '@/common/api/errors';
-import { ApiFailure, statusOf, toneOf, traceOf } from '@/common/api/http';
+import { ApiFailure, statusOf, toneOf, traceOf } from '@/common/api/failure';
 import { RefusalContext } from '@/common/form/context';
 import { Button } from '@/common/ui/button';
 import { FieldError } from '@/common/ui/field';

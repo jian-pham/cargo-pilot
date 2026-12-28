@@ -2,7 +2,7 @@
 import { CircleAlertIcon, HammerIcon, TriangleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactElement, type ReactNode, useContext, useState } from 'react';
-import { statusOf, toneOf, traceOf } from '@/common/api/http';
+import { statusOf, toneOf, traceOf } from '@/common/api/failure';
 import { AppLink } from '@/common/navigation/links';
 import { HomeContext } from '@/common/navigation/tab-context';
 import { Button } from '@/common/ui/button';

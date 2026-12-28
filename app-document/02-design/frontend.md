@@ -141,7 +141,7 @@ System administrators have `/system/{lang}/{page}?{search}`, without an account 
 
 | Where | What it does |
 | --- | --- |
-| `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}`, `urlOfTab` and `tabOfUrl` turn it into what the address shows and back |
+| `common/navigation/address.ts` | The only file that knows the form; `tabName` and `parseTab` are the only ones that know `{tab}`, `urlOfTab` and `tabOfUrl` turn it into what the address shows and back. Its part for `{search}` is `search.ts`, imported only through it |
 | `common/navigation/urls.ts` | The urls of the programs of this user. One that is changed does not close the page that a user has open |
 | `shell/pages.ts` | **Says which page opens for which code.** `RECORD_PAGES` holds those of one record in a tab. `/system` has its own, `system/shell/pages.ts`, because the two sites share no pages |
 | `index.ts` in the folder of a page | The page: its component and what the server loads for it. |

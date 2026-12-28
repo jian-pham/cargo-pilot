@@ -20,7 +20,7 @@ export type Report = {
   browser: string;
 };
 
-export const REPORT_PATH = '/api/web-errors';
+const REPORT_PATH = '/api/web-errors';
 export const MOST_A_MINUTE = 10;
 export const MINUTE = 60_000;
 
@@ -34,7 +34,7 @@ export const sameError = ({ name, message, stack }: Pick<Report, 'name' | 'messa
 export function describe(error: unknown): Pick<Report, 'name' | 'message' | 'stack' | 'digest'> {
   if (!(error instanceof Error)) return { name: 'Error', message: cleanMessage(typeof error === 'string' ? error : ''), stack: [] };
   const { message, stack = '', name } = error;
-  // Those of an ApiFailure. Its class would bring the whole client of the backend into the page for when nothing works.
+  // Those of an ApiFailure, known by their shape: its class belongs to the client of the backend, which nothing here may need.
   const { digest, error: refusal } = error as { digest?: unknown; error?: { status?: number; code?: string } };
   // The stack begins with the message, which may itself look like a stack.
   const at = message ? stack.indexOf(message) : -1;

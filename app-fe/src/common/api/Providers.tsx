@@ -1,7 +1,7 @@
 'use client';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
-import { ApiFailure } from './http';
+import { ApiFailure } from './failure';
 
 const CACHE = 5 * 60_000;
 

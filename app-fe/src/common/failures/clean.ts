@@ -5,7 +5,7 @@ import { LANGUAGES } from '../navigation/address';
  * told from one of ours. So nothing is searched for such texts: only what is known to be ours passes, and the rest becomes `*`.
  * The browser cleans before it sends, and the server once more, because its address is open to anybody. Cleaning twice changes nothing.
  */
-export const LEFT_OUT = '(left out)';
+const LEFT_OUT = '(left out)';
 
 /** The sentences of browsers, React, axios and ourselves, and of each only the part that never holds a value. */
 const SENTENCES = [

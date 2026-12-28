@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { ApiFailure } from './http';
+import { ApiFailure } from './failure';
 
 /** Turns any failure of a call into text: the backend's own, or ours when no answer of the backend came back. */
 export function useErrorText() {

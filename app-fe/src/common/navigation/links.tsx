@@ -28,7 +28,7 @@ export function replaceAddress(address: string) {
 }
 
 /** A click that the page answers itself. With a key held down it is the browser's: a new tab or window. */
-export const isPlainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
+const isPlainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
 
 /**
  * Inside the app a target is `{tab}?{search}`, such as MDM_CMP_PTN_5, never /u/0/vi/partners/5. At /system it is `{page}?{search}`,
