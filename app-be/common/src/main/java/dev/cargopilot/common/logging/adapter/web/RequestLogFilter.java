@@ -1,7 +1,7 @@
 package dev.cargopilot.common.logging.adapter.web;
 
 import dev.cargopilot.common.logging.LogFields;
-import dev.cargopilot.common.logging.adapter.persistence.SqlTotals;
+import dev.cargopilot.common.logging.SqlTotals;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,17 +23,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 2)
-public class RequestLogFilter extends OncePerRequestFilter {
+class RequestLogFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(RequestLogFilter.class);
-
-    /** Called once the token is checked: from here on every line of this request names the company, the office and the user. A system administrator has only the last. */
-    public static void identify(String tenant, String office, String user) {
-        if (tenant != null) {
-            MDC.put(LogFields.TENANT, tenant);
-            MDC.put(LogFields.OFFICE, office);
-        }
-        MDC.put(LogFields.USER, user);
-    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -52,10 +43,7 @@ public class RequestLogFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
         } finally {
             print(request, response.getStatus(), (System.nanoTime() - start) / 1_000_000);
-            MDC.remove(LogFields.TENANT);
-            MDC.remove(LogFields.OFFICE);
-            MDC.remove(LogFields.USER);
-            MDC.remove(LogFields.FAILED_AT);
+            LogFields.forget();
         }
     }
 

@@ -36,7 +36,7 @@ public final class CallKey {
     }
 
     /** @return null when it is missing or no UUID. A short one could be guessed. */
-    static CallKey of(String sent, String loginId, String call) {
+    public static CallKey of(String sent, String loginId, String call) {
         String key = sent == null ? "" : sent.toLowerCase(Locale.ROOT);
         return UUID.matcher(key).matches() ? new CallKey(key, loginId, call) : null;
     }
@@ -58,7 +58,7 @@ public final class CallKey {
         return mac("request", request);
     }
 
-    boolean isSame(byte[] fingerprint, byte[] request) {
+    public boolean isSame(byte[] fingerprint, byte[] request) {
         return MessageDigest.isEqual(fingerprint, fingerprint(request));
     }
 
@@ -69,7 +69,7 @@ public final class CallKey {
         return ByteBuffer.allocate(nonce.length + sealed.length).put(nonce).put(sealed).array();
     }
 
-    byte[] open(byte[] sealed) {
+    public byte[] open(byte[] sealed) {
         return crypt(Cipher.DECRYPT_MODE, Arrays.copyOf(sealed, NONCE_BYTES), Arrays.copyOfRange(sealed, NONCE_BYTES, sealed.length));
     }
 

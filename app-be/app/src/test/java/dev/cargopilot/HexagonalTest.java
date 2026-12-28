@@ -29,7 +29,6 @@ class HexagonalTest {
     /** Not moved yet. Whoever moves one takes it off, and nothing is ever added. */
     private static final Set<String> PENDING = Set.of(
             "catalog",
-            "common",
             "master",
             "platform",
             "trial");

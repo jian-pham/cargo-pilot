@@ -1,7 +1,6 @@
 package dev.cargopilot.common.logging;
 
 import dev.cargopilot.common.error.Problem;
-import dev.cargopilot.common.logging.adapter.web.RequestLogFilter;
 import dev.cargopilot.common.logging.config.LoggingProperties;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;

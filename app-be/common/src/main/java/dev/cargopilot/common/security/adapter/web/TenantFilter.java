@@ -3,7 +3,7 @@ package dev.cargopilot.common.security.adapter.web;
 import dev.cargopilot.common.error.ApiErrors;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.history.Callers;
-import dev.cargopilot.common.logging.adapter.web.RequestLogFilter;
+import dev.cargopilot.common.logging.LogFields;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.security.TokenClaims;
 import dev.cargopilot.common.security.port.PermissionLookup;
@@ -58,7 +58,7 @@ public class TenantFilter extends OncePerRequestFilter {
             return;
         }
         String tenant = token.getToken().getClaimAsString(TokenClaims.TENANT);
-        RequestLogFilter.identify(tenant, token.getToken().getClaimAsString(TokenClaims.OFFICE), token.getName());
+        LogFields.identify(tenant, token.getToken().getClaimAsString(TokenClaims.OFFICE), token.getName());
         try {
             TenantContext.call(tenant, () -> {
                 try {
@@ -103,7 +103,7 @@ public class TenantFilter extends OncePerRequestFilter {
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(now);
         SecurityContextHolder.setContext(context);
-        RequestLogFilter.identify(tenant, user.office(), token.getName());
+        LogFields.identify(tenant, user.office(), token.getName());
         callers.identify(now.getToken(), req);
         chain.doFilter(req, res);
     }

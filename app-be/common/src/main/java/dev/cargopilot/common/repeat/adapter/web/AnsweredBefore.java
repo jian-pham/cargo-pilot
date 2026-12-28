@@ -1,4 +1,4 @@
-package dev.cargopilot.common.repeat;
+package dev.cargopilot.common.repeat.adapter.web;
 
 /** Ends a repeated call before anything of it runs. It carries the first answer as it was sent. */
 final class AnsweredBefore extends RuntimeException {

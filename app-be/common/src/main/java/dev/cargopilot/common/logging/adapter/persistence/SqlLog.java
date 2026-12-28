@@ -1,5 +1,6 @@
 package dev.cargopilot.common.logging.adapter.persistence;
 
+import dev.cargopilot.common.logging.SqlTotals;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;

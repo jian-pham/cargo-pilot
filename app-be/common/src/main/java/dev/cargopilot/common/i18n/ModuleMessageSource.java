@@ -1,7 +1,5 @@
-package dev.cargopilot.common.i18n.config;
+package dev.cargopilot.common.i18n;
 
-import dev.cargopilot.common.i18n.Language;
-import dev.cargopilot.common.i18n.Languages;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -20,11 +18,11 @@ import org.springframework.core.io.support.PropertiesLoaderUtils;
  * The texts of every module, from messages/{language}/{module}.properties. Spring's own source would want the
  * language in the file name and each file listed by hand; here a module only adds its files.
  */
-public class ModuleMessageSource extends AbstractMessageSource {
+class ModuleMessageSource extends AbstractMessageSource {
     private final Languages languages;
     private final Map<Language, Map<String, String>> texts = new HashMap<>();
 
-    public ModuleMessageSource(Languages languages) {
+    ModuleMessageSource(Languages languages) {
         this.languages = languages;
         // Every text goes through MessageFormat, with or without values, so a quote is always written twice.
         setAlwaysUseMessageFormat(true);

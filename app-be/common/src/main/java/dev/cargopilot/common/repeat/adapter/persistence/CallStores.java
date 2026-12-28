@@ -1,6 +1,7 @@
 package dev.cargopilot.common.repeat.adapter.persistence;
 
 import dev.cargopilot.common.repeat.config.RepeatProperties;
+import dev.cargopilot.common.repeat.port.AnsweredCalls;
 import dev.cargopilot.common.tenancy.ModuleSchema;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.port.TenantRegistry;
@@ -17,7 +18,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 /** Every module's store, and what forgets the old keys. */
 @Component
-public class CallStores {
+public class CallStores implements AnsweredCalls {
     private static final Logger log = LoggerFactory.getLogger(CallStores.class);
     /** Has no controllers, so nothing of it is saved by a call. */
     private static final String COMMON = "common";
@@ -36,6 +37,7 @@ public class CallStores {
         this.properties = properties;
     }
 
+    @Override
     public CallStore of(String module) {
         var store = others.getOrDefault(module, ofCompanies.get(module));
         if (store == null) {

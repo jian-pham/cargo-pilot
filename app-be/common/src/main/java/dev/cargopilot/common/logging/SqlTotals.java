@@ -1,4 +1,4 @@
-package dev.cargopilot.common.logging.adapter.persistence;
+package dev.cargopilot.common.logging;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.context.request.RequestAttributes;
@@ -12,7 +12,7 @@ public class SqlTotals {
     private long millis;
 
     /** Work without a request, such as a scheduled job, has no line to print it on. */
-    static void add(long millis) {
+    public static void add(long millis) {
         var request = RequestContextHolder.getRequestAttributes();
         if (request == null) {
             return;

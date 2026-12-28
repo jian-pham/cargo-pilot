@@ -1,7 +1,5 @@
-package dev.cargopilot.common.i18n.config;
+package dev.cargopilot.common.i18n;
 
-import dev.cargopilot.common.i18n.Language;
-import dev.cargopilot.common.i18n.Languages;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;

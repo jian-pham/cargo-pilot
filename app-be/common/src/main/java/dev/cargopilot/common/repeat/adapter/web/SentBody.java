@@ -16,10 +16,10 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAd
 
 /** Keeps the body as it was sent. The object made of it cannot be compared: the order in its sets is another after a restart. */
 @ControllerAdvice
-public class SentBody extends RequestBodyAdviceAdapter {
+class SentBody extends RequestBodyAdviceAdapter {
     private static final String BODY = SentBody.class.getName();
 
-    public static byte[] ofThisCall() {
+    static byte[] ofThisCall() {
         byte[] body = (byte[]) RequestContextHolder.currentRequestAttributes().getAttribute(BODY, RequestAttributes.SCOPE_REQUEST);
         return body == null ? new byte[0] : body;
     }

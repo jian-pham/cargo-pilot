@@ -1,9 +1,10 @@
-package dev.cargopilot.common.repeat;
+package dev.cargopilot.common.repeat.adapter.web;
 
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
-import dev.cargopilot.common.repeat.adapter.persistence.CallStores;
-import dev.cargopilot.common.repeat.adapter.web.SentBody;
+import dev.cargopilot.common.repeat.CallKey;
+import dev.cargopilot.common.repeat.Once;
+import dev.cargopilot.common.repeat.port.AnsweredCalls;
 import java.lang.reflect.Method;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -31,15 +32,15 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 50)
 class OnceCalls {
-    static final String HEADER = "Idempotency-Key";
-    /** dev.cargopilot.{module}.controller */
+    private static final String HEADER = "Idempotency-Key";
+    /** dev.cargopilot.{module}.adapter.in.web */
     private static final int MODULE = 2;
 
-    private final CallStores stores;
+    private final AnsweredCalls answered;
     private final JsonMapper json;
 
-    OnceCalls(CallStores stores, JsonMapper json) {
-        this.stores = stores;
+    OnceCalls(AnsweredCalls answered, JsonMapper json) {
+        this.answered = answered;
         this.json = json;
     }
 
@@ -51,18 +52,18 @@ class OnceCalls {
             throw Problem.of(CommonError.IDEMPOTENCY_KEY_MISSING, "this call needs the header " + HEADER + " with a UUID");
         }
         Method method = ((MethodSignature) call.getSignature()).getMethod();
-        var store = stores.of(method.getDeclaringClass().getPackageName().split("\\.")[MODULE]);
+        var calls = answered.of(method.getDeclaringClass().getPackageName().split("\\.")[MODULE]);
         byte[] body = SentBody.ofThisCall();
-        return store.inTransaction(() -> {
-            if (!store.begin(key, body)) {
-                var first = store.find(key);
+        return calls.inTransaction(() -> {
+            if (!calls.begin(key, body)) {
+                var first = calls.find(key);
                 if (!key.isSame(first.request(), body)) {
                     throw Problem.of(CommonError.SAVED_BEFORE, "the key was used before, with another request");
                 }
                 throw new AnsweredBefore(first.status(), key.open(first.answer()));
             }
             Object answer = proceed(call);
-            store.finish(key, statusOf(method), json.writeValueAsBytes(answer));
+            calls.finish(key, statusOf(method), json.writeValueAsBytes(answer));
             return answer;
         });
     }
