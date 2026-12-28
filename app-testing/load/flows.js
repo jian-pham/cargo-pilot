@@ -137,12 +137,14 @@ export function read(data) {
   if (answered(record, 200, 'record')) belongs([record.json('data.name')], tenant);
 }
 
+/** A call that creates needs a key of its own (ADR 0023). `crypto.randomUUID` is part of k6. */
+const creating = (params) => ({ ...params, headers: { ...params.headers, 'Idempotency-Key': crypto.randomUUID() } });
 const newCode = () => `K6-${Date.now().toString(36)}-${__VU}-${__ITER}`.toUpperCase().slice(0, 20);
 const newPartner = (tenant) => JSON.stringify({ code: newCode(), name: `Made by a load test (${tenant})`, active: false, version: 0 });
 
 export function create(data) {
   const tenant = tenantNow();
-  answered(http.post(`${API}/api/partners`, newPartner(tenant), bearer(tokenOf(data, tenant, 'admin'), MEASURED)), 201, 'create');
+  answered(http.post(`${API}/api/partners`, newPartner(tenant), creating(bearer(tokenOf(data, tenant, 'admin'), MEASURED))), 201, 'create');
 }
 
 export function change(data) {
@@ -162,7 +164,7 @@ export function change(data) {
 
 export function ssr(data) {
   const tenant = tenantNow();
-  const page = http.get(`${WEB}/u/0/en/MDM_CMP_PTN`, { headers: { Cookie: `cp_access_0=${tokenOf(data, tenant, 'viewer')}` }, tags: MEASURED });
+  const page = http.get(`${WEB}/u/0/en/partners`, { headers: { Cookie: `cp_access_0=${tokenOf(data, tenant, 'viewer')}` }, tags: MEASURED });
   if (!answered(page, 200, 'page')) return;
   check(page, { 'page holds data': (r) => r.body.includes(`Blue Ocean Garments (cargopilot_${tenant})`) });
   belongs([page.body], tenant);
@@ -172,7 +174,7 @@ export function ssr(data) {
 export function stale(data) {
   const tenant = tenantNow();
   const token = tokenOf(data, tenant, 'admin');
-  const made = http.post(`${API}/api/partners`, newPartner(tenant), bearer(token));
+  const made = http.post(`${API}/api/partners`, newPartner(tenant), creating(bearer(token)));
   if (!answered(made, 201, 'create for two')) return;
   const { id, code, version } = made.json('data');
   const save = (name) => ({

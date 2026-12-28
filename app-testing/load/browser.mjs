@@ -39,7 +39,7 @@ do {
   await tab.addInitScript(() => {
     new PerformanceObserver((list) => { window.largest = list.getEntries().at(-1).startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
   });
-  await tab.goto('/u/0/en/MDM_CMP_PTN');
+  await tab.goto('/u/0/en/partners');
   await tab.locator('[data-ready=true]').waitFor();
   await tab.getByText('BLUEOCEAN').first().waitFor();
   await tab.waitForTimeout(500);
