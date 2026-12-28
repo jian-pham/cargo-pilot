@@ -8,24 +8,38 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.test.util.TestPropertyValues;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The outbox may deliver an event more than once (ADR 0004). */
-class ShipmentMessageSenderTest {
+class ShipmentListenerTest {
     private static final byte[] BODY = "{\"shipmentNo\":\"S-1\"}".getBytes(StandardCharsets.UTF_8);
 
     @TempDir
     Path directory;
 
     private final String event = UUID.randomUUID().toString();
-    private ShipmentMessageSender sender;
+    private AnnotationConfigApplicationContext context;
+    private ShipmentListener listener;
 
     @BeforeEach
     void start() {
-        sender = new ShipmentMessageSender(directory, new JsonMapper());
+        context = new AnnotationConfigApplicationContext();
+        TestPropertyValues.of("cargopilot.edi.output-directory=" + directory).applyTo(context);
+        context.registerBean(JsonMapper.class, () -> new JsonMapper());
+        context.scan("dev.cargopilot.edi.adapter", "dev.cargopilot.edi.application");
+        context.refresh();
+        listener = context.getBean(ShipmentListener.class);
+    }
+
+    @AfterEach
+    void stop() {
+        context.close();
     }
 
     private List<String> waitingForThePartner() throws IOException {
@@ -36,16 +50,16 @@ class ShipmentMessageSenderTest {
 
     @Test
     void aRepeatedEventMakesOneFile() throws IOException {
-        sender.onShipmentConfirmed(BODY, event, "acme");
-        sender.onShipmentConfirmed(BODY, event, "acme");
+        listener.onShipmentConfirmed(BODY, event, "acme");
+        listener.onShipmentConfirmed(BODY, event, "acme");
         assertThat(waitingForThePartner()).containsExactly(event + ".txt");
     }
 
     @Test
     void aRepeatedEventIsNotSentAgainAfterThePartnerTookTheFile() throws IOException {
-        sender.onShipmentConfirmed(BODY, event, "acme");
+        listener.onShipmentConfirmed(BODY, event, "acme");
         Files.delete(directory.resolve("acme").resolve(event + ".txt"));
-        sender.onShipmentConfirmed(BODY, event, "acme");
+        listener.onShipmentConfirmed(BODY, event, "acme");
         assertThat(waitingForThePartner()).isEmpty();
     }
 }
