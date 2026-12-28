@@ -1,4 +1,4 @@
-package dev.cargopilot.gateway.config;
+package dev.cargopilot.gateway.adapter.token;
 
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -8,7 +8,8 @@ import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
-import dev.cargopilot.gateway.adapter.web.AccessFilter;
+import dev.cargopilot.gateway.application.port.out.AccessTokens;
+import dev.cargopilot.gateway.config.GatewayProperties;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
@@ -27,10 +28,7 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 @Configuration
-public class TokenConfig {
-    public static final String AUDIENCE = "cargopilot-api";
-    public static final String SYSTEM_AUDIENCE = "cargopilot-system";
-
+class TokenConfig {
     /** Keys are fetched at the first token, not at startup, and again when a token names a key that is not known. */
     @Bean
     JwtDecoder jwtDecoder(GatewayProperties properties) throws MalformedURLException {
@@ -59,12 +57,12 @@ public class TokenConfig {
         return decoder;
     }
 
-    /** A company's user names a company, a system administrator none. Which calls each may make is in AccessFilter. */
+    /** A company's user names a company, a system administrator none. Which calls each may make is decided by the application. */
     private static boolean isOfOneKind(Jwt jwt) {
-        if (List.of(SYSTEM_AUDIENCE).equals(jwt.getAudience())) {
+        if (List.of(AccessTokens.SYSTEM_AUDIENCE).equals(jwt.getAudience())) {
             return !jwt.hasClaim("tenant");
         }
-        return List.of(AUDIENCE).equals(jwt.getAudience()) && jwt.getClaim("tenant") instanceof String tenant && !tenant.isBlank();
+        return List.of(AccessTokens.AUDIENCE).equals(jwt.getAudience()) && jwt.getClaim("tenant") instanceof String tenant && !tenant.isBlank();
     }
 
     private static OAuth2TokenValidator<Jwt> present(String claim) {
