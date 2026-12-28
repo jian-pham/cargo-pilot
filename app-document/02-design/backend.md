@@ -77,7 +77,7 @@ A test fails when a class is in another package, or when an arrow goes another w
 Every business record goes through `Saves` ([ADR 0035](decisions/0035-one-way-to-save.md)). `LocationSave` is the example.
 
 1. A class `{Record}Save` in `service.impl`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
-2. `create` and `change` copy and fill in, and refuse nothing. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
+2. `create` and `change` copy and fill in, and refuse nothing. `calculate` works out what follows from that, after the rules filled in; it leaves alone what is still wrong. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
 3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
 4. `fields()` when the system administrator may set [rules](logic.md) for it: a `RecordFields` with the program, the request and every field that a rule can ask. Give the setter only for a field that a rule may fill in.
    Then the label of each field in `messages/*/system/programButtons.json`, which buttons use too.
@@ -98,6 +98,18 @@ A button of a screen calls a function that the page declares ([Buttons](buttons.
 4. In the frontend the code, in `functions` of `PageButtons` or `useRowButtons`, and its text in `messages/*/system/programButtons.json`.
 
 `node scripts/spec-check.mjs` says what of the fourth is missing.
+
+## Add a logic option
+
+Only when no other home fits: the table in [ADR 0036](decisions/0036-logic-options.md#decision).
+
+1. A constant in `constant/{Subject}Logic` of the module, by `LogicOption.choice` or `LogicOption.number`, and in the list of its `ModuleLogic` bean. The choices are an enum that names ways to work, never `YES` and `NO`.
+2. **One** class in `service.impl` for the decision, the only one that reads it, with `CompanyLogic.get`. Everything that needs the decision calls that class. A `switch` over the choices, without `default`.
+3. The record stores the choice it was made with, and a change of the record uses that one.
+4. Texts under `logic.{name}`, `logic.{name}.help` and `logic.{name}.{CHOICE}` in every language. The help says for which records it counts.
+5. A test of each choice in that class.
+
+`LogicOptionsTest` fails when 2 or 4 is missing. Removing a choice needs a migration of `catalog.tenant.logic`.
 
 ## Add a module
 

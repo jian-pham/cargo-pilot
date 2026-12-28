@@ -11,9 +11,12 @@ import dev.cargopilot.catalog.repository.SoldProgramRepository;
 import dev.cargopilot.catalog.repository.StandardMenuRepository;
 import dev.cargopilot.catalog.repository.SubscriptionRepository;
 import dev.cargopilot.catalog.repository.TenantRepository;
+import dev.cargopilot.common.logic.CompanyLogic;
+import dev.cargopilot.common.logic.LogicOption;
 import dev.cargopilot.common.rules.Rule;
 import dev.cargopilot.common.rules.RuleSource;
 import dev.cargopilot.common.tenancy.PackageUse;
+import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.TenantPackages;
 import dev.cargopilot.platform.api.AddedProgram;
 import dev.cargopilot.platform.api.MenuKind;
@@ -51,7 +54,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * "As built".
  */
 @Component
-public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource {
+public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource, CompanyLogic {
     private static final Logger log = LoggerFactory.getLogger(CatalogCopy.class);
     private static final int READ_ONLY_DAYS = 14;
     private static final Subscribed NO_SUBSCRIPTION = new Subscribed(PackageUse.NOT_IN_PACKAGE, 0);
@@ -67,9 +70,10 @@ public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource {
         }
     }
 
-    record Company(String name, ZoneId zone, List<Period> periods) {
+    /** @param logic what was chosen of the logic options */
+    record Company(String name, ZoneId zone, String currency, Map<String, String> logic, List<Period> periods) {
         static Company of(Tenant tenant, List<Subscription> subscriptions) {
-            return new Company(tenant.getName(), ZoneId.of(tenant.getTimeZone()), subscriptions.stream().map(Period::of).toList());
+            return new Company(tenant.getName(), ZoneId.of(tenant.getTimeZone()), tenant.getCurrency(), Map.copyOf(tenant.getLogic()), subscriptions.stream().map(Period::of).toList());
         }
 
         /** The one that began last. Periods never overlap, so when it is over, no other is in force. */
@@ -179,6 +183,29 @@ public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource {
     ZoneId zoneOf(String tenant) {
         var company = now.companies().get(tenant);
         return company == null ? null : company.zone();
+    }
+
+    /** Null for a company that nobody knows. */
+    String currencyOf(String tenant) {
+        var company = now.companies().get(tenant);
+        return company == null ? null : company.currency();
+    }
+
+    @Override
+    public Map<String, String> chosen(String tenant) {
+        var company = now.companies().get(tenant);
+        if (company == null) {
+            throw new IllegalStateException("no company " + tenant);
+        }
+        return company.logic();
+    }
+
+    @Override
+    public <T> T get(LogicOption<T> option) {
+        String tenant = TenantContext.current();
+        String value = chosen(tenant).get(option.name());
+        return value == null ? option.initial()
+                : option.read(value).orElseThrow(() -> new IllegalStateException(tenant + " has " + value + " for " + option + ", which this version does not know"));
     }
 
     @Override

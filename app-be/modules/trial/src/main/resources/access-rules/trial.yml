@@ -1,0 +1,9 @@
+# Every API of this module, one by one (ADR 0010). access: public, signed-in, or permissions of which one is enough.
+rules:
+  - { method: GET, path: "/api/trial-bills", access: ["trial-bill:read"], program: ACC_OPR_TRL }
+  - { method: GET, path: "/api/trial-bills/start", access: ["trial-bill:write"], program: ACC_OPR_TRL }
+  - { method: GET, path: "/api/trial-bills/customers", access: ["trial-bill:write"], program: ACC_OPR_TRL }
+  - { method: GET, path: "/api/trial-bills/{id}", access: ["trial-bill:read"], program: ACC_OPR_TRL }
+  - { method: GET, path: "/api/trial-bills/{id}/history", access: ["trial-bill:read"], program: ACC_OPR_TRL }
+  - { method: POST, path: "/api/trial-bills", access: ["trial-bill:write"], program: ACC_OPR_TRL }
+  - { method: PUT, path: "/api/trial-bills/{id}", access: ["trial-bill:write"], program: ACC_OPR_TRL }

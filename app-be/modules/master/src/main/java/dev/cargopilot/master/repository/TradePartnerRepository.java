@@ -19,6 +19,9 @@ public interface TradePartnerRepository extends JpaRepository<TradePartner, Long
             where (p.code ilike :pattern escape '\\' or p.name ilike :pattern escape '\\') and (:group = '' or p.partnerGroup = :group)""")
     Page<TradePartner> search(String pattern, String group, Pageable page);
 
+    @Query("select p from TradePartner p where p.active and (p.code ilike :pattern escape '\\' or p.name ilike :pattern escape '\\')")
+    Page<TradePartner> searchActive(String pattern, Pageable page);
+
     @Query("select distinct p.partnerGroup from TradePartner p where p.partnerGroup in :groups")
     Set<String> findUsedGroups(Collection<String> groups);
 }

@@ -259,7 +259,7 @@ class StandardMenuTest extends CompanyTest {
         var viewer = done("GET", path, system, null);
         assertThat(viewer.path("role").toString()).isEqualTo("{\"code\":\"VIEWER\",\"name\":\"Read only\"}");
         assertThat(given(viewer)).containsExactly("partner:read", "location:read");
-        assertThat(viewer.path("controls").get(0).toString())
+        assertThat(viewer.path("controls").get(2).toString())
                 .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true,\"shared\":false}");
         int version = viewer.path("version").asInt();
         String acmeBefore = rights("acme");

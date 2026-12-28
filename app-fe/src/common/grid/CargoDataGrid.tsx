@@ -32,7 +32,8 @@ const Vietnamese = dynamic(
 ) as unknown as Loaded;
 
 /**
- * The table for data that is sorted, edited or totalled. Keep `columns` and `rowData` stable: a new array replaces them.
+ * The table for data that is sorted, edited or totalled. Keep `columns` and `rowData` stable: a new array replaces them. The same for
+ * `getRowId` and `defaultColumn`: with new ones the grid makes its rows anew, and undo and marked cells are lost.
  * Editing writes into the row objects, so give an editable grid copies, never the objects of the query cache.
  */
 export function CargoDataGrid<T>({ className, height, ...props }: CargoDataGridProps<T>) {

@@ -9,5 +9,6 @@
   "ADM_SYS_MCD",
   "ADM_SYS_OPT",
   "ADM_ORG_ROL",
-  "ADM_ORG_USR"
+  "ADM_ORG_USR",
+  "ACC_OPR_TRL"
 ]

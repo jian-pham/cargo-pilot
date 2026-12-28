@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.service;
 
+import dev.cargopilot.common.logic.LogicOptionView;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.OptionChange;
 import dev.cargopilot.platform.dto.OptionSubjectResponse;
@@ -9,6 +10,9 @@ import java.util.List;
 public interface OptionService {
     /** By subject. A screen outside the package of the company is not in it. */
     List<OptionSubjectResponse> list(RequestContext caller);
+
+    /** The logic options that reach a program which the company has. */
+    List<LogicOptionView> logic(RequestContext caller);
 
     /**
      * Who saves last wins: it is one value that stands on the page, and the history has both.

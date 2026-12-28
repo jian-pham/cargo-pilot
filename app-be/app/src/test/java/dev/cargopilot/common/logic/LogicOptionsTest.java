@@ -1,0 +1,81 @@
+package dev.cargopilot.common.logic;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import dev.cargopilot.RunningApplication;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.MessageSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** What keeps logic options from becoming a heap of switches (ADR 0036). A new option is checked without editing this. */
+class LogicOptionsTest extends RunningApplication {
+    @Autowired
+    LogicOptions options;
+
+    @Autowired
+    MessageSource texts;
+
+    @Autowired
+    @Qualifier("catalog")
+    DataSource catalog;
+
+    /** The constant itself, and the list of its module that names it, do not make the decision. */
+    @Test
+    void exactlyOneClassMakesEachDecision() {
+        JavaClasses classes = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("dev.cargopilot");
+        List<JavaField> constants = classes.stream().flatMap(type -> type.getFields().stream()).filter(field -> field.getRawType().isEquivalentTo(LogicOption.class)).toList();
+        assertThat(constants).hasSize(options.all().size());
+        for (var constant : constants) {
+            var readers = constant.getAccessesToSelf().stream().map(access -> access.getOriginOwner()).filter(type -> !type.equals(constant.getOwner()))
+                    .filter(type -> !type.getPackageName().endsWith(".config")).map(JavaClass::getName).collect(Collectors.toSet());
+            assertThat(readers).as(constant.getFullName()).hasSize(1);
+        }
+    }
+
+    @Test
+    void eachHasItsTextsInEveryLanguageAndReachesAProgram() {
+        var programs = JdbcClient.create(catalog).sql("select code from catalog.program").query(String.class).list();
+        for (var option : options.all()) {
+            assertThat(option.programs()).as(option.name()).isNotEmpty().isSubsetOf(programs);
+            assertThat(option.read(option.write(initialOf(option)))).as(option.name()).isPresent();
+            for (var locale : List.of(Locale.ENGLISH, Locale.of("vi"))) {
+                assertThat(options.show(Map.of(), option.programs().stream().collect(Collectors.toMap(code -> code, code -> code)), locale)).isNotEmpty();
+            }
+            assertThat(texts.getMessage("logic." + option.name(), null, Locale.of("vi"))).isNotEqualTo(texts.getMessage("logic." + option.name(), null, Locale.ENGLISH));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T initialOf(LogicOption<?> option) {
+        return (T) option.initial();
+    }
+
+    @Test
+    void aNumberHasOneTextAndStaysInItsLimits() {
+        var limit = LogicOption.number("x", "0", "0", "100");
+        assertThat(limit.tidy(" 10.500 ")).contains("10.5");
+        assertThat(limit.tidy("1e2")).contains("100");
+        for (String wrong : List.of("", "ten", "-1", "100.01", "0.00001", "1e999999999", "1e-999999999", "100e2147483647", "NaN")) {
+            assertThat(limit.tidy(wrong)).as(wrong).isEmpty();
+        }
+    }
+
+    @Test
+    void twoOptionsCannotHaveOneName() {
+        var one = new ModuleLogic(List.of(LogicOption.number("same", "0", "0", "1")));
+        assertThatThrownBy(() -> new LogicOptions(List.of(one, one), texts)).hasMessageContaining("same");
+    }
+}

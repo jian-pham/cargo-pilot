@@ -74,6 +74,11 @@ public class TenantPools implements TenantRegistry {
     }
 
     @Override
+    public String currencyOf(String tenant) {
+        return copy.currencyOf(tenant);
+    }
+
+    @Override
     public Set<String> active() {
         return Set.copyOf(pools.keySet());
     }

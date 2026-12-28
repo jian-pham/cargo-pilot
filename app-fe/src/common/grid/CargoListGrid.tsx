@@ -29,6 +29,8 @@ import { useTableCells } from './useTableCells';
 export type ListColumn<T> = { key: string; header: string; cell: (row: T) => ReactNode; width?: number;
   /** For a column without `width`: when there is less room, the list scrolls sideways. */
   minWidth?: number;
+  /** For amounts of money, so that their digits stand below each other. */
+  align?: 'right';
   /** Long text goes on to more lines and makes its row higher, instead of being cut off. */
   wrap?: true;
   /** For a list with `table`: how the column is edited. */
@@ -127,7 +129,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
 
   // The grid starts anew with every new array of columns, so it gets another one only when the headings change.
   const moves = onMove !== undefined;
-  const headings = JSON.stringify(columns.map(({ key, header, width, minWidth, edit }) => ({ key, header, tip: ourName(key), width, minWidth, look: edit && lookOf(edit) })));
+  const headings = JSON.stringify(columns.map(({ key, header, width, minWidth, align, edit }) => ({ key, header, tip: ourName(key), width, minWidth, align, look: edit && lookOf(edit) })));
   const screen = useTab()?.screen ?? null;
   const { settings, ready, failed, arrange, forget } = useColumnSettings(arrangeable ? screen : null);
   const [drawnGrid, setDrawnGrid] = useState<GridApi<Line<T>> | null>(null);
@@ -159,13 +161,14 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   if (start.drawsGrid !== drawsGrid || start.headings !== headings || start.ready !== ready || start.round !== round) setStart(now);
   const canEdit = table !== undefined;
   const gridColumns = useMemo(
-    () => arranged(JSON.parse(start.headings) as (Omit<ListColumn<T>, 'cell' | 'wrap' | 'edit' | 'onNew'> & { look?: EditLook; tip?: string })[], start.columns ?? []).map(({ key, header, width, minWidth = 100, hidden, look, tip }, i): ColumnDef<Line<T>> => ({
+    () => arranged(JSON.parse(start.headings) as (Omit<ListColumn<T>, 'cell' | 'wrap' | 'edit' | 'onNew'> & { look?: EditLook; tip?: string })[], start.columns ?? []).map(({ key, header, width, minWidth = 100, align, hidden, look, tip }, i): ColumnDef<Line<T>> => ({
       colId: key,
       header,
       headerTooltip: tip,
       hidden,
       rowDrag: moves && i === 0,
       ...(width ? { width } : { flex: 1, minWidth }),
+      ...(align && { align }),
       ...(canEdit && look && editorOf(key, look)),
       renderer: ({ row: line }) => <Cell name={key} line={line} />,
     })),

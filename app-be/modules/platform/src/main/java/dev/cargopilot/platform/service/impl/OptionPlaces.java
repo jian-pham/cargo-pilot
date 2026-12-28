@@ -50,10 +50,16 @@ class OptionPlaces {
 
     /** The names of all screens with something to set, by code, as the company calls them and in the order of its menu. */
     Map<String, String> screens(Locale locale) {
-        var screens = new LinkedHashMap<String, String>();
-        menu.now().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM && declared.places().containsKey(node.code()))
-                .forEach(node -> screens.put(node.code(), node.nameIn(locale)));
+        var screens = programs(locale);
+        screens.keySet().retainAll(declared.places().keySet());
         return screens;
+    }
+
+    /** The names of all programs in the menu, by code, as the company calls them and in the order of its menu. */
+    Map<String, String> programs(Locale locale) {
+        var programs = new LinkedHashMap<String, String>();
+        menu.now().inOrder().stream().filter(node -> node.kind() == MenuKind.PROGRAM).forEach(node -> programs.put(node.code(), node.nameIn(locale)));
+        return programs;
     }
 
     String text(String name, Locale locale) {

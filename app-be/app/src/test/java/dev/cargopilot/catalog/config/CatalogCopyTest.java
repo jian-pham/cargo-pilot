@@ -14,6 +14,7 @@ import dev.cargopilot.platform.api.ProgramButton;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class CatalogCopyTest {
     private static final LocalDate LAST_DAY = LocalDate.of(2026, 3, 31);
 
     private static Company company(Period... periods) {
-        return new Company("x", ZoneOffset.UTC, List.of(periods));
+        return new Company("x", ZoneOffset.UTC, "CAD", Map.of(), List.of(periods));
     }
 
     private static Period period(LocalDate from, LocalDate to, String... programs) {

@@ -1,5 +1,7 @@
 package dev.cargopilot.master.api;
 
+import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.paging.PageResult;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -10,6 +12,9 @@ import java.util.Optional;
  */
 public interface PartnerLookup {
     Optional<PartnerRef> find(long id);
+
+    /** Active ones whose code or name contains what was typed, by code: what a form of another module offers. */
+    PageResult<PartnerRef> choices(PageQuery query);
 
     /** One call for a whole list. An id that does not exist is absent from the map. */
     Map<Long, PartnerRef> findAll(Collection<Long> ids);

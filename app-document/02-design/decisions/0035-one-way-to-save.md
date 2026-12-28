@@ -19,6 +19,7 @@ another `if` in the middle of it, and many checks run in the browser only.
 | --- | --- | --- |
 | 1. Open | Find the record, lock it when needed, check its version | Source |
 | 2. **Before: fill in** | Copy what was sent into the record, calculate, fill in what is empty | Source, then rules |
+| 2b. **Before: calculate** | Work out what follows from the fields, with what the rules filled in ([ADR 0036](0036-logic-options.md)) | Source only |
 | 3. **Before: check** | Collect everything that is wrong, and answer it at once | Source, then rules |
 | 4. Write | The record and its own lines | Source only |
 | 5. **After** | Tell others what happened | Source, later also actions chosen on a screen |
@@ -48,7 +49,7 @@ flowchart LR
 
 ### A warning
 
-Nothing is saved, and the answer is a `Problem` that lists the warnings. The screen asks, and sends the same call again with the ids of the warnings that the user accepted. A new warning is
+A rule warns, or the source does with `saving.warn`. Nothing is saved, and the answer is a `Problem` that lists the warnings. The screen asks, and sends the same call again with the ids of the warnings that the user accepted. A new warning is
 asked again. A call without a person, such as an import, is refused in the same way, unless it accepts them by id.
 
 ### One record and a whole table

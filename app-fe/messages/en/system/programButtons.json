@@ -60,7 +60,9 @@
     "kinds": "Kinds",
     "timeZone": "Time zone",
     "active": "Active",
-    "loginId": "Login ID"
+    "loginId": "Login ID",
+    "number": "Number",
+    "currency": "Currency"
   },
   "values": {
     "label": "Value",

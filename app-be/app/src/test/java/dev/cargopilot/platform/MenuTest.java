@@ -295,7 +295,8 @@ class MenuTest extends CompanyTest {
         var programs = done("GET", "/api/programs", token("acme", "admin"), null);
         assertThat(programs.findValuesAsString("code")).contains("MDM_CMP_PTN", "MDM_CMP", "ADM_MNU_MST").doesNotContain("OCE_MST_OEM");
         assertThat(programs.get(0).propertyNames()).containsExactlyInAnyOrder("code", "alias", "name", "area", "group", "controls");
-        assertThat(programs.get(0).path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\"},{\"code\":\"partner:write\",\"name\":\"Save\"}]");
+        var partners = programs.valueStream().filter(one -> one.path("code").asString().equals("MDM_CMP_PTN")).findFirst().orElseThrow();
+        assertThat(partners.path("controls").toString()).isEqualTo("[{\"code\":\"partner:read\",\"name\":\"Open\"},{\"code\":\"partner:write\",\"name\":\"Save\"}]");
     }
 
     @Test

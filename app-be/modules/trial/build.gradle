@@ -1,0 +1,5 @@
+dependencies {
+    implementation project(':common')
+    // The customer of a bill is a trade partner.
+    implementation project(':master')
+}

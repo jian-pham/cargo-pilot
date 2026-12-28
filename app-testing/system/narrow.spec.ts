@@ -26,4 +26,13 @@ test('a record fits a narrow window and leaves no strip of its list', async ({ p
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByTestId('action-edit').click();
   await expectToFit(page, 'the form of a tenant');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByTestId('action-cancel-edit').click();
+  await page.getByTestId('view-logic').click();
+  await expect(page.getByTestId('logic-bill.vat')).toBeVisible();
+  await expectToFit(page, 'the logic of a tenant');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByTestId('action-change-logic').click();
+  await expect(page.getByTestId('field-bill_vat')).toBeVisible();
+  await expectToFit(page, 'the form of the logic of a tenant');
 });

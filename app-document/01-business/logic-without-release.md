@@ -22,7 +22,7 @@ Company A wants every active partner to have a tax id. Company B does not.
 | --- | --- | --- |
 | **1. Simple rules** | Refuse, warn, fill in | The system administrator, on a screen. **This file** |
 | 2. Formulas that only calculate | Amount = weight × rate | The system administrator, in a small closed language. Only when a real case needs it |
-| 3. Large parts | Several currencies, tax, EDI | A developer. The system administrator sets a few named settings, such as which day's rate counts |
+| 3. Large parts | Several currencies, tax, EDI | A developer. The system administrator sets a few named settings, such as which day's rate counts: [logic options](../02-design/decisions/0036-logic-options.md) |
 
 So not everything is switching on and off: kind 1 is put together by the administrator, and kind 3 is built first and then only set.
 

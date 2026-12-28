@@ -23,6 +23,8 @@ The owner approved the rest as it is written here.
 - What a person may do: that is a [role](roles-and-permissions.md).
 - What one person prefers, such as language or theme.
 - Options that a tenant invents, and formulas or scripts.
+- How the system calculates or decides, such as the way of VAT. Those are [logic options](../02-design/decisions/0036-logic-options.md): the system administrator sets them,
+  and the tenant only sees them (owner, 2026-12-28).
 
 ## Data
 
@@ -80,7 +82,7 @@ The owner approved the rest as it is written here.
 
 1. No option comes before a screen needs one. The first real examples are still to be named.
 2. An office cannot differ from its tenant, until a real case appears.
-3. The system administrator neither sees nor changes the values.
+3. The system administrator neither sees nor changes the values. Said on 2026-12-28: this is about the options of this file, not about logic options.
 4. The highest administrator of a tenant is the role `ADMIN`. There is no further level.
 5. The database is the original. The file is made from it when it is asked for, and screens load their section from the database.
 6. 8 weekly and 12 monthly backups are kept.

@@ -99,13 +99,13 @@ Few kinds, each with one way to be applied. A screen gets the first three withou
 | **Action** | Button | Hidden, asks before, what follows after saving | The bar of buttons |
 | **Popup** | Popup | Size, opens by itself, what its search starts with | `Dialog`, `Sheet` |
 | **Value** | Anything a module declares | A yes or no, a number, one of a list, a text | The module's code, by `useSetting` |
-| **Rule** | A calculation or a refusal | The same types, **and a date from which it counts** | The backend only |
+| ~~Rule~~ | A calculation or a refusal | Not a setting of the company any more: a [logic option](decisions/0036-logic-options.md), set by the system administrator | The backend only |
 
 Limits that keep it honest:
 
 - A field that the product requires stays required and visible. A tenant can ask for more, never for less.
 - A hidden field with a value offered first is still sent, and the history shows it.
-- A rule is stored with the record it was used for, so an old invoice is not calculated again in a new way.
+- What changes a calculation is a [logic option](decisions/0036-logic-options.md), and is stored with the record it was used for, so an old invoice is not calculated again in a new way.
 
 ## Declaring
 
@@ -141,10 +141,9 @@ One table in the tenant's database, `platform.setting_value`. Only differences a
 | `name` | `first-currency`, `field.dueDate.required`, `columns` |
 | `login_id` | Empty for the tenant, else the user it belongs to |
 | `value` | `jsonb`, checked against the declaration |
-| `valid_from` | Only for a rule: a date, compared with the day it is in the time zone of the office |
 | `locked` | Users follow the tenant |
 
-`place`, `name`, `login_id` and `valid_from` are unique together, with `NULLS NOT DISTINCT` because the last two can be empty. Each change is in the [history](history.md). The configuration file of the business
+`place`, `name` and `login_id` are unique together, with `NULLS NOT DISTINCT` because the last can be empty. Each change is in the [history](history.md). The configuration file of the business
 document is written from this table when it is asked for, and backed up weekly and monthly ([design](settings-file.md)).
 
 ### What users set for the whole application
@@ -247,7 +246,7 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 - [x] 4. Fields: required, hidden, offered first; the backend checks required. On partners and locations, set in `ADM_SYS_OPT` until task 6
 - [ ] 5. Popups and buttons
 - [x] 6. [Set up this screen](screen-setup.md), on partners and locations
-- [ ] 7. Rules with a date, when the first calculation exists
+- 7\. Rules with a date: dropped on 2026-12-28 for [logic options](decisions/0036-logic-options.md)
 
 ## How a value of the company is applied
 
@@ -289,7 +288,6 @@ fields: { taxId: { optional: true }, country: { offers: country } }
 | Read-only fields | When somebody asks |
 | The search on the screen of options, and inputs for a number and a text | The first options that need them |
 | `actions` in the declaration, and frozen columns | Tasks 5 and 6 |
-| `valid_from` in the table | Task 7 |
 | The configuration file and its backups | Built, by [a design of its own](settings-file.md) |
 
 ## Answered by the owner on 2026-12-24

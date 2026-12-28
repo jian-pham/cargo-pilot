@@ -3,7 +3,7 @@
   "empty": "Nothing has been logged yet.", "noMatch": "Nothing has been logged for the tenant “{tenant}”.",
   "actions": {
     "REGISTER": "Tenant added", "CHANGE_TENANT": "Tenant changed", "ACTIVATE": "Tenant activated", "ACTIVATION_FAILED": "Activation failed",
-    "SUSPEND": "Tenant suspended", "TEST_CONNECTION": "Connection tested", "CHANGE_CONNECTION": "Connection changed",
+    "SUSPEND": "Tenant suspended", "TEST_CONNECTION": "Connection tested", "CHANGE_CONNECTION": "Connection changed", "CHANGE_LOGIC": "Logic of a tenant changed",
     "ADD_SUBSCRIPTION": "Subscription added", "FIRST_ADMINISTRATOR_LINK": "Link for the first administrator",
     "CREATE_CUSTOMER": "Customer added", "CHANGE_CUSTOMER": "Customer changed", "SUSPEND_CUSTOMER": "Customer suspended",
     "ACTIVATE_CUSTOMER": "Customer activated", "CREATE_PACKAGE": "Package added", "CHANGE_PACKAGE": "Package changed",
@@ -17,6 +17,6 @@
     "username": "User", "poolSize": "Pool size", "maxUsers": "Most users", "programs": "Programs", "loginId": "Login ID",
     "displayName": "Name", "active": "Active", "controls": "Rights", "buttons": "Buttons", "alias": "Code shown", "page": "Page", "url": "URL",
     "kind": "Kind", "parentCode": "In", "icon": "Icon", "sortOrder": "Order", "hidden": "Hidden",
-    "packageCode": "Package", "startsOn": "Start", "endsOn": "End", "customerCode": "Customer", "language": "Language", "email": "Email"
+    "packageCode": "Package", "startsOn": "Start", "endsOn": "End", "customerCode": "Customer", "language": "Language", "logic": "Logic", "email": "Email"
   }
 }

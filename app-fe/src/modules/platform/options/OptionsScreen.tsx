@@ -14,6 +14,7 @@ import { Button } from '@/common/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/common/ui/collapsible';
 import { BackupPanel } from './BackupPanel';
 import { FileAndBackups } from './FileAndBackups';
+import { LogicCard } from './LogicCard';
 import { OptionChoice } from './OptionChoice';
 import { useOptions } from './hooks';
 import { isChoice, type Option } from './types';
@@ -40,6 +41,7 @@ export function OptionsScreen({ search, can }: Pick<ScreenProps, 'search' | 'can
             {options.filter(isChoice).map((option) => <OptionRow key={option.name} place={place} option={option} disabled={!mayChange} />)}
           </Section>
         ))}
+        <LogicCard />
         <FileAndBackups panel={panel} mayChange={mayChange} />
       </div>
     </ListWithPanel>

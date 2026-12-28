@@ -38,12 +38,14 @@ export type Session = {
   leave: () => Promise<never>;
   /** The code of the screen that calls, for the history. A client without screens leaves it out. */
   screen?: () => string | null;
-  /** Asks the user whether to save although rules of the program warn (02-design/logic.md). Left out where no record has such rules. */
+  /** Asks the user whether to save although something warns (02-design/logic.md). Left out where no record has warnings. */
   accept?: (warnings: string[]) => Promise<boolean>;
 };
 
-type Config = InternalAxiosRequestConfig & { renewed?: boolean; /** The rules that the user passes over. */ accepted?: string[] };
+type Config = InternalAxiosRequestConfig & { renewed?: boolean; /** The warnings that the user passes over. */ accepted?: string[] };
 const RULE = 'rule:';
+/** What a warning is accepted by: the number of a rule, or the code of a check of ours. */
+const acceptedAs = (code: string) => (code.startsWith(RULE) ? code.slice(RULE.length) : code);
 
 /**
  * Every browser call to the backend goes through what this returns: it attaches, renews and gives up on the token.
@@ -82,7 +84,7 @@ export function createApi(baseURL: string, session: Session) {
     if (known.code === 'warningsToAccept' && session.accept) {
       // Another rule may warn the second time, so each answer asks again for what is new.
       if (await session.accept(known.fields.map(({ message }) => message))) {
-        const again: Config = { ...config, accepted: [...(config.accepted ?? []), ...known.fields.map(({ code }) => code.slice(RULE.length))] };
+        const again: Config = { ...config, accepted: [...(config.accepted ?? []), ...known.fields.map(({ code }) => acceptedAs(code))] };
         return http.request(again);
       }
     }

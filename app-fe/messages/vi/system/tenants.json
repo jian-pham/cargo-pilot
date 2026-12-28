@@ -8,6 +8,8 @@
   "host": "Máy chủ", "port": "Cổng", "databaseName": "Tên cơ sở dữ liệu", "username": "Người dùng", "password": "Mật khẩu",
   "poolSize": "Số kết nối tối đa (1–50)", "test": "Thử kết nối", "testing": "Đang thử…", "testWorked": "Kết nối được.",
   "changeConnection": "Thay đổi kết nối", "passwordAgain": "Mật khẩu đã lưu không bao giờ được hiển thị. Hãy nhập lại.",
+  "logic": "Cách tính", "changeLogic": "Đổi cách tính",
+  "logicText": "Hệ thống tính toán và kiểm tra thế nào cho công ty này. Quản trị viên của công ty chỉ xem được, không đổi được.",
   "subscriptions": "Các gói đã đăng ký", "addSubscription": "Thêm gói",
   "subscriptionText": "Nếu gói hiện tại không có thời hạn, nó kết thúc một ngày trước khi gói mới bắt đầu.", "noSubscription": "Chưa có gói nào.",
   "activate": "Kích hoạt", "activating": "Đang kích hoạt…", "suspend": "Tạm ngưng", "suspendTitle": "Tạm ngưng công ty này?",

@@ -38,6 +38,14 @@ or names another access than the `access-rules` files.
 | PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
 | GET | `/api/options` | `option:read` | | 200 `[OptionSubject]` | |
+| GET | `/api/options/logic` | `option:read` | | 200 `[LogicOption]`, how the system calculates for this company ([Logic options](logic-options.md#calls)). To read only | |
+| GET | `/api/trial-bills` | `trial-bill:read` | `?q=&page=0&size=50` | 200, one page of `TrialBill`, the newest first. [Only to try logic options](logic-options.md#the-trial-bill) | |
+| GET | `/api/trial-bills/start` | `trial-bill:write` | | 200 `{vatWay, rateDateFrom, localCurrency}`: what counts for a new one | |
+| GET | `/api/trial-bills/customers` | `trial-bill:write` | `?q=&page=0&size=20` | 200, one page of `{id, code, name}`: the active trade partners | |
+| GET | `/api/trial-bills/{id}` | `trial-bill:read` | | 200 `TrialBill` | 404 `notFound` |
+| GET | `/api/trial-bills/{id}/history` | `trial-bill:read` | `?page=0` | 200, one page of `Change` | 404 `notFound` |
+| POST | `/api/trial-bills` | `trial-bill:write` | `{number, customerId, billDate, departureDate, currency, rate, vat, lines, version}`, amounts as text | 201 `TrialBill` | 400 `validation`, 409 `conflict`, `warningsToAccept` |
+| PUT | `/api/trial-bills/{id}` | `trial-bill:write` | The same | 200 `TrialBill`, calculated the way it was made | The same, and 404 `notFound`, 409 `staleVersion` |
 | PUT | `/api/options/{place}/{name}` | `option:write` | `{value, locked}`. `place` is `block:list`, or the code of a screen that differs. `name` can be `columns` or `label.{field}` too. `locked` only for `columns`; missing means false | 204, in force from the next request | 400 `validation` at `value`, `value[1].name`, `.width`, `.hidden` or `locked`, 403 `subscriptionReadOnly`, 404 `notFound` |
 | DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again. With `columns` the lock goes too | 403 `subscriptionReadOnly`, 404 `notFound` |
 | GET | `/api/options/file` | `option:read` | | 200 `OptionFile` | |
@@ -115,6 +123,8 @@ or names another access than the `access-rules` files.
 | GET | `/api/system/tenants/{code}` | system | | 200 `Tenant` | 404 `notFound` |
 | POST | `/api/system/tenants` | system | `{code, name, customerCode, country, currency, timeZone, language, connection, packageCode, startsOn, endsOn}` | 201 `Tenant`, `PREPARING` | 409 `conflict`, `customerState` |
 | PUT | `/api/system/tenants/{code}` | system | `{name, language, version}` | 200 `Tenant` | 404 `notFound`, 409 `staleVersion` |
+| GET | `/api/system/tenants/{code}/logic` | system | | 200 `TenantLogic`: `{code, version, options}` ([Logic options](logic-options.md#calls)) | 404 `notFound` |
+| PUT | `/api/system/tenants/{code}/logic` | system | `{version, values}`: all that are chosen, by the name of the option | 200, the same. They count from the next save | 400 `validation` at `values.{name}`, 404 `notFound`, 409 `staleVersion` |
 | POST | `/api/system/tenants/connection-test` | system | `Connection` | 204 | 409 `connectionFailed` |
 | PUT | `/api/system/tenants/{code}/connection` | system | `Connection` | 200 `Tenant`. An active one moves only when the new database works | 404 `notFound`, 409 `connectionFailed`, `tenantState`, `conflict` |
 | POST | `/api/system/tenants/{code}/activate` | system | | 200 `Tenant`. When the database cannot be used the state stays, with `stateReason` | 404 `notFound`, 409 `tenantState`, `customerState` |

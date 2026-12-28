@@ -20,8 +20,9 @@ import { PageFailure } from '../shell/Failures';
 import { useEditing } from '@/common/form/useEditing';
 import { ConnectionForm } from './ConnectionForm';
 import { FirstAdministratorForm } from './FirstAdministratorForm';
-import { useTenant, useTenantState } from './hooks';
+import { useTenant, useTenantLogic, useTenantState } from './hooks';
 import { usePlaceNames } from '@/common/form/places';
+import { LogicPart } from './LogicPart';
 import { SubscriptionForm } from './SubscriptionForm';
 import { TenantForm } from './TenantForm';
 import type { Subscription, Tenant } from './types';
@@ -37,14 +38,17 @@ export function TenantPanel({ panel }: { panel: PanelState }) {
   const connection = useEditing(refetch);
   const subscription = useEditing(refetch);
   const administrator = useEditing(refetch);
+  const logicQuery = useTenantLogic(panel.id, panel.view === 'logic');
+  const logic = useEditing(logicQuery.refetch);
   const [link, setLink] = useState<{ made: MadeLink; name: string } | null>(null);
-  const busy = [details, connection, subscription, administrator].some(({ editing }) => editing);
+  const busy = [details, connection, subscription, logic, administrator].some(({ editing }) => editing);
   const tenant = data?.data;
   if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={tenant.code} failure={error} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={busy ? undefined : details.edit} views={[
       { key: 'connection', name: t('connection'), keep: connection.editing, content: <ConnectionPart tenant={tenant} form={connection} busy={busy} /> },
       { key: 'subscriptions', name: t('subscriptions'), keep: subscription.editing, content: <Subscriptions tenant={tenant} form={subscription} busy={busy} /> },
+      { key: 'logic', name: t('logic'), keep: logic.editing, content: <LogicPart query={logicQuery} form={logic} busy={busy} /> },
     ]}>
       {link && <OneTimeLink {...link} onClose={() => setLink(null)} />}
       {details.editing && <TenantForm key={details.round} tenant={tenant} onReload={details.reload} onCancel={details.cancel} onSaved={details.done} />}

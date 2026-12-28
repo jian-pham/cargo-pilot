@@ -17,6 +17,7 @@ public final class Saving<E extends BaseEntity> {
     private final Map<String, String> before;
     private final Object stored;
     private final List<FieldError> wrong = new ArrayList<>();
+    private final List<FieldError> warnings = new ArrayList<>();
 
     /**
      * @param row of a table, such as {@code changed[3]}, or null
@@ -49,6 +50,16 @@ public final class Saving<E extends BaseEntity> {
         wrong(FieldError.of(field, code, values));
     }
 
+    /** Asks the user before it is saved, when nothing is refused. The text is field.{code}, and the caller accepts it by that code. */
+    public void warn(String field, String code, Object... values) {
+        warnings.add(inRow(FieldError.of(field, code, values)));
+    }
+
+    /** Whether something was refused so far. A check that is slow, or needs what is right already, can stop here. */
+    public boolean isRefused() {
+        return !wrong.isEmpty();
+    }
+
     void wrong(FieldError error) {
         wrong.add(inRow(error));
     }
@@ -69,6 +80,10 @@ public final class Saving<E extends BaseEntity> {
 
     Map<String, String> before() {
         return before;
+    }
+
+    List<FieldError> allWarnings() {
+        return warnings;
     }
 
     List<FieldError> allWrong() {

@@ -8,6 +8,8 @@
   "host": "Server", "port": "Port", "databaseName": "Database name", "username": "User", "password": "Password",
   "poolSize": "Most connections (1–50)", "test": "Test connection", "testing": "Testing…", "testWorked": "The connection works.",
   "changeConnection": "Change the connection", "passwordAgain": "The saved password is never shown. Type it again.",
+  "logic": "Logic", "changeLogic": "Change the logic",
+  "logicText": "How the system calculates and checks for this tenant. Its administrators can read this, not change it.",
   "subscriptions": "Subscriptions", "addSubscription": "Add subscription",
   "subscriptionText": "If the present subscription has no end, it closes the day before the new one starts.", "noSubscription": "No subscription.",
   "activate": "Activate", "activating": "Activating…", "suspend": "Suspend", "suspendTitle": "Suspend this tenant?",

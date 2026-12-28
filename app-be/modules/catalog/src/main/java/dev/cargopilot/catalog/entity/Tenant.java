@@ -12,6 +12,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** One company of a customer. */
 @Entity
@@ -37,6 +40,10 @@ public class Tenant extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private ConnectionFailure stateReason;
 
+    /** What was chosen of the logic options, by name (ADR 0036). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, String> logic = Map.of();
+
     protected Tenant() {}
 
     public Tenant(String code, String name, Customer customer, String country, String currency, String timeZone, String language) {
@@ -52,6 +59,14 @@ public class Tenant extends BaseEntity {
     public void change(String name, String language) {
         this.name = name;
         this.language = language;
+    }
+
+    public Map<String, String> getLogic() {
+        return logic;
+    }
+
+    public void setLogic(Map<String, String> logic) {
+        this.logic = Map.copyOf(logic);
     }
 
     /** The date on the company's own clock. Its subscriptions start and end by it. */

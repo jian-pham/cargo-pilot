@@ -5,7 +5,7 @@ import { openRow, signIn } from './session';
 /** The screens of a company, by the code that also is an address. */
 const LISTS = ['MDM_LOC_LCN', 'MDM_CMP_PTN', 'ADM_LOG_ACT', 'ADM_MNU_MST', 'ADM_MNU_PGM', 'ADM_MNU_ROL', 'ADM_SYS_MCD', 'ADM_ORG_OFC', 'ADM_ORG_USR'];
 /** With something that each shows once it is loaded. */
-const OTHERS = { '': 'h1', ADM_SYS_OPT: '[data-testid^=option-]', ADM_ORG_ROL_1: 'h1', PROFILE: 'h1' };
+const OTHERS = { '': 'h1', ACC_OPR_TRL: '[data-testid=search]', ADM_SYS_OPT: '[data-testid^=option-]', ADM_ORG_ROL_1: 'h1', PROFILE: 'h1' };
 
 test('the sign-in fits a narrow window', async ({ page }) => {
   await page.goto('/login');
@@ -53,6 +53,12 @@ test.describe('signed in', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByTestId('action-edit').click();
     await expectToFit(page, 'the form of a user');
+  });
+
+  test('the form of a trial bill fits a narrow window', async ({ page }) => {
+    await page.goto('/u/0/en/ACC_OPR_TRL?open=new');
+    await expect(page.getByTestId('field-lines').getByRole('grid')).toBeVisible();
+    await expectToFit(page, 'a new trial bill');
   });
 
   test('half of a screen shows the menu as icons, with their names under the mouse', async ({ page }) => {

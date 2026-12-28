@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/** The rules that the caller was warned by and passes over: "Accepted-Warnings: 3,7". A call without a person says the same, or is refused. */
+/** The warnings that the caller saw and passes over: "Accepted-Warnings: 3,creditLimit", a rule by its number and one of the source by its code. A call without a person says the same, or is refused. */
 final class AcceptedWarnings {
     private static final String HEADER = "Accepted-Warnings";
 

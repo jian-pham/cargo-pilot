@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * The one way to save a business record (ADR 0035): open, fill in, check, write, after. A module gives its {@link SaveSteps} and cannot
+ * The one way to save a business record (ADR 0035): open, fill in, calculate, check, write, after. A module gives its {@link SaveSteps} and cannot
  * leave a step out. The rules of the system administrator fill in and check after the source, and never write. The service opens the transaction, because the catalog has another database than the companies.
  */
 @Component
@@ -154,9 +154,10 @@ public class Saves {
         }
     }
 
-    /** What the rules fill in, then every check, that of the source first. */
+    /** What the rules fill in, what the source works out from it, then every check, that of the source first. */
     private <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
         demands.rules(RuleAction.FILL).filter(rule -> isMet(rule, steps, saving)).forEach(rule -> steps.fields().fill(saving.record(), rule.field(), rule.value()));
+        steps.calculate(saving);
         steps.check(saving);
         var now = steps.fields().valuesOf(saving.record());
         checkRequired(now, saving, demands);
@@ -194,7 +195,8 @@ public class Saves {
         }
         var accepted = AcceptedWarnings.ofThisCall();
         var asked = demands.rules(RuleAction.WARN).filter(rule -> !accepted.contains(String.valueOf(rule.id()))).toList();
-        var warnings = rows.stream().flatMap(row -> asked.stream().filter(rule -> isMet(rule, steps, row)).map(rule -> row.inRow(rule.refusal()))).toList();
+        var warnings = rows.stream().flatMap(row -> Stream.concat(row.allWarnings().stream().filter(warning -> !accepted.contains(warning.code())),
+                asked.stream().filter(rule -> isMet(rule, steps, row)).map(rule -> row.inRow(rule.refusal())))).toList();
         if (!warnings.isEmpty()) {
             throw Problem.warnings(warnings);
         }

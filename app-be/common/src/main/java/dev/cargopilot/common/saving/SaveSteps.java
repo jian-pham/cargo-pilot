@@ -42,7 +42,13 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
     void change(E record, C body);
 
     /**
-     * Before: says everything that is wrong, with {@link Saving#wrong}. Changes nothing. Rules have filled in already, and check next.
+     * Before: works out what follows from the fields, such as totals. The rules have filled in by now, and cannot change what is worked out here.
+     * A field may still be missing or wrong: then leave its results alone, because {@link #check} comes next and refuses.
+     */
+    default void calculate(Saving<E> saving) {}
+
+    /**
+     * Before: says everything that is wrong, with {@link Saving#wrong}, and what the user should be asked about, with {@link Saving#warn}. Changes nothing. Rules have filled in already, and check next.
      * A query for this kind of record makes Hibernate write the changed one first, so it finds the new values.
      */
     default void check(Saving<E> saving) {}

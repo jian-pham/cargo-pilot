@@ -60,7 +60,9 @@
     "kinds": "Loại",
     "timeZone": "Múi giờ",
     "active": "Hoạt động",
-    "loginId": "Tên đăng nhập"
+    "loginId": "Tên đăng nhập",
+    "number": "Số phiếu",
+    "currency": "Loại tiền"
   },
   "values": {
     "label": "Giá trị",

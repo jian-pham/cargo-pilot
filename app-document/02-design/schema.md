@@ -8,6 +8,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
 | `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `menu_setting`, `setting_value`, `option_version`, `option_backup`, `choice` |
 | `master` | `trade_partner`, `location` |
+| `trial` | `bill`, only to try [logic options](logic-options.md#the-trial-bill) |
 
 ```mermaid
 erDiagram
@@ -53,7 +54,7 @@ its own connection pool, persistence unit and migration history.
 | Table | Holds |
 | --- | --- |
 | `customer` | Who pays |
-| `tenant` | A company: a code that never changes, its country, currency, time zone, language and state |
+| `tenant` | A company: a code that never changes, its country, currency, time zone, language and state, and in `logic` its [logic options](logic-options.md#data) |
 | `tenant_database` | One for each tenant: address, user, encrypted password, the key that encrypted it, pool size |
 | `program` | Every screen that is built, whether packages sell it (`sold`) and whether it is on (`active`), its main name, and in `buttons` what was set for its [buttons](buttons.md). Also those that the system administrator added (`own`), which no company's database has |
 | `program_control` | The rights of each, and the buttons that its page brings: the same list as in every company but for those of `own` programs |

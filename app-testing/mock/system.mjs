@@ -217,9 +217,20 @@ const showCustomer = (c) => ({ ...c, tenants: db.tenants.filter((t) => t.custome
 const showPackage = (p) => ({ ...p, tenants: db.tenants.filter((t) => current(t)?.packageCode === p.code).length });
 const showAccount = ({ password, ...a }) => a;
 const customerName = (t) => db.customers.find((c) => c.code === t.customerCode).name;
-const showTenant = (t) => ({ ...t, customerName: customerName(t),
+const showTenant = ({ logic, ...t }) => ({ ...t, customerName: customerName(t),
   subscriptions: [...t.subscriptions].sort((a, b) => b.startsOn.localeCompare(a.startsOn)).map((s) => ({ ...s, packageName: packageOf(s.packageCode).name })) });
 const showRow = (t) => ({ code: t.code, name: t.name, customerName: customerName(t), country: t.country, packageName: packageOf(current(t)?.packageCode)?.name ?? null, endsOn: current(t)?.endsOn ?? null, state: t.state });
+
+/** The options that the backend has in `BillLogic`, with its texts. */
+const LOGIC = [
+  ['bill.vat', 'How VAT gets into a bill', 'BY_HAND', { BY_HAND: 'Typed by hand', ONE_LINE: 'Worked out, as one VAT line', PER_RATE: 'Worked out, as one VAT line for each percentage' }],
+  ['bill.rate-date', "Which day's exchange rate counts", 'BILL_DATE', { BILL_DATE: 'The day of the bill', DEPARTURE_DATE: 'The day of departure' }],
+  ['bill.credit', 'A customer above the credit limit', 'OFF', { OFF: 'Not looked at', WARN: 'Asks before saving', REFUSE: 'Cannot be saved' }],
+  ['bill.credit-limit', 'Credit limit of each customer', '0', null],
+];
+const showLogic = (t) => ({ code: t.code, version: t.version, options: LOGIC.map(([name, label, initial, choices]) => ({ name, label, help: 'Counts for new bills.', programs: ['Trial bills'],
+  choices: Object.entries(choices ?? {}).map(([value, label]) => ({ value, label })), min: choices ? null : '0', max: choices ? null : '999999999999', initial, value: (t.logic ?? {})[name] ?? null })) });
+const logicText = (logic = {}) => Object.keys(logic).sort().map((name) => `${name}=${logic[name]}`).join(', ');
 
 const find = (list, test) => list.find(test) ?? refuse(404, 'notFound');
 const need = (body, ...names) => {
@@ -587,6 +598,16 @@ const ROUTES = [
     add('CHANGE_CONNECTION', id, t.connection, strip(body));
     Object.assign(t, { connection: strip(body), version: t.version + 1 });
     return [200, showTenant(t)];
+  }],
+  ['GET', '/tenants/:id/logic', ({ id }) => [200, showLogic(find(db.tenants, (t) => t.code === id))]],
+  ['PUT', '/tenants/:id/logic', ({ id, body }) => {
+    const t = find(db.tenants, (x) => x.code === id);
+    fresh(t, body);
+    const wrong = Object.entries(body.values).filter(([name, value]) => { const option = LOGIC.find((one) => one[0] === name); return !option || (option[3] ? !(value in option[3]) : !/^\d{1,12}$/.test(value)); });
+    if (wrong.length) throw new Refusal(400, 'validation', wrong.map(([name]) => ({ name: `values.${name}`, code: 'invalid' })));
+    add('CHANGE_LOGIC', id, { logic: logicText(t.logic) }, { logic: logicText(body.values) });
+    Object.assign(t, { logic: body.values, version: t.version + 1 });
+    return [200, showLogic(t)];
   }],
   ['POST', '/tenants/:id/activate', ({ id }) => {
     const t = find(db.tenants, (x) => x.code === id);

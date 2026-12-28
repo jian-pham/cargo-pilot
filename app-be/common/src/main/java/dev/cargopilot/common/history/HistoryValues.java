@@ -50,10 +50,31 @@ final class HistoryValues {
             case OffsetDateTime moment -> moment(moment.toInstant());
             case ZonedDateTime moment -> moment(moment.toInstant());
             case Enum<?> constant -> JSON.stringNode(constant.name());
+            // Kept as JSON inside the record, such as the lines of a bill.
+            case Collection<?> values -> {
+                var all = JSON.arrayNode();
+                values.forEach(one -> all.add(of(one, null, session)));
+                yield all;
+            }
+            case Record parts -> partsOf(parts, session);
             case Object other when other.getClass().isArray() -> throw new IllegalStateException(
                     "the history cannot show an array: put @NotInHistory on the field, or teach HistoryValues");
             default -> JSON.stringNode(value.toString());
         };
+    }
+
+    private static JsonNode partsOf(Record record, SharedSessionContractImplementor session) {
+        var parts = JSON.objectNode();
+        for (var part : record.getClass().getRecordComponents()) {
+            if (EntityLayout.isRecorded(record.getClass(), part.getName())) {
+                try {
+                    parts.set(part.getName(), of(part.getAccessor().invoke(record), null, session));
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("the history cannot read " + part + " of " + record.getClass().getName(), e);
+                }
+            }
+        }
+        return parts;
     }
 
     private static JsonNode moment(Instant moment) {

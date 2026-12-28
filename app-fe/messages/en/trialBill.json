@@ -1,0 +1,47 @@
+{
+  "number": "Number",
+  "customerId": "Customer",
+  "billDate": "Day of the bill",
+  "departureDate": "Day of departure",
+  "currency": "Currency",
+  "rate": "Exchange rate",
+  "rateTo": "Exchange rate to {currency} ({day})",
+  "rateDate": "Day of the rate",
+  "rateDateFrom": "Rate taken from",
+  "lines": "Lines",
+  "description": "Text",
+  "amount": "Amount",
+  "vatPercent": "VAT %",
+  "base": "Of",
+  "vat": "VAT",
+  "typedVat": "VAT typed",
+  "vatWay": "VAT",
+  "vatLines": "VAT lines",
+  "net": "Before VAT",
+  "total": "Total",
+  "localTotal": "In the company's currency",
+  "rateDates": {
+    "BILL_DATE": "day of the bill",
+    "DEPARTURE_DATE": "day of departure"
+  },
+  "vatWays": {
+    "BY_HAND": "Typed by hand",
+    "ONE_LINE": "Worked out, one line",
+    "PER_RATE": "Worked out, one line for each percentage"
+  },
+  "vatAfterwards": {
+    "ONE_LINE": "VAT is worked out when you save, as one line.",
+    "PER_RATE": "VAT is worked out when you save, as one line for each percentage."
+  },
+  "addLine": "Add line",
+  "removeLine": "Remove line",
+  "noLines": "Add at least one line.",
+  "tooMany": "A bill has at most {most} lines. Remove the others, or put them into another bill.",
+  "percent": "VAT %",
+  "noVat": "No VAT.",
+  "wrongCell": "Line {line}, {field}: {message}",
+  "newTitle": "New trial bill",
+  "one": "Trial bill",
+  "empty": "No trial bills yet.",
+  "noMatch": "No trial bill matches “{q}”."
+}

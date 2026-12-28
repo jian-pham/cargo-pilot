@@ -76,7 +76,7 @@ public RecordFields<TradePartner> fields() { return FIELDS; }
 
    The names are those of the request, whose annotations say what may be filled in. A record without `fields()` takes no rules.
 
-2. `Saves` asks for the rules of this company and program, then: keep the values from before, fill in by the source, fill in by rules, check by the source, check by rules, write.
+2. `Saves` asks for the rules of this company and program, then: keep the values from before, fill in by the source, fill in by rules, calculate by the source, check by the source, check by rules, write.
 3. The refusals of the source and those of the rules are answered together. Warnings are only looked at when nothing is refused.
 
 | Comparison | Meaning |
@@ -123,6 +123,7 @@ No new shape of an answer. In the usual `fields`, the `code` of a rule is `rule:
 ```
 
 - A rule that refuses answers 400 `validation`, together with whatever else is wrong.
+- A warning of the source has the `code` of its text, such as `creditLimit`, and is accepted by that code.
 - To go on, the same call is sent again with the header `Accepted-Warnings: 3`. Only the named rules are passed over, and only those that warn. A new warning asks again.
 - The client in `src/common/api` asks this question for every call, so that no screen can forget it. The header must be let through by `forward.ts` of the frontend.
 

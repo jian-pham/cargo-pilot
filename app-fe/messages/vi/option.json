@@ -3,6 +3,7 @@
   "product": "Mặc định", "allScreens": "Như trên", "yes": "Có", "no": "Không",
   "use": { "optional": "Không bắt buộc", "required": "Bắt buộc", "hidden": "Ẩn" }, "nothing": "để trống",
   "usedBy": "{screens} màn hình đang dùng{differ, plural, =0 {} other {, # màn hình khác}}",
+  "logic": "Cách hệ thống tính toán", "logicText": "Do quản trị viên hệ thống đặt cho công ty bạn. Cần đổi thì liên hệ họ.",
   "fileAndBackups": "Tệp cấu hình và bản sao lưu",
   "backupsText": "Cuối mỗi tuần và mỗi tháng có một bản sao lưu. Hệ thống giữ 8 tuần và 12 tháng gần nhất.",
   "download": "Tải xuống",

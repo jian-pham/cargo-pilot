@@ -135,6 +135,16 @@ export const OptionsOfFields: Story = {
     await waitFor(() => expect(country).toHaveValue('Vietnam (VN)'));
   },
 };
+/** Set by the administrators of the system, so there is nothing to press. */
+export const LogicToRead: Story = {
+  parameters: at('ADM_SYS_OPT'),
+  play: async ({ canvas }) => {
+    const vat = await canvas.findByTestId('logic-bill.vat');
+    await expect(vat).toHaveTextContent('Worked out, as one VAT line for each percentage');
+    await expect(vat.querySelector('button, input')).toBeNull();
+    await expect(canvas.getByTestId('logic-bill.credit-limit')).toHaveTextContent('Default: 0');
+  },
+};
 export const OptionRefused: Story = {
   parameters: { ...at('ADM_SYS_OPT'), backend: { ...ADMINISTRATION, 'PUT /options/block%3Alist/page-size': refusal(403, 'subscriptionReadOnly', 'The subscription has ended. You can read, but not change anything.') } },
   play: async ({ canvas }) => {

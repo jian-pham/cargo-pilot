@@ -19,7 +19,7 @@
     "officeInUse": "office has active users",
     "internal": "error in the system", "unavailable": "system not available"
   },
-  "entities": { "TradePartner": "Trade partner", "AppUser": "User", "Role": "Role", "Office": "Office", "Location": "Location", "Choice": "Choice" },
+  "entities": { "TradePartner": "Trade partner", "AppUser": "User", "Role": "Role", "Office": "Office", "Location": "Location", "Choice": "Choice", "Bill": "Trial bill" },
   "fields": {
     "AppUser": { "loginId": "Login ID", "displayName": "Name", "email": "Email", "active": "Active", "roles": "Roles", "officeCode": "Office", "language": "Language" },
     "Role": { "code": "Code", "name": "Name", "permissions": "Rights", "system": "Cannot be changed" },

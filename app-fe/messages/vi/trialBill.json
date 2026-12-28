@@ -1,0 +1,47 @@
+{
+  "number": "Số phiếu",
+  "customerId": "Khách hàng",
+  "billDate": "Ngày lập phiếu",
+  "departureDate": "Ngày khởi hành",
+  "currency": "Loại tiền",
+  "rate": "Tỷ giá",
+  "rateTo": "Tỷ giá sang {currency} ({day})",
+  "rateDate": "Ngày tỷ giá",
+  "rateDateFrom": "Lấy tỷ giá theo",
+  "lines": "Các dòng",
+  "description": "Nội dung",
+  "amount": "Số tiền",
+  "vatPercent": "VAT %",
+  "base": "Tính trên",
+  "vat": "VAT",
+  "typedVat": "VAT nhập tay",
+  "vatWay": "Cách tính VAT",
+  "vatLines": "Dòng VAT",
+  "net": "Trước VAT",
+  "total": "Tổng cộng",
+  "localTotal": "Theo tiền của công ty",
+  "rateDates": {
+    "BILL_DATE": "ngày lập phiếu",
+    "DEPARTURE_DATE": "ngày khởi hành"
+  },
+  "vatWays": {
+    "BY_HAND": "Nhập tay",
+    "ONE_LINE": "Tự tính, một dòng",
+    "PER_RATE": "Tự tính, mỗi thuế suất một dòng"
+  },
+  "vatAfterwards": {
+    "ONE_LINE": "VAT được tính khi lưu, gộp một dòng.",
+    "PER_RATE": "VAT được tính khi lưu, mỗi thuế suất một dòng."
+  },
+  "addLine": "Thêm dòng",
+  "removeLine": "Xóa dòng",
+  "noLines": "Hãy thêm ít nhất một dòng.",
+  "tooMany": "Mỗi phiếu tối đa {most} dòng. Hãy xóa bớt hoặc lập thêm phiếu khác.",
+  "percent": "VAT %",
+  "noVat": "Không có VAT.",
+  "wrongCell": "Dòng {line}, {field}: {message}",
+  "newTitle": "Phiếu thử mới",
+  "one": "Phiếu thử",
+  "empty": "Chưa có phiếu thử nào.",
+  "noMatch": "Không có phiếu thử nào khớp với “{q}”."
+}

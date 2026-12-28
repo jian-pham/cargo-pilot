@@ -81,6 +81,11 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     }
 
     @Override
+    public PageResult<PartnerRef> choices(PageQuery query) {
+        return PageResult.of(query, partners.searchActive(query.like(), query.toPageable(BY_CODE)), mapper::toRef);
+    }
+
+    @Override
     public Map<Long, PartnerRef> findAll(Collection<Long> ids) {
         return partners.findAllById(ids).stream().map(mapper::toRef)
                 .collect(Collectors.toMap(PartnerRef::id, Function.identity()));

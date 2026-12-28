@@ -9,6 +9,7 @@ import { offices } from '@/modules/platform/offices';
 import { options } from '@/modules/platform/options';
 import { role, roles } from '@/modules/platform/roles';
 import { users } from '@/modules/platform/users';
+import { trialBills } from '@/modules/trial/bill';
 import { trialPages, trialRecords } from './trial/screens';
 
 /**
@@ -27,6 +28,7 @@ export const PAGES: Record<string, Page> = {
   ADM_SYS_OPT: options,
   ADM_ORG_ROL: roles,
   ADM_ORG_USR: users,
+  ACC_OPR_TRL: trialBills,
 };
 
 /** The pages of one record in a tab of its own, such as ADM_ORG_ROL_5, by the code of the program with its list. Other records open beside their list (ADR 0026). */

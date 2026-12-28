@@ -8,6 +8,7 @@ import type { RoleControls } from '@/modules/platform/roles/types';
 import type { AppContext } from '@/modules/platform/types';
 import type { User } from '@/modules/platform/users/types';
 import { BACKEND, CONTEXT, historyOf, ok, refusal } from './data';
+import { LOGIC } from './trialBills';
 
 const ADM = { area: { code: 'ADM', name: 'Administration' }, group: { code: 'ORG', name: 'Organisation' } };
 const screenOf = (code: string, name: string, right: string) =>
@@ -117,6 +118,7 @@ export const ADMINISTRATION: Backend = {
   'GET /choice-lists/partner-group/choices': ok(GROUPS),
   'POST /choice-lists/partner-group/changes': ok(GROUPS),
   'GET /options': ok(OPTIONS),
+  'GET /options/logic': ok(LOGIC),
   'GET /options/backups': ok(BACKUPS),
   'GET /options/backups/2': ok(BACKUP),
   'POST /options/backups/2/restore': ok(null),

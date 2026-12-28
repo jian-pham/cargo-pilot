@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.controller;
 
+import dev.cargopilot.common.logic.LogicOptionView;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.BackupDetailResponse;
@@ -40,6 +41,12 @@ class OptionController {
     @GetMapping
     Envelope<List<OptionSubjectResponse>> list(RequestContext caller) {
         return Envelope.of(options.list(caller));
+    }
+
+    /** How the system calculates for this company. To read only: the system administrator sets it (ADR 0036). */
+    @GetMapping("/logic")
+    Envelope<List<LogicOptionView>> logic(RequestContext caller) {
+        return Envelope.of(options.logic(caller));
     }
 
     @PutMapping("/{place}/{name}")

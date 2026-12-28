@@ -1,0 +1,3 @@
+{
+  "default": "Default: {value}", "numberDefault": "Empty means the default: {value}", "usedBy": "Used by: {programs}"
+}

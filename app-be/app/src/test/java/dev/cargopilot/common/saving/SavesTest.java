@@ -66,6 +66,11 @@ class SavesTest extends RunningApplication {
         }
 
         @Override
+        public void calculate(Saving<TradePartner> saving) {
+            ran.add("calculate");
+        }
+
+        @Override
         public void check(Saving<TradePartner> saving) {
             ran.add("check " + (saving.added() ? "new" : "stored"));
             check.accept(saving);
@@ -95,10 +100,10 @@ class SavesTest extends RunningApplication {
     void theStepsRunInTheirOrder() {
         var steps = new Steps();
         var made = inTransaction(() -> saves.create(steps, "SAVE-ORDER"));
-        assertThat(steps.ran).containsExactly("create", "check new", "lines, id true", "after");
+        assertThat(steps.ran).containsExactly("create", "calculate", "check new", "lines, id true", "after");
         steps.ran.clear();
         var changed = inTransaction(() -> saves.change(steps, made.getId(), 0, "Renamed"));
-        assertThat(steps.ran).containsExactly("change", "check stored", "lines, id true", "after");
+        assertThat(steps.ran).containsExactly("change", "calculate", "check stored", "lines, id true", "after");
         assertThat(changed.getVersion()).isEqualTo(1);
         assertThat(names("SAVE-ORDER")).containsExactly("Renamed");
     }
@@ -114,8 +119,22 @@ class SavesTest extends RunningApplication {
         };
         assertThatThrownBy(() -> inTransaction(() -> saves.change(steps, made.getId(), 0, "Wrong"))).isInstanceOf(Problem.class)
                 .hasMessageContaining("name invalid").hasMessageContaining("taxId NotNull");
-        assertThat(steps.ran).containsExactly("change", "check stored");
+        assertThat(steps.ran).containsExactly("change", "calculate", "check stored");
         assertThat(names("SAVE-CHECK")).containsExactly("SAVE-CHECK");
+    }
+
+    /** Without a request nobody can accept anything, so a job that saves is refused too. */
+    @Test
+    void aWarningOfTheSourceSavesNothingUntilItIsAccepted() {
+        var steps = new Steps();
+        steps.check = saving -> saving.warn("name", FieldError.INVALID);
+        assertThatThrownBy(() -> inTransaction(() -> saves.create(steps, "SAVE-WARN"))).isInstanceOf(Problem.class).hasMessageContaining("1 warnings");
+        assertThat(names("SAVE-WARN")).isEmpty();
+        steps.check = saving -> {
+            saving.warn("name", FieldError.INVALID);
+            saving.wrong("taxId", FieldError.MISSING);
+        };
+        assertThatThrownBy(() -> inTransaction(() -> saves.create(steps, "SAVE-WARN"))).hasMessageContaining("taxId NotNull");
     }
 
     @Test

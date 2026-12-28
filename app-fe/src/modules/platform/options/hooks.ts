@@ -2,10 +2,11 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
 import type { ColumnChoice } from '@/common/settings/types';
-import { backupListQuery, backupQuery, optionsQuery } from './queries';
+import { backupListQuery, backupQuery, logicQuery, optionsQuery } from './queries';
 import type { Compared, OptionFile, OptionValue, Texts } from './types';
 
 export const useOptions = () => useQuery(optionsQuery(api.get));
+export const useLogic = () => useQuery(logicQuery(api.get));
 export const useBackupList = () => useQuery(backupListQuery(api.get));
 /** Asked again each time it is opened: it says what would change now. */
 export const useBackup = (id: string) => useQuery({ ...backupQuery(api.get, id), staleTime: 0 });

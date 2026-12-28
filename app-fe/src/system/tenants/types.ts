@@ -1,3 +1,4 @@
+import type { LogicOption } from '@/common/logic/types';
 import type { State } from '../shell/StateLabel';
 
 /** Shapes of app-document/02-design/system-api.md. */
@@ -14,4 +15,6 @@ export type Tenant = Facts & {
 export type TenantInput = Facts & SubscriptionInput & { connection: Connection };
 
 export type AdministratorInput = { loginId: string; displayName: string; email: string };
+/** `version` is that of the tenant. */
+export type TenantLogic = { code: string; version: number; options: LogicOption[] };
 export type PackageChoice = { code: string; name: string };

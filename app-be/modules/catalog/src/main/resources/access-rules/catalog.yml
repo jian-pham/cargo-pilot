@@ -42,6 +42,8 @@ rules:
   - { method: GET, path: "/api/system/tenants/{code}", access: system }
   - { method: POST, path: "/api/system/tenants", access: system }
   - { method: PUT, path: "/api/system/tenants/{code}", access: system }
+  - { method: GET, path: "/api/system/tenants/{code}/logic", access: system }
+  - { method: PUT, path: "/api/system/tenants/{code}/logic", access: system }
   - { method: POST, path: "/api/system/tenants/connection-test", access: system }
   - { method: PUT, path: "/api/system/tenants/{code}/connection", access: system }
   - { method: POST, path: "/api/system/tenants/{code}/activate", access: system }

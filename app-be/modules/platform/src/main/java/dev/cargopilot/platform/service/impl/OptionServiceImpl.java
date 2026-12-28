@@ -1,6 +1,9 @@
 package dev.cargopilot.platform.service.impl;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.logic.CompanyLogic;
+import dev.cargopilot.common.logic.LogicOptionView;
+import dev.cargopilot.common.logic.LogicOptions;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.web.RequestContext;
@@ -39,9 +42,11 @@ class OptionServiceImpl implements OptionService, CompanySettings {
     private final OptionValues optionValues;
     private final OptionVersionRepository versions;
     private final JsonMapper json;
+    private final LogicOptions logicOptions;
+    private final CompanyLogic companyLogic;
 
     OptionServiceImpl(SettingDeclarations declared, SettingValueRepository values, PackageCheck packages, OptionPlaces places,
-            OptionValues optionValues, OptionVersionRepository versions, JsonMapper json) {
+            OptionValues optionValues, OptionVersionRepository versions, JsonMapper json, LogicOptions logicOptions, CompanyLogic companyLogic) {
         this.declared = declared;
         this.values = values;
         this.packages = packages;
@@ -49,6 +54,8 @@ class OptionServiceImpl implements OptionService, CompanySettings {
         this.optionValues = optionValues;
         this.versions = versions;
         this.json = json;
+        this.logicOptions = logicOptions;
+        this.companyLogic = companyLogic;
     }
 
     @Override
@@ -96,6 +103,13 @@ class OptionServiceImpl implements OptionService, CompanySettings {
             }
         });
         return subjects;
+    }
+
+    @Override
+    public List<LogicOptionView> logic(RequestContext caller) {
+        var names = places.programs(caller.locale());
+        names.keySet().removeIf(program -> !packages.shows(caller.tenant(), program));
+        return logicOptions.show(companyLogic.chosen(caller.tenant()), names, caller.locale());
     }
 
     private List<OptionResponse> options(String place, Map<String, Setting> settings, Map<String, String> screens, Map<String, Stored> stored,

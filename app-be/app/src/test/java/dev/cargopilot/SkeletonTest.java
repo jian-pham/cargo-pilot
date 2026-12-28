@@ -122,7 +122,7 @@ class SkeletonTest extends RunningApplication {
         var missing = TenantContext.call("acme", () -> jdbc.sql("""
                 select t.table_schema || '.' || t.table_name || '.' || c.name
                 from information_schema.tables t cross join (values ('id'), ('version'), ('created_by'), ('created_at'), ('updated_by'), ('updated_at')) c(name)
-                where t.table_schema in ('platform', 'master') and t.table_name not in ('role_permission', 'user_role', 'idempotency_key', 'flyway_schema_history')
+                where t.table_schema in ('platform', 'master', 'trial') and t.table_name not in ('role_permission', 'user_role', 'idempotency_key', 'flyway_schema_history')
                   and not exists (select 1 from information_schema.columns k where k.table_schema = t.table_schema
                     and k.table_name = t.table_name and k.column_name = c.name and k.is_nullable = 'NO')""").query(String.class).list());
         assertThat(missing).isEmpty();
@@ -356,7 +356,7 @@ class SkeletonTest extends RunningApplication {
         }
 
         var modules = call("GET", "/v3/api-docs/swagger-config", null, null).body().path("urls").findValuesAsString("name");
-        assertThat(modules).containsExactlyInAnyOrder("catalog", "master", "platform");
+        assertThat(modules).containsExactlyInAnyOrder("catalog", "master", "platform", "trial");
         assertThat(call("GET", "/v3/api-docs/master", null, null).body().path("paths").propertyNames())
                 .containsExactlyInAnyOrder("/api/partners", "/api/partners/{id}", "/api/partners/{id}/history",
                         "/api/locations", "/api/locations/{id}", "/api/locations/{id}/history");

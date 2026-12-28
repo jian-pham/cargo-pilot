@@ -4,7 +4,7 @@ import { useSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
 import type { MadeLink } from '@/common/components/OneTimeLink';
 import { systemApi } from '../session/client';
-import type { AdministratorInput, Connection, PackageChoice, SubscriptionInput, Tenant, TenantInput, TenantRow } from './types';
+import type { AdministratorInput, Connection, PackageChoice, SubscriptionInput, Tenant, TenantInput, TenantLogic, TenantRow } from './types';
 
 const KEY = ['system', 'tenants'];
 const pathOf = (code: string) => `/tenants/${encodeURIComponent(code)}`;
@@ -15,6 +15,10 @@ export const useTenants = (query: PageQuery) =>
 /** Forgotten when its page closes: an edit starts from the version the backend holds now. */
 export const useTenant = (code: string) =>
   useQuery({ queryKey: [...KEY, 'one', code], queryFn: () => systemApi.get<Tenant>(pathOf(code)), gcTime: 0 });
+
+/** How the system calculates for this tenant (ADR 0036). */
+export const useTenantLogic = (code: string, enabled: boolean) =>
+  useQuery({ enabled, queryKey: [...KEY, 'logic', code], queryFn: () => systemApi.get<TenantLogic>(`${pathOf(code)}/logic`), gcTime: 0 });
 
 export const usePackageChoices = (q: string) =>
   useQuery({ queryKey: ['system', 'packages', 'choices', q], queryFn: () => systemApi.get<PackageChoice[]>('/packages', { q }), placeholderData: keepPreviousData });
@@ -44,6 +48,18 @@ export function useCreateTenant() {
 export const useSaveTenant = ({ code, version }: Tenant) =>
   useTenantChange((input: { name: string; language: string }) => systemApi.put<Tenant>(pathOf(code), { ...input, version }));
 export const useChangeConnection = (code: string) => useTenantChange((input: Connection) => systemApi.put<Tenant>(`${pathOf(code)}/connection`, input));
+/** `values` are all that are chosen. The tenant gets another version by it. */
+export function useChangeLogic({ code, version }: TenantLogic) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (values: Record<string, string>) => systemApi.put<TenantLogic>(`${pathOf(code)}/logic`, { version, values }),
+    onSuccess: (answer) => {
+      client.setQueryData([...KEY, 'logic', code], answer);
+      void client.invalidateQueries({ queryKey: [...KEY, 'one', code] });
+      refreshLists(client);
+    },
+  });
+}
 export function useAddSubscription(code: string) {
   const key = useSaveKey();
   return useTenantChange((input: SubscriptionInput) => systemApi.create<Tenant>(`${pathOf(code)}/subscriptions`, input, key));

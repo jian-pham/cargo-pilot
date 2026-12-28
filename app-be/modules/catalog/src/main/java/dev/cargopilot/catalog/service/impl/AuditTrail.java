@@ -65,6 +65,13 @@ class AuditTrail {
         }
     }
 
+    /** @param logic such as "bill.credit-limit=50000, bill.vat=PER_RATE". Empty while the company follows the product */
+    record LogicFacts(String logic) {
+        static LogicFacts of(Map<String, String> chosen) {
+            return new LogicFacts(chosen.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(one -> one.getKey() + "=" + one.getValue()).collect(Collectors.joining(", ")));
+        }
+    }
+
     record Period(String packageCode, LocalDate startsOn, LocalDate endsOn) {
         static Period of(Subscription subscription) {
             return new Period(subscription.getSubscribed().getCode(), subscription.getStartsOn(), subscription.getEndsOn());

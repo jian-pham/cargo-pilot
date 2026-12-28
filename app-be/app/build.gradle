@@ -9,6 +9,7 @@ dependencies {
     implementation project(':common')
     implementation project(':platform')
     implementation project(':master')
+    implementation project(':trial')
     implementation project(':catalog')
 
     // The Swagger page, for development only (ADR 0018). Here because only the application sees every module.
@@ -32,7 +33,7 @@ tasks.named('jar') { enabled = false }
 
 // A language that only the tests have, with the English texts: RunningApplication configures it, LanguagesTest uses it.
 tasks.named('processTestResources') {
-    ['common', 'modules/catalog', 'modules/platform', 'modules/master'].each { module ->
+    ['common', 'modules/catalog', 'modules/platform', 'modules/master', 'modules/trial'].each { module ->
         from("../${module}/src/main/resources/messages/en") { into 'messages/ja' }
     }
 }

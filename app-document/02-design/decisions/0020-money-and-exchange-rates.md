@@ -43,7 +43,7 @@ without its currency gets added to one in another currency. A rate that is looke
 ## Open questions
 
 1. Which day's rate does an invoice use? **Recommended: the invoice date**, and the user may type another rate, which is
-   recorded. The day of departure is the other common choice.
+   recorded. The day of departure is the other common choice. On 2026-12-28 the owner chose to try both, as a [logic option](0036-logic-options.md) of a company.
 2. Where do rates come from? **Recommended: typed by hand first**, a bank's feed later.
 3. Does each tenant have one home currency into which totals are converted for reports? **Recommended: yes**, the currency
    already proposed for the tenant.

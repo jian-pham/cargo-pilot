@@ -15,6 +15,9 @@ public interface TenantRegistry {
     /** The time zone of the company, which decides when its day, week and month end. Null when it is unknown. */
     ZoneId zoneOf(String tenant);
 
+    /** The currency that its totals are converted to, such as CAD. Null when it is unknown. */
+    String currencyOf(String tenant);
+
     Set<String> active();
 
     /** The active companies whose database answered last time. */

@@ -3,6 +3,7 @@
   "product": "Default", "allScreens": "As above", "yes": "Yes", "no": "No",
   "use": { "optional": "Optional", "required": "Required", "hidden": "Hidden" }, "nothing": "nothing",
   "usedBy": "{screens, plural, one {Used by # screen} other {Used by # screens}}{differ, plural, =0 {} one {, # differs} other {, # differ}}",
+  "logic": "How the system calculates", "logicText": "Set for your company by the administrators of the system. Ask them to change it.",
   "fileAndBackups": "File and backups",
   "backupsText": "A backup is made at the end of each week and month. The last 8 weeks and 12 months are kept.",
   "download": "Download",

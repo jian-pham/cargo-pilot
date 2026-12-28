@@ -1,0 +1,13 @@
+package dev.cargopilot.catalog.service;
+
+import dev.cargopilot.catalog.dto.LogicChange;
+import dev.cargopilot.catalog.dto.TenantLogicResponse;
+import java.util.Locale;
+
+/** How the system calculates and decides for one company (ADR 0036). */
+public interface TenantLogicService {
+    TenantLogicResponse logic(String code, Locale locale);
+
+    /** Counts from the next save of the company. Refused when {@code body.version()} is no longer the version of the tenant. */
+    TenantLogicResponse change(String code, LogicChange body, Locale locale);
+}
