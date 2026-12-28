@@ -8,7 +8,7 @@ import { required } from '@/common/form/validators';
 import { FormSettings } from '@/common/settings/FormSettings';
 import type { FieldSettings } from '@/common/settings/fields';
 import { useSavePartner } from '../hooks';
-import type { Partner } from '../types';
+import type { Partner, PartnerInput } from '../types';
 
 /** The limits are those of the backend. */
 const FIELDS = [
@@ -19,6 +19,15 @@ const FIELDS = [
   { name: 'address', maxLength: 500, upperCase: false, required: false },
   { name: 'email', maxLength: 200, upperCase: false, required: false },
 ] as const;
+
+const valuesOf = (partner: Partner | null) => ({
+  code: partner?.code ?? '', name: partner?.name ?? '', partnerGroup: partner?.partnerGroup ?? '', taxId: partner?.taxId ?? '', address: partner?.address ?? '', email: partner?.email ?? '',
+  active: partner?.active ?? true,
+});
+const inputOf = (value: ReturnType<typeof valuesOf>, version: number): PartnerInput => ({
+  ...value, partnerGroup: value.partnerGroup || null, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version,
+});
+
 /** `onReload` starts over from what the backend holds now, when somebody else was faster. */
 type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onReload?: () => void; onCancel?: () => void };
 
@@ -32,12 +41,10 @@ function PartnerFields({ partner, canWrite, fields, onSaved, onReload, onCancel 
   const [start] = useState(partner);
   const save = useSavePartner(start?.id ?? null);
   const form = useAppForm({
-    defaultValues: {
-      code: start?.code ?? '', name: start?.name ?? '', partnerGroup: start?.partnerGroup ?? '', taxId: start?.taxId ?? '', address: start?.address ?? '', email: start?.email ?? '', active: start?.active ?? true,
-    },
+    defaultValues: valuesOf(start),
     onSubmit: async ({ value }) => {
       try {
-        onSaved((await save.mutateAsync({ ...value, partnerGroup: value.partnerGroup || null, taxId: value.taxId || null, address: value.address || null, email: value.email || null, version: start?.version ?? 0 })).data);
+        onSaved((await save.mutateAsync(inputOf(value, start?.version ?? 0))).data);
       } catch { /* shown below the fields */ }
     },
   });

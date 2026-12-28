@@ -3,16 +3,15 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { Notice } from '@/common/components/Notice';
 import { FailureNotice, SaveFailure } from '@/common/components/SaveFailure';
-import { useAppForm } from '@/common/form';
-import { fromDay } from '@/common/form/date';
 import { usePlaces } from '@/common/form/places';
 import { date, required, requiredDate } from '@/common/form/validators';
 import type { GridApi } from '@/common/grid/CargoDataGrid';
-import { amount, readAmount, requiredAmount } from '../amount';
-import { BillLines } from './BillLines';
-import { useCustomers, useSaveBill } from '../hooks';
-import { type EditedLine, linesOf, MOST_LINES, wrongLines } from '../lines';
+import { amount, requiredAmount } from '../amount';
+import { useCustomers } from '../hooks';
+import { type EditedLine, MOST_LINES, wrongLines } from '../lines';
 import type { Bill, BillStart } from '../types';
+import { useBillForm } from '../useBillForm';
+import { BillLines } from './BillLines';
 
 type Props = {
   bill: Bill | null;
@@ -24,34 +23,11 @@ type Props = {
 /** The browser calculates nothing: what the bill comes to is shown once it is saved. */
 export function BillForm({ bill, start, canWrite, onSaved, onReload, onCancel }: Props) {
   const t = useTranslations();
-  // What the form started from. Its version tells the backend whether somebody else was faster.
-  const [first] = useState(bill);
-  const [{ vatWay, rateDateFrom, localCurrency }] = useState(start);
-  const save = useSaveBill(first?.id ?? null);
+  const { first, made: { vatWay, rateDateFrom, localCurrency }, form, save } = useBillForm(bill, start, onSaved);
   const [asked, setAsked] = useState('');
   const customers = useCustomers(asked);
   const { currencies } = usePlaces();
   const grid = useRef<GridApi<EditedLine>>(null);
-  // Made once: each line gets a number of its own, by which the table knows it.
-  const [lines] = useState(() => linesOf(first));
-  const byHand = vatWay === 'BY_HAND';
-  const form = useAppForm({
-    defaultValues: {
-      number: first?.number ?? '', customerId: first ? String(first.customerId) : '', billDate: first?.billDate ?? fromDay(new Date()), departureDate: first?.departureDate ?? '',
-      currency: first?.currency ?? '', 
-      // Of a bill in the currency of the company it is 1, which is no rate for another currency.
-      rate: first && first.currency !== localCurrency ? first.rate : '', vat: byHand ? first?.vat ?? '' : '', lines,
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        onSaved((await save.mutateAsync({
-          number: value.number, customerId: Number(value.customerId), billDate: value.billDate, departureDate: value.departureDate || null, currency: value.currency || null,
-          rate: value.currency === localCurrency ? null : readAmount(value.rate) || null, vat: byHand ? readAmount(value.vat) : null,
-          lines: value.lines.map(({ description, amount, vatPercent }) => ({ description, amount, vatPercent })), version: first?.version ?? 0,
-        })).data);
-      } catch { /* shown below the fields */ }
-    },
-  });
   return (
     <form.AppForm>
       {/* What stands in an open cell is part of what is saved. */}
@@ -85,7 +61,7 @@ export function BillForm({ bill, start, canWrite, onSaved, onReload, onCancel }:
               </form.AppField>
             )}
           </form.Subscribe>
-          {byHand
+          {vatWay === 'BY_HAND'
             ? <form.AppField name="vat" validators={{ onSubmit: requiredAmount }}>{(field) => <field.TextInput label={t('trialBill.vat')} inputMode="decimal" autoComplete="off" maxLength={24} />}</form.AppField>
             : <p className="text-muted-foreground" data-testid="vat-worked-out">{t(`trialBill.vatAfterwards.${vatWay}`)}</p>}
         </form.Fields>

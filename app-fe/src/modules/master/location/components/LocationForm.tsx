@@ -1,18 +1,15 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
 import { Clock } from '@/common/components/Clock';
 import { Notice } from '@/common/components/Notice';
 import { SaveFailure } from '@/common/components/SaveFailure';
-import { useAppForm } from '@/common/form';
 import { usePlaces } from '@/common/form/places';
-import { timeZoneOf } from '@/common/form/timeZones';
 import { required, someChosen } from '@/common/form/validators';
 import { FormSettings } from '@/common/settings/FormSettings';
 import type { FieldSettings } from '@/common/settings/fields';
 import { countryOf, isOwn, locationCode } from '../code';
-import { useSaveLocation } from '../hooks';
-import { KINDS, type Location, type LocationKind } from '../types';
+import { KINDS, type Location } from '../types';
+import { useLocationForm } from '../useLocationForm';
 
 /** `onReload` starts over from what the backend holds now, when somebody else was faster. */
 type Props = { location: Location | null; canWrite: boolean; onSaved: (location: Location) => void; onReload?: () => void; onCancel?: () => void };
@@ -25,37 +22,7 @@ function LocationFields({ location, canWrite, fields, onSaved, onReload, onCance
   const t = useTranslations('location');
   const common = useTranslations('common');
   const { countries, timeZones } = usePlaces();
-  // What the form started from. Its version tells the backend whether somebody else was faster.
-  const [start] = useState(location);
-  const save = useSaveLocation(start?.id ?? null);
-  const [offeredZone] = useState(() => fields.initial('timeZone') || timeZoneOf(fields.initial('country')));
-  /** The time zone that the form filled in itself, at first the one that the company offers. Another one was chosen, and stays. */
-  const suggested = useRef(offeredZone);
-  const form = useAppForm({
-    defaultValues: {
-      code: start?.code ?? '', name: start?.name ?? '', country: start?.country ?? fields.initial('country'), kinds: (start?.kinds ?? []) as string[],
-      timeZone: start?.timeZone ?? offeredZone, active: start?.active ?? true,
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        onSaved((await save.mutateAsync({ ...value, kinds: value.kinds as LocationKind[], version: start?.version ?? 0 })).data);
-      } catch { /* shown below the fields */ }
-    },
-  });
-  const suggestZone = (country: string) => {
-    if (start || form.getFieldValue('timeZone') !== suggested.current) return;
-    const zone = timeZoneOf(country, fields.initial('timeZone'));
-    if (zone === suggested.current) return;
-    suggested.current = zone;
-    form.setFieldValue('timeZone', zone);
-  };
-  const followCode = (code: string) => {
-    const country = countryOf(code, countries);
-    if (country && country !== form.getFieldValue('country')) form.setFieldValue('country', country);
-    // Rule 2: a place without a UN/LOCODE is inland.
-    if (isOwn(code)) form.setFieldValue('kinds', ['INLAND']);
-  };
-  const confirm = () => (start && form.state.values.timeZone !== start.timeZone ? { title: t('zoneTitle'), text: t('zoneText'), action: t('zoneAction'), danger: true } : undefined);
+  const { start, form, save, suggestZone, followCode, confirm } = useLocationForm({ location, fields, countries, onSaved });
   return (
     <form.AppForm>
       <form.Frame refusal={save.error} confirm={confirm} className="grid gap-4">
