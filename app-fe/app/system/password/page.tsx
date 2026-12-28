@@ -1,4 +1,4 @@
-import { PlainPage } from '@/system/password/PlainPage';
+import { PlainPage } from '@/system/shell/PlainPage';
 import { SystemPassword } from '@/system/password/SystemPassword';
 
 /** No choice of language here: it loads the page again, and the token of the link would be lost. */

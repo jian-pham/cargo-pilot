@@ -1,13 +1,13 @@
 import type { ComponentType } from 'react';
-import { AdministratorList } from '../administrators/AdministratorList';
-import { CustomerList } from '../customers/CustomerList';
-import { LogList } from '../log/LogList';
-import { SystemMenu } from '../menu/SystemMenu';
-import { PackageList } from '../packages/PackageList';
-import { ProgramList } from '../programs/ProgramList';
-import { StartingRoleList } from '../starting-roles/StartingRoleList';
-import { NewTenant } from '../tenants/NewTenant';
-import { TenantList } from '../tenants/TenantList';
+import { AdministratorList } from '../administrators/screens/AdministratorList';
+import { CustomerList } from '../customers/screens/CustomerList';
+import { LogList } from '../log/screens/LogList';
+import { SystemMenu } from '../menu/screens/SystemMenu';
+import { PackageList } from '../packages/screens/PackageList';
+import { ProgramList } from '../programs/screens/ProgramList';
+import { StartingRoleList } from '../starting-roles/screens/StartingRoleList';
+import { NewTenant } from '../tenants/screens/NewTenant';
+import { TenantList } from '../tenants/screens/TenantList';
 
 /** Every page below /system/{language}, by its address. The server reads the names, so this is no 'use client' file. */
 export const PAGES = {
