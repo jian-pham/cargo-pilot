@@ -54,7 +54,7 @@ export function RuleTrial({ program, fields, rule }: { program: string; fields: 
         <Checkbox id={id} data-testid="trial-stored" checked={stored} onCheckedChange={(checked) => setStored(checked)} />
         <FieldLabel htmlFor={id}>{t('trial.stored')}</FieldLabel>
       </Field>
-      <div className="grid grid-cols-[max-content_1fr_1fr] items-center gap-x-4 gap-y-2">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
         <span />
         <span className="text-muted-foreground">{stored && t('trial.before')}</span>
         <span className="text-muted-foreground">{t('trial.now')}</span>

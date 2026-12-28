@@ -32,7 +32,7 @@ export function TableButtons<T>({ table, add, rows }: Props<T>) {
   useShortcuts({ ...(canAdd && { 'list.new': run }), ...(canSave && { 'form.save': commit }) });
   useReportUnsaved(count > 0);
   return (
-    <div className="flex gap-2" data-testid="table-buttons">
+    <div className="flex flex-wrap gap-2" data-testid="table-buttons">
       {run && <Button data-testid="action-new" title={add?.hint} disabled={!canAdd} onClick={run}><PlusIcon aria-hidden />{add?.name ?? t('new')}</Button>}
       {table.canDelete && <Button variant="outline" data-testid="action-list-delete" disabled={!canDelete} onClick={() => table.remove(row!)}><Trash2Icon aria-hidden />{t('delete')}</Button>}
       <Button variant="outline" data-testid="action-table-discard" disabled={sending || count === 0} onClick={() => setAsking(true)}><Undo2Icon aria-hidden />{t('discardAll')}</Button>

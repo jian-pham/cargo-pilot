@@ -44,7 +44,7 @@ export function RuleEditor({ form, data, at, rules, change, refused, onBack }: P
       </div>
       {data.rules.some((one) => one.missing && one.rule.id === id) && <Notice tone="warning">{t('missingText')}</Notice>}
       <form.AppField name={`${field}.name`}>{(input) => <input.TextInput label={t('name')} maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid items-start gap-4 @md:grid-cols-2">
         <form.AppField name={`${field}.state`}>{(input) => <input.RadioInput label={t('state')} options={STATES.map((state) => ({ value: state, label: t(`states.${state}`) }))} />}</form.AppField>
         <form.AppField name={`${field}.scope`}>{(input) => <input.RadioInput label={t('companies')} options={(['ALL', 'SOME'] as const).map((one) => ({ value: one, label: t(`scopes.${one}`) }))} />}</form.AppField>
       </div>
@@ -64,17 +64,17 @@ export function RuleEditor({ form, data, at, rules, change, refused, onBack }: P
         <Button variant="outline" size="sm" className="justify-self-start" data-testid="action-add-condition" disabled={data.fields.length === 0 || rule.conditions.length >= 10}
           onClick={() => put({ conditions: [...rule.conditions, { field: data.fields[0]!.name, comparison: 'IS', values: [] }] })}><PlusIcon aria-hidden />{conditions('addCondition')}</Button>
       </FieldSet>
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid items-start gap-4 @md:grid-cols-2">
         <form.AppField name={`${field}.action`} listeners={{ onChange: ({ value }) => { if (value === 'FILL' && !data.fields.some(({ name, fill }) => fill && name === rule.field)) put({ action: value, field: data.fields.find(({ fill }) => fill)?.name ?? '' }); } }}>
           {(input) => <input.SelectInput label={t('then')} options={ACTIONS.map((action) => ({ value: action, label: t(`actions.${action}`) }))} />}
         </form.AppField>
         <form.AppField name={`${field}.field`}>{(input) => <input.SelectInput label={t(rule.action === 'FILL' ? 'filledField' : 'atField')} options={fields.map((name) => ({ value: name, label: texts.field(name) }))} />}</form.AppField>
         {rule.action === 'FILL' ? (
-          <form.AppField name={`${field}.value`}>{(input) => <input.TextInput label={t('value')} className="col-span-2" autoComplete="off" />}</form.AppField>
+          <form.AppField name={`${field}.value`}>{(input) => <input.TextInput label={t('value')} className="@md:col-span-2" autoComplete="off" />}</form.AppField>
         ) : (
           <>
-            <form.AppField name={`${field}.message`}>{(input) => <input.TextInput label={t('message')} className="col-span-2" maxLength={MESSAGE_LENGTH} autoComplete="off" />}</form.AppField>
-            <form.AppField name={`${field}.messages`}>{(input) => <input.NamesInput label={t('otherMessages')} className="col-span-2" maxLength={MESSAGE_LENGTH} />}</form.AppField>
+            <form.AppField name={`${field}.message`}>{(input) => <input.TextInput label={t('message')} className="@md:col-span-2" maxLength={MESSAGE_LENGTH} autoComplete="off" />}</form.AppField>
+            <form.AppField name={`${field}.messages`}>{(input) => <input.NamesInput label={t('otherMessages')} className="@md:col-span-2" maxLength={MESSAGE_LENGTH} />}</form.AppField>
           </>
         )}
       </div>

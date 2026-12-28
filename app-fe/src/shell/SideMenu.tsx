@@ -38,7 +38,7 @@ export function SideMenu({ programs, path, here, initialWide }: { programs: Prog
 
   const opener = (id: string, name: string, icon: ReactNode, selected = false) => (
     <SideBarItem key={id} name={name} icon={icon} selected={selected}
-      end={id !== SEARCH && <ChevronRightIcon aria-hidden className="transition-transform group-aria-expanded/area:rotate-180 max-md:hidden" />}
+      end={id !== SEARCH && <ChevronRightIcon aria-hidden className="transition-transform group-aria-expanded/area:rotate-180 max-lg:hidden" />}
       render={({ className, ...item }) => (
         <PopoverTrigger id={`menu-${id}`} render={<Button variant="ghost" data-testid={id === SEARCH ? 'action-menu-search' : `area-${id}`} className={cn(`
           group/area

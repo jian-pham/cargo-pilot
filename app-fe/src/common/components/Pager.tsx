@@ -55,14 +55,15 @@ export function Pager({ meta: { page, size, total }, onPage, sizes = false, hint
           )}
           <span className="text-muted-foreground">{t('total', { total })}</span>
         </div>
-        <nav aria-label={t('pages')} className="flex items-center gap-1">
+        <nav aria-label={t('pages')} className="flex items-center gap-1 @max-sm:gap-0.5">
           <Button variant="outline" size="icon" data-testid="action-previous" aria-label={t('previous')} disabled={page === 0} onClick={() => onPage({ page: page - 1 })}>
             <ChevronLeftIcon aria-hidden />
           </Button>
           {placesOf(page, count).map((place) => (typeof place === 'string' ? <span key={place} aria-hidden className="
             min-w-8 text-center text-muted-foreground
+            @max-sm:min-w-7
           ">…</span> : (
-            <Button key={place} variant={place === page ? 'default' : 'ghost'} className="min-w-8 px-2" data-testid={`page-${place + 1}`} aria-label={t('pageNumber', { page: place + 1 })}
+            <Button key={place} variant={place === page ? 'default' : 'ghost'} className="min-w-8 px-2 @max-sm:min-w-7 @max-sm:px-1" data-testid={`page-${place + 1}`} aria-label={t('pageNumber', { page: place + 1 })}
               aria-current={place === page ? 'page' : undefined} onClick={() => { if (place !== page) onPage({ page: place }); }}>
               {place + 1}
             </Button>

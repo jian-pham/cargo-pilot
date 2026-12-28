@@ -49,6 +49,8 @@ and state of each feature.
 - **Both sites, in the same task.** A change to how the tenants' site looks or behaves (menu, header, tables, forms, record panel, sign-in, error
   pages, shortcuts) is also made in `/system`, and the reverse, without being asked. What both need goes in `src/common`, not in two copies.
   Test both. Skip a site only when the change has no meaning there, or the owner named one site, and say so with the reason in the report.
+- **Every screen is responsive**, on both sites, down to 390 px: half of a window and a phone. Only tables and strips of tabs scroll sideways. Ask how wide the place is (`@md:`), not the window (`md:`);
+  see "Narrow windows" in `app-document/02-design/frontend.md`. A new screen gets a line in `narrow.spec.ts` of its site.
 - User-visible strings go in `messages/en/<namespace>.json`, one file per module or screen, with the same file and keys in
   `messages/vi/`. Words shared by screens go in `common.json`. Screen names come from the backend.
 - Never edit an applied migration; add one.

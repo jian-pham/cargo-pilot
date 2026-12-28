@@ -71,12 +71,12 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
     <div data-animations={user?.animations === false ? 'off' : undefined} className="
       grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]
     ">
-      <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
-        <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('name')}</strong>
+      <header className="col-span-2 flex items-center justify-between gap-2 border-b border-border px-4">
+        <strong className="flex min-w-0 items-center gap-2 text-base font-semibold"><BrandMark /><span className="truncate">{t('name')}</span></strong>
         {user && (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="lg" data-testid="account-menu" />}>
-              <AccountAvatar name={user.displayName} size="sm" />{user.displayName}<ChevronDownIcon aria-hidden className="
+            <DropdownMenuTrigger render={<Button variant="ghost" size="lg" className="min-w-0 shrink" data-testid="account-menu" />}>
+              <AccountAvatar name={user.displayName} size="sm" /><span className="truncate">{user.displayName}</span><ChevronDownIcon aria-hidden className="
                 text-muted-foreground
               " />
             </DropdownMenuTrigger>

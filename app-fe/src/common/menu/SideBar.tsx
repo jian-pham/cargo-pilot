@@ -22,12 +22,12 @@ export function SideBar({ ref, initialWide, children }: { ref?: Ref<HTMLElement>
       <TooltipProvider delay={300}>
         <nav ref={ref} aria-label={t('menu')} className={cn(`
           flex min-h-0 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-border bg-sunken px-1.5 py-2
-        `, wide ? 'w-12 md:w-60' : 'w-12')}>
+        `, wide ? 'w-12 lg:w-60' : 'w-12')}>
           {children}
           <SideBarItem name={t(wide ? 'collapseMenu' : 'expandMenu')} icon={wide ? <PanelLeftCloseIcon aria-hidden /> : <PanelLeftOpenIcon aria-hidden />}
             render={({ className, ...item }) => <Button variant="ghost" data-testid="action-menu-resize" onClick={resize} className={cn(`
               mt-auto
-              max-md:hidden
+              max-lg:hidden
             `, className)} {...item} />} />
         </nav>
       </TooltipProvider>
@@ -49,16 +49,16 @@ export function SideBarItem({ name, icon, selected = false, end, render }: Props
   const wide = useContext(Wide);
   const item = {
     'aria-label': name,
-    // A narrow window has no room for the names, so there the strip is small whatever was chosen.
+    // A narrow window, such as half of a screen, has no room for the names, so there the strip is small whatever was chosen.
     className: cn(`
       flex h-9 w-full shrink-0 items-center gap-3 rounded-lg border border-transparent px-2.5 font-normal
       focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
       [&>svg]:size-4 [&>svg]:shrink-0
-    `, wide ? 'justify-start max-md:justify-center' : 'justify-center', selected ? `
+    `, wide ? 'justify-start max-lg:justify-center' : 'justify-center', selected ? `
       bg-selected text-selected-foreground
       hover:bg-selected hover:text-selected-foreground
     ` : `text-muted-foreground hover:bg-muted hover:text-foreground`),
-    children: <>{icon}{wide && <><span className="min-w-0 flex-1 truncate text-left max-md:hidden">{name}</span>{end}</>}</>,
+    children: <>{icon}{wide && <><span className="min-w-0 flex-1 truncate text-left max-lg:hidden">{name}</span>{end}</>}</>,
   };
-  return <Tooltip disabled={wide}><TooltipTrigger render={render(item)} /><TooltipContent side="right">{name}</TooltipContent></Tooltip>;
+  return <Tooltip><TooltipTrigger render={render(item)} /><TooltipContent side="right" className={wide ? 'lg:hidden' : undefined}>{name}</TooltipContent></Tooltip>;
 }

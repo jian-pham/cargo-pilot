@@ -35,7 +35,7 @@ export const ConnectionFields = withFieldGroup({
     return (
       <RefusalContext value={refusal}>
         <Notice tone="info">{t('databaseFirst')}</Notice>
-        <div className="grid grid-cols-2 items-start gap-4">
+        <div className="grid items-start gap-4 @md:grid-cols-2">
           <group.AppField name="host" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={t('host')} maxLength={253} autoComplete="off" />}</group.AppField>
           <group.AppField name="port" validators={{ onSubmit: between(1, 65535) }}>{(field) => <field.NumberInput label={t('port')} />}</group.AppField>
           <group.AppField name="databaseName" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={t('databaseName')} maxLength={63} autoComplete="off" />}</group.AppField>

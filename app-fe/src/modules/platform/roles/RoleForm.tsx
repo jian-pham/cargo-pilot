@@ -111,7 +111,7 @@ function Editor({ table, isNew, nth, tabKey, canWrite }: { table: RoleControls; 
         <form.Frame refusal={save.error} className="grid gap-4">
           <FieldSet disabled={!canChange} className="min-w-0">
             <Card>
-              <CardContent className="grid grid-cols-2 items-start gap-4">
+              <CardContent className="grid items-start gap-4 @md:grid-cols-2">
                 <form.AppField name="code" validators={{ onSubmit: required }}>
                   {(field) => <field.TextInput label={t('code')} maxLength={30} upperCase disabled={!!saved} />}
                 </form.AppField>

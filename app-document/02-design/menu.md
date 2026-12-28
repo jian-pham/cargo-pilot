@@ -52,7 +52,7 @@ One flat list, because the tabs need it too and an empty branch cannot occur.
 | --- | --- |
 | Looks at the side menu | 240 px wide: search, home, then icon and name of each area. The area of the open screen is marked |
 | Presses the button at the bottom | It shrinks to 48 px with icons only, and the name shows when the mouse rests on one; or it widens again. The choice is kept in the cookie `menu`, so the server draws the right width at once |
-| Has a window below 768 px | Always 48 px, without that button |
+| Has a window below 1024 px, such as half of a screen | Always 48 px, without that button. The name shows when the mouse rests on an icon |
 | Clicks an area | The panel opens over the screen, which does not move. It shows that area only, each group as a column |
 | Clicks the search icon | The same panel with every area under its own heading |
 | Types | The cursor is already in the search. Accents and capitals may be left out, each word must occur, and the name of an area or group finds all its screens. It looks in all areas |

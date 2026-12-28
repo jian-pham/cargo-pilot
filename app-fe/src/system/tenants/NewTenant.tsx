@@ -53,9 +53,9 @@ export function NewTenant() {
         <form.Frame refusal={create.error} className="grid max-w-3xl gap-4">
           <Card>
             <CardHeader><CardTitle>{t('company')}</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-2 items-start gap-4">
+            <CardContent className="grid items-start gap-4 @md:grid-cols-2">
               <form.AppField name="customerCode" validators={{ onSubmit: required }}>
-                {(field) => <field.ComboInput label={t('customer')} className="col-span-2" onSearch={search} options={customers.map((c) => ({
+                {(field) => <field.ComboInput label={t('customer')} className="@md:col-span-2" onSearch={search} options={customers.map((c) => ({
                   value: c.code, label: `${c.code} · ${c.name}${c.state === 'ACTIVE' ? '' : ` (${system(c.state)})`}`,
                 }))} />}
               </form.AppField>

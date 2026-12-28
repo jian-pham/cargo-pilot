@@ -27,7 +27,7 @@ export function RightsOfScreen({ form, program, controls, wrong, change }: Props
       ">{control.code}</span></li>)}</ul>}
       {program.own && controls.map((_, i) => (
         // A row has nothing that stays the same but its place.
-        <div key={i} className="grid grid-cols-2 items-start gap-3 rounded-md border border-border p-3">
+        <div key={i} className="grid items-start gap-3 rounded-md border border-border p-3 @md:grid-cols-2">
           <form.AppField name={`controls[${i}].code`}>{(field) => <field.TextInput label={system('code')} maxLength={60} autoComplete="off" />}</form.AppField>
           <div className="flex items-start gap-2">
             <form.AppField name={`controls[${i}].name`}>{(field) => <field.TextInput label={common('mainName')} maxLength={NAME_LENGTH} autoComplete="off" className="
@@ -36,7 +36,7 @@ export function RightsOfScreen({ form, program, controls, wrong, change }: Props
             <Button variant="ghost" size="icon-sm" data-testid={`action-remove-control-${i}`} aria-label={t('removeRight')} title={t('removeRight')}
               onClick={() => change({ controls: controls.filter((__, at) => at !== i) })}><XIcon aria-hidden /></Button>
           </div>
-          <form.AppField name={`controls[${i}].names`}>{(field) => <field.NamesInput label={common('otherNames')} className="col-span-2" />}</form.AppField>
+          <form.AppField name={`controls[${i}].names`}>{(field) => <field.NamesInput label={common('otherNames')} className="@md:col-span-2" />}</form.AppField>
         </div>
       ))}
       {wrong && <FieldError>{wrong}</FieldError>}

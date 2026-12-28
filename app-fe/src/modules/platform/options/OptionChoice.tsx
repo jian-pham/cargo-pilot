@@ -36,8 +36,9 @@ export function OptionChoice({ place, option, label, help, value, follows, disab
     'aria-describedby': [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
   };
   return (
-    <Field orientation={below ? 'vertical' : 'horizontal'} data-invalid={error ? true : undefined}>
-      <FieldContent>
+    <Field orientation={below ? 'vertical' : 'horizontal'} className={below ? undefined : 'flex-wrap'} data-invalid={error ? true : undefined}>
+      {/* Without room for both, the choice goes below its text. */}
+      <FieldContent className={below ? undefined : 'basis-64'}>
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {help && <FieldDescription id={`${id}-help`}>{help}</FieldDescription>}
         {error && <ValueFailure id={`${id}-error`} error={error} />}

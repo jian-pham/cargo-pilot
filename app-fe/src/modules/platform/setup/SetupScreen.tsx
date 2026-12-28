@@ -71,13 +71,13 @@ function Mode({ place, list, form: Form, view, subjects }: Pick<Props, 'place' |
   const fixed = new Set(columns?.columns.filter((column) => column.fixed).map((column) => column.name));
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 @max-3xl:flex-col">
       <SetupProvider value={{
         chosen: name, choose: (next) => { if (canChoose(next)) setChosen({ view, name: next }); }, canChoose, addField, values,
         columns: draft.columns.map((column) => ({ ...column, fixed: fixed.has(column.name) })), arrange: draft.arrange, round: draft.round,
       }}>
-        <TabsContent value="list" className="relative min-w-0">{list}</TabsContent>
-        {Form && <TabsContent value="form" className="min-w-0 overflow-auto p-6"><div className="max-w-lg"><Form /></div></TabsContent>}
+        <TabsContent value="list" className="relative min-h-0 min-w-0">{list}</TabsContent>
+        {Form && <TabsContent value="form" className="@container min-h-0 min-w-0 overflow-auto p-6"><div className="max-w-lg"><Form /></div></TabsContent>}
       </SetupProvider>
       <SetupPanel place={place} view={view} subjects={subjects} options={options} columns={columns} labels={labels} fields={fields.filter(canChoose)} draft={draft}
         chosen={name} onChoose={(next) => setChosen(next === null ? null : { view, name: next })} />

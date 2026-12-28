@@ -10,7 +10,7 @@ export function HomeScreen() {
   const { data } = useAppContext({ refetchOnMount: false });
   return (
     <Card className="mx-auto max-w-4xl">
-      <CardContent className="flex items-center justify-between gap-8 p-6">
+      <CardContent className="flex flex-wrap items-center justify-between gap-8 p-6">
         <div>
           <p className="text-muted-foreground">{data?.data.tenantName}</p>
           <h1 className="mt-1 text-2xl font-semibold">{t('welcome', { name: data?.data.displayName ?? '' })}</h1>

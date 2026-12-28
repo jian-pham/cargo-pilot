@@ -102,7 +102,7 @@ export function CheckListInput({ label, className, disabled, options }: Common &
   return (
     <FieldSet className={className} data-testid={control['data-testid']} aria-describedby={control['aria-describedby']}>
       <FieldLegend variant="label" title={ourName}>{label}</FieldLegend>
-      <div data-slot="checkbox-group" className="grid grid-cols-2 gap-2">
+      <div data-slot="checkbox-group" className="grid gap-2 @md:grid-cols-2">
         {options.map((option) => (
           <Field key={option.value} orientation="horizontal">
             <Checkbox id={`${control.id}-${option.value}`} data-testid={`${control['data-testid']}-${option.value}`} disabled={disabled}

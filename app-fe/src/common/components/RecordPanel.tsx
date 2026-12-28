@@ -13,7 +13,7 @@ import { cn } from 'cn';
 
 /**
  * A list, and the side panel with the record that is open. The panel is as high as the tab and slides in at its right edge, over
- * the list, which keeps its width. Only its close button closes it.
+ * the list, which keeps its width. Only its close button closes it. In a narrow place it covers the whole list: a strip of it would be of no use.
  *
  * `wide` is for a record with much to set, so far only a program: the panel takes half of the page, and a click on the list closes it too.
  */
@@ -22,8 +22,8 @@ export function ListWithPanel({ panel, record, wide = false, children }: { panel
   // Menus and dialogs of the list stand outside of it in the document, although React passes their clicks on.
   const closeBeside = (e: MouseEvent<HTMLElement>) => { if (e.target instanceof Node && e.currentTarget.contains(e.target)) panel.close(); };
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      <div data-testid="list-of-panel" className="size-full overflow-auto p-6" onClickCapture={wide && panel.id ? closeBeside : undefined}><div className="
+    <div className="@container absolute inset-0 overflow-hidden">
+      <div data-testid="list-of-panel" className="@container size-full overflow-auto p-6" onClickCapture={wide && panel.id ? closeBeside : undefined}><div className="
         grid grid-cols-1 gap-4
       ">{children}</div></div>
       {/* The frame stays when another record is opened, so it slides in only once. */}
@@ -31,6 +31,7 @@ export function ListWithPanel({ panel, record, wide = false, children }: { panel
         <aside data-testid="record-panel" className={cn(`
           absolute inset-y-0 right-0 z-10 w-lg max-w-full border-l border-border bg-card shadow-popover transition duration-200 ease-out
           motion-reduce:transition-none
+          @max-3xl:w-full @max-3xl:border-l-0
           starting:translate-x-full
         `, wide && 'w-1/2 min-w-[min(100%,32rem)]')}><InPanelContext value><Fragment key={panel.key}>{record}</Fragment></InPanelContext></aside>
       )}
@@ -101,7 +102,7 @@ function Part({ last, children }: { last?: ReactNode; children: ReactNode }) {
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   return (
     <>
-      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5"><PanelFooter value={footer}>{children}</PanelFooter></div>
+      <div className="@container grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5"><PanelFooter value={footer}>{children}</PanelFooter></div>
       <footer data-testid="panel-buttons" className="
         flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-5 py-3
         not-has-[button]:hidden

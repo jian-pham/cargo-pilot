@@ -36,9 +36,9 @@ function Lists({ lists, first, canWrite }: { lists: ChoiceList[]; first: ChoiceL
   const table = useTableEditing<ListChoice>({ rowKey, submit, name: ({ code }) => code, canDelete: ({ product }) => !product });
   const waits = table.count > 0 || table.typing || table.sending;
   return (
-    <div className="flex items-start gap-6 max-md:flex-col max-md:items-stretch">
+    <div className="flex items-start gap-6 @max-3xl:flex-col @max-3xl:items-stretch">
       {/* A disabled button shows no hint of its own. */}
-      <nav aria-label={t('lists')} title={waits ? common('saveFirst') : undefined} className="grid w-56 shrink-0 gap-1 max-md:w-full">
+      <nav aria-label={t('lists')} title={waits ? common('saveFirst') : undefined} className="grid w-56 shrink-0 gap-1 @max-3xl:w-full">
         {lists.map(({ code, name, kind }) => (
           <Button key={code} variant={code === list.code ? 'secondary' : 'ghost'} aria-current={code === list.code || undefined} data-testid={`list-${code}`} disabled={waits && code !== list.code}
             className="h-auto flex-col items-start gap-0 py-1.5 text-left whitespace-normal" onClick={() => choose(code)}>

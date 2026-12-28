@@ -49,8 +49,8 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
       <div data-ready={useHydrated()} data-animations={context?.animations === false ? 'off' : undefined} className="
         grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]
       ">
-        <header className="col-span-2 flex items-center justify-between border-b border-border px-4">
-          <strong className="flex items-center gap-2 text-base font-semibold"><BrandMark />{t('app.name')}</strong>
+        <header className="col-span-2 flex items-center justify-between gap-2 border-b border-border px-4">
+          <strong className="flex min-w-0 items-center gap-2 text-base font-semibold"><BrandMark /><span className="truncate">{t('app.name')}</span></strong>
           {context && <AccountMenu slot={slot} theme={theme} user={context} />}
         </header>
         <SideMenu programs={context?.programs ?? []} path={path} here={tabId(path, search)} initialWide={wideMenu} />

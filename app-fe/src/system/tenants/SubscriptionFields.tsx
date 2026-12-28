@@ -19,9 +19,9 @@ export const SubscriptionFields = withFieldGroup({
     const [q, search] = useState('');
     const packages = usePackageChoices(q).data?.data ?? [];
     return (
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid items-start gap-4 @md:grid-cols-2">
         <group.AppField name="packageCode" validators={{ onSubmit: required }}>
-          {(field) => <field.ComboInput label={t('package')} className="col-span-2" options={packages.map((p) => ({ value: p.code, label: p.name }))} onSearch={search} />}
+          {(field) => <field.ComboInput label={t('package')} className="@md:col-span-2" options={packages.map((p) => ({ value: p.code, label: p.name }))} onSearch={search} />}
         </group.AppField>
         <group.AppField name="startsOn" validators={{ onSubmit: requiredDate }}>{(field) => <field.DateInput label={t('startsOn')} />}</group.AppField>
         <group.AppField name="endsOn" validators={{ onSubmit: ({ value }) => date({ value }) ?? (value && value < group.state.values.startsOn ? 'endBeforeStart' : undefined) }}>

@@ -32,7 +32,7 @@ export function RoleList({ search: address, can }: Pick<ScreenProps, 'search' | 
     of: (r) => [{ key: 'detail', label: common('detail'), icon: EyeIcon, run: () => open(r) }],
   };
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SearchForm q={search.q} onSearch={(q) => setSearch({ ...search, q, page: 0 })}>
         {can('role:write') && <NewButton onClick={() => nav.push(freeNewRecord('ADM_ORG_ROL'))} />}
       </SearchForm>

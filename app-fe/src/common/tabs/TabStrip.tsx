@@ -2,7 +2,7 @@
 import { cn } from 'cn';
 import { ArrowLeftToLineIcon, ArrowRightToLineIcon, CopyPlusIcon, CopyXIcon, RefreshCwIcon, SquareXIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type DragEvent, type KeyboardEvent, useState } from 'react';
+import { type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { AppLink, useNavigate } from '@/common/navigation/links';
 import type { Tab } from '@/common/navigation/tabs';
 import { useShortcuts } from '@/common/shortcuts';
@@ -24,6 +24,16 @@ export function TabStrip({ tabs, onCopy, onAct, onMove }: Props) {
     'tab.refresh': () => onAct('refresh', [tabs[here]!.tab]),
     'tab.close': () => onAct('close', [tabs[here]!.tab]),
   });
+  const strip = useRef<HTMLDivElement>(null);
+  const shown = tabs[here]?.tab.key;
+  // The tab that is shown is always in sight, also after the window became narrower.
+  useEffect(() => {
+    const box = strip.current;
+    if (!box || !shown) return;
+    const observer = new ResizeObserver(() => box.querySelector('[data-active=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [shown]);
   const [dragged, setDragged] = useState<string | null>(null);
 
   function over(event: DragEvent, to: number) {
@@ -44,7 +54,7 @@ export function TabStrip({ tabs, onCopy, onAct, onMove }: Props) {
   }
 
   return (
-    <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-border bg-sunken">
+    <div ref={strip} role="tablist" className="flex shrink-0 scrollbar-thin overflow-x-auto border-b border-border bg-sunken">
       {tabs.map(({ tab, id, title, active }, index) => {
         const all = tabs.map((other) => other.tab);
         const others = all.filter((other) => other !== tab);

@@ -52,18 +52,18 @@ export function ButtonEditor({ form, data, at, values: { groups, buttons }, chan
         {!standard && <Button variant="outline" size="sm" data-testid="action-delete-button" onClick={() => { onBack(); change({ buttons: buttons.filter((_, i) => i !== at) }); }}><Trash2Icon aria-hidden />{common('delete')}</Button>}
       </div>
       {saved?.missing && <Notice tone="warning">{t('missingText')}</Notice>}
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid items-start gap-4 @md:grid-cols-2">
         <form.AppField name={`${field}.id`}>{(input) => <input.TextInput label={t('id')} maxLength={30} autoComplete="off" disabled={!isNew} />}</form.AppField>
         <form.AppField name={`${field}.function`} listeners={{ onChange: ({ value }) => { const to = placesFor(value, data); if (!to.includes(button.place) && to[0]) put({ function: value, place: to[0], group: '' }); } }}>
           {(input) => <input.SelectInput label={t('function')} disabled={!!standard} options={[...new Set([...functions, button.function])].map((name) => ({ value: name, label: functionName(name) }))} />}
         </form.AppField>
         {button.function === OPEN_PROGRAM && (
           <form.AppField name={`${field}.target`}>
-            {(input) => <input.ComboInput label={t('target')} className="col-span-2" options={programs.filter(({ reserved }) => !reserved).map((program) => ({ value: program.code, label: `${program.name} (${shownCode(program)})` }))} />}
+            {(input) => <input.ComboInput label={t('target')} className="@md:col-span-2" options={programs.filter(({ reserved }) => !reserved).map((program) => ({ value: program.code, label: `${program.name} (${shownCode(program)})` }))} />}
           </form.AppField>
         )}
-        <form.AppField name={`${field}.name`}>{(input) => <input.TextInput label={t('label')} className="col-span-2" maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
-        <form.AppField name={`${field}.names`}>{(input) => <input.NamesInput label={t('otherLabels')} className="col-span-2" />}</form.AppField>
+        <form.AppField name={`${field}.name`}>{(input) => <input.TextInput label={t('label')} className="@md:col-span-2" maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
+        <form.AppField name={`${field}.names`}>{(input) => <input.NamesInput label={t('otherLabels')} className="@md:col-span-2" />}</form.AppField>
         <form.AppField name={`${field}.icon`}>
           {(input) => <input.SelectInput label={t('icon')} options={[NO_ICON, ...Object.keys(BUTTON_ICONS)].map((name) => ({ value: name, label: t(`icons.${name as 'none'}`) }))} />}
         </form.AppField>
@@ -80,11 +80,13 @@ export function ButtonEditor({ form, data, at, values: { groups, buttons }, chan
           }} />
       </div>
       {group >= 0 && (
-        <FieldSet data-testid="group-of-button" className="grid grid-cols-2 items-start gap-4 rounded-md bg-sunken p-3">
-          <form.AppField name={`groups[${group}].name`}>{(input) => <input.TextInput label={t('groupName')} className="col-span-2" maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
-          <form.AppField name={`groups[${group}].names`}>{(input) => <input.NamesInput label={common('otherNames')} className="col-span-2" />}</form.AppField>
+        <FieldSet data-testid="group-of-button" className="grid items-start gap-4 rounded-md bg-sunken p-3 @md:grid-cols-2">
+          <form.AppField name={`groups[${group}].name`}>{(input) => <input.TextInput label={t('groupName')} className="@md:col-span-2" maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
+          <form.AppField name={`groups[${group}].names`}>{(input) => <input.NamesInput label={common('otherNames')} className="
+            @md:col-span-2
+          " />}</form.AppField>
           {button.place !== 'ROW' && <form.AppField name={`groups[${group}].menu`}>{(input) => <input.CheckInput label={t('asMenu')} className="
-            col-span-2
+            @md:col-span-2
           " />}</form.AppField>}
         </FieldSet>
       )}
@@ -103,14 +105,16 @@ export function ButtonEditor({ form, data, at, values: { groups, buttons }, chan
               onClick={() => put({ conditions: [...button.conditions, { field: data.fields[0]!.name, comparison: 'IS', values: [] }] })}><PlusIcon aria-hidden />{t('addCondition')}</Button>
           </FieldSet>
           {button.conditions.length > 0 && (
-            <div className="grid grid-cols-2 items-start gap-4">
+            <div className="grid items-start gap-4 @md:grid-cols-2">
               <form.AppField name={`${field}.otherwise`}>
-                {(input) => <input.RadioInput label={t('otherwise')} className="col-span-2" options={(['GREY', 'HIDDEN'] as const).map((one) => ({ value: one, label: t(`otherwises.${one}`) }))} />}
+                {(input) => <input.RadioInput label={t('otherwise')} className="@md:col-span-2" options={(['GREY', 'HIDDEN'] as const).map((one) => ({ value: one, label: t(`otherwises.${one}`) }))} />}
               </form.AppField>
               {button.otherwise === 'GREY' && (
                 <>
-                  <form.AppField name={`${field}.reason`}>{(input) => <input.TextInput label={t('reason')} className="col-span-2" maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
-                  <form.AppField name={`${field}.reasons`}>{(input) => <input.NamesInput label={t('otherReasons')} className="col-span-2" />}</form.AppField>
+                  <form.AppField name={`${field}.reason`}>{(input) => <input.TextInput label={t('reason')} className="@md:col-span-2" maxLength={NAME_LENGTH} autoComplete="off" />}</form.AppField>
+                  <form.AppField name={`${field}.reasons`}>{(input) => <input.NamesInput label={t('otherReasons')} className="
+                    @md:col-span-2
+                  " />}</form.AppField>
                 </>
               )}
             </div>

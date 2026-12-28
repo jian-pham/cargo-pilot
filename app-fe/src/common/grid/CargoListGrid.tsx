@@ -290,7 +290,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   const hiddenColumns = new Set(settings?.columns.filter(({ hidden }) => hidden).map(({ name }) => name));
   const paged = !setup && onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
   // Nothing on a row shows what a right click does, and the owner wants no button there.
-  const hint = !setup && actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
+  const hint = !setup && actions && <p className="text-xs text-muted-foreground @max-lg:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
   return (
     <>
       {/* What is shown stays: the rows from before, or the columns that are being set up. Without either there is only the failure. */}

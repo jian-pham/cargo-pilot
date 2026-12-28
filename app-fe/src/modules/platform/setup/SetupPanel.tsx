@@ -62,7 +62,10 @@ export function SetupPanel({ place, view, subjects, options, columns, labels, fi
   const { refused } = draft;
   const from = (own: boolean) => <From place={t(own ? 'thisScreen' : 'product')} />;
   return (
-    <aside data-testid="setup-panel" className="flex w-96 max-w-1/2 shrink-0 flex-col border-l border-border bg-card">
+    <aside data-testid="setup-panel" className="
+      flex w-96 max-w-1/2 shrink-0 flex-col border-l border-border bg-card
+      @max-3xl:h-1/2 @max-3xl:w-full @max-3xl:max-w-full @max-3xl:border-t @max-3xl:border-l-0
+    ">
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-auto p-5">
         {refused?.field === null && (
           <FailureNotice error={refused.error}>

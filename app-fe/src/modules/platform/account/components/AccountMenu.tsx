@@ -37,9 +37,9 @@ export function AccountMenu({ slot, theme, user }: { slot: number; theme: Theme;
   return (
     <>
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="lg" data-testid="account-menu" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="lg" className="min-w-0 shrink" data-testid="account-menu" />}>
         <AccountAvatar name={user.displayName} size="sm" />
-        {user.displayName} · {user.tenant}
+        <span className="truncate">{user.displayName} · {user.tenant}</span>
         <ChevronDownIcon aria-hidden className="text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">

@@ -40,7 +40,7 @@ export function ConditionLine({ fields, comparisons, i, condition, wrong, inForm
   const names = [...new Set([...fields.map(({ name }) => name), condition.field])];
   return (
     <div data-testid={`condition-${i}`} className="grid gap-2 rounded-md border border-border p-3">
-      <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-start gap-2">
+      <div className="grid grid-cols-2 items-start gap-2 @md:grid-cols-[1fr_1fr_1fr_auto]">
         <Chosen label={t('field')} testId={`condition-${i}-field`} value={condition.field} options={names.map((name) => ({ value: name, label: texts.field(name) }))}
           onChange={(field) => onChange({ ...condition, field, values: [] })} />
         <Chosen label={t('comparison')} testId={`condition-${i}-comparison`} value={condition.comparison} options={comparisons.map((one) => ({ value: one, label: t(`comparisons.${one}`) }))}

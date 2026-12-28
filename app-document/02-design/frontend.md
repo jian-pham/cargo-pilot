@@ -169,6 +169,17 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 `scripts/spec-check.mjs` asks for a design and a story for each code in `PAGES`. After a change of `pages.ts`, `node scripts/page-ids.mjs` writes the codes to
 `src/common/navigation/page-ids.json`, by which `/system` marks programs without a page. `pnpm run check` fails when that was forgotten.
 
+## Narrow windows
+
+**Built.** Required by the owner on 2026-12-28: every screen of both sites works in half of a window and on a phone, down to 390 px.
+
+- Only tables and strips of tabs scroll sideways. Everything else wraps, or stands below what it stood beside.
+- A screen asks how wide **its place** is, never how wide the window is: `@md:` and `@max-3xl:`, not `md:`. The tab, the list and each part of a
+  record are such places (`@container`). A side panel is narrow in a wide window too, and the window says nothing about that.
+- Write the narrow form first, one column, and add columns with `@md:grid-cols-2`. A row of buttons has `flex-wrap`.
+- Only the shell, the sign-in and the dialogs, which stand in the window itself, use `md:` and `lg:`.
+- `narrow.spec.ts` opens every screen at 960, 640 and 390 px and names whatever does not fit. A new screen gets a line there, on its site.
+
 ## Where a record opens
 
 **Built** ([ADR 0026](decisions/0026-where-a-record-opens.md)). In a side panel over its list, or, when it is large, in a tab.
@@ -176,7 +187,7 @@ MDM_CMP_PTN: partners, // from '@/modules/master/partner'
 | Part | Does |
 | --- | --- |
 | `useRecordPanel(code, search)` | Which record is open, from the address. Asks before text that is not saved is given up |
-| `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit". `wide` only for the programs of `/system`: half of the page, and a click on the list closes it |
+| `ListWithPanel`, `RecordPanel` | The list with the panel over it; its title, tabs and "Edit". `wide` only for the programs of `/system`: half of the page, and a click on the list closes it. Where the tab is narrower than 768 px, the panel covers the whole list |
 | `PanelButtons` | Whatever else a part of the panel can do, drawn in the row at its bottom right, the main button last. Write it where the action belongs, also in a form: `form.Buttons` uses it |
 | `CargoListGrid` with `actions` | `of` gives the entries of the menu of a right click, the only way to a record, `flip` what a double click or Enter does on a row that only holds others, such as an area above its programs. The menu is drawn by gridnova with `data-id="action-row-{key}"`. `useRecordActions` gives "Detail", which opens the panel; `more` adds only what can be done nowhere else |
 | `useTableEditing`, `CargoListGrid` with `table`, `TableButtons` | Cells are edited one by one, wait in the table, and "Save (n)" sends all in one call ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)). **The way of every table that is edited.** A column says with `edit` how: text, `number`, `options` (with `several` for any number of them), `tree`, `names` (a name for each language) or `toggle` (drawn with `CellSwitch`), with `required`, `most`, `check` and `when`. `blank(n)` makes a new record, `submit({added, changed, before})` calls the backend, and `question` changes what is [asked before it](#the-question-before-saving). `CustomerList.tsx` is the example |

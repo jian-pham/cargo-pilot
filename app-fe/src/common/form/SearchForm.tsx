@@ -20,10 +20,13 @@ export function SearchForm({ q, label, onSearch, children }: { q: string; label?
   if (setup) return null;
   return (
     <form role="search" className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); onSearch(box.current?.value ?? ''); }}>
+      {/* Together, so that the button never stands alone below the box. */}
+      <div className="flex max-w-full gap-2">
       <Input ref={box} data-testid="search" name="q" type="search" maxLength={100} defaultValue={q} aria-label={label ?? t('search')} placeholder={label ?? t('search')} className="
-        w-72
+        w-72 min-w-0
       " />
       <Button type="submit" variant="outline"><SearchIcon aria-hidden />{t('search')}</Button>
+      </div>
       {children && <div className="ml-auto flex flex-wrap gap-2">{children}</div>}
     </form>
   );
