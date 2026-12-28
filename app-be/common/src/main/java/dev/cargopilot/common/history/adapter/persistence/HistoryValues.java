@@ -20,9 +20,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 
 /** Values of entities as the history keeps them. */
-public final class HistoryValues {
+final class HistoryValues {
     /** A moment is an object with this one field, so that a reader can tell it from a number and show it on a clock. */
-    public static final String EPOCH = "epoch";
+    static final String EPOCH = "epoch";
     private static final JsonNodeFactory JSON = JsonNodeFactory.instance;
 
     private HistoryValues() {}

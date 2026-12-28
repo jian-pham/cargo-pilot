@@ -2,6 +2,7 @@ package dev.cargopilot.common.history.adapter.persistence;
 
 import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.history.RecordCode;
+import dev.cargopilot.common.history.RecordRef;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.util.Map;

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * being on time: a row without a month of its own goes to the default table, and is moved out of it here.
  */
 @Component
-public class HistoryMonths {
+class HistoryMonths {
     private static final Logger log = LoggerFactory.getLogger(HistoryMonths.class);
 
     private final JdbcClient jdbc;

@@ -26,7 +26,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 3) // inside the trace and RequestLogFilter
-public class ActivityFilter extends OncePerRequestFilter {
+class ActivityFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(ActivityFilter.class);
     /** The gateway writes it over whatever a caller sent. A caller who reaches the application without the gateway could invent it. */
     private static final String CLIENT_ADDRESS = "X-Client-Address";

@@ -1,4 +1,4 @@
-package dev.cargopilot.common.history.adapter.persistence;
+package dev.cargopilot.common.history;
 
 /** A record as the history names it: {@code master}, {@code TradePartner}, 5, {@code BLUEOCEAN}. */
 public record RecordRef(String module, String entity, Long id, String code) {

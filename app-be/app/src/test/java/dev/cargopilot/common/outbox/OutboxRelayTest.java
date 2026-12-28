@@ -3,6 +3,7 @@ package dev.cargopilot.common.outbox;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.RunningApplication;
+import dev.cargopilot.common.outbox.adapter.messaging.EventPublisher;
 import dev.cargopilot.common.outbox.adapter.messaging.OutboxRelay;
 import dev.cargopilot.common.tenancy.TenantContext;
 import java.nio.charset.StandardCharsets;
@@ -90,7 +91,7 @@ class OutboxRelayTest extends RunningApplication {
 
     private void listenTo(String type) {
         admin.declareQueue(new Queue(type, true));
-        admin.declareBinding(new Binding(type, Binding.DestinationType.QUEUE, OutboxRelay.EXCHANGE, type, null));
+        admin.declareBinding(new Binding(type, Binding.DestinationType.QUEUE, EventPublisher.EXCHANGE, type, null));
     }
 
     private void add(String type, int count) {

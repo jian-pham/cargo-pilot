@@ -1,7 +1,5 @@
 package dev.cargopilot.common.history;
 
-import dev.cargopilot.common.history.adapter.persistence.RecordRef;
-import dev.cargopilot.common.history.adapter.web.ActivityFilter;
 import dev.cargopilot.common.security.CalledApis;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -81,7 +79,7 @@ public final class CurrentCall {
     }
 
     /** The one record the call was about, as far as that is known. A refused call changed none: then only its number is. */
-    RecordRef record(boolean done) {
+    public RecordRef record(boolean done) {
         Long id = api == null ? null : api.recordId();
         var candidates = done ? changed.stream().filter(record -> id == null || id.equals(record.id())).toList() : List.<RecordRef>of();
         if (candidates.size() == 1) {

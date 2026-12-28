@@ -6,7 +6,6 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import dev.cargopilot.common.history.adapter.persistence.HistoryMonths;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Modifying;
@@ -37,6 +36,6 @@ class UnseenWritesTest {
         assertThat(queries).containsExactly("AccountRepository.clearFailures", "AppUserRepository.countFailure",
                 "SessionTokenRepository.revokeFamiliesOf", "SessionTokenRepository.revokeFamily");
         // Messages on their way out, the history itself, and the keys of calls, which live for a day.
-        assertThat(byHand).containsExactly("ActivityLog", "CallStore", "CallStores", "History", "HistoryMonths", "Outbox", "OutboxRelay");
+        assertThat(byHand).containsExactly("CallStore", "CallStores", "HistoryMonths", "JdbcActivityLog", "JdbcHistory", "JdbcOutbox", "OutboxRelay");
     }
 }
