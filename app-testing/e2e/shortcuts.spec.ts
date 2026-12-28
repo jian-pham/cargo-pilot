@@ -35,6 +35,8 @@ test('shortcuts of the whole application work anywhere, and those of a screen on
 
 test('a popup covers the shortcuts of its screen, also a question, and those of the application go on', async ({ page }) => {
   await openScreen(page, 'MDM_CMP_PTN');
+  // The list says what works at the moment it opens, so the screen has to be there.
+  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeVisible();
   await page.keyboard.press('Control+/');
   const list = page.getByTestId('shortcuts');
   await expect(list).toContainText('On this screen');

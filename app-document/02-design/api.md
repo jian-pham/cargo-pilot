@@ -38,8 +38,8 @@ or names another access than the `access-rules` files.
 | PUT | `/api/settings/{place}/own-columns` | signed-in | `{columns: [{name, width, hidden}]}`, in the order in which they stand. `width` in pixels, 40 to 2000, or null | 200 `Settings` | 404 `notFound`, 409 `settingLocked` |
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
 | GET | `/api/options` | `option:read` | | 200 `[OptionSubject]` | |
-| PUT | `/api/options/{place}/{name}` | `option:write` | `{value}`. `place` is `block:list`, or the code of a screen that differs | 204, in force from the next request | 403 `subscriptionReadOnly`, 404 `notFound` |
-| DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again | 403 `subscriptionReadOnly`, 404 `notFound` |
+| PUT | `/api/options/{place}/{name}` | `option:write` | `{value, locked}`. `place` is `block:list`, or the code of a screen that differs. `name` can be `columns` or `label.{field}` too. `locked` only for `columns`; missing means false | 204, in force from the next request | 400 `validation` at `value`, `value[1].name`, `.width`, `.hidden` or `locked`, 403 `subscriptionReadOnly`, 404 `notFound` |
+| DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again. With `columns` the lock goes too | 403 `subscriptionReadOnly`, 404 `notFound` |
 | GET | `/api/options/file` | `option:read` | | 200 `OptionFile` | |
 | POST | `/api/options/file/differences` | `option:write` | `OptionFile` | 200 `Compared`, nothing is changed | 400 `validation` names each wrong option, 409 `fileOfAnotherCompany` |
 | PUT | `/api/options/file` | `option:write` | `{file, version}`, the `version` being that of `Compared` | 204, the options are those of the file | 400 `validation`, 403 `subscriptionReadOnly`, 409 `fileOfAnotherCompany`, `staleVersion` |
@@ -181,18 +181,25 @@ does not have is left out, and answers 404. `Choice` is `{id, code, name, names,
 
 ## Body of settings
 
-`Settings` is `{place, values, popups, columns, ownColumns, columnsLocked, choices}`, already decided between the levels ([Settings](settings.md)).
+`Settings` is `{place, values, popups, columns, ownColumns, columnsLocked, choices, labels}`, already decided between the levels ([Settings](settings.md)).
 `values` are by name, `popups` hold the values of each popup when this screen opens it, and `columns` are `{name, width, hidden, fixed}` in
 order. A `fixed` column cannot be hidden. `ownColumns` is true when the caller arranged them. `choices` are by field, `{partnerGroup: [{code, name, active}]}`, in
 their order and named for the reader, inactive ones too. It is `{}` for a screen without such a field.
+`labels` are by field or column, `{taxId: "VAT number"}`: only what the company renamed, in the language of the caller. With `columnsLocked`, `columns` are those of the
+company for everybody.
 
 `OptionSubject` is `{place, label, options}`, and each option `{name, label, help, type, choices, min, max, initial, value, screens}`: what a
 company can set for all its users. `type` is `boolean`, `number`, `text`, `choice`, `country` or `time-zone`; the last two take an empty text for none.
 A field of a form is `field.{name}.use` or `field.{name}.initial` ([values](settings.md#how-a-field-is-set-task-4)). `value` is null while the company follows `initial`, the value of the product. `screens` are
 `{code, name, value}`, those that share the option, with a `value` where one differs. A screen outside the package is left out.
 
+Two more types belong to a screen with columns or fields ([Set up this screen](screen-setup.md#the-contract)). `columns` is the arrangement, `[{name, width, hidden}]`, with every column of
+today; only this option also has `locked`, whether users follow it, and `columns`, `[{name, label, fixed}]`. `label.{field}`, of the type `label`, is the name of a field and its
+column by language, `{"en": "VAT number"}`; `initial` is ours in every language. Where the company renamed a field, each `label` here says both: "VAT number (Tax ID)".
+
 `OptionFile` is the [configuration file](settings-file.md#the-file). `Compared` is `{version, differences, leftOut}`: each difference is
-`{place, placeLabel, name, label, type, now, then}`, where null means no value of its own, and `leftOut` names what the product or the package no longer has.
+`{place, placeLabel, name, label, type, now, then}`, where null means no value of its own, and `leftOut` names what the product or the package no longer has, also a part of an
+option: `MDM_CMP_PTN columns: fax`. A difference of the type `columns` has `nowLocked`, `thenLocked` and `columns` too, as in `OptionSubject`. An entry of the file has `locked` when it is true.
 
 A list that is asked for without `size` has the rows that the company set for its screen; the `50` above is the value of the product.
 The history of one record always has 50.

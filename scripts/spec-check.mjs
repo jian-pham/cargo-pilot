@@ -80,6 +80,30 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
   }
 }
 
+// The names of fields and columns that a company can change (02-design/screen-setup.md): the backend has ours for the options screen, and the
+// messages of the page for everything else. A page takes its messages from the file that `names` in its index.ts says.
+{
+  const table = readFileSync('app-fe/src/shell/pages.ts', 'utf8');
+  const texts = all(/\/src\/main\/resources\/messages\/\w+\/\w+\.properties$/)
+    .flatMap(({ file, text }) => [...text.matchAll(/^setting\.([A-Z]{3}_[A-Z]{3}_[A-Z]{3})\.(\w+)=(.*?)\r?$/gm)].map(([, place, field, name]) => ({ file, place, field, name })));
+  if (!texts.length) problems.push('no name of a field was found in messages/*.properties: does this check still look in the right place?');
+  const namesOf = (place) => {
+    const page = new RegExp(`^ {2}${place}: (\\w+),`, 'm').exec(table)?.[1];
+    const from = new RegExp(`import \\{[^}]*\\b${page}\\b[^}]*\\} from '@/(.+?)'`).exec(table)?.[1];
+    const index = from && `app-fe/src/${from}/index.ts`;
+    return index && existsSync(index) ? new RegExp(`const ${page}: Page = \\{[^]*?^ {2}names: '(\\w+)'[^]*?^\\};`, 'm').exec(readFileSync(index, 'utf8'))?.[1] : undefined;
+  };
+  for (const place of new Set(texts.map((text) => text.place))) {
+    const names = namesOf(place);
+    if (!names) { problems.push(`${place}: its page has no \`names\` in index.ts, so a name that a company gives to a field would not be seen`); continue; }
+    for (const { file, field, name } of texts.filter((text) => text.place === place)) {
+      const ours = `app-fe/messages/${/\/messages\/(\w+)\//.exec(file)[1]}/${names}.json`;
+      const shown = JSON.parse(readFileSync(ours, 'utf8'))[field];
+      if (shown !== name) problems.push(`${place}: ${field} is called ${name} in ${file}, and ${shown} in ${ours}`);
+    }
+  }
+}
+
 /** The word before a number, as in "users AC-3" or `andTenantsAc9`, and the document it means. */
 const FEATURES = {
   history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',

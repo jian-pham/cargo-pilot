@@ -29,4 +29,8 @@ export type Page = {
   open?: true;
   /** The name of such a page, a key in `shell.json`. The backend names every other one. */
   title?: 'profile';
+  /** The file in `messages` whose texts name its fields and columns. A page that has it can be set up by the company (02-design/screen-setup.md). */
+  names?: 'location' | 'partner';
+  /** Its form for a new record without the panel around it, to set up the fields. */
+  form?: ComponentType;
 };

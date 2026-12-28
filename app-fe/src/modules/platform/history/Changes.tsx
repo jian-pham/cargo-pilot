@@ -4,8 +4,8 @@ import { type Moment, showMoment } from '@/common/api/moment';
 import { showDate } from '@/common/form/date';
 import type { Change, FieldChange } from './types';
 
-/** Where a form already names the fields of a record, so that a field has one name. The others are in `history.json`. */
-const NAMED_BY: Record<string, string> = { TradePartner: 'partner' };
+/** Where a form already names the fields of a record, so that a field has one name, also one that the company gave it. The others are in `history.json`. */
+const NAMED_BY: Record<string, string> = { TradePartner: 'partner', Location: 'location' };
 
 const isMoment = (value: unknown): value is Moment => typeof value === 'object' && value !== null && 'local' in value && 'zone' in value;
 
@@ -13,7 +13,7 @@ const isMoment = (value: unknown): value is Moment => typeof value === 'object' 
 export function Changes({ change: { entity, action, changes } }: { change: Change }) {
   const t = useTranslations();
   const nameOf = (field: string) =>
-    [`${NAMED_BY[entity] ?? `history.fields.${entity}`}.${field}`].filter((key) => t.has(key)).map((key) => t(key))[0] ?? field;
+    [`${NAMED_BY[entity]}.${field}`, `history.fields.${entity}.${field}`].filter((key) => t.has(key)).map((key) => t(key))[0] ?? field;
   const show = (value: unknown): string => {
     if (value === null || value === undefined || value === '') return '–';
     if (typeof value === 'boolean') return t(value ? 'history.yes' : 'history.no');

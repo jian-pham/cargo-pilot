@@ -18,6 +18,8 @@ import { KINDS, type Location, type LocationKind } from './types';
 type Props = { location: Location | null; canWrite: boolean; onSaved: (location: Location) => void; onReload: () => void; onCancel?: () => void };
 
 export const LocationForm = (props: Props) => <FormSettings place="MDM_LOC_LCN">{(fields) => <LocationFields {...props} fields={fields} />}</FormSettings>;
+/** To set up the fields. It saves nothing. */
+export const NewLocation = () => <LocationForm location={null} canWrite onSaved={() => {}} onReload={() => {}} />;
 
 function LocationFields({ location, canWrite, fields, onSaved, onReload, onCancel }: Props & { fields: FieldSettings }) {
   const t = useTranslations('location');

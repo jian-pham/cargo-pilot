@@ -10,6 +10,8 @@ import { type ColumnDef, CargoDataGrid, type GridApi } from './CargoDataGrid';
 import { useTab } from '@/common/navigation/tab-context';
 import { ColumnMenu } from '@/common/settings/ColumnMenu';
 import { useColumnSettings } from '@/common/settings/hooks';
+import { useOurName } from '@/common/settings/ScreenNames';
+import { useSetup } from '@/common/settings/setup';
 import type { ColumnChoice } from '@/common/settings/types';
 import { Button } from '@/common/ui/button';
 import { Card } from '@/common/ui/card';
@@ -61,6 +63,7 @@ type Props<T> = {
 };
 
 const NONE: never[] = [];
+const NO_MENU = () => [];
 const FREE = { sortable: false, filter: false } as const;
 /** While nothing could be kept, or the company decides for all. */
 const FIXED = { ...FREE, movable: false, resizable: false } as const;
@@ -87,11 +90,13 @@ type Shared<T> = {
   /** For a table that is saved as a whole: whether the row waits, and what the backend said about this cell. */
   waits: (line: Line<T>) => ReturnType<TableEditing<T>['stateOf']>; refusal: (line: Line<T>, column: string) => string | undefined;
   isEdited: (column: string, line: Line<T>) => boolean;
+  /** The column that the company sets up now. */
+  chosen?: string | null;
 };
 const Columns = createContext<Shared<never> | null>(null);
 
 function Cell({ name, line }: { name: string; line: Line<unknown> }) {
-  const { columns, keyOf, drawn, isOpen, shownTyped, waits, refusal, isEdited } = useContext(Columns)! as unknown as Shared<unknown>;
+  const { columns, keyOf, drawn, isOpen, shownTyped, waits, refusal, isEdited, chosen } = useContext(Columns)! as unknown as Shared<unknown>;
   const column = columns.find(({ key }) => key === name);
   const wrap = column?.wrap;
   const key = keyOf(line);
@@ -101,7 +106,7 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
   const content = column && (shownTyped(name, line, column.cell) ?? (line.isNew && !column.onNew ? null : column.cell(line.row)));
   const refused = refusal(line, name);
   // The grid draws the row itself, so its cells say that the record is open, or not saved yet (grid.css).
-  return <span ref={text} data-draft={waits(line)} data-edited={isEdited(name, line) || undefined} data-refused={refused !== undefined || undefined} title={refused} data-open={(!line.isNew && isOpen?.(line.row)) || undefined} className={wrap ? `
+  return <span ref={text} data-draft={waits(line)} data-edited={isEdited(name, line) || undefined} data-refused={refused !== undefined || undefined} title={refused} data-chosen={name === chosen || undefined} data-open={(!line.isNew && isOpen?.(line.row)) || undefined} className={wrap ? `
     block py-2 whitespace-normal
   ` : `block truncate`}>{content}</span>;
 }
@@ -109,6 +114,7 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
 /**
  * A list in the data grid like every other table (ADR 0012): rows, loading, failure, nothing found, the way to other pages, and,
  * with `table`, the cells that are edited. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
+ * While the company sets up the screen (`useSetup`) it is drawn also without rows, only to arrange its columns.
  */
 export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table, fillHandle, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
@@ -116,13 +122,16 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   const { data, error, isPlaceholderData, refetch } = query;
   const rows = data?.data ?? NONE;
 
+  const setup = useSetup();
+  const ourName = useOurName();
+
   // The grid starts anew with every new array of columns, so it gets another one only when the headings change.
   const moves = onMove !== undefined;
-  const headings = JSON.stringify(columns.map(({ key, header, width, minWidth, edit }) => ({ key, header, width, minWidth, look: edit && lookOf(edit) })));
+  const headings = JSON.stringify(columns.map(({ key, header, width, minWidth, edit }) => ({ key, header, tip: ourName(key), width, minWidth, look: edit && lookOf(edit) })));
   const screen = useTab()?.screen ?? null;
   const { settings, ready, failed, arrange, forget } = useColumnSettings(arrangeable ? screen : null);
   const [drawnGrid, setDrawnGrid] = useState<GridApi<Line<T>> | null>(null);
-  const loading = !data || isPlaceholderData || !ready;
+  const loading = !(setup && error != null) && (!data || isPlaceholderData || !ready);
   /** The rows during a press. New ones would draw the pressed row anew, and a button that is gone when it is let go gets no click. */
   const [resting, setResting] = useState<Line<T>[] | null>(null);
   const cells = useTableCells({ table, columns, rows, ready: resting === null && (!loading || error != null), grid: drawnGrid });
@@ -141,17 +150,19 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
     return () => { for (const end of ends) window.removeEventListener(end, letGo); };
   }, [pressing]);
   // One whose cells are edited stays also without a row, so that a new one appears in it.
-  const drawsGrid = (!data || table !== undefined || present.length !== 0) && (data !== undefined || error == null);
+  const drawsGrid = setup !== null || (!data || table !== undefined || present.length !== 0) && (data !== undefined || error == null);
   // For the same reason it does not follow the arrangement that the user makes in it: it shows that one already. A grid that comes back
   // after nothing was found is a new one, and starts from what is kept by then.
-  const now = { headings, ready, drawsGrid, columns: settings?.columns };
+  const round = setup?.round;
+  const now = { headings, ready, drawsGrid, round, columns: settings?.columns };
   const [start, setStart] = useState(now);
-  if (start.drawsGrid !== drawsGrid || start.headings !== headings || start.ready !== ready) setStart(now);
+  if (start.drawsGrid !== drawsGrid || start.headings !== headings || start.ready !== ready || start.round !== round) setStart(now);
   const canEdit = table !== undefined;
   const gridColumns = useMemo(
-    () => arranged(JSON.parse(start.headings) as (Omit<ListColumn<T>, 'cell' | 'wrap' | 'edit' | 'onNew'> & { look?: EditLook })[], start.columns ?? []).map(({ key, header, width, minWidth = 100, hidden, look }, i): ColumnDef<Line<T>> => ({
+    () => arranged(JSON.parse(start.headings) as (Omit<ListColumn<T>, 'cell' | 'wrap' | 'edit' | 'onNew'> & { look?: EditLook; tip?: string })[], start.columns ?? []).map(({ key, header, width, minWidth = 100, hidden, look, tip }, i): ColumnDef<Line<T>> => ({
       colId: key,
       header,
+      headerTooltip: tip,
       hidden,
       rowDrag: moves && i === 0,
       ...(width ? { width } : { flex: 1, minWidth }),
@@ -254,7 +265,7 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   };
   const latest = useRef({ entriesOf, lines, keyOf, table });
   useEffect(() => { latest.current = { entriesOf, lines, keyOf, table }; });
-  const hasMenu = actions !== undefined;
+  const hasMenu = actions !== undefined && !setup;
   /** Ours, then those of gridnova, which has some only with options that no list uses yet. Its ways to move a row know nothing of the levels of a tree. */
   const cellMenu = useCallback(({ row: line, items }: CellMenuParams<Line<T>>): MenuItem[] => {
     const { entriesOf, lines, keyOf, table } = latest.current;
@@ -270,16 +281,16 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
     const others = items.filter((item) => item === 'separator' || !item.id?.startsWith('moveRow'));
     return own.length && others.length ? [...own, 'separator', ...others] : [...own, ...others];
   }, []);
-  const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, shownTyped: cells.shownTyped,
+  const shared: Shared<T> = { columns, keyOf, drawn, isOpen: actions?.isOpen, chosen: setup?.chosen, shownTyped: cells.shownTyped,
     isEdited: (column, line) => table !== undefined && cells.isEdited(column, line),
     waits: (line) => table?.stateOf(String(keyOf(line))),
     refusal: (line, column) => table?.refusals.find(({ key }) => key === String(keyOf(line)))?.fields.find(({ field }) => field === (columns.find((one) => one.key === column)?.edit?.field ?? column))?.message };
 
   const fieldOf = ({ key, edit }: ListColumn<T>) => edit?.field ?? key;
   const hiddenColumns = new Set(settings?.columns.filter(({ hidden }) => hidden).map(({ name }) => name));
-  const paged = onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
+  const paged = !setup && onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
   // Nothing on a row shows what a right click does, and the owner wants no button there.
-  const hint = actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
+  const hint = !setup && actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
   return (
     <>
       {error != null && (
@@ -291,13 +302,13 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
       {data && !drawsGrid && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <Columns value={shared as unknown as Shared<never>}><div ref={box} data-list data-table={table ? true : undefined} {...(table && cells.watch)} onPointerDownCapture={() => setResting(lines)} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (!e.defaultPrevented) flipWithKey(e); }}>
-          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={heightOf(table ? Infinity : rowsHeight) + bar} empty={table && empty}
+          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={heightOf(table ? Infinity : rowsHeight) + bar} empty={(table || setup) ? empty : undefined}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               validationMode={table ? 'highlight' : undefined} fillHandle={fillHandle} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
               onEditStart={table && (() => table.setTyping(true))} onEditStop={table && (() => table.setTyping(false))}
               onCellClick={({ row: line, event }) => { if (onOpen && !(event.target as Element).closest('a, button')) onOpen(line.row); }}
               onCellDoubleClick={({ row: line, column, event }) => { if (!(event.target as Element).closest('a, button, [role=switch]')) flipRow(line, column.colId); }}
-              cellMenu={hasMenu ? cellMenu : undefined}
+              cellMenu={hasMenu ? cellMenu : setup ? NO_MENU : undefined} onHeaderClick={setup ? ({ column }) => setup.choose(column.colId) : undefined}
               onFocusChanged={table && (() => table.choose(grid.current?.getFocusedCell()?.rowId ?? null))}
               onBeforeRowMove={(e) => {
                 e.cancel();
@@ -310,8 +321,8 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
       {paged ? (
         <Pager sizes meta={paged} onPage={onPage!} hint={hint}>
           <RowPosition grid={drawnGrid} rows={rows.map((row) => String(rowKey(row)))} meta={paged} />
-          {open && (
-            <ColumnMenu settings={open} headers={new Map(columns.map(({ key, header }) => [key, header]))}
+          {settings && (
+            <ColumnMenu settings={settings} headers={new Map(columns.map(({ key, header }) => [key, header]))}
               onShow={(name, shown) => grid.current?.setColumnVisible(name, shown)}
               onForget={() => forget((company) => setStart({ ...now, columns: company }))} />
           )}

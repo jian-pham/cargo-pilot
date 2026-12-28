@@ -5,6 +5,7 @@ import dev.cargopilot.platform.config.SettingDeclarations.Setting;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -17,7 +18,6 @@ import tools.jackson.databind.JsonNode;
  */
 record SettingResolver(SettingDeclarations declared, List<Stored> stored) {
     static final String GENERAL = "GENERAL";
-    static final String COLUMNS = "columns";
     static final String BLOCK = "block:";
     private static final Logger log = LoggerFactory.getLogger(SettingResolver.class);
 
@@ -79,12 +79,26 @@ record SettingResolver(SettingDeclarations declared, List<Stored> stored) {
     }
 
     boolean columnsLocked(String screen) {
-        return find(screen, COLUMNS, false).filter(Stored::locked).isPresent();
+        return arranged(screen, false).filter(Stored::locked).isPresent();
     }
 
     /** The arrangement of the grid that counts, if anybody made one. */
     Optional<Stored> columns(String screen) {
-        return (columnsLocked(screen) ? Optional.<Stored>empty() : find(screen, COLUMNS, true)).or(() -> find(screen, COLUMNS, false));
+        return (columnsLocked(screen) ? Optional.<Stored>empty() : arranged(screen, true)).or(() -> arranged(screen, false));
+    }
+
+    /** Something else than a list has no effect, neither has its lock. */
+    private Optional<Stored> arranged(String screen, boolean own) {
+        return find(screen, SettingDeclarations.COLUMNS, own).filter(one -> one.value().isArray());
+    }
+
+    /** What the company calls the fields and columns of a screen in this language. Only those that it renamed. */
+    Map<String, String> labels(String screen, Locale locale) {
+        var labels = new LinkedHashMap<String, String>();
+        declared.places().get(screen).named().forEach(field -> find(screen, SettingDeclarations.LABEL + field, false)
+                .map(label -> label.value().path(locale.getLanguage())).filter(OptionValues::isName)
+                .ifPresent(name -> labels.put(field, name.asString())));
+        return labels;
     }
 
     private Optional<Stored> find(String place, String name, boolean own) {

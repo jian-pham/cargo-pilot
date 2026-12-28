@@ -192,6 +192,18 @@ export function withOpen(search: string, id: string | number): string {
   return params.size ? `?${params}` : '';
 }
 
+// {search} also says that the company sets up the screen instead of using it (02-design/screen-setup.md): `setup=1`.
+
+export const isSetup = (search: string) => new URLSearchParams(search).get('setup') === '1';
+
+/** The same search in that mode, or out of it, so that the list is found again as it was left. */
+export function withSetup(search: string, on: boolean): string {
+  const params = new URLSearchParams(search);
+  if (on) params.set('setup', '1');
+  else params.delete('setup');
+  return params.size ? `?${params}` : '';
+}
+
 // {search} of a list. Pages count from 1 in the address and from 0 in the API.
 
 /** `size` is how many rows the user asked for. Without it the backend decides, by the options of the company. */

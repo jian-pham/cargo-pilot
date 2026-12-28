@@ -42,7 +42,7 @@ const list = ({ query }: Call) => {
 
 /** The columns as the product has them. */
 export const COLUMNS: Settings = {
-  place: 'MDM_CMP_PTN', values: {}, popups: {}, ownColumns: false, columnsLocked: false,
+  place: 'MDM_CMP_PTN', values: {}, popups: {}, ownColumns: false, columnsLocked: false, labels: {},
   choices: { partnerGroup: [{ code: 'AGENT', name: 'Overseas agent', active: true }, { code: 'VIP', name: 'Key customer', active: true }, { code: 'OLD', name: 'Old group', active: false }] },
   columns: ['code', 'name', 'partnerGroup', 'taxId', 'email', 'status'].map((name) => ({ name, width: null, hidden: false, fixed: name === 'code' })),
 };

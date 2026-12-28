@@ -9,8 +9,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -32,6 +34,11 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
     private static final String FILES = "classpath*:settings/*.yml";
     /** Before the name of a field, in the name of a setting: field.taxId.use, field.country.initial. */
     public static final String FIELD = "field.";
+    /** The arrangement of the grid of a screen, as the name of a setting. */
+    public static final String COLUMNS = "columns";
+    /** Before the name of a field or column, in the name of a setting: label.taxId. */
+    public static final String LABEL = "label.";
+    public static final int LONGEST_NAME = 60;
     private static final String OFFERED = ".initial";
     private static final JsonNode NOTHING = StringNode.valueOf("");
     private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
@@ -65,6 +72,23 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
             });
             return own;
         }
+
+        /** The fields and columns that a company can rename. One name counts for a field and its column. */
+        public Set<String> named() {
+            var names = new LinkedHashSet<>(columns.keySet());
+            names.addAll(fields.keySet());
+            return names;
+        }
+
+        /** All that a company can set here. The arrangement and the names are no values of the screen, so {@link #own} does not have them. */
+        public Map<String, Setting> settable() {
+            var settable = new LinkedHashMap<>(own());
+            if (!columns.isEmpty()) {
+                settable.put(COLUMNS, new Setting(SettingType.COLUMNS, null, null, null, null, true));
+            }
+            named().forEach(name -> settable.put(LABEL + name, new Setting(SettingType.LABEL, null, null, null, LONGEST_NAME, false)));
+            return settable;
+        }
     }
 
     /**
@@ -80,11 +104,11 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
      * @param initial the value of the product
      * @param choices for a CHOICE
      * @param min for a NUMBER
-     * @param max for a NUMBER, and the longest TEXT
+     * @param max for a NUMBER, and the longest TEXT or LABEL
      * @param taste a user may have a value of their own
      */
     public record Setting(SettingType type, @JsonProperty("default") JsonNode initial, List<JsonNode> choices, Integer min, Integer max, boolean taste) {
-        /** Whether this can be a value of the setting. */
+        /** Whether this can be a value of the setting. Columns and names have parts that can be wrong alone, so OptionValues reads them. */
         public boolean allows(JsonNode value) {
             return switch (type) {
                 case BOOLEAN -> value.isBoolean();
@@ -93,6 +117,7 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
                 case CHOICE -> choices.contains(value);
                 case TEXT -> value.isString() && (max == null || value.asString().length() <= max);
                 case NUMBER -> value.isNumber() && (min == null || value.asDouble() >= min) && (max == null || value.asDouble() <= max);
+                case COLUMNS, LABEL -> false;
             };
         }
     }

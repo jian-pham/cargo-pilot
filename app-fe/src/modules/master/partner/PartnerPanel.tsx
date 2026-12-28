@@ -46,7 +46,7 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
         : (
           <>
             {saved && <Notice tone="success">{t('common.saved')}</Notice>}
-            <DetailList items={(['name', 'partnerGroup', 'taxId', 'address', 'email'] as const).filter((name) => !fields.hidden(name)).map((name) => ({ label: t(`partner.${name}`), value: name === 'partnerGroup' ? group : partner[name] }))} />
+            <DetailList items={(['name', 'partnerGroup', 'taxId', 'address', 'email'] as const).filter((name) => !fields.hidden(name)).map((name) => ({ name, label: t(`partner.${name}`), value: name === 'partnerGroup' ? group : partner[name] }))} />
             <PageButtons place="PANEL" buttons={buttons} record={partner} />
           </>
         )}

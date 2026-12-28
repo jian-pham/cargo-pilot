@@ -1,10 +1,13 @@
 package dev.cargopilot.platform.service.impl;
 
+import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.config.SettingDeclarations;
 import dev.cargopilot.platform.config.SettingDeclarations.Setting;
+import dev.cargopilot.platform.dto.NamedColumn;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -19,12 +22,14 @@ class OptionPlaces {
     private final PackageCheck packages;
     private final CompanyMenu menu;
     private final MessageSource texts;
+    private final Languages languages;
 
-    OptionPlaces(SettingDeclarations declared, PackageCheck packages, CompanyMenu menu, MessageSource texts) {
+    OptionPlaces(SettingDeclarations declared, PackageCheck packages, CompanyMenu menu, MessageSource texts, Languages languages) {
         this.declared = declared;
         this.packages = packages;
         this.menu = menu;
         this.texts = texts;
+        this.languages = languages;
     }
 
     /** Whatever the company bought. */
@@ -32,7 +37,7 @@ class OptionPlaces {
         var screen = declared.places().get(place);
         if (screen != null) {
             return screen.uses().stream().map(block -> declared.blocks().get(block).get(name)).filter(Objects::nonNull).findFirst()
-                    .or(() -> Optional.ofNullable(screen.own().get(name)));
+                    .or(() -> Optional.ofNullable(screen.settable().get(name)));
         }
         return place.startsWith(SettingResolver.BLOCK)
                 ? Optional.ofNullable(declared.blocks().getOrDefault(place.substring(SettingResolver.BLOCK.length()), Map.of()).get(name)) : Optional.empty();
@@ -55,22 +60,54 @@ class OptionPlaces {
         return texts.getMessage("setting." + name, null, locale);
     }
 
-    /** What the option is called: field.taxId.use is called as the field of that screen, "Tax ID". */
-    String label(String place, String name, Locale locale) {
-        if (!name.startsWith(SettingDeclarations.FIELD)) {
+    /**
+     * What the option is called: field.taxId.use is called as the field of that screen, "Tax ID".
+     *
+     * @param company what it stored, for the names that it gave
+     */
+    String label(String place, String name, SettingResolver company, Locale locale) {
+        String field;
+        if (name.startsWith(SettingDeclarations.LABEL)) {
+            field = name.substring(SettingDeclarations.LABEL.length());
+        } else if (name.startsWith(SettingDeclarations.FIELD)) {
+            field = name.substring(SettingDeclarations.FIELD.length(), name.lastIndexOf('.'));
+        } else {
             return text(name, locale);
         }
-        String field = name.substring(SettingDeclarations.FIELD.length(), name.lastIndexOf('.'));
-        return texts.getMessage("setting." + general(name), new Object[] {text(place + "." + field, locale)}, locale);
+        return texts.getMessage("setting." + general(name), new Object[] {fieldName(place, field, company, locale)}, locale);
+    }
+
+    /** "VAT number (Tax ID)": ours too, because the name that the company gave can mislead. */
+    private String fieldName(String place, String field, SettingResolver company, Locale locale) {
+        String ours = text(place + "." + field, locale);
+        String theirs = company.labels(place, locale).getOrDefault(field, ours);
+        return theirs.equals(ours) ? ours : theirs + " (" + ours + ")";
+    }
+
+    /** What a company can arrange on a screen, in the order of the product. */
+    List<NamedColumn> columns(String place, SettingResolver company, Locale locale) {
+        return declared.places().get(place).columns().entrySet().stream()
+                .map(column -> new NamedColumn(column.getKey(), fieldName(place, column.getKey(), company, locale), column.getValue().fixed())).toList();
+    }
+
+    /** Our name in every language. @param name of the option, such as label.taxId */
+    Map<String, String> ourNames(String place, String name) {
+        var names = new LinkedHashMap<String, String>();
+        String field = name.substring(SettingDeclarations.LABEL.length());
+        languages.supported().forEach(language -> names.put(language.code(), text(place + "." + field, language.locale())));
+        return names;
     }
 
     String help(String name, Locale locale) {
-        return text((name.startsWith(SettingDeclarations.FIELD) ? general(name) : name) + ".help", locale);
+        return text(general(name) + ".help", locale);
     }
 
-    /** field.taxId.use is explained as field.use: the same for every field. */
+    /** field.taxId.use is explained as field.use, and label.taxId as label: the same for every field. */
     private static String general(String name) {
-        return SettingDeclarations.FIELD + name.substring(name.lastIndexOf('.') + 1);
+        if (name.startsWith(SettingDeclarations.LABEL)) {
+            return "label";
+        }
+        return name.startsWith(SettingDeclarations.FIELD) ? SettingDeclarations.FIELD + name.substring(name.lastIndexOf('.') + 1) : name;
     }
 
     String blockLabel(String place, Locale locale) {

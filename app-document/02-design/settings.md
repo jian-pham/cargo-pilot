@@ -246,7 +246,7 @@ A user changes only taste, directly in the grid. "Back to the company's" undoes 
 - [x] 3. `ADM_SYS_OPT` with the values of a company for blocks and for one screen. The first is `page-size`, for all five lists
 - [x] 4. Fields: required, hidden, offered first; the backend checks required. On partners and locations, set in `ADM_SYS_OPT` until task 6
 - [ ] 5. Popups and buttons
-- [ ] 6. Set up this screen
+- [x] 6. [Set up this screen](screen-setup.md), on partners and locations
 - [ ] 7. Rules with a date, when the first calculation exists
 
 ## How a value of the company is applied
@@ -283,9 +283,10 @@ fields: { taxId: { optional: true }, country: { offers: country } }
 
 | Not built | Comes with |
 | --- | --- |
-| Columns of the company, and locking them: only the resolving knows them, no call sets them | Task 6 |
+| Columns of the company, and locking them | Built, with [setting up a screen](screen-setup.md) |
 | Rows on a page kept for each user. A user chooses them below the list, but that is only in the address (`size`) and lasts as long as the tab; a list opened anew has the company's | When somebody asks |
-| Read-only fields and own labels | Task 6 |
+| Own labels | Built, with [setting up a screen](screen-setup.md) |
+| Read-only fields | When somebody asks |
 | The search on the screen of options, and inputs for a number and a text | The first options that need them |
 | `actions` in the declaration, and frozen columns | Tasks 5 and 6 |
 | `valid_from` in the table | Task 7 |

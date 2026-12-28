@@ -23,6 +23,8 @@ const FIELDS = [
 type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onReload: () => void; onCancel?: () => void };
 
 export const PartnerForm = (props: Props) => <FormSettings place="MDM_CMP_PTN">{(fields) => <PartnerFields {...props} fields={fields} />}</FormSettings>;
+/** To set up the fields. It saves nothing. */
+export const NewPartner = () => <PartnerForm partner={null} canWrite onSaved={() => {}} onReload={() => {}} />;
 
 function PartnerFields({ partner, canWrite, fields, onSaved, onReload, onCancel }: Props & { fields: FieldSettings }) {
   const t = useTranslations();

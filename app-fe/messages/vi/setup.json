@@ -1,0 +1,17 @@
+{
+  "title": "Đang thiết lập: {screen}", "list": "Danh sách", "form": "Biểu mẫu", "done": "Xong",
+  "allColumns": "Cột", "columnsText": "Kéo tiêu đề của danh sách để đổi chỗ hoặc đổi độ rộng cột. Chọn một cột để ẩn hoặc đổi tên.",
+  "allFields": "Trường", "fieldsText": "Chọn một trường để đặt cách dùng hoặc đổi tên.",
+  "column": "Cột: {name}", "field": "Trường: {name}", "ourName": "Tên gốc: {name}",
+  "hidden": "Ẩn cột này", "hiddenHelp": "Trường trong biểu mẫu vẫn giữ nguyên.", "fixed": "Cột này luôn hiện.",
+  "name": "Tên", "nameHelp": "Dùng cho cả trường và cột. Ngôn ngữ nào để trống thì dùng tên gốc.",
+  "lock": "Người dùng phải theo các cột này", "lockHelp": "Khi đó không ai tự sắp xếp danh sách này được.",
+  "from": "Lấy từ: {place}", "thisScreen": "màn hình này", "shared": "{name}, dùng chung cho {screens, plural, other {# màn hình}}", "product": "sản phẩm",
+  "allScreens": "Như các màn hình khác",
+  "ownColumns": "Bạn đã tự sắp xếp danh sách này. Bạn chỉ thấy các cột của công ty sau khi chọn “{back}”.",
+  "saveText": "Mọi người trong công ty sẽ thấy thay đổi này.",
+  "saveLocked": "Mọi người trong công ty sẽ thấy các cột này. Người dùng đã tự sắp xếp danh sách sẽ không thấy cách sắp xếp của mình cho đến khi bạn mở khóa.",
+  "nameBack": "Về tên gốc", "nameBackTitle": "Bỏ tên đã đặt?", "nameBackText": "Tên sẽ lại là “{name}”, ở mọi ngôn ngữ.",
+  "columnsBack": "Về cột của sản phẩm", "columnsBackTitle": "Bỏ các cột đã đặt?", "columnsBackText": "Cách sắp xếp của công ty sẽ mất, và người dùng lại tự sắp xếp danh sách được.",
+  "discard": "Bỏ thay đổi"
+}

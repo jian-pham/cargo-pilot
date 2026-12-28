@@ -8,12 +8,14 @@ import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PanelButtons } from '@/common/components/PanelButtons';
 import { type Question, type SaveQuestion, useSaveQuestion } from '@/common/components/saveQuestion';
 import { useShortcuts } from '@/common/shortcuts';
+import { useSetup } from '@/common/settings/setup';
 import { Button } from '@/common/ui/button';
 import { FieldSet } from '@/common/ui/field';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext, RefusalContext, useFormContext } from './context';
 import { useReportUnsaved } from '../navigation/unsaved';
 import { CheckInput, CheckListInput, NumberInput, RadioInput, SwitchInput, TextAreaInput, TextInput } from './fields';
+import { inSetup } from './SetupTarget';
 
 function ReportUnsaved({ changed }: { changed: boolean }) {
   useReportUnsaved(changed);
@@ -89,9 +91,10 @@ function Fields({ canWrite, className, children }: { canWrite: boolean; classNam
   );
 }
 
-/** Save, and Cancel for a form that takes the place of something to read. */
+/** Save, and Cancel for a form that takes the place of something to read. Neither while the form is set up: no record is saved then. */
 function Buttons({ canWrite, onCancel }: { canWrite: boolean; onCancel?: () => void }) {
   const t = useTranslations('common');
+  if (useSetup()) return null;
   return (
     <PanelButtons>
       {onCancel && <Button variant="outline" data-testid="action-cancel-edit" onClick={onCancel}>{t('cancel')}</Button>}
@@ -109,10 +112,14 @@ const TreeInput = dynamic(() => import('./TreeInput').then((m) => m.TreeInput), 
 const NamesInput = dynamic(() => import('./NamesInput').then((m) => m.NamesInput), { loading });
 const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), { loading });
 
-/** Every form of the app is made with this. A new kind of input is added here, once. `withFieldGroup` makes fields that several forms share. */
+/** Every form of the app is made with this. A new kind of input is added here, once, with `inSetup` around it. `withFieldGroup` makes fields that several forms share. */
 export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextInput, NumberInput, TextAreaInput, SelectInput, ComboInput, ChoiceInput, TreeInput, NamesInput, DateInput, RadioInput, CheckInput, CheckListInput, SwitchInput },
+  fieldComponents: {
+    TextInput: inSetup(TextInput), NumberInput: inSetup(NumberInput), TextAreaInput: inSetup(TextAreaInput), SelectInput: inSetup(SelectInput), ComboInput: inSetup(ComboInput),
+    ChoiceInput: inSetup(ChoiceInput), TreeInput: inSetup(TreeInput), NamesInput: inSetup(NamesInput), DateInput: inSetup(DateInput), RadioInput: inSetup(RadioInput),
+    CheckInput: inSetup(CheckInput), CheckListInput: inSetup(CheckListInput), SwitchInput: inSetup(SwitchInput),
+  },
   formComponents: { Frame, SubmitButton, Fields, Buttons },
 });

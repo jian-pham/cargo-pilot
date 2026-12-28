@@ -18,7 +18,7 @@
   "noBackup": "There is no backup yet.",
   "wouldChange": "What restoring would change",
   "nowThen": "Now: {now} → then: {then}",
-  "noOwnValue": "no value of its own",
+  "noOwnValue": "no value of its own", "columnsLocked": "{columns}; users follow it",
   "nothingChanges": "Nothing would change: the options are already the same.",
   "leftOut": "Not in the application or your package any more, so left as it is: {options}",
   "restore": "Restore",

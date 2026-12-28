@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { expect, type Page, test } from '@playwright/test';
-import { confirmSave, openMenu, openRow, openScreen, panel, rowEntry, search, signIn } from './session';
+import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
+import { closePanel, confirmSave, openMenu, openRow, openScreen, panel, rowEntry, search, signIn } from './session';
 
 /** AC numbers: app-document/01-business/tenant-options.md. In globex, because a company's options change the lists of every test in it. */
 test.describe.configure({ mode: 'serial' });
@@ -182,4 +182,247 @@ test('ac3 a new location starts with the country that the company offers first',
   await page.getByTestId('tab-ADM_SYS_OPT').click();
   await offer('Default', /^Default/, 'DELETE');
   await expect(country).toHaveValue('Default (nothing)');
+});
+
+/** Calls the backend as this user. */
+async function caller(request: APIRequestContext, tenant: string, loginId: string) {
+  const login = await request.post('/api/auth/login', { data: { tenant, loginId, password: 'cargopilot' } });
+  const headers = { authorization: `Bearer ${(await login.json()).data.accessToken}` };
+  return async (method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, data?: object) => {
+    const answer = await request.fetch(`/api${path}`, { method, headers, data });
+    expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
+    return answer.status() === 204 ? null : (await answer.json()).data;
+  };
+}
+
+/** 02-design/screen-setup.md. */
+test.describe('setting up a screen', () => {
+  /** Whatever these tests set, also when an earlier run was stopped halfway. */
+  async function restore(request: APIRequestContext) {
+    const admin = await caller(request, 'globex', 'admin');
+    for (const name of ['columns', 'label.taxId', 'field.email.use']) await admin('DELETE', `/options/MDM_CMP_PTN/${name}`);
+    for (const user of ['admin', 'viewer']) await (await caller(request, 'globex', user))('DELETE', '/settings/MDM_CMP_PTN/own-columns');
+  }
+  test.beforeEach(({ request }) => restore(request));
+  test.afterEach(({ request }) => restore(request));
+
+  const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
+  const headings = (page: Page) => shown(page).getByRole('columnheader').filter({ hasText: /\S/ });
+  const PRODUCT = ['Code', 'Name', 'Partner group', 'Tax ID', 'Email', 'Status'];
+  const question = (page: Page) => page.getByRole('alertdialog').filter({ visible: true });
+
+  async function open(page: Page, user: string, address = 'MDM_CMP_PTN') {
+    await page.goto(`/login?redirect=${encodeURIComponent(`/u/0/en/${address}`)}`);
+    await signIn(page, 'globex', user);
+  }
+  /** The mode, from the menu below the list. */
+  async function enter(page: Page) {
+    await shown(page).getByTestId('action-columns').click();
+    await page.getByTestId('action-set-up').click();
+    await expect(shown(page).getByTestId('setup-panel')).toBeVisible();
+  }
+  /** Saves what waits in the panel. `says` stands in the question. */
+  async function saveSetup(page: Page, says: string | RegExp = /Everybody in your company/) {
+    await page.getByTestId('action-setup-save').click();
+    await expect(question(page)).toContainText(says);
+    await confirmSave(page);
+    await expect(page.getByTestId('action-setup-save')).toHaveCount(0);
+  }
+  async function inAnotherBrowser(browser: Browser, work: (page: Page) => Promise<void>) {
+    const context = await browser.newContext();
+    try { await work(await context.newPage()); } finally { await context.close(); }
+  }
+
+  test('ac3 a company arranges and locks the columns of a list, and unlocks them again', async ({ page, browser }) => {
+    await open(page, 'admin');
+    await enter(page);
+    await expect(page).toHaveURL(/\/partners\?setup=1$/);
+    await expect(headings(page)).toHaveText(PRODUCT);
+    await headings(page).nth(5).dragTo(headings(page).nth(0), { targetPosition: { x: 4, y: 10 } });
+    await expect(headings(page)).toHaveText(['Status', 'Code', 'Name', 'Partner group', 'Tax ID', 'Email']);
+    await headings(page).nth(5).click();
+    await page.getByTestId('setup-hidden').click();
+    const arranged = ['Status', 'Code', 'Name', 'Partner group', 'Tax ID'];
+    await expect(headings(page)).toHaveText(arranged);
+    await page.getByTestId('setup-all').click();
+    await expect(page.getByTestId('setup-choose-email')).toContainText('Hidden');
+    await page.getByTestId('setup-lock').click();
+    await saveSetup(page, /until you unlock it/);
+
+    await inAnotherBrowser(browser, async (other) => {
+      await open(other, 'viewer');
+      await expect(headings(other)).toHaveText(arranged);
+      await other.getByTestId('action-columns').click();
+      await expect(other.getByText('Your company decides about these columns.')).toBeVisible();
+      await expect(other.getByRole('menuitemcheckbox', { name: 'Tax ID' })).toBeDisabled();
+      await expect(other.getByTestId('action-set-up')).toHaveCount(0);
+    });
+
+    await page.getByTestId('action-setup-done').click();
+    await expect(page).toHaveURL(/\/partners$/);
+    await expect(headings(page)).toHaveText(arranged);
+    // The way back stands in the same menu, or nobody could unlock.
+    await enter(page);
+    await page.getByTestId('setup-lock').click();
+    await saveSetup(page);
+    await inAnotherBrowser(browser, async (other) => {
+      await open(other, 'viewer');
+      await expect(headings(other)).toHaveText(arranged);
+      await other.getByTestId('action-columns').click();
+      await expect(other.getByRole('menuitemcheckbox', { name: 'Tax ID' })).toBeEnabled();
+    });
+
+    await page.getByTestId('action-columns-back').click();
+    await question(page).getByTestId('action-confirm').click();
+    await expect(headings(page)).toHaveText(PRODUCT);
+  });
+
+  test('ac3 ac5 ac14 a company renames a field, an open form keeps its names, and everything opened later has the new one', async ({ page }) => {
+    await open(page, 'admin');
+    await page.getByTestId('action-new').click();
+    const code = `SET-${Date.now().toString(36).toUpperCase()}`;
+    await panel(page).getByTestId('field-code').fill(code);
+    await panel(page).getByTestId('field-name').fill('Partner of the setup test');
+    await panel(page).getByTestId('field-taxId').fill('T1');
+    // Other specs may make globex ask for these for a while.
+    const email = panel(page).getByTestId('field-email');
+    if (await email.count()) await email.fill('setup@example.com');
+
+    // In a second tab with the same list, so that the form stays open.
+    await page.getByTestId('tab-MDM_CMP_PTN').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+    await expect(page).toHaveURL(/[?&]i=2/);
+    // The address goes ahead of the screen: until the copy is there, the panel in sight is the one of the first tab.
+    await expect(shown(page).getByTestId('field-code')).toHaveValue('');
+    await closePanel(page);
+    await enter(page);
+    await page.getByTestId('setup-view-form').click();
+    await page.getByTestId('setup-field-taxId').click();
+    const name = page.getByTestId('setup-name');
+    await name.fill('VAT <number>');
+    await page.getByTestId('action-setup-save').click();
+    await confirmSave(page);
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(name).toHaveValue('VAT <number>');
+    await name.fill('VAT number');
+    await saveSetup(page);
+    await expect(page.getByTestId('setup-panel')).toContainText('Our name: Tax ID');
+    await expect(shown(page).locator('label[title="Tax ID"]')).toHaveText('VAT number');
+    await page.getByTestId('action-setup-done').click();
+    await expect(headings(page)).toHaveText(PRODUCT.map((one) => (one === 'Tax ID' ? 'VAT number' : one)));
+
+    // AC-14
+    await page.getByTestId('tab-MDM_CMP_PTN').click();
+    await expect(panel(page).getByText('Tax ID', { exact: true })).toBeVisible();
+    await panel(page).getByTestId('action-submit').click();
+    await confirmSave(page);
+    await expect(panel(page).getByText('Saved.')).toBeVisible();
+    await expect(panel(page).locator('dt[title="Tax ID"]')).toHaveText('VAT number');
+    await panel(page).getByTestId('action-edit').click();
+    await expect(panel(page).locator('label[title="Tax ID"]')).toHaveText('VAT number');
+    await panel(page).getByTestId('field-taxId').fill('T2');
+    await panel(page).getByTestId('action-submit').click();
+    await confirmSave(page);
+    await expect(panel(page).getByText('Saved.')).toBeVisible();
+    await panel(page).getByTestId('view-history').click();
+    await expect(panel(page).getByTestId('change-taxId').first()).toHaveText('VAT number: T1 → T2');
+  });
+
+  test('ac3 a field that is hidden is marked at once and can be brought back, and nothing is given up without a question', async ({ page }) => {
+    const waits = async () => { await page.getByTestId('setup-choose-status').click(); await page.getByTestId('setup-name').fill('State'); };
+    await open(page, 'admin');
+    await expect(headings(page)).toHaveText(PRODUCT);
+    await enter(page);
+    // No record is made here.
+    await page.keyboard.press('Alt+n');
+    await expect(page.getByTestId('record-panel')).toHaveCount(0);
+    await expect(page.getByTestId('action-new')).toHaveCount(0);
+
+    await page.getByTestId('setup-view-form').click();
+    await page.getByTestId('setup-field-email').click();
+    await choose(page, 'option-field.email.use-MDM_CMP_PTN', 'Hidden', 'PUT');
+    const field = page.getByTestId('setup-field-email').locator('..');
+    await expect(field).toContainText('Hidden');
+    await choose(page, 'option-field.email.use-MDM_CMP_PTN', 'Required', 'PUT');
+    await expect(field).toContainText('Required');
+    await choose(page, 'option-field.email.use-MDM_CMP_PTN', /Default/, 'DELETE');
+    await expect(field).not.toContainText('Required');
+
+    // "Done", and Back.
+    await page.getByTestId('setup-view-list').click();
+    await waits();
+    await page.getByTestId('action-setup-done').click();
+    await question(page).getByTestId('action-cancel').click();
+    await expect(page).toHaveURL(/setup=1$/);
+    await expect(page.getByTestId('setup-name')).toHaveValue('State');
+    await expect(question(page)).toHaveCount(0);
+    await page.goBack();
+    await expect(question(page)).toHaveCount(1);
+    await question(page).getByTestId('action-confirm').click();
+    await expect(page.getByTestId('setup')).toHaveCount(0);
+    await expect(headings(page)).toHaveText(PRODUCT);
+
+    // The link on the options screen leads to the tab with a form that is not saved.
+    await page.getByTestId('action-new').click();
+    await panel(page).getByTestId('field-name').fill('Do not lose me');
+    await openScreen(page, 'ADM_SYS_OPT', 'ADM');
+    await page.getByTestId('action-set-up-MDM_CMP_PTN').click();
+    await expect(question(page)).toHaveCount(1);
+    await question(page).getByTestId('action-cancel').click();
+    await expect(panel(page).getByTestId('field-name')).toHaveValue('Do not lose me');
+    await page.getByTestId('tab-ADM_SYS_OPT').click();
+    await page.getByTestId('action-set-up-MDM_CMP_PTN').click();
+    await question(page).getByTestId('action-confirm').click();
+    await expect(page.getByTestId('setup-panel')).toBeVisible();
+    await expect(page).toHaveURL(/\/partners\?setup=1$/);
+  });
+
+  test('ac4 only whoever may set options and open the screen gets into the mode', async ({ page, request }) => {
+    const call = await caller(request, 'acme', 'admin');
+    const name = `e2e-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    const { role } = await call('POST', '/roles', { code: name.toUpperCase(), name, controls: ['partner:read', 'option:read'] });
+    const { user, link } = await call('POST', '/users', { loginId: name, displayName: name, email: `${name}@example.com`, office: 'SGN', roles: [name.toUpperCase()], language: 'en' });
+    expect((await request.post('/api/auth/password-link', { data: { tenant: 'acme', token: String(link).split('#acme.')[1], password: 'a long password' } })).status()).toBe(204);
+    const usual = async () => {
+      await page.goto('/u/0/en/partners?setup=1');
+      await expect(page.getByTestId('search')).toBeVisible();
+      await expect(page.getByTestId('setup')).toHaveCount(0);
+      await page.getByTestId('action-columns').click();
+      await expect(page.getByRole('menuitem', { name: "Back to the company's columns" })).toBeVisible();
+      await expect(page.getByTestId('action-set-up')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+    };
+    try {
+      await page.goto('/login');
+      await signIn(page, 'acme', name, 'a long password');
+      await usual();
+      const { role: without } = await call('PUT', `/roles/${role.id}/controls`, { controls: ['partner:read'], version: role.version });
+      await usual();
+      // The options without the screen itself.
+      await call('PUT', `/roles/${role.id}/controls`, { controls: ['option:read', 'option:write'], version: without.version });
+      await page.goto('/u/0/en/ADM_SYS_OPT');
+      await expect(page.getByTestId('option-field.taxId.use-MDM_CMP_PTN')).toBeVisible();
+      await expect(page.getByTestId('action-set-up-MDM_CMP_PTN')).toHaveCount(0);
+    } finally {
+      // The package has a limit of active users.
+      const { version } = await call('GET', `/users/${user.id}`);
+      await call('PUT', `/users/${user.id}`, { displayName: name, email: user.email, office: 'SGN', roles: [name.toUpperCase()], language: 'en', active: false, version });
+    }
+  });
+
+  test('ac9 what a file would change in columns and names is said in words', async ({ page, request }) => {
+    const file = await (await caller(request, 'globex', 'admin'))('GET', '/options/file') as { sections: Record<string, object> };
+    const sections = { ...file.sections, MDM_CMP_PTN: {
+      columns: { value: [{ name: 'taxId', width: 160, hidden: false }, { name: 'code', width: null, hidden: false }, { name: 'email', width: null, hidden: true }], locked: true },
+      'label.taxId': { value: { en: 'VAT number', vi: 'Mã số thuế GTGT' } },
+    } };
+    await open(page, 'admin', 'ADM_SYS_OPT');
+    await expect(page.getByTestId('action-load-file')).toBeVisible();
+    await page.getByTestId('option-file').setInputFiles({ name: 'changed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, sections })) });
+    const differences = page.getByRole('dialog').getByTestId('differences');
+    await expect(differences).toContainText(/Tax ID \(160\), Code, .*Email \(hidden\).*; users follow it/);
+    await expect(differences).toContainText('English: VAT number; Tiếng Việt: Mã số thuế GTGT');
+    await expect(differences).not.toContainText('{');
+    await page.getByRole('dialog').getByTestId('action-cancel').click();
+  });
 });

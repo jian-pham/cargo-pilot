@@ -2,8 +2,9 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useContext, useId, useLayoutEffect, useRef } from 'react';
 import { useErrorText } from '@/common/api/errors';
+import { useOurName } from '@/common/settings/ScreenNames';
 import { Field, FieldError, FieldLabel } from '@/common/ui/field';
-import { RefusalContext, useFieldContext } from './context';
+import { fieldContext, RefusalContext, useFieldContext } from './context';
 
 /** One entry of a list to choose from. `value` is what is saved. */
 export type Option = { value: string; label: string };
@@ -22,13 +23,14 @@ export function useLabelled<T>() {
   const field = useFieldContext<T>();
   const id = useId();
   const error = useFieldError(field.name, field.state.meta.errors);
+  const ourName = useOurName()(field.name);
   const control = {
     id,
     'data-testid': `field-${field.name}`,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': error ? `${id}-error` : undefined,
   } as const;
-  return { field, error, control };
+  return { field, error, control, ourName };
 }
 
 /**
@@ -44,9 +46,12 @@ export function useEarlyText(id: string, text: string, take: (typed: string) => 
 }
 
 export function Labelled({ label, className, error, id, children }: { label: string; className?: string; error?: string; id: string; children: ReactNode }) {
+  const ourName = useOurName();
+  // Also drawn around something that is no field of a form.
+  const field = useContext(fieldContext) as { name: string } | null;
   return (
     <Field data-invalid={error ? true : undefined} className={className}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} title={ourName(field?.name)}>{label}</FieldLabel>
       {children}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>

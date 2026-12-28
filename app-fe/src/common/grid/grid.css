@@ -74,6 +74,8 @@
 /* gridnova's own mark of a changed cell goes whenever it gets other rows. */
 [data-table] .gn-root.cp-grid .gn-cell-changed:not(.gn-cell-invalid, :has([data-refused]))::before { display: none; }
 .gn-root.cp-grid .gn-cell:has([data-edited]) { background-image: linear-gradient(225deg, var(--gn-changed) 5px, transparent 5px); }
+/* The column that is chosen while a company sets up the screen. */
+.gn-root.cp-grid .gn-cell:has([data-chosen]) { background-color: var(--gn-accent-soft); }
 /* As gridnova draws a wrong cell (.gn-cell-invalid). Its own mark goes whenever it gets other rows, such as after "New", and this one stays. The red is mixed with the colour of the
    grid, because over the green of a new row it would look grey. */
 .gn-root.cp-grid .gn-cell:has([data-refused]) {

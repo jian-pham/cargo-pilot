@@ -18,7 +18,7 @@
   "noBackup": "Chưa có bản sao lưu nào.",
   "wouldChange": "Khôi phục sẽ thay đổi",
   "nowThen": "Đang là: {now} → sẽ là: {then}",
-  "noOwnValue": "không đặt riêng",
+  "noOwnValue": "không đặt riêng", "columnsLocked": "{columns}; người dùng phải theo",
   "nothingChanges": "Không có gì thay đổi: các tùy chọn đã giống hệt.",
   "leftOut": "Ứng dụng hoặc gói của bạn không còn mục này nên giữ nguyên: {options}",
   "restore": "Khôi phục",

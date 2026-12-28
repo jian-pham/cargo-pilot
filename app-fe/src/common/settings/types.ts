@@ -15,4 +15,8 @@ export type Settings = {
   columnsLocked: boolean;
   /** By field, in their order. Inactive ones too, because records may have them. */
   choices: Record<string, Choice[]>;
+  /** What the company calls a field or column, in the language of the reader. Only those that it renamed. */
+  labels: Record<string, string>;
 };
+/** What the grid of a list needs of them. */
+export type Arrangement = Pick<Settings, 'columns' | 'ownColumns' | 'columnsLocked'>;

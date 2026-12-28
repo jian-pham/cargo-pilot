@@ -1,14 +1,11 @@
 package dev.cargopilot.platform.service.impl;
 
-import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.config.ChoiceListDeclarations;
 import dev.cargopilot.platform.config.SettingDeclarations;
-import dev.cargopilot.platform.config.SettingDeclarations.Column;
 import dev.cargopilot.platform.constant.PlatformError;
 import dev.cargopilot.platform.dto.ChoiceOption;
-import dev.cargopilot.platform.dto.ColumnChoice;
 import dev.cargopilot.platform.dto.ColumnResponse;
 import dev.cargopilot.platform.dto.ColumnsChange;
 import dev.cargopilot.platform.dto.SettingsResponse;
@@ -19,8 +16,6 @@ import dev.cargopilot.platform.repository.ProgramRepository;
 import dev.cargopilot.platform.repository.SettingValueRepository;
 import dev.cargopilot.platform.service.SettingService;
 import dev.cargopilot.platform.service.impl.SettingResolver.Stored;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -39,15 +34,17 @@ class SettingServiceImpl implements SettingService {
     private final ProgramRepository programs;
     private final ChoiceListDeclarations lists;
     private final ChoiceRepository choices;
+    private final OptionValues optionValues;
     private final JsonMapper json;
 
     SettingServiceImpl(SettingDeclarations declared, SettingValueRepository values, ProgramRepository programs, ChoiceListDeclarations lists,
-            ChoiceRepository choices, JsonMapper json) {
+            ChoiceRepository choices, OptionValues optionValues, JsonMapper json) {
         this.declared = declared;
         this.values = values;
         this.programs = programs;
         this.lists = lists;
         this.choices = choices;
+        this.optionValues = optionValues;
         this.json = json;
     }
 
@@ -61,13 +58,12 @@ class SettingServiceImpl implements SettingService {
     @Transactional
     public SettingsResponse arrange(String place, ColumnsChange body, RequestContext caller) {
         mustOpen(place, caller);
-        check(body.columns(), declared.places().get(place).columns());
+        var wanted = optionValues.acceptedColumns("columns", place, body.columns());
         if (resolver(place, caller.loginId()).columnsLocked(place)) {
             throw Problem.of(PlatformError.SETTING_LOCKED, "the company locked the columns of " + place);
         }
-        var own = values.findByPlaceAndNameAndLoginId(place, SettingResolver.COLUMNS, caller.loginId())
-                .orElseGet(() -> new SettingValue(place, SettingResolver.COLUMNS, caller.loginId()));
-        var wanted = json.valueToTree(body.columns());
+        var own = values.findByPlaceAndNameAndLoginId(place, SettingDeclarations.COLUMNS, caller.loginId())
+                .orElseGet(() -> new SettingValue(place, SettingDeclarations.COLUMNS, caller.loginId()));
         // PostgreSQL writes jsonb its own way, so the texts of equal values differ.
         if (own.getValue() == null || !json.readTree(own.getValue()).equals(wanted)) {
             own.setValue(wanted.toString());
@@ -80,27 +76,13 @@ class SettingServiceImpl implements SettingService {
     @Transactional
     public void forget(String place, RequestContext caller) {
         mustOpen(place, caller);
-        values.findByPlaceAndNameAndLoginId(place, SettingResolver.COLUMNS, caller.loginId()).ifPresent(values::delete);
+        values.findByPlaceAndNameAndLoginId(place, SettingDeclarations.COLUMNS, caller.loginId()).ifPresent(values::delete);
     }
 
     /** A screen that the user cannot open, or that has nothing to set, does not exist for them. */
     private void mustOpen(String place, RequestContext caller) {
         if (!declared.places().containsKey(place) || programs.findMenu(caller.permissions(), false).stream().noneMatch(program -> program.getCode().equals(place))) {
             throw Problem.notFound("settings of", place);
-        }
-    }
-
-    private static void check(List<ColumnChoice> columns, Map<String, Column> known) {
-        var seen = new HashSet<String>();
-        for (int i = 0; i < columns.size(); i++) {
-            var column = columns.get(i);
-            var declared = known.get(column.name());
-            if (declared == null || !seen.add(column.name())) {
-                throw Problem.field("columns[" + i + "].name", FieldError.INVALID);
-            }
-            if (declared.fixed() && column.hidden()) {
-                throw Problem.field("columns[" + i + "].hidden", FieldError.INVALID);
-            }
         }
     }
 
@@ -115,8 +97,15 @@ class SettingServiceImpl implements SettingService {
         declared.places().get(place).popups().forEach(popup -> popups.put(popup, resolver.ofPopup(place, popup)));
         var arranged = resolver.columns(place);
         return new SettingsResponse(place, resolver.ofScreen(place), popups,
-                columns(arranged.map(one -> List.of(json.treeToValue(one.value(), ColumnChoice[].class))).orElse(List.of()), declared.places().get(place).columns()),
-                arranged.filter(Stored::own).isPresent(), resolver.columnsLocked(place), choices(place, caller.locale()));
+                columns(place, arranged.map(Stored::value).orElse(null)),
+                arranged.filter(Stored::own).isPresent(), resolver.columnsLocked(place), choices(place, caller.locale()),
+                resolver.labels(place, caller.locale()));
+    }
+
+    private List<ColumnResponse> columns(String place, JsonNode arranged) {
+        var known = declared.places().get(place).columns();
+        return optionValues.allColumns(place, arranged).stream()
+                .map(column -> new ColumnResponse(column.name(), column.width(), column.hidden(), known.get(column.name()).fixed())).toList();
     }
 
     /** By field. One query, and none for a screen without such a field. */
@@ -129,20 +118,6 @@ class SettingServiceImpl implements SettingService {
         var answer = new LinkedHashMap<String, List<ChoiceOption>>();
         fields.forEach((field, list) -> answer.put(field, byList.getOrDefault(list, List.of()).stream()
                 .map(choice -> new ChoiceOption(choice.getCode(), choice.nameIn(locale), choice.isActive())).toList()));
-        return answer;
-    }
-
-    /** The product may have got or lost a column since: one that is gone is left out, and a new one stands at the end. */
-    private static List<ColumnResponse> columns(List<ColumnChoice> arranged, Map<String, Column> known) {
-        var rest = new LinkedHashMap<>(known);
-        var answer = new ArrayList<ColumnResponse>();
-        for (var column : arranged) {
-            var declared = rest.remove(column.name());
-            if (declared != null) {
-                answer.add(new ColumnResponse(column.name(), column.width(), column.hidden() && !declared.fixed(), declared.fixed()));
-            }
-        }
-        rest.forEach((name, column) -> answer.add(new ColumnResponse(name, null, false, column.fixed())));
         return answer;
     }
 }

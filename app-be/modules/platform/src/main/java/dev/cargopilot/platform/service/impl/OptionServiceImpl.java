@@ -1,6 +1,5 @@
 package dev.cargopilot.platform.service.impl;
 
-import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.settings.CompanySettings;
@@ -8,7 +7,9 @@ import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.config.SettingDeclarations;
 import dev.cargopilot.platform.config.SettingDeclarations.Setting;
 import dev.cargopilot.platform.constant.FieldUse;
+import dev.cargopilot.platform.constant.SettingType;
 import dev.cargopilot.platform.dto.OptionChange;
+import dev.cargopilot.platform.dto.OptionFile.Entry;
 import dev.cargopilot.platform.dto.OptionResponse;
 import dev.cargopilot.platform.dto.OptionSubjectResponse;
 import dev.cargopilot.platform.entity.SettingValue;
@@ -35,15 +36,17 @@ class OptionServiceImpl implements OptionService, CompanySettings {
     private final SettingValueRepository values;
     private final PackageCheck packages;
     private final OptionPlaces places;
+    private final OptionValues optionValues;
     private final OptionVersionRepository versions;
     private final JsonMapper json;
 
     OptionServiceImpl(SettingDeclarations declared, SettingValueRepository values, PackageCheck packages, OptionPlaces places,
-            OptionVersionRepository versions, JsonMapper json) {
+            OptionValues optionValues, OptionVersionRepository versions, JsonMapper json) {
         this.declared = declared;
         this.values = values;
         this.packages = packages;
         this.places = places;
+        this.optionValues = optionValues;
         this.versions = versions;
         this.json = json;
     }
@@ -64,15 +67,17 @@ class OptionServiceImpl implements OptionService, CompanySettings {
     }
 
     private Map<String, JsonNode> valuesOf(String screen) {
-        var stored = values.findByLoginIdIsNullAndPlaceIn(SettingResolver.placesOf(declared, screen)).stream()
-                .map(value -> new Stored(value.getPlace(), value.getName(), false, json.readTree(value.getValue()), value.isLocked())).toList();
-        return new SettingResolver(declared, stored).ofScreen(screen);
+        return new SettingResolver(declared, stored(values.findByLoginIdIsNullAndPlaceIn(SettingResolver.placesOf(declared, screen)))).ofScreen(screen);
+    }
+
+    private List<Stored> stored(List<SettingValue> company) {
+        return company.stream().map(value -> new Stored(value.getPlace(), value.getName(), false, json.readTree(value.getValue()), value.isLocked())).toList();
     }
 
     @Override
     public List<OptionSubjectResponse> list(RequestContext caller) {
-        var stored = values.findByLoginIdIsNull().stream()
-                .collect(Collectors.toMap(value -> key(value.getPlace(), value.getName()), value -> json.readTree(value.getValue())));
+        var company = new SettingResolver(declared, stored(values.findByLoginIdIsNull()));
+        var stored = company.stored().stream().collect(Collectors.toMap(value -> key(value.place(), value.name()), value -> value));
         var names = places.screens(caller.locale());
         names.keySet().removeIf(screen -> !packages.shows(caller.tenant(), screen));
         var subjects = new ArrayList<OptionSubjectResponse>();
@@ -81,46 +86,62 @@ class OptionServiceImpl implements OptionService, CompanySettings {
             using.keySet().removeIf(screen -> !declared.places().get(screen).uses().contains(block));
             if (!using.isEmpty()) {
                 subjects.add(new OptionSubjectResponse(SettingResolver.blockPlace(block), places.text("block." + block, caller.locale()),
-                        options(SettingResolver.blockPlace(block), settings, using, stored, caller.locale())));
+                        options(SettingResolver.blockPlace(block), settings, using, stored, company, caller.locale())));
             }
         });
         names.forEach((screen, label) -> {
-            var own = declared.places().get(screen).own();
-            if (!own.isEmpty()) {
-                subjects.add(new OptionSubjectResponse(screen, label, options(screen, own, Map.of(), stored, caller.locale())));
+            var settable = declared.places().get(screen).settable();
+            if (!settable.isEmpty()) {
+                subjects.add(new OptionSubjectResponse(screen, label, options(screen, settable, Map.of(), stored, company, caller.locale())));
             }
         });
         return subjects;
     }
 
-    private List<OptionResponse> options(String place, Map<String, Setting> settings, Map<String, String> screens, Map<String, JsonNode> stored, Locale locale) {
+    private List<OptionResponse> options(String place, Map<String, Setting> settings, Map<String, String> screens, Map<String, Stored> stored,
+            SettingResolver company, Locale locale) {
         return settings.entrySet().stream().map(entry -> {
             String name = entry.getKey();
             var setting = entry.getValue();
-            return new OptionResponse(name, places.label(place, name, locale), places.help(name, locale), setting.type(), setting.choices(), setting.min(), setting.max(),
-                    setting.initial(), counting(setting, stored.get(key(place, name))),
+            var own = counting(place, setting, stored.get(key(place, name)));
+            boolean columns = setting.type() == SettingType.COLUMNS;
+            return new OptionResponse(name, places.label(place, name, company, locale), places.help(name, locale), setting.type(), setting.choices(),
+                    setting.min(), setting.max(), initial(place, name, setting), shown(place, setting, own),
                     screens.entrySet().stream().map(screen -> new OptionResponse.OnScreen(screen.getKey(), screen.getValue(),
-                            counting(setting, stored.get(key(screen.getKey(), name))))).toList());
+                            shown(screen.getKey(), setting, counting(screen.getKey(), setting, stored.get(key(screen.getKey(), name)))))).toList(),
+                    columns ? own != null && own.locked() : null, columns ? places.columns(place, company, locale) : null);
         }).toList();
     }
 
-    /** A value that the product does not allow any more has no effect, so it is not shown as one. */
-    private static JsonNode counting(Setting setting, JsonNode value) {
-        return value != null && setting.allows(value) ? value : null;
+    private JsonNode initial(String place, String name, Setting setting) {
+        return switch (setting.type()) {
+            case COLUMNS -> json.valueToTree(optionValues.allColumns(place, null));
+            case LABEL -> json.valueToTree(places.ourNames(place, name));
+            default -> setting.initial();
+        };
+    }
+
+    private JsonNode shown(String place, Setting setting, Entry own) {
+        if (own == null) {
+            return null;
+        }
+        return setting.type() == SettingType.COLUMNS ? json.valueToTree(optionValues.allColumns(place, own.value())) : own.value();
+    }
+
+    /** What the product does not allow any more has no effect, so it is not shown as a value. */
+    private Entry counting(String place, Setting setting, Stored stored) {
+        return stored == null ? null : optionValues.read(place, setting, stored.value(), stored.locked()).counts();
     }
 
     @Override
     @Transactional
     public void set(String place, String name, OptionChange body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        if (!settingAt(place, name, caller).allows(body.value())) {
-            throw Problem.field("value", FieldError.INVALID);
-        }
+        var setting = settingAt(place, name, caller);
+        var wanted = optionValues.accepted(place, setting, body.value(), body.locked());
         var version = versions.lock();
         var value = values.findByPlaceAndNameAndLoginIdIsNull(place, name).orElseGet(() -> new SettingValue(place, name, null));
-        // PostgreSQL writes jsonb its own way, so the texts of equal values differ.
-        if (value.getValue() == null || !json.readTree(value.getValue()).equals(body.value())) {
-            value.setValue(body.value().toString());
+        if (optionValues.write(setting, wanted, value)) {
             values.saveAndFlush(value);
             version.next();
         }

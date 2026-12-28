@@ -72,7 +72,7 @@ The two entrances are not buttons of a program (ADR 0034): they act on the scree
 | Change | Counts |
 | --- | --- |
 | A choice from a list: use, offered first, rows on a page | At once, as on `ADM_SYS_OPT` |
-| Columns with their lock; a name | With Save, which asks first, as every save. There is Discard. A drag must not reach everybody halfway |
+| Columns with their lock; a name | With Save, which asks first, as every save. There is Discard. A drag must not reach everybody halfway. They are one draft and one Save, but a call for each value: when one is refused, those before it are saved, and the rest still waits |
 
 "Back to the product's" deletes the value, also after a question. The last one who saves wins, as for every option.
 
@@ -95,7 +95,7 @@ In `setting_value`, without a migration. `place` is the code of the screen, `log
 - **What can be renamed:** every name under `columns` or `fields` of the screen in `settings/<module>.yml`. Nothing is added to the declaration.
 - **A language without a text has our name.** So one language can be changed alone.
 - **A text** is trimmed, 1 to 60 characters, without `{`, `}`, `<` and `>`: they mean something in the messages of the frontend.
-- **Languages** are those of the configuration ([ADR 0029](decisions/0029-languages-by-configuration.md)), checked with `Names.checked`. A text of a language that was taken off the list stays and is not seen.
+- **Languages** are those of the configuration ([ADR 0029](decisions/0029-languages-by-configuration.md)). A call or a file with another is refused, a backup leaves it out, so `OptionValues` checks them and not `Names.checked`. A text of a language that was taken off the list stays and is not seen.
 - Two fields may get the same name. That is the business of the company.
 - `SettingType` gets `columns` and `label`. Neither is among the `values` of `GET /api/settings/{place}`.
 
@@ -131,8 +131,8 @@ flowchart LR
     tab -->|"messages, with partner.taxId replaced"| all["t('partner.taxId') in form, list,<br/>details, history, refusals"]
 ```
 
-- `src/common/settings/ScreenNames.tsx` is a second `NextIntlClientProvider` around the page, drawn by `TabScreen`. No screen asks for a name.
-- The server has loaded the settings with the page, so the first HTML has the right names. For a tab opened later, `TabScreen` shows `Loading` until they are known, only for a
+- `src/common/settings/ScreenNames.tsx` is a second `NextIntlClientProvider` around the page, drawn by `CompanyScreen`. No screen asks for a name.
+- The server has loaded the settings with the page, so the first HTML has the right names. For a tab opened later, `CompanyScreen` shows `Loading` until they are known, only for a
   page with `names`, and asks for the `queries` of the page at the same moment. So no name changes before the eyes of the user. When asking fails, ours stand there.
 - **An open form keeps its names (AC-14):** `FormSettings` puts the labels it started with around the form, as it does with its fields.
 - Only names listed in the declaration are taken over. "Active" is not one: the same text also names a state.
@@ -145,7 +145,7 @@ flowchart LR
 | `ADM_SYS_OPT`, and what a file or backup would change | The backend writes "VAT number (Tax ID)" |
 | `ADM_LOG_ACT`, rules and buttons in `/system` | **Our names.** They are about many screens, and a system administrator does not see the options of a company |
 
-**Our name on hover:** `useOurName(field)` answers our name where the company has another. The labels of `src/common/form` and the entries of `DetailList` set it as `title`, `CargoListGrid` as
+**Our name on hover:** `useOurName()` gives a function that answers our name of a field where the company has another. The labels of `src/common/form` and the entries of `DetailList` set it as `title`, `CargoListGrid` as
 `headerTooltip` of gridnova. `DetailList` gets a `name` for each entry, given once by the two panels. A touch screen has no hover; the panel of the mode always writes our name.
 
 ## Calls
@@ -236,7 +236,7 @@ A missing `locked` means false. Columns that are left out of the list stand at t
 | `scripts/spec-check.mjs` | These texts must equal those in `messages/{lang}/{names}.json` of the frontend, or hover and options screen would say two names |
 | `Page` in `src/common/navigation/page.ts` | `names?: 'partner'`, and `form?: ComponentType`, the form for a new record without its panel, exported by the file of the form |
 | `src/common/settings/setup.ts` | A context: `canSetUp`, which `src/shell` works out from the programs of the user, and in the mode what is chosen, how to choose, and the draft of the columns |
-| `TabScreen` | Draws the mode, and gives the list in it an empty `search`. It keeps the `search` that it draws: when `setup` comes or goes and `useUnsaved` knows something in this tab, the old one stays and it asks, as `useRecordPanel` does. "Stay" puts the old address back. The panel of the mode reports its draft with `useReportUnsaved` |
+| `CompanyScreen` in `src/shell` | Drawn by the tab for a page with `names`. Draws the mode, and gives the list in it an empty `search`. It keeps the `search` that it draws: when `setup` comes or goes and `useUnsaved` knows something in this tab, the old one stays and it asks, as `useRecordPanel` does. "Stay" puts the old address back. The panel of the mode reports its draft with `useReportUnsaved` |
 | `SearchForm` | Draws nothing in the mode, so its children, the filters and buttons, are not there either |
 | `FormSettings` | In the mode it does not keep its first answer: it takes the values from `GET /api/options`, says that no field is hidden, and starts the form anew when one changes |
 | `src/common/form` | One wrapper, `SetupTarget`, around each kind of field. Outside the mode it draws only its children. In it, the button and the marks "Required" and "Hidden". `Buttons` draws nothing |
@@ -307,17 +307,17 @@ The contract above lets both sides start together. The frontend works with its s
 
 Backend:
 
-- [ ] B1. First `OptionValues`, which the others need. Then `columns` and `label` in the declaration, `labels` and the company's columns in `GET /api/settings`, texts of all names (AC-1, AC-2, AC-3)
-- [ ] B2. Setting, resetting and listing them, with every refusal (AC-4, AC-5, AC-6)
-- [ ] B3. The lock in file and backups, and the new fields of a difference (AC-9, AC-10)
+- [x] B1. First `OptionValues`, which the others need. Then `columns` and `label` in the declaration, `labels` and the company's columns in `GET /api/settings`, texts of all names (AC-1, AC-2, AC-3)
+- [x] B2. Setting, resetting and listing them, with every refusal (AC-4, AC-5, AC-6)
+- [x] B3. The lock in file and backups, and the new fields of a difference (AC-9, AC-10)
 
 Frontend:
 
-- [ ] F1. `ScreenNames`, `names` of the two pages, our name on hover, history, the frozen names of a form (AC-3, AC-14)
-- [ ] F2. The mode: address, entrances, strip, choosing, the panel with the inputs that exist (AC-4)
-- [ ] F3. Columns with their lock, and names, in the panel (AC-3, AC-5)
-- [ ] F4. The options screen and the differences for the two new types (AC-9)
+- [x] F1. `ScreenNames`, `names` of the two pages, our name on hover, history, the frozen names of a form (AC-3, AC-14)
+- [x] F2. The mode: address, entrances, strip, choosing, the panel with the inputs that exist (AC-4)
+- [x] F3. Columns with their lock, and names, in the panel (AC-3, AC-5)
+- [x] F4. The options screen and the differences for the two new types (AC-9)
 
 Together, last:
 
-- [ ] T1. E2E, the check in `spec-check.mjs`, `api.md`, and the marks in `settings.md` and `app-document/README.md`
+- [x] T1. E2E, the check in `spec-check.mjs`, `api.md`, and the marks in `settings.md` and `app-document/README.md`

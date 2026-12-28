@@ -59,7 +59,7 @@ class SettingsTest extends CompanyTest {
         String eve = userWith("acme", "set-eve", "UTC", "partner:read");
         done("PUT", OWN, eve, "{\"columns\":[{\"name\":\"status\"}]}");
         try {
-            // No call sets a value of the company yet.
+            // Not by a call, which would refuse a column that is gone. OptionSetupTest sets them by one.
             company("insert into platform.setting_value (place, name, value, created_by, created_at, updated_by, updated_at) "
                     + "values ('MDM_CMP_PTN', 'columns', '[{\"name\":\"code\"},{\"name\":\"gone\"},{\"name\":\"taxId\",\"hidden\":true}]', 'x', now(), 'x', now())");
             assertThat(shown(done("GET", PARTNERS, userWith("acme", "set-kim", "UTC", "partner:read"), null))).isEqualTo("code -taxId name partnerGroup email status");

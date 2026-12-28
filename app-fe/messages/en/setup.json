@@ -1,0 +1,17 @@
+{
+  "title": "Setting up: {screen}", "list": "List", "form": "Form", "done": "Done",
+  "allColumns": "Columns", "columnsText": "Drag the headings of the list to move or widen columns. Choose a column to hide or rename it.",
+  "allFields": "Fields", "fieldsText": "Choose a field to say what it is for, or to rename it.",
+  "column": "Column: {name}", "field": "Field: {name}", "ourName": "Our name: {name}",
+  "hidden": "Hide this column", "hiddenHelp": "The field in the form stays as it is.", "fixed": "This column is always shown.",
+  "name": "Name", "nameHelp": "For the field and its column. A language without a text has our name.",
+  "lock": "Users follow these columns", "lockHelp": "Nobody can arrange this list for themselves then.",
+  "from": "From: {place}", "thisScreen": "this screen", "shared": "{name}, shared by {screens, plural, one {# screen} other {# screens}}", "product": "the product",
+  "allScreens": "As the other screens",
+  "ownColumns": "You arranged this list for yourself. You will not see the columns of the company before you choose “{back}”.",
+  "saveText": "Everybody in your company will see it.",
+  "saveLocked": "Everybody in your company will see these columns. Users who arranged the list for themselves lose sight of that until you unlock it.",
+  "nameBack": "Back to our name", "nameBackTitle": "Take back the name?", "nameBackText": "It will be “{name}” again, in every language.",
+  "columnsBack": "Back to the product's columns", "columnsBackTitle": "Take back the columns?", "columnsBackText": "The arrangement of your company is lost, and users can arrange the list for themselves.",
+  "discard": "Discard"
+}

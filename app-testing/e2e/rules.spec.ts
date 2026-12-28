@@ -35,18 +35,18 @@ test('AC-1, AC-2, AC-7 a rule refuses at its field, one fills in, and a warning 
     await panel(page).getByLabel('Name', { exact: true }).fill('Rules of E2E');
     await panel(page).getByTestId('action-submit').click();
     await confirmSave(page);
-    await expect(panel(page).getByLabel('Tax ID')).toHaveAccessibleDescription('E2E: a tax id is needed');
+    await expect(panel(page).getByTestId('field-taxId')).toHaveAccessibleDescription('E2E: a tax id is needed');
     // Nothing is asked about warnings while something is refused.
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
 
-    await panel(page).getByLabel('Tax ID').fill('T1');
+    await panel(page).getByTestId('field-taxId').fill('T1');
     await panel(page).getByTestId('action-submit').click();
     await confirmSave(page);
     const question = page.getByRole('alertdialog').filter({ hasText: 'Save anyway?' });
     await expect(question).toContainText('E2E: this partner has no mail');
     await question.getByTestId('action-cancel').click();
     await expect(panel(page).getByLabel('Email')).toHaveAccessibleDescription('E2E: this partner has no mail');
-    await expect(panel(page).getByLabel('Tax ID')).toHaveValue('T1');
+    await expect(panel(page).getByTestId('field-taxId')).toHaveValue('T1');
 
     await panel(page).getByTestId('action-submit').click();
     await confirmSave(page);

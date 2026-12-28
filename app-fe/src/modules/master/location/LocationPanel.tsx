@@ -44,10 +44,10 @@ export function LocationPanel({ panel, can, buttons }: { panel: PanelState } & P
           <>
             {(saved || added) && <Notice tone="success">{common('saved')}</Notice>}
             <DetailList items={[
-              { label: t('name'), value: location.name },
-              { label: t('country'), value: places.country(location.country) },
-              { label: t('kinds'), value: location.kinds.map((kind) => t(`kindNames.${kind}`)).join(', ') },
-              { label: t('timeZone'), value: location.timeZone },
+              { name: 'name', label: t('name'), value: location.name },
+              { name: 'country', label: t('country'), value: places.country(location.country) },
+              { name: 'kinds', label: t('kinds'), value: location.kinds.map((kind) => t(`kindNames.${kind}`)).join(', ') },
+              { name: 'timeZone', label: t('timeZone'), value: location.timeZone },
               { label: '', value: <Clock zone={location.timeZone} /> },
             ]} />
             <PageButtons place="PANEL" buttons={buttons} record={location} />

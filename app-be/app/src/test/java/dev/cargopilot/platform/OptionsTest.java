@@ -162,8 +162,10 @@ class OptionsTest extends CompanyTest {
     @Test
     void everyFieldThatCanBeSetIsKnownToTheSaveAndNamed() throws Exception {
         for (var place : declared.places().entrySet()) {
+            for (String name : place.getValue().named()) {
+                has(place.getKey() + "." + name);
+            }
             for (var field : place.getValue().fields().entrySet()) {
-                has(place.getKey() + "." + field.getKey());
                 if (field.getValue().optional()) {
                     var fields = records.of(place.getKey()).orElseThrow();
                     assertThat(fields.find(field.getKey())).as(field.getKey()).isPresent();
@@ -172,7 +174,7 @@ class OptionsTest extends CompanyTest {
                 }
             }
         }
-        for (String text : new String[] {"field.use", "field.use.help", "field.initial", "field.initial.help"}) {
+        for (String text : new String[] {"field.use", "field.use.help", "field.initial", "field.initial.help", "columns", "columns.help", "label", "label.help"}) {
             has(text);
         }
     }

@@ -8,6 +8,8 @@ import dev.cargopilot.platform.service.impl.SettingResolver.Stored;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
 import tools.jackson.databind.JsonNode;
@@ -23,7 +25,8 @@ class SettingResolverTest {
               list:
                 page-size: { type: choice, choices: [20, 50, 100], default: 50, taste: true }
             places:
-              ACC_OPR_INV: { uses: [list], values: { warn-twice: { type: boolean, default: true } }, popups: [picker], fields: { note: { optional: true } } }
+              ACC_OPR_INV: { uses: [list], values: { warn-twice: { type: boolean, default: true } }, popups: [picker], columns: { code: { fixed: true }, note: {} },
+                             fields: { note: { optional: true }, total: { optional: true } } }
               ACC_OPR_PAY: { uses: [list] }
             popups:
               picker: { uses: [list], values: { start-text: { type: text, max: 5, default: "" } } }
@@ -108,6 +111,39 @@ class SettingResolverTest {
     }
 
     @Test
+    void columnsAreThoseOfTheUserThenOfTheCompanyAndNeverMixed() throws Exception {
+        var own = own(INVOICE, "columns", List.of(Map.of("name", "note")));
+        var company = company(INVOICE, "columns", List.of(Map.of("name", "code")));
+        assertThat(with().columns(INVOICE)).isEmpty();
+        assertThat(with(company).columns(INVOICE)).contains(company);
+        assertThat(with(company, own).columns(INVOICE)).contains(own);
+        var locked = new Stored(INVOICE, "columns", false, company.value(), true);
+        assertThat(with(locked, own).columns(INVOICE)).contains(locked);
+        assertThat(with(locked, own).columnsLocked(INVOICE)).isTrue();
+        assertThat(with(own).columnsLocked(PAYMENT)).isFalse();
+        // Something else than a list cannot lock anything.
+        assertThat(with(new Stored(INVOICE, "columns", false, json("x"), true), own).columns(INVOICE)).contains(own);
+    }
+
+    @Test
+    void aNameCountsInItsLanguageAndForAFieldOrColumnThatIsDeclared() throws Exception {
+        var settings = with(company(INVOICE, "label.note", Map.of("en", "Remark", "vi", "Ghi chu")), company(INVOICE, "label.total", Map.of("vi", "Tong")),
+                company(INVOICE, "label.code", Map.of("en", "a<b")), company(INVOICE, "label.gone", Map.of("en", "x")), own(INVOICE, "label.code", Map.of("en", "mine")));
+        assertThat(settings.labels(INVOICE, Locale.ENGLISH)).containsExactly(Map.entry("note", "Remark"));
+        assertThat(settings.labels(INVOICE, Locale.of("vi"))).containsExactly(Map.entry("note", "Ghi chu"), Map.entry("total", "Tong"));
+        assertThat(settings.labels(INVOICE, Locale.JAPANESE)).isEmpty();
+        assertThat(settings.labels(PAYMENT, Locale.ENGLISH)).isEmpty();
+        assertThat(settings.ofScreen(INVOICE)).doesNotContainKeys("label.note", "columns");
+    }
+
+    @Test
+    void whatCanBeSetHasColumnsAndNamesLast() throws Exception {
+        assertThat(read(FILE).places().get(INVOICE).settable().keySet())
+                .containsExactly("warn-twice", "field.note.use", "field.total.use", "columns", "label.code", "label.note", "label.total");
+        assertThat(read(FILE).places().get(PAYMENT).settable()).isEmpty();
+    }
+
+    @Test
     void everyPlaceThatCountsIsAskedFor() throws Exception {
         assertThat(SettingResolver.placesOf(read(FILE), INVOICE))
                 .containsExactlyInAnyOrder(INVOICE, "GENERAL", "block:list", "popup:picker", INVOICE + "/popup:picker");
@@ -123,6 +159,7 @@ class SettingResolverTest {
         assertThatThrownBy(() -> read("places: { A: { values: { x: { type: text, default: a } } }, B: { values: { x: { type: text, default: a } } } }"))
                 .hasMessageContaining("declared twice");
         assertThatThrownBy(() -> read("places: { A: { fields: { x: {} } } }")).hasMessageContaining("nothing to set");
+        assertThatThrownBy(() -> read("places: { A: { values: { x: { type: columns, default: [] } } } }")).hasMessageContaining("own default");
         assertThatThrownBy(() -> read("places: { A: { colums: {} } }")).hasMessageContaining("colums");
     }
 }

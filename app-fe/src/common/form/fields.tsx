@@ -50,10 +50,10 @@ export function TextAreaInput({ label, className, ...props }: Omit<ComponentProp
 
 /** For two to four choices that should all be seen. */
 export function RadioInput({ label, className, disabled, options }: Common & { options: Option[] }) {
-  const { field, error, control } = useLabelled<string>();
+  const { field, error, control, ourName } = useLabelled<string>();
   return (
     <FieldSet className={className} data-testid={control['data-testid']}>
-      <FieldLegend variant="label">{label}</FieldLegend>
+      <FieldLegend variant="label" title={ourName}>{label}</FieldLegend>
       <RadioGroup value={field.state.value} disabled={disabled} aria-describedby={control['aria-describedby']} onValueChange={(value: string) => field.handleChange(value)}>
         {options.map((option) => (
           <Field key={option.value} orientation="horizontal">
@@ -69,18 +69,18 @@ export function RadioInput({ label, className, disabled, options }: Common & { o
 
 /** Base UI draws the box itself, so a disabled fieldset does not reach it: pass `disabled`. The same holds for all but the text fields. */
 export function CheckInput({ label, disabled, className }: Common) {
-  const { field, control } = useLabelled<boolean>();
+  const { field, control, ourName } = useLabelled<boolean>();
   return (
     <Field orientation="horizontal" className={className}>
       <Checkbox {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-      <FieldLabel htmlFor={control.id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={control.id} title={ourName}>{label}</FieldLabel>
     </Field>
   );
 }
 
 /** Several to tick out of a short list. The value holds those ticked, in the order of `options`; one that is not in the list is kept. */
 export function CheckListInput({ label, className, disabled, options }: Common & { options: Option[] }) {
-  const { field, error, control } = useLabelled<string[]>();
+  const { field, error, control, ourName } = useLabelled<string[]>();
   const chosen = field.state.value;
   const change = (value: string, checked: boolean) => field.handleChange([
     ...chosen.filter((code) => !options.some((option) => option.value === code)),
@@ -88,7 +88,7 @@ export function CheckListInput({ label, className, disabled, options }: Common &
   ]);
   return (
     <FieldSet className={className} data-testid={control['data-testid']} aria-describedby={control['aria-describedby']}>
-      <FieldLegend variant="label">{label}</FieldLegend>
+      <FieldLegend variant="label" title={ourName}>{label}</FieldLegend>
       <div data-slot="checkbox-group" className="grid grid-cols-2 gap-2">
         {options.map((option) => (
           <Field key={option.value} orientation="horizontal">
@@ -105,11 +105,11 @@ export function CheckListInput({ label, className, disabled, options }: Common &
 
 /** For a setting that acts at once. Inside a form that is saved with a button, use CheckInput. */
 export function SwitchInput({ label, disabled, className }: Common) {
-  const { field, control } = useLabelled<boolean>();
+  const { field, control, ourName } = useLabelled<boolean>();
   return (
     <Field orientation="horizontal" className={className}>
       <Switch {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-      <FieldLabel htmlFor={control.id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={control.id} title={ourName}>{label}</FieldLabel>
     </Field>
   );
 }

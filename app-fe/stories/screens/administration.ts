@@ -18,7 +18,7 @@ const PASSWORD_LINK: ScreenButton = {
 };
 const SYS = { code: 'SYS', name: 'System' };
 const MNU = { code: 'MNU', name: 'Menu' };
-const ADMINISTRATOR: AppContext = {
+export const ADMINISTRATOR: AppContext = {
   ...CONTEXT, programs: [...CONTEXT.programs, screenOf('ADM_ORG_OFC', 'Offices', 'office'), { ...screenOf('ADM_ORG_USR', 'Users', 'user'), buttons: [PASSWORD_LINK] }, screenOf('ADM_ORG_ROL', 'Roles', 'role'),
     { ...screenOf('ADM_SYS_MCD', 'Choice lists', 'choice-list'), group: SYS }, { ...screenOf('ADM_SYS_OPT', 'Options', 'option'), group: SYS },
     { ...screenOf('ADM_MNU_MST', 'Master menu', 'menu'), group: MNU }, { code: 'ADM_MNU_PGM', name: 'Programs', ...ADM, group: MNU, controls: [] },
@@ -52,7 +52,7 @@ export const OPTIONS: OptionSubject[] = [{
     screens: [{ code: 'ADM_ORG_OFC', name: 'Offices', value: null }, { code: 'ADM_ORG_USR', name: 'Users', value: null }, { code: 'MDM_CMP_PTN', name: 'Partners', value: 100 }],
   }],
 }, {
-  place: 'MDM_CMP_PTN', label: 'Partners', options: [fieldOption('taxId', 'Tax ID', 'required'), fieldOption('address', 'Address', null), fieldOption('email', 'Email', 'hidden')],
+  place: 'MDM_CMP_PTN', label: 'Partners', options: [fieldOption('partnerGroup', 'Partner group', null), fieldOption('taxId', 'Tax ID', 'required'), fieldOption('address', 'Address', null), fieldOption('email', 'Email', 'hidden')],
 }, {
   place: 'MDM_LOC_LCN', label: 'Locations', options: [
     { name: 'field.country.initial', label: 'Country, offered first', help: 'A new record starts with it.', type: 'country', choices: null, initial: '', value: 'VN', screens: [] },

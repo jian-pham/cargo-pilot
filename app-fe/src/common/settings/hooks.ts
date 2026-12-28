@@ -5,17 +5,19 @@ import { api } from '@/common/api/client';
 import type { Envelope } from '@/common/api/types';
 import { fieldSettings } from './fields';
 import { settingsQuery } from './queries';
-import type { ColumnChoice, Settings } from './types';
+import { useSetup } from './setup';
+import type { Arrangement, ColumnChoice, Settings } from './types';
 
 /** Dragging one column after another is one save. */
 const PAUSE = 500;
 
-/** The columns of the grid of a screen, and the way to arrange them for oneself. null: a list that nobody arranges. */
+/** The columns of the grid of a screen, and the way to arrange them: for oneself, or for the company while it sets up the screen. null: a list that nobody arranges. */
 export function useColumnSettings(place: string | null) {
+  const setup = useSetup();
   const client = useQueryClient();
   const settings = settingsQuery(api.get, place ?? '');
   const path = `/settings/${place}/own-columns`;
-  const { data, isError } = useQuery({ ...settings, enabled: place !== null });
+  const { data, isError } = useQuery({ ...settings, enabled: place !== null && !setup });
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; save: () => void }>(null);
 
   // One after the other, so that the last arrangement is also the one that stays.
@@ -41,8 +43,12 @@ export function useColumnSettings(place: string | null) {
     waiting.current = null;
   }
 
+  if (setup && place !== null) {
+    const arrangement: Arrangement = { columns: setup.columns, ownColumns: false, columnsLocked: false };
+    return { settings: arrangement, ready: true, failed: null, arrange: setup.arrange, forget: () => {} };
+  }
   return {
-    settings: data?.data,
+    settings: data?.data as Arrangement | undefined,
     /** Whether it is known how the grid shall look. When asking failed it is drawn as the product has it. */
     ready: place === null || data !== undefined || isError,
     /** What went wrong, if anything did. */

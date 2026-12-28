@@ -1,8 +1,9 @@
 'use client';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
+import type { ColumnChoice } from '@/common/settings/types';
 import { backupListQuery, backupQuery, optionsQuery } from './queries';
-import type { Compared, OptionFile, OptionValue } from './types';
+import type { Compared, OptionFile, OptionValue, Texts } from './types';
 
 export const useOptions = () => useQuery(optionsQuery(api.get));
 export const useBackupList = () => useQuery(backupListQuery(api.get));
@@ -16,10 +17,24 @@ const follow = (client: QueryClient) =>
 /** Every change of the options waits for the one before it. */
 const scope = { id: 'options' };
 
+const pathOf = (place: string, name: string) => `/options/${encodeURIComponent(place)}/${name}`;
+
+/** Sets columns or a name at one screen, or with null takes back what the company set. One call after the other, for a panel that saves several. */
+export function useChangeOption(place: string) {
+  const client = useQueryClient();
+  return useMutation({
+    scope,
+    mutationFn: async ({ name, value, locked }: { name: string; value: ColumnChoice[] | Texts | null; locked?: boolean }) => {
+      await (value === null ? api.delete(pathOf(place, name)) : api.put(pathOf(place, name), { value, locked }));
+    },
+    onSettled: () => follow(client),
+  });
+}
+
 /** Sets the option at one place, or with null lets the place follow the one before it. */
 export function useSetOption(place: string, name: string) {
   const client = useQueryClient();
-  const path = `/options/${encodeURIComponent(place)}/${name}`;
+  const path = pathOf(place, name);
   return useMutation({
     scope,
     mutationFn: async (value: OptionValue | null) => { await (value === null ? api.delete(path) : api.put(path, { value })); },
