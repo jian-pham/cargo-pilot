@@ -10,6 +10,7 @@ import dev.cargopilot.catalog.dto.TenantRow;
 import dev.cargopilot.catalog.service.SubscriptionService;
 import dev.cargopilot.catalog.service.TenantService;
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -48,6 +49,7 @@ class TenantController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<TenantResponse> register(@Valid @RequestBody NewTenant body) {
         return Envelope.of(tenants.register(body));
@@ -80,6 +82,7 @@ class TenantController {
     }
 
     @PostMapping("/{code}/subscriptions")
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<TenantResponse> subscribe(@PathVariable String code, @Valid @RequestBody NewSubscription body) {
         return Envelope.of(subscriptions.add(code, body));

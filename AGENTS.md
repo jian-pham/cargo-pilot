@@ -20,7 +20,8 @@ and state of each feature.
   customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
   and its text in `messages/en` and `messages/vi`.
-- A new module: the directory, `settings.gradle`, `app/build.gradle`, and a `ModuleSchema` bean. `catalog` has none: its schema is in the catalog database only.
+- A `POST` that creates or saves has `@Once`, and its hook calls `api.create` with `useSaveKey()`, or `useTableSaveKey()` for a table (ADR 0023).
+- A new module: the directory, `settings.gradle`, `app/build.gradle`, a `ModuleSchema` bean, and the table `idempotency_key`. `catalog` has none: its schema is in the catalog database only.
 - Frontend code sits in `src/modules/` under the backend's module names. `src/common` imports no module; `src/shell` joins them.
 - An address is `/u/{n}/{lang}/{url}?{search}` (decision 0013). The url of a program is data of the catalog, its code only an internal id (ADR 0032).
   Only `src/common/navigation/address.ts` knows that form. Inside the

@@ -93,6 +93,10 @@ cargopilot:
     months-ahead: 3
     keep-actions: 12
     check-every: 6h
+  # A save that is sent twice gets its first answer for this long (ADR 0023).
+  repeat:
+    keep: 24h
+    check-every: 1h
   # How often to look whether a week or a month has ended for a company, and its options need a backup.
   options:
     backup-check-every: 1h

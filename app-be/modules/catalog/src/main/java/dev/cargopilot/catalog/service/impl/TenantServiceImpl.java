@@ -85,6 +85,8 @@ class TenantServiceImpl implements TenantService {
     private final TenantMapper mapper;
     private final CatalogCopy copy;
     private final TransactionTemplate tx;
+    /** For what changes no pool. It joins the transaction that keeps the key of the call (ADR 0023). */
+    private final TransactionTemplate joining;
     // Without this, a slow activation could put a company back that was suspended in the meantime.
     private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
 
@@ -105,6 +107,7 @@ class TenantServiceImpl implements TenantService {
         this.audit = audit;
         this.mapper = mapper;
         this.copy = copy;
+        this.joining = new TransactionTemplate(transactions);
         this.tx = new TransactionTemplate(transactions);
         // Always its own: the pools may change only when the change is really stored.
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -127,7 +130,7 @@ class TenantServiceImpl implements TenantService {
     @Override
     public TenantResponse register(NewTenant request) {
         requireKnown(request);
-        return tx.execute(status -> {
+        return joining.execute(status -> {
             var customer = customers.findForShare(request.customerCode()).orElseThrow(() -> Problem.field("customerCode", FieldError.INVALID));
             requireActive(customer);
             var tenant = tenants.save(new Tenant(request.code(), TextCleaner.clean(request.name()), customer, request.country(), request.currency(),

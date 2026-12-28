@@ -1,5 +1,6 @@
 'use client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTableSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
 import type { Customer } from './types';
@@ -30,11 +31,12 @@ function useCustomerChange<V>(change: (input: V) => ReturnType<typeof systemApi.
 /** Everything or nothing. */
 export function useSaveCustomers() {
   const client = useQueryClient();
+  const key = useTableSaveKey();
   return useMutation({
-    mutationFn: ({ added, changed }: { added: Customer[]; changed: Customer[] }) => systemApi.post<Customer[]>('/customers/changes', {
+    mutationFn: ({ added, changed }: { added: Customer[]; changed: Customer[] }) => systemApi.create<Customer[]>('/customers/changes', {
       added: added.map(({ code, name, contact }) => ({ code, name, contact: contact || null })),
       changed: changed.map(({ id, name, contact, version }) => ({ id, name, contact: contact || null, version })),
-    }),
+    }, key),
     // Resolves when the list has it too.
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['system', 'tenants'] });

@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
+import { useTableSaveKey } from '@/common/api/saveKey';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { nameIn } from '@/common/menu/names';
 import { systemApi } from '../session/client';
@@ -36,8 +37,9 @@ type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' 
 
 /** Everything or nothing. */
 export function useSavePrograms() {
+  const key = useTableSaveKey();
   const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (changes: { added: Typed[]; changed: Changed[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.post<Program[]>('/programs/changes', changes), onSettled });
+  return useMutation({ mutationFn: (changes: { added: Typed[]; changed: Changed[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.create<Program[]>('/programs/changes', changes, key), onSettled });
 }
 
 /** Never from before: the version of the program is in it, and every save of the table gives it another one. */

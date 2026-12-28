@@ -2,6 +2,7 @@ package dev.cargopilot.master.controller;
 
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.master.dto.PartnerFilter;
 import dev.cargopilot.master.dto.PartnerRequest;
@@ -45,6 +46,7 @@ class TradePartnerController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<PartnerResponse> create(@Valid @RequestBody PartnerRequest body) {
         return Envelope.of(partners.create(body));

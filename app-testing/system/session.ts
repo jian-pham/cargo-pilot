@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 
 /** The container of the database server, when the tests run against the real backend. Without it the mock answers, which opens no database. */
@@ -26,7 +27,7 @@ async function tokenOf(page: Page): Promise<string> {
 export async function call(page: Page, method: 'get' | 'post' | 'put' | 'delete', path: string, data?: object) {
   const token = tokens.get(page) ?? tokenOf(page);
   tokens.set(page, token);
-  const answer = await page.request[method](`/api/system${path}`, { data, headers: { Authorization: `Bearer ${await token}` } });
+  const answer = await page.request[method](`/api/system${path}`, { data, headers: { Authorization: `Bearer ${await token}`, 'Idempotency-Key': randomUUID() } });
   expect(answer.ok(), await answer.text()).toBe(true);
   return answer.status() === 204 ? undefined : (await answer.json()).data;
 }

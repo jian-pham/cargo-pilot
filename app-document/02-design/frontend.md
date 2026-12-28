@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- |
 | `types.ts` | The request and the response of the feature |
 | `queries.ts` | The key and the path of each read. Used by the server too, so it never imports the browser client |
-| `hooks.ts` | The only thing components call: `usePartnerList`, `usePartner`, `useSavePartner` |
+| `hooks.ts` | The only thing components call: `usePartnerList`, `usePartner`, `useSavePartner`. A hook that creates calls `api.create` with `useSaveKey()`, for a table `useTableSaveKey()`, so that a save sent twice makes one record ([ADR 0023](decisions/0023-saving-twice.md)) |
 
 A hook that writes also updates the cache. What happens on the screen afterwards stays in the component.
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import { confirmSave, openScreen, signIn } from './session';
 
@@ -6,7 +7,7 @@ async function caller(request: APIRequestContext, loginId: string) {
   const login = await request.post('/api/auth/login', { data: { tenant: 'acme', loginId, password: 'cargopilot' } });
   const headers = { authorization: `Bearer ${(await login.json()).data.accessToken}` };
   return async (method: 'GET' | 'POST' | 'PUT', path: string, data?: object) => {
-    const answer = await request.fetch(`/api${path}`, { method, headers, data });
+    const answer = await request.fetch(`/api${path}`, { method, headers: { ...headers, 'Idempotency-Key': randomUUID() }, data });
     expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
     return (await answer.json()).data;
   };

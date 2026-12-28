@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -117,11 +118,11 @@ class SkeletonTest extends RunningApplication {
 
     @Test
     void everyBusinessTableRecordsWhoAndWhen() {
-        // role_permission is a list inside role and user_role one inside app_user, outbox_event is transport; none is an object of its own.
+        // role_permission is a list inside role and user_role one inside app_user, outbox_event is transport, and idempotency_key lives for a day; none is an object of its own.
         var missing = TenantContext.call("acme", () -> jdbc.sql("""
                 select t.table_schema || '.' || t.table_name || '.' || c.name
                 from information_schema.tables t cross join (values ('id'), ('version'), ('created_by'), ('created_at'), ('updated_by'), ('updated_at')) c(name)
-                where t.table_schema in ('platform', 'master') and t.table_name not in ('role_permission', 'user_role', 'flyway_schema_history')
+                where t.table_schema in ('platform', 'master') and t.table_name not in ('role_permission', 'user_role', 'idempotency_key', 'flyway_schema_history')
                   and not exists (select 1 from information_schema.columns k where k.table_schema = t.table_schema
                     and k.table_name = t.table_name and k.column_name = c.name and k.is_nullable = 'NO')""").query(String.class).list());
         assertThat(missing).isEmpty();
@@ -157,6 +158,7 @@ class SkeletonTest extends RunningApplication {
 
     JsonNode refusal(String method, String path, String token, String language, String body, int status) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .header("Accept-Language", language).method(method, HttpRequest.BodyPublishers.ofString(body));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
@@ -229,8 +231,8 @@ class SkeletonTest extends RunningApplication {
                 .anyMatch(line -> line.matches(".*service TradePartnerServiceImpl.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*controller TradePartnerController.create \\d+ms ok"))
                 .anyMatch(line -> line.matches(".*failed sql \\d+ms state 23505: insert.*"))
-                // The rights, what the company requires, the partner, its history.
-                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 4 sql \\d+ms"))
+                // The rights, the key of the call, what the company requires, the partner, its history, the answer kept with the key.
+                .anyMatch(line -> line.matches(".*POST /api/partners 201 \\d+ms, 6 sql \\d+ms"))
                 .anyMatch(line -> line.matches(".*POST /api/partners 409 .* at TradePartnerRepository.saveAndFlush"));
         assertThat(log.getOut()).doesNotContain("Private Name").doesNotContain(admin);
     }

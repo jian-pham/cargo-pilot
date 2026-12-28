@@ -1,6 +1,7 @@
 'use client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
+import { useSaveKey } from '@/common/api/saveKey';
 import { partnerListQuery, partnerQuery, type PartnerSearch } from './queries';
 import type { Partner, PartnerInput } from './types';
 
@@ -17,8 +18,9 @@ export const usePartner = (id: string) => useQuery({ ...partnerQuery(api.get, id
 /** Creates when `id` is null, otherwise changes that record. */
 export function useSavePartner(id: number | null) {
   const client = useQueryClient();
+  const key = useSaveKey();
   return useMutation({
-    mutationFn: (body: PartnerInput) => (id === null ? api.post<Partner>('/partners', body) : api.put<Partner>(`/partners/${id}`, body)),
+    mutationFn: (body: PartnerInput) => (id === null ? api.create<Partner>('/partners', body, key) : api.put<Partner>(`/partners/${id}`, body)),
     onSuccess: (answer) => {
       client.setQueryData(partnerQuery(api.get, String(answer.data.id)).queryKey, answer);
       void client.invalidateQueries({ queryKey: ['partners', 'list'] });

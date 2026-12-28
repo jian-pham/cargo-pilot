@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.controller;
 
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.ChoiceChanges;
@@ -36,6 +37,7 @@ class ChoiceListController {
     }
 
     @PostMapping("/{list}/changes")
+    @Once
     Envelope<List<ChoiceResponse>> save(@PathVariable String list, @Valid @RequestBody ChoiceChanges body, RequestContext caller) {
         return Envelope.of(lists.save(list, body, caller));
     }

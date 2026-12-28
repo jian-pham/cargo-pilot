@@ -1,6 +1,7 @@
 'use client';
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
+import { useSaveKey } from '@/common/api/saveKey';
 import type { MadeLink } from '@/common/components/OneTimeLink';
 import type { ListSearch, Paging } from '@/common/navigation/address';
 import type { Office } from '../offices/types';
@@ -31,9 +32,10 @@ function refresh(client: QueryClient) {
 /** `gcTime` 0: an answer with a link is not kept in memory after its form is closed. */
 export function useAddUser() {
   const client = useQueryClient();
+  const key = useSaveKey();
   return useMutation({
     mutationFn: ({ loginId, displayName, email, office, roles, language }: UserInput) =>
-      api.post<NewUser>('/users', { loginId: loginId.trim(), displayName, email, office, roles, language }),
+      api.create<NewUser>('/users', { loginId: loginId.trim(), displayName, email, office, roles, language }, key),
     onSuccess: ({ data: { user }, meta }) => {
       // The form asks for the new record at once. Without this it would be mounted again, and the link would be lost.
       client.setQueryData(userQuery(api.get, String(user.id)).queryKey, { data: user, meta });

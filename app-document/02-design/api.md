@@ -224,17 +224,24 @@ The history of one record always has 50.
   said is in the log of the server only.
 - The database of a tenant and its user must exist: no call creates them.
 
+## Saving twice
+
+Every `POST` that creates a record or saves a table needs the header `Idempotency-Key`, a new UUID for each save. The same key with the same body gets the first answer
+again for 24 hours, and nothing runs twice ([ADR 0023](decisions/0023-saving-twice.md)). These calls have `@Once` in their controller.
+
 ## General refusals
 
 | Status | `code` | When |
 | --- | --- | --- |
 | 400 | `validation`, `malformed`, `badRequest` | A field, the body or the request itself is wrong |
+| 400 | `idempotencyKeyMissing` | The call creates something, and came without a UUID in `Idempotency-Key` |
 | 401 | `unauthenticated` | No valid access token |
 | 403 | `programOff` | The system administrator turned the program off, for every company |
 | 403 | `notInPackage` | The package of the company does not have the program the call belongs to |
 | 403 | `subscriptionReadOnly` | The subscription ended at most 14 days ago: reading works, saving does not |
 | 403 | `subscriptionEnded` | The subscription ended longer ago |
 | 403 | `forbidden` | The permission is missing, or the address is not in the list |
+| 409 | `savedBefore` | The key was used already, with another body: the earlier save went through |
 | 405, 413, 415 | `methodNotAllowed`, `tooLarge`, `unsupportedMediaType` | |
 | 500 | `internal` | A fault of ours. The log has it under the `X-Trace-Id` of the answer |
 | 503 | `unavailable` | The database is down or too busy, or a session cannot be checked or revoked because Redis is down |

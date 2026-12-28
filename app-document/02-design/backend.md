@@ -61,7 +61,8 @@ A test fails when a class is in another package, or when an arrow goes another w
 ## Add an API
 
 1. The method in the service interface and in its implementation. It is read-only unless it has `@Transactional`.
-2. DTOs, the mapper, and the method of the controller.
+2. DTOs, the mapper, and the method of the controller. `@Once` on a `POST` that creates or saves, so that sending it twice makes one record ([ADR 0023](decisions/0023-saving-twice.md)).
+   A new module has the table `idempotency_key` of `V4__idempotency_key.sql` in `master`.
 3. A line in `access-rules/<module>.yml`. Without it the application does not start. For the users of a company it names the `program`
    the call belongs to, as the catalog lists it, or `none` when neither the package nor turning a program off may stop it.
    `action` when the history should not call it `SAVE`, or for a `GET` that prints or exports.

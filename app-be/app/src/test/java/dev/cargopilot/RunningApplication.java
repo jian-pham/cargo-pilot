@@ -138,6 +138,9 @@ public abstract class RunningApplication {
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
+        if (method.equals("POST") && !headers.containsKey("Idempotency-Key")) {
+            request.header("Idempotency-Key", UUID.randomUUID().toString());
+        }
         headers.forEach(request::header);
         var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         return new Reply(response.statusCode(), json.readTree(response.body().isEmpty() ? "null" : response.body()));

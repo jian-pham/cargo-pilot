@@ -1,7 +1,7 @@
 # 0023. Saving twice makes one record
 
 - **Date:** 2026-12-23
-- **Status:** Accepted: the owner agreed on 2026-12-23, for every create. Nothing here is built.
+- **Status:** Accepted: the owner agreed on 2026-12-23, for every create. Built on 2026-12-28, but for points 7 and 8.
 
 ## Context
 
@@ -29,6 +29,21 @@ An update is safe: the version is stale and it is refused. A **create** has no v
 7. **Business rules guard it too**: a charge is on at most one live invoice, by a unique constraint and not only by a check in Java.
 8. Messages can arrive twice as well. A receiver keeps the id of each event it has handled ([ADR 0004](0004-outbox-and-edi-service.md)).
 
+## How it is built
+
+- `@Once` on the method of the controller is all that a call needs. `OnceCalls` in `common/repeat` opens the transaction, stores the key, runs the call and stores its answer.
+  The transaction of the service joins it. One that opens its own (`REQUIRES_NEW`) would not: registering a company was changed for that.
+- **The key itself is not stored**, and the answer is encrypted with it. An answer can hold the link of a new user, and a request the password of a database: with the key in
+  the table, everybody who can read the database could read them for a day. So the key must be a UUID, as a short one could be guessed.
+- The request is compared as it was sent, byte by byte.
+- A row of a table (`POST …/changes`) counts as "acts on several". Calls that are safe without a key, such as suspending, or a new password link, which replaces the one before
+  it, are named with their reason in `ModuleBoundariesTest`. A new `POST` with neither fails there.
+- In the frontend `api.create` takes the key of `useSaveKey`, or of `useTableSaveKey`. After `savedBefore` a form stays refused until it is opened again. A table gets a new key,
+  because it stays open: the user was told, and codes and versions still refuse what is there already.
+- A repeated call is one more action in the history, without a change.
+
+Point 7 waits for the first invoice, and point 8 for a receiver that saves something.
+
 ## Rejected alternatives
 
 - **Only switching off the button.** It does not help when the answer is lost.
@@ -38,7 +53,7 @@ An update is safe: the version is stale and it is refused. A **create** has no v
 
 ## Consequences
 
-- The existing create call, trade partner, changes too: screen, backend and tests.
+- Every create call that was there changed too: screen, backend and tests. A save costs two more statements.
 
 ## Answered by the owner on 2026-12-23
 

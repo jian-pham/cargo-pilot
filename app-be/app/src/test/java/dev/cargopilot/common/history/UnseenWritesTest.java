@@ -35,7 +35,7 @@ class UnseenWritesTest {
         // Failures and locks of a sign-in, and the end of sessions.
         assertThat(queries).containsExactly("AccountRepository.clearFailures", "AppUserRepository.countFailure",
                 "SessionTokenRepository.revokeFamiliesOf", "SessionTokenRepository.revokeFamily");
-        // Messages on their way out, and the history itself.
-        assertThat(byHand).containsExactly("ActivityLog", "History", "HistoryMonths", "Outbox", "OutboxRelay");
+        // Messages on their way out, the history itself, and the keys of calls, which live for a day.
+        assertThat(byHand).containsExactly("ActivityLog", "CallStore", "CallStores", "History", "HistoryMonths", "Outbox", "OutboxRelay");
     }
 }

@@ -6,6 +6,7 @@ import dev.cargopilot.catalog.dto.CustomerResponse;
 import dev.cargopilot.catalog.dto.NewCustomer;
 import dev.cargopilot.catalog.service.CustomerService;
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -40,12 +41,14 @@ class CustomerController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<CustomerResponse> create(@Valid @RequestBody NewCustomer body) {
         return Envelope.of(customers.create(body));
     }
 
     @PostMapping("/changes")
+    @Once
     public Envelope<List<CustomerResponse>> save(@Valid @RequestBody CustomerChanges body) {
         return Envelope.of(customers.save(body));
     }

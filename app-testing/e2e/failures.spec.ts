@@ -167,6 +167,55 @@ test('errors AC-3: a save refused with 500 leaves what was typed, and names the 
   await expect(page.getByLabel('Name')).toHaveValue('Typed with care');
 });
 
+/** The backend saves, and its answer is lost on the way: the first time only. */
+async function loseTheFirstAnswer(page: Page, address: string) {
+  const keys: (string | undefined)[] = [];
+  await page.route(address, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    keys.push(route.request().headers()['idempotency-key']);
+    if (keys.length > 1) return route.fallback();
+    await route.fetch();
+    await route.abort();
+  });
+  return keys;
+}
+
+test('a save whose answer was lost is sent again and makes one record', async ({ page }) => {
+  const code = `E2E-${Date.now().toString(36)}`.toUpperCase();
+  await page.goto(`/login?redirect=${encodeURIComponent('/MDM_CMP_PTN?open=new')}`);
+  await signIn(page, 'acme', 'admin');
+  await page.getByLabel('Code').fill(code);
+  await page.getByLabel('Name').fill('Saved once');
+  const keys = await loseTheFirstAnswer(page, '**/api/partners');
+  await page.getByTestId('action-submit').click();
+  await confirmSave(page);
+  await expect(page.getByLabel('Name')).toHaveValue('Saved once');
+  await expect.poll(() => keys.length).toBe(1);
+  await expect(page.getByTestId('action-submit')).toBeEnabled();
+  await page.getByTestId('action-submit').click();
+  await confirmSave(page);
+  // Without the key the code would be in use: by the record of the first press.
+  await expect(page).toHaveURL(/partners\?open=\d+$/);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test('a form that was changed after a lost answer says that the earlier save went through', async ({ page }) => {
+  const code = `E2E-${Date.now().toString(36)}`.toUpperCase();
+  await page.goto(`/login?redirect=${encodeURIComponent('/MDM_CMP_PTN?open=new')}`);
+  await signIn(page, 'acme', 'admin');
+  await page.getByLabel('Code').fill(code);
+  await page.getByLabel('Name').fill('First words');
+  const keys = await loseTheFirstAnswer(page, '**/api/partners');
+  await page.getByTestId('action-submit').click();
+  await confirmSave(page);
+  await expect.poll(() => keys.length).toBe(1);
+  await expect(page.getByTestId('action-submit')).toBeEnabled();
+  await page.getByLabel('Code').fill(`${code}B`);
+  await page.getByTestId('action-submit').click();
+  await confirmSave(page);
+  await expect(panel(page).getByText('An earlier save went through after all')).toBeVisible();
+});
+
 test('errors AC-4: neither the report nor the log holds a password, or a login that nobody confirmed', async ({ page }) => {
   const [password, login] = [`pw-${newTrace()}`, `who-${newTrace()}`];
   await page.goto('/login');

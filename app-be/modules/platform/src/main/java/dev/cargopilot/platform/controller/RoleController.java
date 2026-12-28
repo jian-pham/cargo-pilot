@@ -1,6 +1,7 @@
 package dev.cargopilot.platform.controller;
 
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.NewRole;
@@ -38,6 +39,7 @@ class RoleController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<RoleControlsResponse> create(@Valid @RequestBody NewRole body, RequestContext caller) {
         return Envelope.of(roles.create(body, caller));

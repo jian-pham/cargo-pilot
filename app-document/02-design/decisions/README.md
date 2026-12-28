@@ -29,7 +29,7 @@ The file of a decision has its exact status. This table is the overview.
 | [0020](0020-money-and-exchange-rates.md) | Money and exchange rates | No | No |
 | [0021](0021-document-numbers.md) | Document numbers | No | No |
 | [0022](0022-weights-and-measures.md) | Weights and measures | No | No |
-| [0023](0023-saving-twice.md) | Saving twice makes one record | Yes | No |
+| [0023](0023-saving-twice.md) | Saving twice makes one record | Yes | Yes, but for messages and invoices |
 | [0024](0024-system-address.md) | System administrators have their own address, `/system` | The address | Yes |
 | [0025](0025-screen-codes.md) | The code of a screen says where it is in the menu | Yes | Yes |
 | [0026](0026-where-a-record-opens.md) | A record is changed in its row, in a side panel, or in a tab | Yes | Yes |

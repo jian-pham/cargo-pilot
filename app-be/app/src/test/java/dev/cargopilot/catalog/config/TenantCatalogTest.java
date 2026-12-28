@@ -459,7 +459,7 @@ class TenantCatalogTest extends RunningApplication {
         var missing = JdbcClient.create(catalog).sql("""
                 select t.table_name || '.' || c.name
                 from information_schema.tables t cross join (values ('id'), ('version'), ('created_by'), ('created_at'), ('updated_by'), ('updated_at')) c(name)
-                where t.table_schema = 'catalog' and t.table_name not in ('package_program', 'starting_role_control', 'flyway_schema_history')
+                where t.table_schema = 'catalog' and t.table_name not in ('package_program', 'starting_role_control', 'idempotency_key', 'flyway_schema_history')
                   and not exists (select 1 from information_schema.columns k where k.table_schema = t.table_schema
                     and k.table_name = t.table_name and k.column_name = c.name and k.is_nullable = 'NO')""").query(String.class).list();
         assertThat(missing).isEmpty();

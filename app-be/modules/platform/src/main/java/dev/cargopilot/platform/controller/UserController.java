@@ -2,6 +2,7 @@ package dev.cargopilot.platform.controller;
 
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.dto.NewUser;
@@ -55,6 +56,7 @@ class UserController {
     }
 
     @PostMapping("/users")
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<UserCreated> create(@Valid @RequestBody NewUser body, RequestContext caller) {
         return Envelope.of(users.create(body, caller));

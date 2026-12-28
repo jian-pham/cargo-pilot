@@ -57,6 +57,7 @@ class HistoryTest extends RunningApplication {
     /** A call with the header that our frontend sets. */
     private Answer from(String screen, String method, String path, String token, String body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Content-Type", "application/json")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .header("X-Screen", screen).header("Authorization", "Bearer " + token)
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());

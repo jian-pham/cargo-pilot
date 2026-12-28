@@ -1,6 +1,7 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig, isAxiosError } from 'axios';
 import { noteCall } from '../failures/actions';
 import { noteTrace } from '../failures/trace';
+import type { SaveKey } from './saveKey';
 import type { ApiError, Envelope, PageQuery } from './types';
 
 export class ApiFailure extends Error {
@@ -89,6 +90,17 @@ export function createApi(baseURL: string, session: Session) {
   return {
     get: async <T>(path: string, query?: PageQuery) => (await http.get<Envelope<T>>(path, { params: query })).data,
     post: async <T>(path: string, body: object = {}) => (await http.post<Envelope<T>>(path, body)).data,
+    /** For a call that creates a record or saves several. The backend refuses it without the key. */
+    create: async <T>(path: string, body: object, key: SaveKey) => {
+      try {
+        const { data } = await http.post<Envelope<T>>(path, body, { headers: { 'Idempotency-Key': key.value } });
+        key.saved();
+        return data;
+      } catch (error) {
+        if (error instanceof ApiFailure) key.refused(error.error.code);
+        throw error;
+      }
+    },
     put: async <T>(path: string, body: object) => (await http.put<Envelope<T>>(path, body)).data,
     /** Answers nothing. */
     delete: async (path: string) => { await http.delete(path); },

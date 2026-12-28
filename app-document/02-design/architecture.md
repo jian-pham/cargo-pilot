@@ -105,7 +105,8 @@ Traces go to a collector only when its address is configured. None is chosen yet
 1. The gateway checks the token and the session and passes the request on.
 2. The application checks the token again, and picks the company's database from it.
 3. The access rules check the permission; the controller checks the shape of the request.
-4. The service, in one transaction, checks the rules and the version, saves, and adds an event if others must know.
+4. A call that creates something is first looked up by its `Idempotency-Key`: sent twice, it gets its first answer ([ADR 0023](decisions/0023-saving-twice.md)).
+   The service, in one transaction, checks the rules and the version, saves, and adds an event if others must know.
 5. The answer leaves. The relay sends the event afterwards, so a stopped broker does not stop the user.
 
 ## Not designed yet
@@ -113,5 +114,4 @@ Traces go to a collector only when its address is configured. None is chosen yet
 Limits on the number of calls, files, and tax. Each is designed with the first feature that needs it.
 
 Proposed and not built: money ([ADR 0020](decisions/0020-money-and-exchange-rates.md)), document numbers
-([0021](decisions/0021-document-numbers.md)), weights and measures ([0022](decisions/0022-weights-and-measures.md)), and saving twice
-([0023](decisions/0023-saving-twice.md)).
+([0021](decisions/0021-document-numbers.md)), and weights and measures ([0022](decisions/0022-weights-and-measures.md)).

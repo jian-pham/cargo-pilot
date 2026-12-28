@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { call, confirmSave, createDatabase, DB_HOST, DB_PASSWORD, open, panel, programCode, uniqueCode } from './session';
 
@@ -9,7 +10,7 @@ async function member(page: Page, tenant: string, loginId: string, password = PA
   const login = await page.request.post('/api/auth/login', { data: { tenant, loginId, password } });
   const headers = { authorization: `Bearer ${(await login.json()).data.accessToken}` };
   return async (method: 'GET' | 'POST', path: string, data?: object) => {
-    const answer = await page.request.fetch(`/api${path}`, { method, headers, data });
+    const answer = await page.request.fetch(`/api${path}`, { method, headers: { ...headers, 'Idempotency-Key': randomUUID() }, data });
     expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
     return (await answer.json()).data;
   };

@@ -2,6 +2,7 @@ package dev.cargopilot.master.controller;
 
 import dev.cargopilot.common.history.ChangeResponse;
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.master.dto.LocationChange;
@@ -46,6 +47,7 @@ class LocationController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<LocationResponse> create(@Valid @RequestBody NewLocation body) {
         return Envelope.of(locations.create(body));

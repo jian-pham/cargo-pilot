@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
 import { closePanel, confirmSave, openMenu, openRow, openScreen, panel, rowEntry, search, signIn } from './session';
@@ -189,7 +190,7 @@ async function caller(request: APIRequestContext, tenant: string, loginId: strin
   const login = await request.post('/api/auth/login', { data: { tenant, loginId, password: 'cargopilot' } });
   const headers = { authorization: `Bearer ${(await login.json()).data.accessToken}` };
   return async (method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, data?: object) => {
-    const answer = await request.fetch(`/api${path}`, { method, headers, data });
+    const answer = await request.fetch(`/api${path}`, { method, headers: { ...headers, 'Idempotency-Key': randomUUID() }, data });
     expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
     return answer.status() === 204 ? null : (await answer.json()).data;
   };

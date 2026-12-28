@@ -1,5 +1,6 @@
 'use client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTableSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
 import type { MadeLink } from '@/common/components/OneTimeLink';
@@ -21,11 +22,12 @@ export const useAdministrator = (id: string) =>
 /** Everything or nothing. Whoever is added comes with a link. `gcTime` 0: the links do not stay in memory. */
 export function useSaveAdministrators() {
   const client = useQueryClient();
+  const key = useTableSaveKey();
   return useMutation({
-    mutationFn: ({ added, changed }: { added: Administrator[]; changed: Administrator[] }) => systemApi.post<AdministratorsSaved>('/administrators/changes', {
+    mutationFn: ({ added, changed }: { added: Administrator[]; changed: Administrator[] }) => systemApi.create<AdministratorsSaved>('/administrators/changes', {
       added: added.map(({ loginId, displayName }) => ({ loginId, displayName })),
       changed: changed.map(({ id, displayName, active, version }) => ({ id, displayName, active, version })),
-    }),
+    }, key),
     // Resolves when the list has it too.
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: [...KEY, 'one'] });

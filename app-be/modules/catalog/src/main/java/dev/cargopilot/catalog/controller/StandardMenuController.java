@@ -1,6 +1,7 @@
 package dev.cargopilot.catalog.controller;
 
 import dev.cargopilot.catalog.service.StandardMenuService;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.platform.api.MenuChange;
 import dev.cargopilot.platform.api.MenuChanges;
@@ -34,6 +35,7 @@ class StandardMenuController {
     }
 
     @PostMapping("/changes")
+    @Once
     public Envelope<List<MenuEntry>> save(@Valid @RequestBody MenuChanges body) {
         return Envelope.of(menu.save(body));
     }

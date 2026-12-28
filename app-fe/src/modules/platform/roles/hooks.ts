@@ -2,6 +2,7 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { api } from '@/common/api/client';
+import { useSaveKey } from '@/common/api/saveKey';
 import type { ListSearch } from '@/common/navigation/address';
 import type { Places } from '@/common/rights/types';
 import { useAppContext } from '../hooks';
@@ -28,9 +29,10 @@ function refresh(client: QueryClient) {
  */
 export function useSaveRole(saved: RoleControls | null, onRenamed: (role: Role) => void) {
   const client = useQueryClient();
+  const key = useSaveKey();
   return useMutation({
     mutationFn: async ({ input, changed }: { input: RoleInput; changed: { name: boolean; controls: boolean } }): Promise<RoleControls> => {
-      if (!saved) return (await api.post<RoleControls>('/roles', input)).data;
+      if (!saved) return (await api.create<RoleControls>('/roles', input, key)).data;
       let { role } = saved;
       if (changed.name) {
         role = (await api.put<Role>(`/roles/${role.id}`, { name: input.name, version: role.version })).data;

@@ -9,6 +9,7 @@ import dev.cargopilot.catalog.dto.NewAdministrator;
 import dev.cargopilot.catalog.dto.PasswordLinkResponse;
 import dev.cargopilot.catalog.service.AdministratorService;
 import dev.cargopilot.common.paging.PageQuery;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import dev.cargopilot.common.web.RequestContext;
 import jakarta.validation.Valid;
@@ -43,12 +44,14 @@ class AdministratorController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     Envelope<AdministratorCreated> create(@Valid @RequestBody NewAdministrator body) {
         return Envelope.of(administrators.create(body));
     }
 
     @PostMapping("/changes")
+    @Once
     Envelope<AdministratorsSaved> save(@Valid @RequestBody AdministratorChanges body, RequestContext caller) {
         return Envelope.of(administrators.save(body, caller.loginId()));
     }

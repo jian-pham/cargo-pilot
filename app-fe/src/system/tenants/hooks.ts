@@ -1,5 +1,6 @@
 'use client';
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
 import type { MadeLink } from '@/common/components/OneTimeLink';
 import { systemApi } from '../session/client';
@@ -36,11 +37,17 @@ function useTenantChange<V = void>(change: (input: V) => ReturnType<typeof syste
   });
 }
 
-export const useCreateTenant = () => useTenantChange((input: TenantInput) => systemApi.post<Tenant>('/tenants', input));
+export function useCreateTenant() {
+  const key = useSaveKey();
+  return useTenantChange((input: TenantInput) => systemApi.create<Tenant>('/tenants', input, key));
+}
 export const useSaveTenant = ({ code, version }: Tenant) =>
   useTenantChange((input: { name: string; language: string }) => systemApi.put<Tenant>(pathOf(code), { ...input, version }));
 export const useChangeConnection = (code: string) => useTenantChange((input: Connection) => systemApi.put<Tenant>(`${pathOf(code)}/connection`, input));
-export const useAddSubscription = (code: string) => useTenantChange((input: SubscriptionInput) => systemApi.post<Tenant>(`${pathOf(code)}/subscriptions`, input));
+export function useAddSubscription(code: string) {
+  const key = useSaveKey();
+  return useTenantChange((input: SubscriptionInput) => systemApi.create<Tenant>(`${pathOf(code)}/subscriptions`, input, key));
+}
 export const useTenantState = (code: string) => useTenantChange((action: 'activate' | 'suspend') => systemApi.post<Tenant>(`${pathOf(code)}/${action}`));
 
 export const useTestConnection = () =>

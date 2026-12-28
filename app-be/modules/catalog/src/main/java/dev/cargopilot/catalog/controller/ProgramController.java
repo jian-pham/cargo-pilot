@@ -8,6 +8,7 @@ import dev.cargopilot.catalog.dto.ProgramChanges;
 import dev.cargopilot.catalog.dto.SystemProgramResponse;
 import dev.cargopilot.catalog.service.ProgramButtonService;
 import dev.cargopilot.catalog.service.ProgramService;
+import dev.cargopilot.common.repeat.Once;
 import dev.cargopilot.common.web.Envelope;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -39,12 +40,14 @@ class ProgramController {
     }
 
     @PostMapping
+    @Once
     @ResponseStatus(HttpStatus.CREATED)
     public Envelope<SystemProgramResponse> add(@Valid @RequestBody NewProgram body) {
         return Envelope.of(programs.add(body));
     }
 
     @PostMapping("/changes")
+    @Once
     public Envelope<List<SystemProgramResponse>> save(@Valid @RequestBody ProgramChanges body) {
         return Envelope.of(programs.save(body));
     }

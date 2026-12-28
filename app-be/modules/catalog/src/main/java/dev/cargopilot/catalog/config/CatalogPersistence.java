@@ -3,6 +3,7 @@ package dev.cargopilot.catalog.config;
 import com.zaxxer.hikari.HikariDataSource;
 import dev.cargopilot.catalog.entity.Tenant;
 import dev.cargopilot.catalog.repository.TenantRepository;
+import dev.cargopilot.common.repeat.CallStore;
 import dev.cargopilot.common.tenancy.SchemaMigrations;
 import jakarta.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
@@ -11,6 +12,7 @@ import org.springframework.boot.jpa.EntityManagerFactoryBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 
@@ -55,5 +57,10 @@ class CatalogPersistence {
     @Qualifier(CATALOG)
     JpaTransactionManager catalogTransactionManager(@Qualifier(CATALOG) EntityManagerFactory entities) {
         return new JpaTransactionManager(entities);
+    }
+
+    @Bean
+    CallStore catalogCalls(@Qualifier(CATALOG) DataSource database, @Qualifier(CATALOG) JpaTransactionManager transactions) {
+        return new CallStore(CATALOG, JdbcClient.create(database), transactions);
     }
 }

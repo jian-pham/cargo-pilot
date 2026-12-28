@@ -10,6 +10,7 @@ import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.repeat.Once;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinTable;
@@ -31,6 +32,7 @@ import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.Repository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** What keeps a module ready to become a service. A new directory under modules/ is checked without editing this. */
@@ -200,6 +202,26 @@ class ModuleBoundariesTest {
                 "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupJob", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
                 "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
                 "SubscriptionPeriods", "SystemSettingServiceImpl", "TenantAnswers", "TenantServiceImpl", "TenantSetupServiceImpl");
+    }
+
+    /** ADR 0023. A new POST that creates or saves gets @Once. One that is safe to send twice comes on the list, with its reason. */
+    @Test
+    void everyPostThatSavesRunsOnce() {
+        var without = classes.stream().filter(type -> type.isAnnotatedWith(RestController.class)).flatMap(type -> type.getMethods().stream())
+                .filter(method -> method.isAnnotatedWith(PostMapping.class) && !method.isAnnotatedWith(Once.class))
+                .map(method -> method.getOwner().getSimpleName() + "." + method.getName()).collect(Collectors.toCollection(TreeSet::new));
+        assertThat(without).containsExactlyInAnyOrder(
+                // Signing in and out, and choosing a password: a token or a link is spent once by itself.
+                "AuthController.login", "AuthController.refresh", "AuthController.logout", "AuthController.logoutEverywhere", "AuthController.choosePassword",
+                "SystemAuthController.login", "SystemAuthController.refresh", "SystemAuthController.logout", "SystemAuthController.choosePassword",
+                // A new link takes the place of the one before it.
+                "UserController.makeLink", "AdministratorController.makeLink", "FirstAdministratorController.makeLink",
+                // From one state to another: the second time it is refused, or changes nothing.
+                "CustomerController.suspend", "CustomerController.activate", "TenantController.suspend", "TenantController.activate",
+                // Has the version that was seen.
+                "OptionController.restore",
+                // Save nothing.
+                "OptionController.compare", "ProgramRuleController.attempt", "TenantController.testConnection");
     }
 
     private Stream<JavaClass> entities() {

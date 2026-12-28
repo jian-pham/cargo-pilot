@@ -476,3 +476,27 @@ test('a pressed row is marked, and opens nothing', async ({ page }) => {
   await expect.poll(colour).not.toBe('rgba(0, 0, 0, 0)');
   await expect(panel(page)).toHaveCount(0);
 });
+
+test('a table whose answer was lost is saved again, and the new row is there once', async ({ page }) => {
+  const code = uniqueCode('L').toUpperCase();
+  await open(page, `/system/en/customers?q=${code}`);
+  const keys: (string | undefined)[] = [];
+  await page.route('**/api/system/customers/changes', async (route) => {
+    keys.push(route.request().headers()['idempotency-key']);
+    if (keys.length > 1) return route.fallback();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByTestId('action-new').click();
+  await typeInto(page, 'new-1', 'code', code);
+  await typeInto(page, 'new-1', 'name', 'Saved once');
+  await saveTable(page).click();
+  await confirmSave(page);
+  await expect.poll(() => keys.length).toBe(1);
+  await expect(saveTable(page)).toBeEnabled();
+  await saveTable(page).click();
+  await confirmSave(page);
+  await expect(page.getByText('1 row saved.')).toBeVisible();
+  expect(keys[1]).toBe(keys[0]);
+  expect(await call(page, 'get', `/customers?q=${code}`)).toHaveLength(1);
+});

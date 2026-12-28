@@ -84,7 +84,7 @@ public PartnerResponse update(long id, PartnerRequest body) {
   An old version is only said when nothing is wrong, for all rows at once.
 - Steps are a component. Those that must know something of the call, such as who asks or which list it is, are made by the service for that call: `UserSave` and `ChoiceSave`.
 - The service still opens the transaction, because the catalog has another database than the companies. The frame refuses to run without one.
-- History stays with Hibernate ([ADR 0019](0019-history-of-changes.md)), and `Idempotency-Key` ([ADR 0023](0023-saving-twice.md)) gets one place to be checked, before step 1.
+- History stays with Hibernate ([ADR 0019](0019-history-of-changes.md)), and `Idempotency-Key` ([ADR 0023](0023-saving-twice.md)) is checked before step 1, around the service.
 - `common` knows the steps and no rule of the business ([ADR 0005](0005-modular-monolith.md)). It asks for the rules through an interface, as it does for settings.
 - `ModuleBoundariesTest` fails when a class outside its list writes with a repository. It does not see a record that is changed in a transaction and never saved by name.
 
@@ -107,7 +107,7 @@ The frame for a whole table, with its deleting: customers, and [choices](../choi
 Suspending and activating a customer is a save of its state; its companies are suspended by the service, not yet by a save of their own. Users and offices of a company: the link of a new user is made in step 4, and the sessions of one who becomes inactive end in step 5.
 The frame itself checks that a record gets only a choice which its list offers.
 
-**Not built:** `Idempotency-Key`, and a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it.
+**Not built:** a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it.
 **Still saved the older way:** administrators, packages, programs and roles, and what the list in `ModuleBoundariesTest` calls undecided. Administrators and packages have a table that would fit the frame.
 **Rules in a table** count for every row, but no table declares fields yet, so only a test proves it. Users and offices take no rules on purpose ([Logic](../logic.md#not-in-this-version)).
 

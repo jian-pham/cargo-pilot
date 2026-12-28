@@ -10,6 +10,8 @@ const TEXTS = {
   badLink: ['This link was already used or is too old. Ask for a new one.', 'Liên kết này đã được dùng hoặc đã hết hạn. Hãy xin một liên kết mới.'],
   notFound: ['The record does not exist.', 'Bản ghi không tồn tại.'],
   conflict: ['This conflicts with existing data, such as a code already in use.', 'Dữ liệu bị trùng hoặc xung đột với dữ liệu đã có, ví dụ mã đã được dùng.'],
+  idempotencyKeyMissing: ['This could not be saved safely. Reload the page and try again.', 'Chưa thể lưu một cách an toàn. Hãy tải lại trang rồi thử lại.'],
+  savedBefore: ['An earlier save went through after all, with other content. Discard or close this, and look at what was saved.', 'Lần lưu trước thật ra đã thành công, với nội dung khác. Hãy bỏ hoặc đóng phần này rồi xem lại dữ liệu đã lưu.'],
   staleVersion: ['Someone else changed this record. Reload it and try again.', 'Bản ghi đã được người khác thay đổi. Hãy tải lại rồi thử lại.'],
   validation: ['Some fields are invalid.', 'Một số trường chưa hợp lệ.'],
   connectionFailed: ['The database cannot be used. No database server answers at this address.', 'Không dùng được cơ sở dữ liệu. Không có máy chủ cơ sở dữ liệu nào trả lời ở địa chỉ này.'],
@@ -34,7 +36,7 @@ const refuse = (status, code) => { throw new Refusal(status, code); };
 let db;
 function reset() {
   db = {
-    next: 100, sessions: new Map(), log: [],
+    next: 100, sessions: new Map(), answers: new Map(), log: [],
     accounts: [{ id: 1, loginId: 'sysadmin', displayName: 'System Administrator', active: true, version: 0, password: 'cargopilot' }],
     links: new Map([['expired', null]]),
     // What the menu showed before it could say so. Every other program is out of it until somebody shows it.
@@ -674,8 +676,14 @@ createServer(async (request, response) => {
     const me = db.accounts.find((a) => a.id === db.sessions.get(request.headers.authorization?.slice('Bearer '.length)));
     if (!route.open && !me?.active) refuse(401, 'unauthenticated');
     actor = me?.loginId ?? 'anonymous';
+    // Saving twice makes one record (ADR 0023): the calls of the backend that have @Once.
+    const once = request.method === 'POST' && /^\/api\/system\/(administrators|customers|packages|programs|tenants|\w+\/changes|tenants\/[^/]+\/subscriptions)$/.test(url.pathname);
+    const key = once && `${me.loginId} ${url.pathname} ${request.headers['idempotency-key'] ?? refuse(400, 'idempotencyKeyMissing')}`;
+    const before = once && db.answers.get(key);
+    if (before) return before.text === text ? send(...before.answer) : refuse(409, 'savedBefore');
     const { id, kind } = route.path.exec(url.pathname).groups ?? {};
     const answer = route.handler({ language, kind, id: id && decodeURIComponent(id), query: url.searchParams, body: text ? JSON.parse(text) : {}, me });
+    if (once) db.answers.set(key, { text, answer: [answer[0], { data: answer[1], meta: null }] });
     return Array.isArray(answer) ? send(answer[0], { data: answer[1], meta: null }) : send(200, answer);
   } catch (error) {
     if (!(error instanceof Refusal)) { console.error(error); return send(500, { status: 500, code: 'internal', message: 'Internal error', detail: '', fields: [] }); }

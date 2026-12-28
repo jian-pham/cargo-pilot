@@ -5,6 +5,8 @@ public enum CommonError implements ErrorCode {
     VALIDATION(400, "validation"),
     MALFORMED(400, "malformed"),
     BAD_REQUEST(400, "badRequest"),
+    /** A call that creates something must say which save it is (ADR 0023). */
+    IDEMPOTENCY_KEY_MISSING(400, "idempotencyKeyMissing"),
     UNAUTHENTICATED(401, "unauthenticated"),
     FORBIDDEN(403, "forbidden"),
     /** The package of the company does not have the program. */
@@ -19,6 +21,8 @@ public enum CommonError implements ErrorCode {
     METHOD_NOT_ALLOWED(405, "methodNotAllowed"),
     CONFLICT(409, "conflict"),
     STALE_VERSION(409, "staleVersion"),
+    /** The same save was done already, with other content (ADR 0023). */
+    SAVED_BEFORE(409, "savedBefore"),
     /** A rule of the system administrator warns. The fields say which, and the caller can accept them. */
     WARNINGS_TO_ACCEPT(409, "warningsToAccept"),
     /** Of a company, or of the system: somebody must be left who can let the others in. */
