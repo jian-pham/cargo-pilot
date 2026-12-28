@@ -30,6 +30,11 @@ public record FieldError(String name, String code, List<Object> values, Said sai
         return new FieldError(name, code, List.of(), new Said(text, texts));
     }
 
+    /** The same, said of one row of a whole table: {@code changed[3].name}. */
+    public FieldError inRow(String row) {
+        return new FieldError(row + "." + name, code, values, said);
+    }
+
     String messageKey() {
         return "field." + code;
     }

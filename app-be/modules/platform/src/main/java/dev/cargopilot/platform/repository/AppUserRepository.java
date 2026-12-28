@@ -17,9 +17,13 @@ public interface AppUserRepository extends AccountRepository<AppUser> {
 
     boolean existsByRolesId(long roleId);
 
-    long countByRolesCodeAndActiveTrue(String roleCode);
+    /** Whether anybody else is active with this role. */
+    boolean existsByIdNotAndRolesCodeAndActiveTrue(long id, String roleCode);
 
     long countByActiveTrue();
+
+    /** The same without one of them. */
+    long countByIdNotAndActiveTrue(long id);
 
     long countByOfficeCodeAndActiveTrue(String officeCode);
 

@@ -3,6 +3,7 @@
 - **Status:** Approved (2026-12-24)
 - **Business:** [Locations](../01-business/locations.md), approved
 - **Module:** `master`, `src/modules/master/location`
+- **Rules of the system administrator** count for a location: which fields they can ask is in [Logic](logic.md#how-a-rule-is-worked-out)
 
 ## Tables
 

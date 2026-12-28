@@ -1,5 +1,6 @@
 package dev.cargopilot.platform.dto;
 
+import dev.cargopilot.common.saving.StoredRow;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -19,4 +20,4 @@ public record ChangedChoice(
         @NotNull @PositiveOrZero Integer sortOrder,
         @NotNull Boolean active,
         @Size(max = 200) String remark,
-        int version) {}
+        int version) implements StoredRow {}

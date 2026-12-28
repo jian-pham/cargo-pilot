@@ -195,8 +195,7 @@ class ModuleBoundariesTest {
                 .map(JavaClass::getSimpleName).collect(Collectors.toCollection(TreeSet::new));
         assertThat(writers).containsExactlyInAnyOrder(
                 // Still to be moved.
-                "AdministratorServiceImpl", "CustomerServiceImpl", "OfficeServiceImpl", "PackageServiceImpl", "ProgramServiceImpl", "RoleServiceImpl",
-                "UserServiceImpl",
+                "AdministratorServiceImpl", "PackageServiceImpl", "ProgramServiceImpl", "RoleServiceImpl",
                 // Settings, the menu, companies, logs and jobs: not decided yet which of them count as business records.
                 "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupJob", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
                 "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",

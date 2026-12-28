@@ -80,7 +80,12 @@ Every business record goes through `Saves` ([ADR 0035](decisions/0035-one-way-to
 3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
 4. `fields()` when the system administrator may set [rules](logic.md) for it: a `RecordFields` with the program, the request and every field that a rule can ask. Give the setter only for a field that a rule may fill in.
    Then the label of each field in `messages/*/system/programButtons.json`, which buttons use too.
-5. The service calls `saves.create` or `saves.change` in a method with `@Transactional`.
+5. The service calls `saves.create` or `saves.change` in a method with `@Transactional`. For the catalog that is `@Transactional(CatalogDatabase.TRANSACTIONS)`.
+6. When `check` or `after` must know what was stored, `remember` answers it and `saving.stored(…)` reads it. By then the record has its new values, and a query for its kind finds them too.
+
+**A whole table** ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)): `CustomerSave` is the example, `ChoiceSave` the one with deleting. The class implements `TableSteps`, the DTO of a changed or deleted row `StoredRow`,
+and the service calls `saves.saveTable(steps, new TableChanges<>(added, changed, deleted))`. `checkTable` says what only the rows together show; `table.requireFree` finds a code that is taken or sent twice.
+The names of the rows, unknown ones and old versions are the work of the frame.
 
 ## Add a function for buttons
 

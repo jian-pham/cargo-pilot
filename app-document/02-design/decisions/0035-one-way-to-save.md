@@ -58,7 +58,7 @@ one row. Deleting has its own check and its own after, in the same frame.
 
 ## How it looks in code
 
-`Saves`, `SaveSteps` and `Saving` are in `common/saving`. All that is special about a partner:
+`Saves`, `SaveSteps`, `TableSteps` and `Saving` are in `common/saving`. All that is special about a partner:
 
 ```java
 @Component
@@ -78,7 +78,11 @@ public PartnerResponse update(long id, PartnerRequest body) {
 }
 ```
 
-- `Saving` holds the record and what is wrong so far. It also has the declared fields **as they were before**, so that a check can ask "was it changed?".
+- `Saving` holds the record and what is wrong so far. It also has the declared fields **as they were before**, for the rules, and what the steps themselves `remember` of the stored record, for their check and their after.
+- A whole table: `saves.saveTable(steps, new TableChanges<>(added, changed, deleted))`, with `TableSteps`. That adds `checkTable` for what only the rows together show, and `checkDelete` and `afterDelete`.
+  What a step refuses is said at its row, also when it is thrown, and the other rows are still checked. A row that is not there or is sent twice is `changed[3].id` or `deleted[3].code` with `invalid`.
+  An old version is only said when nothing is wrong, for all rows at once.
+- Steps are a component. Those that must know something of the call, such as who asks or which list it is, are made by the service for that call: `UserSave` and `ChoiceSave`.
 - The service still opens the transaction, because the catalog has another database than the companies. The frame refuses to run without one.
 - History stays with Hibernate ([ADR 0019](0019-history-of-changes.md)), and `Idempotency-Key` ([ADR 0023](0023-saving-twice.md)) gets one place to be checked, before step 1.
 - `common` knows the steps and no rule of the business ([ADR 0005](0005-modular-monolith.md)). It asks for the rules through an interface, as it does for settings.
@@ -99,10 +103,13 @@ The second column shows the shape only. How bills and shipments work is not deci
 
 **Built:** the frame for one record, with partners and locations on it. [Rules and warnings](../logic.md) on partners, with the values from before. A change to the record in step 5 is noticed by its version, and the whole save is refused. That also ends a circle of saves.
 A location now names all its wrong fields at once instead of the first.
-[Choices](../choice-lists.md#saving-a-list) are added and changed through the frame, row by row. Their service checks the whole table before that, and deletes outside the frame.
+The frame for a whole table, with its deleting: customers, and [choices](../choice-lists.md#saving-a-list), the only ones that delete. Customers prove that it works on the catalog too, and have an "after": the line in the log of `/system`.
+Suspending and activating a customer is a save of its state; its companies are suspended by the service, not yet by a save of their own. Users and offices of a company: the link of a new user is made in step 4, and the sessions of one who becomes inactive end in step 5.
 The frame itself checks that a record gets only a choice which its list offers.
 
-**Not built:** a whole table, deleting, and `Idempotency-Key`. No record has lines or an "after" yet: only tests run those two steps.
+**Not built:** `Idempotency-Key`, and a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it.
+**Still saved the older way:** administrators, packages, programs and roles, and what the list in `ModuleBoundariesTest` calls undecided. Administrators and packages have a table that would fit the frame.
+**Rules in a table** count for every row, but no table declares fields yet, so only a test proves it. Users and offices take no rules on purpose ([Logic](../logic.md#not-in-this-version)).
 
 ## Order of work
 
@@ -127,7 +134,8 @@ The frame itself checks that a record gets only a choice which its list offers.
 - One more thing to learn before writing a save, and a mistake in the frame reaches every screen. It needs the best tests of all, and stays small.
 - A record that cannot even be made from what was sent, such as a user with an unknown role, is still refused in step 2, alone and not together with the other mistakes.
 - A check that asks the database makes Hibernate write the changed record earlier than step 4. It is rolled back when refused, but a broken constraint then answers first. Checks that
-  ask for the same record have to be written with that in mind.
+  ask for the same record have to be written with that in mind. So the rights of whoever changes a user are asked in step 2, before the new roles are in the record: otherwise people who change their own
+  user could give themselves any role.
 - A long chain of "after" makes one long transaction with many locks. What can wait goes through the outbox instead.
 
 ## Answered by the owner on 2026-12-27

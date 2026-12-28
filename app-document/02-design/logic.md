@@ -1,6 +1,6 @@
 # Logic of a program: design
 
-- **Status:** Approved (2026-12-27, by the owner), with values that are typed in for "Try it". Built, for partners.
+- **Status:** Approved (2026-12-27, by the owner), with values that are typed in for "Try it". Built, for partners and locations.
 - **Business:** [Logic without a release](../01-business/logic-without-release.md)
 - **Module:** `common/saving`, `catalog`, `master`; `app-fe/src/system/programs` and `app-fe/src/common/api`
 - **Decision:** [ADR 0035](decisions/0035-one-way-to-save.md)
@@ -71,6 +71,9 @@ private static final RecordFields<TradePartner> FIELDS = RecordFields.<TradePart
 public RecordFields<TradePartner> fields() { return FIELDS; }
 ```
 
+   Locations offer code, name, country, kinds, time zone and active, **all of them only to be asked**: the source requires each of them, so none is ever empty. `kinds` is one text in the order of the product, with a space
+   between, such as `SEAPORT AIRPORT`; "is SEAPORT" therefore means a seaport and nothing else.
+
    The names are those of the request, whose annotations say what may be filled in. A record without `fields()` takes no rules.
 
 2. `Saves` asks for the rules of this company and program, then: keep the values from before, fill in by the source, fill in by rules, check by the source, check by rules, write.
@@ -134,8 +137,9 @@ Rules are set in `/system` only, and count for saves of companies. The records o
 
 ## Not in this version
 
-- Actions after saving, formulas, "or" between conditions (two rules do that), comparing two fields, numbers and dates. Partners have neither numbers nor dates.
-- Whole tables: they come with the first table that is saved through `Saves`.
+- Actions after saving, formulas, "or" between conditions (two rules do that), comparing two fields, numbers and dates. Partners and locations have neither numbers nor dates. Asking whether a location is *also* a seaport would need "contains".
+- Whole tables: `Saves` applies rules to every row, but no table declares its fields. Customers and choices take none.
+- **Users and offices.** They are saved through `Saves` and declare no fields: a rule there could lock out a company, and its own administrator could not undo it.
 - Keeping who accepted which warning.
 
 ## Risks

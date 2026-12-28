@@ -1,0 +1,150 @@
+package dev.cargopilot.platform.service.impl;
+
+import dev.cargopilot.common.error.CommonError;
+import dev.cargopilot.common.error.FieldError;
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.mapping.TextCleaner;
+import dev.cargopilot.common.saving.SaveSteps;
+import dev.cargopilot.common.saving.Saving;
+import dev.cargopilot.common.signin.SignIn;
+import dev.cargopilot.common.tenancy.TenantPackages;
+import dev.cargopilot.common.web.RequestContext;
+import dev.cargopilot.platform.constant.PlatformError;
+import dev.cargopilot.platform.dto.NewUser;
+import dev.cargopilot.platform.dto.PasswordLinkResponse;
+import dev.cargopilot.platform.dto.UserChange;
+import dev.cargopilot.platform.entity.AppUser;
+import dev.cargopilot.platform.entity.Office;
+import dev.cargopilot.platform.entity.RefreshToken;
+import dev.cargopilot.platform.entity.Role;
+import dev.cargopilot.platform.repository.AppUserRepository;
+import dev.cargopilot.platform.repository.OfficeRepository;
+import dev.cargopilot.platform.repository.RoleRepository;
+import dev.cargopilot.platform.service.RightsService;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+
+/**
+ * Made for one call, because it asks what the caller may give away and answers the link of a new user. The service holds the lock of all
+ * users before it.
+ */
+class UserSave implements SaveSteps<NewUser, UserChange, AppUser> {
+    private record Before(boolean active, boolean administrator, String office) {}
+
+    private final AppUserRepository users;
+    private final RoleRepository roles;
+    private final OfficeRepository offices;
+    private final RightsService rights;
+    private final TenantPackages subscriptions;
+    private final SignIn<AppUser, RefreshToken> signIn;
+    private final RequestContext caller;
+    private final Function<AppUser, PasswordLinkResponse> makeLink;
+    private PasswordLinkResponse link;
+
+    UserSave(AppUserRepository users, RoleRepository roles, OfficeRepository offices, RightsService rights, TenantPackages subscriptions,
+            SignIn<AppUser, RefreshToken> signIn, RequestContext caller, Function<AppUser, PasswordLinkResponse> makeLink) {
+        this.users = users;
+        this.roles = roles;
+        this.offices = offices;
+        this.rights = rights;
+        this.subscriptions = subscriptions;
+        this.signIn = signIn;
+        this.caller = caller;
+        this.makeLink = makeLink;
+    }
+
+    /** Of the user who was added. */
+    PasswordLinkResponse link() {
+        return link;
+    }
+
+    @Override
+    public String name() {
+        return "user";
+    }
+
+    @Override
+    public AppUserRepository repository() {
+        return users;
+    }
+
+    @Override
+    public Object remember(AppUser user) {
+        return new Before(user.isActive(), user.isAdministrator(), user.getOfficeCode());
+    }
+
+    @Override
+    public AppUser create(NewUser body) {
+        var given = known(body.roles());
+        rights.requireOwnRoles(caller.loginId(), given);
+        return new AppUser(body.loginId(), TextCleaner.clean(body.displayName()), TextCleaner.clean(body.email()), body.office(), given, body.language());
+    }
+
+    /**
+     * The rights are asked here and not in the check: whoever changes their own user would have the new roles by then, and could give
+     * themselves any.
+     */
+    @Override
+    public void change(AppUser user, UserChange body) {
+        var wanted = known(body.roles());
+        var given = new HashSet<>(wanted);
+        // Making somebody active again gives them back all they had.
+        if (user.isActive() || !body.active()) {
+            given.removeAll(user.getRoles());
+        }
+        rights.requireOwnRoles(caller.loginId(), given);
+        user.change(TextCleaner.clean(body.displayName()), TextCleaner.clean(body.email()), body.office(), wanted, body.language(), body.active());
+    }
+
+    /** One after the other, as each of them is a refusal of its own. The queries leave this user out, whose new values may be written already. */
+    @Override
+    public void check(Saving<AppUser> saving) {
+        var user = saving.record();
+        var before = saving.stored(Before.class);
+        boolean starts = before == null || !before.active() && user.isActive();
+        if ((starts || !user.getOfficeCode().equals(before.office())) && offices.findByCode(user.getOfficeCode()).filter(Office::isActive).isEmpty()) {
+            throw Problem.field("office", FieldError.INVALID);
+        }
+        if (before != null) {
+            if (user.isActive() && user.getEmail() == null) {
+                throw Problem.field("email", FieldError.MISSING);
+            }
+            boolean leaves = before.active() && before.administrator() && !(user.isActive() && user.isAdministrator());
+            if (leaves && !users.existsByIdNotAndRolesCodeAndActiveTrue(user.getId(), Role.ADMINISTRATOR)) {
+                throw Problem.of(CommonError.LAST_ADMINISTRATOR, user.getLoginId() + " is the last active administrator");
+            }
+        }
+        if (starts) {
+            int most = subscriptions.subscriptionOf(caller.tenant()).maxUsers();
+            long others = before == null ? users.countByActiveTrue() : users.countByIdNotAndActiveTrue(user.getId());
+            if (others >= most) {
+                throw Problem.of(PlatformError.USER_LIMIT_REACHED, "the package allows " + most + " active users", most);
+            }
+        }
+    }
+
+    /** The link of a new user is a change of the record too. */
+    @Override
+    public void writeLines(Saving<AppUser> saving) {
+        if (saving.added()) {
+            link = makeLink.apply(saving.record());
+        }
+    }
+
+    @Override
+    public void after(Saving<AppUser> saving) {
+        if (!saving.added() && saving.stored(Before.class).active() && !saving.record().isActive()) {
+            signIn.endAll(saving.record());
+        }
+    }
+
+    private List<Role> known(Set<String> codes) {
+        var found = roles.findByCodeIn(codes);
+        if (found.size() != codes.size()) {
+            throw Problem.field("roles", FieldError.INVALID);
+        }
+        return found;
+    }
+}

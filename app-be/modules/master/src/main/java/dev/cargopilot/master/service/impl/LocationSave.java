@@ -2,6 +2,7 @@ package dev.cargopilot.master.service.impl;
 
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.i18n.Countries;
+import dev.cargopilot.common.rules.RecordFields;
 import dev.cargopilot.common.saving.SaveSteps;
 import dev.cargopilot.common.saving.Saving;
 import dev.cargopilot.common.time.TimeZones;
@@ -13,11 +14,22 @@ import dev.cargopilot.master.entity.Location;
 import dev.cargopilot.master.mapper.LocationMapper;
 import dev.cargopilot.master.repository.LocationRepository;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** Rule numbers: app-document/01-business/locations.md. */
 @Component
 class LocationSave implements SaveSteps<NewLocation, LocationChange, Location> {
+    /** Only asked: the source requires every field that can be empty, so there is nothing to fill in. */
+    private static final RecordFields<Location> FIELDS = RecordFields.<Location>of("MDM_LOC_LCN", NewLocation.class)
+            .text("code", Location::getCode)
+            .text("name", Location::getName)
+            .text("country", Location::getCountry)
+            // In the order of LocationKind, with spaces: a comma stands between the values of "is one of".
+            .text("kinds", location -> location.getKinds().stream().map(LocationKind::name).collect(Collectors.joining(" ")))
+            .text("timeZone", Location::getTimeZone)
+            .yesNo("active", Location::isActive);
+
     private final LocationRepository repository;
     private final LocationMapper mapper;
 
@@ -34,6 +46,11 @@ class LocationSave implements SaveSteps<NewLocation, LocationChange, Location> {
     @Override
     public LocationRepository repository() {
         return repository;
+    }
+
+    @Override
+    public RecordFields<Location> fields() {
+        return FIELDS;
     }
 
     @Override

@@ -56,6 +56,9 @@
     "taxId": "Mã số thuế",
     "address": "Địa chỉ",
     "email": "Email",
+    "country": "Quốc gia",
+    "kinds": "Loại",
+    "timeZone": "Múi giờ",
     "active": "Hoạt động",
     "loginId": "Tên đăng nhập"
   },

@@ -108,12 +108,11 @@ These numbers are free today. When other work takes one first, the later one mov
 
 ## Saving a list
 
-`Saves` has no frame for whole tables and for deleting yet ([ADR 0035](decisions/0035-one-way-to-save.md)), and a refusal inside it names `code`, not `added[0].code`, so the table could not find the cell.
-`ChoiceListServiceImpl` therefore does this, in one transaction:
+Through the frame for whole tables ([ADR 0035](decisions/0035-one-way-to-save.md)), in one transaction. `ChoiceListServiceImpl` does the first step, and makes a `ChoiceSave` for this one save, which knows the list:
 
 1. Lock the rows of the list, then **read the list again**. Only the second query sees what another administrator added while this one waited.
 2. Check every row against that, and answer all that is wrong, with the row in the name.
-3. Added and changed rows: `saves.create` and `saves.change` with `ChoiceSave`, which has no checks and no `RecordFields`. Deleted ones: `repository.delete`.
+3. `saves.saveTable` writes the added and changed rows, then deletes. `ChoiceSave` has no `RecordFields`, so choices take no rules.
 
 A list without any row has nothing to lock. When two administrators add the same first code at once, the unique key refuses the second with the general 409 `conflict`.
 
@@ -285,7 +284,7 @@ A partner's own history shows the code of the group, not its name.
 - Also: 404 for a list whose program is not in the package (rule 9), a delete at the same time as a save of a partner, filter and paging of partners, and required and hidden as in `OptionsTest`, with the filter gone when hidden.
 - Two administrators who add the same code at once: the second gets `inUse` at its row.
 - The fixed list of the tests is `test-fixed` in `app/src/test/resources/choice-lists/test.yml`, a new directory, with its rows inserted by the test. Every backend test reads that file, so its field is the invented `testChoice` of `MDM_LOC_LCN`:
-  locations have no `RecordFields`, so `Saves` never asks for it. Their settings then have `choices.testChoice` in tests. Its name stands in test messages for `en`, `vi` and `ja`, because every language needs the same keys.
+  no location has it, so `Saves` never asks for it. Their settings then have `choices.testChoice` in tests. Its name stands in test messages for `en`, `vi` and `ja`, because every language needs the same keys.
 - Existing tests that change: `SettingsTest` (order of the columns), `RolesTest` (the list of buttons, and 16 become 18), `RulesTest.aProgramSaysWhichFieldsItsRecordOffers`, and `settings.spec.ts` (headings).
 - Storybook: the screen, the partner form with an inactive group, and a list with old settings after a partner was saved with a new choice.
 

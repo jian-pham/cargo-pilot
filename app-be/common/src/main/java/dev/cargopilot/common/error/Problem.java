@@ -56,7 +56,7 @@ public class Problem extends RuntimeException {
         if (fields.isEmpty()) {
             return List.of(FieldError.of(row + "." + otherwise, error.code(), values));
         }
-        return fields.stream().map(field -> new FieldError(row + "." + field.name(), field.code(), field.values(), field.said())).toList();
+        return fields.stream().map(field -> field.inRow(row)).toList();
     }
 
     /** Nothing is saved, and the caller may send the same again and pass over these. */

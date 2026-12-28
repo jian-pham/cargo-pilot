@@ -27,13 +27,24 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
         return repository().findById(id).orElseThrow(() -> Problem.notFound(name(), id));
     }
 
+    /**
+     * What {@link #check} and {@link #after} must know of a stored record as it was, because then it is changed already. They read it
+     * with {@link Saving#stored}.
+     */
+    default Object remember(E record) {
+        return null;
+    }
+
     /** Before: makes the record and fills in what can be worked out. What is wrong is said in {@link #check}. */
     E create(N body);
 
     /** Before: the same for a stored record. */
     void change(E record, C body);
 
-    /** Before: says everything that is wrong, with {@link Saving#wrong}. Changes nothing. Rules have filled in already, and check next. */
+    /**
+     * Before: says everything that is wrong, with {@link Saving#wrong}. Changes nothing. Rules have filled in already, and check next.
+     * A query for this kind of record makes Hibernate write the changed one first, so it finds the new values.
+     */
     default void check(Saving<E> saving) {}
 
     /** The lines that belong to the record, such as containers. The record has its id. */
