@@ -2,7 +2,6 @@ package dev.cargopilot.common.signin;
 
 import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.persistence.BaseEntity;
-import dev.cargopilot.common.signin.port.SessionTokenStore;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
 import java.util.UUID;

@@ -3,7 +3,6 @@ package dev.cargopilot.common.signin;
 import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.history.RecordCode;
 import dev.cargopilot.common.persistence.BaseEntity;
-import dev.cargopilot.common.signin.port.AccountStore;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
 import org.hibernate.annotations.Formula;

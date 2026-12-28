@@ -8,13 +8,9 @@ import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import java.sql.SQLException;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.StreamSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.MessageSourceResolvable;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -40,6 +36,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 /**
  * Turns every exception of a controller into a refusal body. What fails outside the controllers is answered by
  * SecurityConfig and ErrorPageController. Nothing about the inside of the system goes to the caller.
+ * One class for all of them: Spring asks one advice after the other, about the cause too, so a second one could answer by the cause what is unknown here.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -62,27 +59,19 @@ public class ApiExceptionHandler {
     /** Covers @Valid bodies and @Valid query objects: both arrive as a BindException. */
     @ExceptionHandler(BindException.class)
     ResponseEntity<ApiError> invalid(BindException e, HttpServletRequest request) {
-        return invalid(request, e.getFieldErrors().stream()
-                .map(field -> field.isBindingFailure() ? FieldError.of(field.getField(), FieldError.INVALID) : fieldError(field.getField(), field))
-                .toList());
+        return invalid(request, FieldErrors.of(e));
     }
 
     /** Constraints written on the parameters of a controller method. */
     @ExceptionHandler(HandlerMethodValidationException.class)
     ResponseEntity<ApiError> invalid(HandlerMethodValidationException e, HttpServletRequest request) {
-        return invalid(request, e.getParameterValidationResults().stream()
-                .flatMap(parameter -> parameter.getResolvableErrors().stream()
-                        .map(error -> fieldError(String.valueOf(parameter.getMethodParameter().getParameterName()), error)))
-                .toList());
+        return invalid(request, FieldErrors.of(e));
     }
 
     /** Constraints checked below the controllers, such as on an entity when it is saved. */
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiError> invalid(ConstraintViolationException e, HttpServletRequest request) {
-        return invalid(request, e.getConstraintViolations().stream().map(violation -> {
-            String field = StreamSupport.stream(violation.getPropertyPath().spliterator(), false).reduce((first, last) -> last).map(Object::toString).orElse("");
-            return FieldError.of(field, FieldError.INVALID);
-        }).toList());
+        return invalid(request, FieldErrors.of(e));
     }
 
     /** A path or query value of the wrong type, such as /partners/abc. */
@@ -125,8 +114,7 @@ public class ApiExceptionHandler {
     /** The database is the last guard for uniqueness and references; which one failed goes to the log. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> integrity(DataIntegrityViolationException e, HttpServletRequest request) {
-        // SQLSTATE class 22: the value itself is impossible, such as a NUL character in a text. Nothing conflicts.
-        if (e.getMostSpecificCause() instanceof SQLException sql && String.valueOf(sql.getSQLState()).startsWith("22")) {
+        if (DatabaseFailures.isImpossibleValue(e)) {
             return answer(request, CommonError.MALFORMED, "a value cannot be stored or compared");
         }
         log.info("Constraint refused a write: {}", e.getMostSpecificCause().getMessage());
@@ -162,38 +150,11 @@ public class ApiExceptionHandler {
             return ResponseEntity.status(status).headers(known.getHeaders())
                     .body(errors.of(request, status, CommonError.ofStatus(status), known.getBody().getDetail(), List.of()));
         }
-        if (isConnectionLost(e)) {
+        if (DatabaseFailures.isConnectionLost(e)) {
             return unavailable(e, request);
         }
         log.error("Unhandled failure", e);
         return answer(request, CommonError.INTERNAL, "unexpected failure");
-    }
-
-    /**
-     * The connection broke while the request was using it. The rollback then fails as well, on the pool's closed
-     * connection, and replaces the first failure with one that has no SQLSTATE, only this message. Without a transaction there is
-     * also no wrapper of Spring around a connection that nobody could get.
-     */
-    private static boolean isConnectionLost(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof TenantUnavailableException) {
-                return true;
-            }
-            // SQLSTATE 08: the network broke it. 57P: the server ended it.
-            if (cause instanceof SQLException sql
-                    && (String.valueOf(sql.getSQLState()).matches("08.*|57P.*") || "Connection is closed".equals(sql.getMessage()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Spring puts the name of the field first and the values of the constraint after it, in the order of their names. */
-    private static FieldError fieldError(String name, MessageSourceResolvable error) {
-        String[] codes = error.getCodes();
-        Object[] arguments = error.getArguments();
-        return FieldError.of(name, codes == null || codes.length == 0 ? FieldError.INVALID : codes[codes.length - 1],
-                arguments == null || arguments.length < 2 ? new Object[0] : Arrays.copyOfRange(arguments, 1, arguments.length));
     }
 
     private ResponseEntity<ApiError> invalid(HttpServletRequest request, List<FieldError> fields) {
