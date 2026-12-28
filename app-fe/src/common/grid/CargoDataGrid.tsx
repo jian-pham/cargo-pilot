@@ -8,7 +8,7 @@ import { cn } from 'cn';
 export type { GridApi, ReactColumnDef as ColumnDef };
 
 /** Options of gridnova, except the look and the language: those follow the application. */
-export type CargoDataGridProps<T> = Omit<GridNovaProps<T>, 'className' | 'style' | 'theme' | 'locale' | 'localeText'> & {
+type CargoDataGridProps<T> = Omit<GridNovaProps<T>, 'className' | 'style' | 'theme' | 'locale' | 'localeText'> & {
   ref?: Ref<GridApi<T>>;
   /** The grid scrolls inside a box, so the box needs a height: `h-96` unless given here. */
   className?: string;
