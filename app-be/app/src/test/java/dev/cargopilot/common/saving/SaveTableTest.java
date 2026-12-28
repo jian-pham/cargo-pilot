@@ -14,6 +14,7 @@ import dev.cargopilot.common.rules.RecordFields;
 import dev.cargopilot.common.rules.Rule;
 import dev.cargopilot.common.rules.RuleAction;
 import dev.cargopilot.common.rules.RuleState;
+import dev.cargopilot.common.saving.port.AcceptedWarnings;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.master.application.port.out.TradePartnerStore;
@@ -37,6 +38,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 class SaveTableTest extends RunningApplication {
     @Autowired
     Saves saves;
+
+    @Autowired
+    AcceptedWarnings accepted;
 
     @Autowired
     TradePartnerStore partners;
@@ -248,7 +252,7 @@ class SaveTableTest extends RunningApplication {
         return new Rule(id, "x", RuleState.ON, null, List.of(new Condition("name", Comparison.IS, List.of(name))), action, field, value, "x", null);
     }
 
-    private static Saves with(List<Rule> rules, String required) {
+    private Saves with(List<Rule> rules, String required) {
         var settings = new CompanySettings() {
             @Override
             public int number(String screen, String name) {
@@ -271,6 +275,6 @@ class SaveTableTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        return new Saves(program -> rules, settings, choices);
+        return new Saves(program -> rules, settings, choices, accepted);
     }
 }

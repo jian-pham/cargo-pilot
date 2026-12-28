@@ -31,6 +31,11 @@ public final class Saving<E extends BaseEntity> {
         this.stored = stored;
     }
 
+    /** A stored record, before a step changes it. */
+    static <E extends BaseEntity> Saving<E> opened(String row, E record, SaveSteps<?, ?, E> steps) {
+        return new Saving<>(row, record, steps.fields().valuesOf(record), steps.remember(record));
+    }
+
     public E record() {
         return record;
     }
