@@ -4,7 +4,7 @@
 
 ## Folders of a module
 
-**Built** in `src/modules`.
+**Built** in `src/modules` and `src/system`.
 
 ```text
 src/

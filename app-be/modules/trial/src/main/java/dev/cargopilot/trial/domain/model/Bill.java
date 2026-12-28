@@ -2,7 +2,6 @@ package dev.cargopilot.trial.domain.model;
 
 import dev.cargopilot.common.history.RecordCode;
 import dev.cargopilot.common.persistence.BaseEntity;
-import dev.cargopilot.common.persistence.StoredAsJson;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,6 +10,8 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** A bill to try logic options on. It keeps the choices that it was made with. */
 @Entity
@@ -33,7 +34,7 @@ public class Bill extends BaseEntity {
     /** From the currency of the bill to that of the company. */
     private BigDecimal rate;
 
-    @StoredAsJson
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<BillLine> lines;
 
     /** Only when VAT is by hand. */
@@ -42,7 +43,7 @@ public class Bill extends BaseEntity {
     // Worked out at each save.
     private LocalDate rateDate;
 
-    @StoredAsJson
+    @JdbcTypeCode(SqlTypes.JSON)
     private List<VatLine> vatLines;
 
     private BigDecimal net;

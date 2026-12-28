@@ -1,9 +1,10 @@
 package dev.cargopilot.platform.domain.model;
 
 import dev.cargopilot.common.persistence.BaseEntity;
-import dev.cargopilot.common.persistence.StoredAsJson;
 import jakarta.persistence.MappedSuperclass;
 import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** What every level of the menu, and a control on a screen, has: a code, its names, which the backend owns, and its place among its siblings. */
 @MappedSuperclass
@@ -11,7 +12,7 @@ public abstract class MenuEntry extends BaseEntity {
     private String code;
     private String name;
 
-    @StoredAsJson
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, String> names;
 
     private int sortOrder;

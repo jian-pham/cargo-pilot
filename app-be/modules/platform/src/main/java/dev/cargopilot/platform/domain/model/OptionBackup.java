@@ -2,12 +2,12 @@ package dev.cargopilot.platform.domain.model;
 
 import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.persistence.BaseEntity;
-import dev.cargopilot.common.persistence.StoredAsJson;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import org.hibernate.annotations.ColumnTransformer;
 
 /** All options of the company at one moment. Not in the history, which would keep each of them for ever. */
 @Entity
@@ -19,7 +19,7 @@ public class OptionBackup extends BaseEntity {
     /** The first day of the week or month that had ended. */
     private LocalDate period;
     /** An OptionFile as JSON. */
-    @StoredAsJson
+    @ColumnTransformer(write = "?::jsonb")
     private String content;
 
     protected OptionBackup() {}

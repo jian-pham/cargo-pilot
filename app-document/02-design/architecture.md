@@ -65,7 +65,7 @@ The design: [Three levels of people](three-levels.md).
 | Texts in the user's language | `messages/{language}/{module}.properties` | Built |
 | Two people editing one record | `version`, refused with `staleVersion` | Built |
 | The right company's database | `TenantContext`, set from the signed token only | Built |
-| Token checking | `SecurityConfig` | Built |
+| Token checking | `TokenConfig`, and `SecurityConfig` for who may call what | Built |
 | Passwords, locks, sessions and links | `SignIn`, for the accounts of a company and of the catalog | Built |
 | Which permission each API needs | `access-rules/<module>.yml` ([ADR 0010](decisions/0010-access-rules.md)) | Built |
 | Which companies are active, and whether their database answers | `TenantRegistry`, supplied by `catalog` | Built |

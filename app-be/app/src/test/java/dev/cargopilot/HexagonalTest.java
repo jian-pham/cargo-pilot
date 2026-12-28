@@ -4,7 +4,6 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -26,8 +25,6 @@ class HexagonalTest {
     private static final String CONFIG = ROOT + "*.config..";
     private static final String IN = ROOT + "*.adapter.in..";
     private static final String OUT = ROOT + "*.adapter.out..";
-    /** Not moved yet. Whoever moves one takes it off, and nothing is ever added. */
-    private static final Set<String> PENDING = Set.of();
     private static final Set<String> NOT_A_MODULE = Set.of("common", "docs", "");
     /** A topic is a package more in "dto" and "service" only, and an adapter is named after what it speaks to. */
     private static final Pattern PACKAGES = Pattern.compile(
@@ -37,8 +34,7 @@ class HexagonalTest {
             "org.springframework.jdbc..", "org.springframework.orm..", "org.springframework.data.jpa..", "org.springframework.data.redis..", "org.springframework.amqp..",
             "org.springframework.web..", "org.springframework.http..", "org.springframework.security.oauth2..", "jakarta.servlet.."};
 
-    private final JavaClasses classes = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("dev.cargopilot")
-            .that(DescribedPredicate.describe("moved", type -> !PENDING.contains(partOf(type))));
+    private final JavaClasses classes = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("dev.cargopilot");
 
     private static String partOf(JavaClass type) {
         String name = type.getPackageName() + ".";

@@ -1,7 +1,6 @@
 package dev.cargopilot.platform.domain.model;
 
 import dev.cargopilot.common.persistence.BaseEntity;
-import dev.cargopilot.common.persistence.StoredAsJson;
 import dev.cargopilot.platform.api.MenuKind;
 import dev.cargopilot.platform.api.MenuValues;
 import jakarta.persistence.Column;
@@ -10,6 +9,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** How this company's menu differs from the standard in one entry, or an area or group of its own. Null: as the standard. */
 @Entity
@@ -25,7 +26,7 @@ public class MenuSetting extends BaseEntity {
     private String parentCode;
     private String name;
 
-    @StoredAsJson
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, String> names;
 
     private String icon;
