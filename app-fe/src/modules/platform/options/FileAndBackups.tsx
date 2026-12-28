@@ -23,7 +23,7 @@ export function FileAndBackups({ panel, mayChange }: { panel: PanelState; mayCha
   const actions = useRecordActions<Backup>(panel, { id: (b) => b.id });
   return (
     <Section title={t('fileAndBackups')} action={(
-      <div className="flex gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <DownloadCurrent label={t('download')} testId="action-download" />
         {mayChange && <LoadFile />}
       </div>
