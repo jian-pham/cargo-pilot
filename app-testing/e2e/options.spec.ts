@@ -129,7 +129,7 @@ test('ac3 ac14 a company requires one field of a form and hides another, and an 
   await panel(page).getByTestId('field-taxId').fill('T1');
   await panel(page).getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
   await expect(panel(page)).toContainText('T1');
   await expect(panel(page)).not.toContainText('kept@example.com');
 
@@ -143,7 +143,7 @@ test('ac3 ac14 a company requires one field of a form and hides another, and an 
   await panel(page).getByTestId('field-taxId').fill('T2');
   await panel(page).getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
 
   await page.getByTestId('tab-ADM_SYS_OPT').click();
   await reset(page, taxId);
@@ -317,14 +317,14 @@ test.describe('setting up a screen', () => {
     await expect(panel(page).getByText('Tax ID', { exact: true })).toBeVisible();
     await panel(page).getByTestId('action-submit').click();
     await confirmSave(page);
-    await expect(panel(page).getByText('Saved.')).toBeVisible();
+    await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
     await expect(panel(page).locator('dt[title="Tax ID"]')).toHaveText('VAT number');
     await panel(page).getByTestId('action-edit').click();
     await expect(panel(page).locator('label[title="Tax ID"]')).toHaveText('VAT number');
     await panel(page).getByTestId('field-taxId').fill('T2');
     await panel(page).getByTestId('action-submit').click();
     await confirmSave(page);
-    await expect(panel(page).getByText('Saved.')).toBeVisible();
+    await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
     await panel(page).getByTestId('view-history').click();
     await expect(panel(page).getByTestId('change-taxId').first()).toHaveText('VAT number: T1 → T2');
   });

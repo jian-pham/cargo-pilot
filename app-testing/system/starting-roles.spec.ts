@@ -16,7 +16,7 @@ test('the rights of a starting role are changed and kept', async ({ page }) => {
   await expect(read).toBeChecked();
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(write).toBeChecked();
   await page.getByTestId('action-edit').click();
@@ -24,7 +24,7 @@ test('the rights of a starting role are changed and kept', async ({ page }) => {
   await expect(write).not.toBeChecked();
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
 });
 
 test('closing a record asks first when its form is not saved', async ({ page }) => {
@@ -65,7 +65,7 @@ test('an area and a group are ticked at once, and somebody who was faster is not
   await expect(area).toHaveAttribute('aria-checked', 'mixed');
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(area).toHaveAttribute('aria-checked', 'mixed');
   await expect(page.getByTestId('right-role:write')).toBeChecked();
@@ -92,5 +92,5 @@ test('an area and a group are ticked at once, and somebody who was faster is not
   await expect(partner).toHaveAttribute('aria-checked', before!);
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
 });

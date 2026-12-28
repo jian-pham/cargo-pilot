@@ -142,7 +142,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   const both = page.waitForResponse((answer) => /\/api\/roles\/\d+\/controls$/.test(answer.url()) && answer.request().method() === 'PUT' && answer.ok());
   await confirmSave(page);
   await both;
-  await expect(shown(page).getByText('Saved.')).toBeVisible();
+  await expect(shown(page).getByText('Saved.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(shown(page).getByTestId('field-name')).toHaveValue('Renamed');
   await expect(shown(page).getByTestId('right-office:read')).toBeChecked();
@@ -197,7 +197,7 @@ test('roles, rule 5: an area and a group are ticked at once, and the version of 
   await shown(colleague).getByTestId('field-name').fill('By a colleague');
   await save(colleague);
   await confirmSave(colleague);
-  await expect(shown(colleague).getByText('Saved.')).toBeVisible();
+  await expect(shown(colleague).getByText('Saved.', { exact: true })).toBeVisible();
   await area.click();
   await save(page);
   await confirmSave(page);
@@ -208,7 +208,7 @@ test('roles, rule 5: an area and a group are ticked at once, and the version of 
   await area.click();
   await save(page);
   await confirmSave(page);
-  await expect(shown(page).getByText('Saved.')).toBeVisible();
+  await expect(shown(page).getByText('Saved.', { exact: true })).toBeVisible();
   await shown(page).getByTestId('action-delete').click();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByRole('tab', { name: code })).toHaveCount(0);
@@ -235,7 +235,7 @@ test('offices: another time zone is asked about first, and in Vietnamese the scr
   await choose(page, 'field-timeZone', 'Halifax', 'America/Halifax');
   await save(page);
   await page.getByTestId('action-confirm').click();
-  await expect(shown(page).getByText('Saved.')).toBeVisible();
+  await expect(shown(page).getByText('Saved.', { exact: true })).toBeVisible();
 
   for (const [screen, heading] of [['ADM_ORG_OFC', 'Múi giờ'], ['ADM_ORG_USR', 'Tên đăng nhập'], ['ADM_ORG_ROL', 'Loại']]) {
     await page.goto(`/u/0/vi/${screen}`);

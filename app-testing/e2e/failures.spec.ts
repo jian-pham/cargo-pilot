@@ -19,7 +19,7 @@ test('409: a record that somebody else saved first is loaded again, after a ques
   await other.getByLabel('Name').fill('By somebody else');
   await other.getByTestId('action-submit').click();
   await confirmSave(other);
-  await expect(other.getByText('Saved.')).toBeVisible();
+  await expect(other.getByText('Saved.', { exact: true })).toBeVisible();
 
   await page.getByLabel('Name').fill('Mine');
   await page.getByTestId('action-submit').click();
@@ -35,7 +35,7 @@ test('409: a record that somebody else saved first is loaded again, after a ques
   await page.getByLabel('Name').fill('Mine again');
   await page.getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(page.getByText('Saved.')).toBeVisible();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
 });
 
 test('404: a record that does not exist says so in its panel, with a way home', async ({ page }) => {

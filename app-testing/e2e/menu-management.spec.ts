@@ -78,16 +78,17 @@ test('AC-30 an icon that is chosen for a group and a screen is in the menu at th
 
 test('AC-3 a hidden screen leaves the menu, and its address still opens', async ({ page }) => {
   await openMenu(page);
-  await page.getByTestId('fold-MDM').click();
-  await page.getByTestId('fold-MDM_CMP').click();
-  await page.getByTestId('shown-MDM_CMP_PTN').click();
-  await expect(page.getByTestId('shown-MDM_CMP_PTN')).not.toBeChecked();
+  // A screen that no other spec opens from the menu of this company.
+  await page.getByTestId('fold-ADM').click();
+  await page.getByTestId('fold-ADM_LOG').click();
+  await page.getByTestId('shown-ADM_LOG_ACT').click();
+  await expect(page.getByTestId('shown-ADM_LOG_ACT')).not.toBeChecked();
   await saveTable(page);
   await page.getByTestId('action-menu-search').click();
-  await page.getByTestId('menu-search').fill('MDM_CMP_PTN');
-  await expect(page.getByTestId('menu-MDM_CMP_PTN')).toHaveCount(0);
-  await page.goto('/u/0/en/MDM_CMP_PTN');
-  await expect(page.getByRole('searchbox')).toBeVisible();
+  await page.getByTestId('menu-search').fill('ADM_LOG_ACT');
+  await expect(page.getByTestId('menu-ADM_LOG_ACT')).toHaveCount(0);
+  await page.goto('/u/0/en/ADM_LOG_ACT');
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('grid')).toBeVisible();
   await page.goto('/u/0/en/ADM_MNU_MST');
   await toStandard(page);
 });
@@ -137,7 +138,8 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await page.getByTestId('action-table-save').click();
   await expect(page.getByText('Contains a character that is not allowed, or starts or ends wrongly.')).toBeVisible();
   await typeInto(page, 'GROUP:#1', 'code', 'X_LISTS');
-  await page.getByTestId('shown-MDM').click();
+  // An area that no other spec opens, because they work in this company at the same time.
+  await page.getByTestId('shown-OCE').click();
   const path = '**/api/menu/changes';
   await page.route(path, (route) => route.abort());
   await page.getByTestId('action-table-save').click();
@@ -147,7 +149,7 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await page.unroute(path);
   await saveTable(page);
   await expect(row(page, 'GROUP:X_LISTS')).toContainText('Own lists');
-  await expect(page.getByTestId('shown-MDM')).not.toBeChecked();
+  await expect(page.getByTestId('shown-OCE')).not.toBeChecked();
 
   // The backend names the row that somebody else has now, and nothing is saved.
   await cell(page, 'GROUP:X_LISTS', 'code').click();
@@ -167,13 +169,13 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   // From the menu of its row. It waits for Save, together with another change.
   await openRowMenu(page, row(page, 'GROUP:X_LISTS'));
   await rowEntry(page, 'delete').click();
-  await page.getByTestId('shown-MDM').click();
+  await page.getByTestId('shown-OCE').click();
   await expect(page.getByTestId('action-table-save')).toHaveText('Save (2)');
   await page.getByTestId('action-table-save').click();
   await expect(page.getByRole('alertdialog')).toContainText('Deleted for good: Own lists.');
   await confirmSave(page);
   await expect(row(page, 'GROUP:X_LISTS')).toHaveCount(0);
-  await expect(page.getByTestId('shown-MDM')).toBeChecked();
+  await expect(page.getByTestId('shown-OCE')).toBeChecked();
   // Nothing differs from the standard any more.
   await expect(page.getByTestId('action-standard-all')).toHaveCount(0);
 });

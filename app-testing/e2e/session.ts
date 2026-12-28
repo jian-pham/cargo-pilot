@@ -1,9 +1,15 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** An area of the side menu opens the panel, and choosing the screen closes it. */
-export async function openScreen(page: Page, code: string, area = 'MDM') {
+export async function chooseInMenu(page: Page, code: string, area = 'MDM') {
   await page.getByTestId(`area-${area}`).click();
   await page.getByTestId(`menu-${code}`).click();
+}
+
+/** Ends when the tab of the screen is shown: a click before that would hold on to a button of the tab that is left. */
+export async function openScreen(page: Page, code: string, area?: string) {
+  await chooseInMenu(page, code, area);
+  await expect(page.getByTestId(`tab-${code}`)).toHaveAttribute('aria-selected', 'true');
 }
 
 export async function signIn(page: Page, tenant: string, loginId: string, password = 'cargopilot') {

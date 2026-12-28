@@ -13,7 +13,7 @@ const names = (page: Page, name: string) => place(page, name).locator('[data-tes
 async function save(page: Page) {
   await panel(page).getByTestId('action-save-buttons').click();
   await confirmSave(page);
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
 }
 /** Back to what the release brings. */
 async function reset(page: Page, code: string) {

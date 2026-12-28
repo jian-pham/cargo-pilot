@@ -26,7 +26,7 @@ async function openRules(page: Page, code = 'MDM_CMP_PTN') {
 async function save(page: Page) {
   await panel(page).getByTestId('action-save-rules').click();
   await question(page).getByTestId('action-confirm').click();
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
 }
 
 test.afterEach(async ({ page }) => { await set(page); });
@@ -60,7 +60,7 @@ test('AC-1, AC-6 a rule is put together from lists, corrected, and saved after a
   await panel(page).getByTestId('action-save-rules').click();
   await expect(question(page)).toContainText('can stop the work of a company: “Tax id needed” (ACME).');
   await question(page).getByTestId('action-confirm').click();
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
   await expect(names(page, 'REFUSE')).toHaveText(['Tax id needed']);
   const [{ rule }] = (await call(page, 'get', RULES)).rules;
   expect(rule).toEqual({ ...TAX_ID_NEEDED, id: rule.id, state: 'ON' });

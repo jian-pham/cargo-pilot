@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, signIn } from './session';
+import { chooseInMenu, openScreen, signIn } from './session';
 
 /** Also while a question is open, which hides them from screen readers. */
 const names = (page: Page) => page.getByRole('tab', { includeHidden: true }).evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
@@ -119,11 +119,11 @@ test('a screen is open twice, each copy with its own search', async ({ page }) =
   await page.goBack();
   await expect(shown.getByTestId('search')).toHaveValue('oper');
   // The menu leads to the copy that is shown, and to what is left when the first one is closed.
-  await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await chooseInMenu(page, 'ADM_ORG_ROL', 'ADM');
   await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
   await choose(page, 'ADM_ORG_ROL', 'close');
   await page.getByTestId('tab-HOME').click();
-  await openScreen(page, 'ADM_ORG_ROL', 'ADM');
+  await chooseInMenu(page, 'ADM_ORG_ROL', 'ADM');
   await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
 });
 
@@ -136,7 +136,7 @@ test('at most ten tabs are open, and one more leaves the user where they are', a
   await expect(page).toHaveURL(address);
   await choose(page, 'HOME', 'duplicate');
   await expect(page.getByText('Close a tab first: at most 10 can be open.')).toBeVisible();
-  await openScreen(page, 'ADM_ORG_USR', 'ADM');
+  await chooseInMenu(page, 'ADM_ORG_USR', 'ADM');
   await expect(page).toHaveURL(address);
   await expect(page.getByRole('tab')).toHaveCount(10);
   await choose(page, 'HOME', 'close');

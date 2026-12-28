@@ -25,7 +25,7 @@ async function mark(page: Page, code: string) {
 async function savePartner(page: Page) {
   await panel(page).getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
 }
 
 test('AC-2, AC-4 and AC-5: a choice is added and used, cannot be deleted then, and is no longer offered once it is inactive', async ({ page }) => {

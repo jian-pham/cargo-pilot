@@ -49,7 +49,7 @@ test('menu AC-17, AC-22, AC-23, AC-25 the buttons of an added program are given 
   await expect(panel(page).getByTestId(`right-${read.code}`)).toBeChecked();
   await panel(page).getByTestId('action-submit').click();
   await confirmSave(page);
-  await expect(panel(page).getByText('Saved.')).toBeVisible();
+  await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
 
   // A company that is activated later, with a package that has the program.
   const tenant = uniqueCode('t');
