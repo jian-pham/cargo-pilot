@@ -1,6 +1,6 @@
 # Logic options of a company: design
 
-- **Status:** Draft. The owner agreed on the decision on 2026-12-28 and asked for the code at once; this file waits for a review.
+- **Status:** Approved (2026-12-28, by the owner), and built with the trial bill
 - **Decision:** [ADR 0036](decisions/0036-logic-options.md)
 - **Module:** `common/logic` and `common/saving`; `catalog` stores; `platform` shows them to the company; `trial` uses them
 

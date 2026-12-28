@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-28
 - **Status:** Accepted, 2026-12-28. The owner agreed that the system administrator sets these options and a company only sees them, chose the three of the trial, and asked for the code at once.
-  The details of the design below were not reviewed one by one.
+  The owner approved its [design](../logic-options.md) the same day, after it was built.
 
 ## Context
 
