@@ -6,7 +6,7 @@ import dev.cargopilot.common.i18n.Language;
 import dev.cargopilot.common.i18n.Languages;
 import dev.cargopilot.common.saving.RuledRecords;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.platform.config.SettingDeclarations;
+import dev.cargopilot.platform.domain.model.SettingDeclarations;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;

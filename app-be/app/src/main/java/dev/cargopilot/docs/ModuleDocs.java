@@ -13,17 +13,17 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.type.AnnotationMetadata;
 
 /**
- * One document for each package dev.cargopilot.{module}.controller. Registered this early because springdoc looks
+ * One document for each package dev.cargopilot.{module}.adapter.in.web. Registered this early because springdoc looks
  * for documents while the bean definitions are read, before any bean exists.
  */
 class ModuleDocs implements ImportBeanDefinitionRegistrar {
-    private static final Pattern MODULE = Pattern.compile("dev/cargopilot/([^/]+)/controller/[^/]+$");
+    private static final Pattern MODULE = Pattern.compile("dev/cargopilot/([^/]+)/adapter/in/web/[^/]+$");
 
     @Override
     public void registerBeanDefinitions(AnnotationMetadata importer, BeanDefinitionRegistry registry) {
         for (String module : modules()) {
             registry.registerBeanDefinition(module + "ApiDocs", BeanDefinitionBuilder.genericBeanDefinition(GroupedOpenApi.class,
-                    () -> GroupedOpenApi.builder().group(module).packagesToScan("dev.cargopilot." + module + ".controller").build())
+                    () -> GroupedOpenApi.builder().group(module).packagesToScan("dev.cargopilot." + module + ".adapter.in.web").build())
                     .getBeanDefinition());
         }
     }
@@ -31,7 +31,7 @@ class ModuleDocs implements ImportBeanDefinitionRegistrar {
     private static Set<String> modules() {
         try {
             var modules = new TreeSet<String>();
-            for (var type : new PathMatchingResourcePatternResolver().getResources("classpath*:dev/cargopilot/*/controller/*.class")) {
+            for (var type : new PathMatchingResourcePatternResolver().getResources("classpath*:dev/cargopilot/*/adapter/in/web/*.class")) {
                 var found = MODULE.matcher(type.getURL().getPath());
                 if (found.find()) {
                     modules.add(found.group(1));

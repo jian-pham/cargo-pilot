@@ -2,17 +2,19 @@ package dev.cargopilot.platform.config;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
-import dev.cargopilot.common.history.ScreenCodes;
+import dev.cargopilot.common.history.port.ScreenCodes;
 import dev.cargopilot.common.security.JwtKeys;
 import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.tenancy.ModuleSchema;
 import dev.cargopilot.platform.api.PageDeclarations;
 import dev.cargopilot.platform.api.RevocationService;
-import dev.cargopilot.platform.entity.AppUser;
-import dev.cargopilot.platform.entity.RefreshToken;
-import dev.cargopilot.platform.repository.AppUserRepository;
-import dev.cargopilot.platform.repository.ProgramRepository;
-import dev.cargopilot.platform.repository.RefreshTokenRepository;
+import dev.cargopilot.platform.application.port.out.AppUserStore;
+import dev.cargopilot.platform.application.port.out.ProgramStore;
+import dev.cargopilot.platform.application.port.out.RefreshTokenStore;
+import dev.cargopilot.platform.domain.model.AppUser;
+import dev.cargopilot.platform.domain.model.ChoiceListDeclarations;
+import dev.cargopilot.platform.domain.model.RefreshToken;
+import dev.cargopilot.platform.domain.model.SettingDeclarations;
 import io.lettuce.core.resource.Delay;
 import java.time.Duration;
 import org.springframework.boot.data.redis.autoconfigure.ClientResourcesBuilderCustomizer;
@@ -32,14 +34,14 @@ class PlatformModule {
     }
 
     @Bean
-    SignIn<AppUser, RefreshToken> userSignIn(AppUserRepository users, RefreshTokenRepository tokens, RevocationService revocations,
+    SignIn<AppUser, RefreshToken> userSignIn(AppUserStore users, RefreshTokenStore tokens, RevocationService revocations,
             PasswordEncoder passwords, AuditorAware<String> auditor, TokenProperties properties) {
         return new SignIn<>(users, tokens, RefreshToken::new, revocations::revoke, passwords, auditor, properties.refreshTtl());
     }
 
     /** The history keeps the screen of a call only when there is such a screen. */
     @Bean
-    ScreenCodes screenCodes(ProgramRepository programs) {
+    ScreenCodes screenCodes(ProgramStore programs) {
         return programs::existsByCode;
     }
 

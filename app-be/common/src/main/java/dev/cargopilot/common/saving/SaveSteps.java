@@ -2,8 +2,8 @@ package dev.cargopilot.common.saving;
 
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.persistence.RecordStore;
 import dev.cargopilot.common.rules.RecordFields;
-import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  * What is special about saving one kind of record. {@link Saves} calls the steps, always in this order (ADR 0035).
@@ -15,7 +15,7 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
     /** For the log, such as "trade partner". */
     String name();
 
-    JpaRepository<E, Long> repository();
+    RecordStore<E, Long> repository();
 
     /** What the rules of the system administrator can ask and fill in. Always the same answer. */
     default RecordFields<E> fields() {

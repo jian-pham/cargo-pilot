@@ -11,7 +11,7 @@ import org.springframework.http.HttpMethod;
  *     company's user, so that nobody sells a call for nothing by forgetting it. The other calls have no package
  * @param action what the user does with it, for the history. Null: SAVE when the call writes, and nothing when it reads
  */
-record AccessRule(HttpMethod method, String path, List<String> access, String program, ActivityAction action) {
+public record AccessRule(HttpMethod method, String path, List<String> access, String program, ActivityAction action) {
     private static final String PUBLIC = "public";
     private static final String SIGNED_IN = "signed-in";
     private static final String SYSTEM = "system";
@@ -19,7 +19,7 @@ record AccessRule(HttpMethod method, String path, List<String> access, String pr
     /** The gateway tells the two kinds of token apart by this path, so the rules must agree with it. */
     private static final String SYSTEM_PATH = "/api/system/";
 
-    AccessRule {
+    public AccessRule {
         if (method == null || path == null || access == null || access.isEmpty()) {
             throw new IllegalStateException("an access rule needs a method, a path and an access: " + method + " " + path);
         }
@@ -45,25 +45,25 @@ record AccessRule(HttpMethod method, String path, List<String> access, String pr
         return program != null && !program.equals(NO_PROGRAM);
     }
 
-    boolean isPublic() {
+    public boolean isPublic() {
         return access.contains(PUBLIC);
     }
 
     /** For system administrators, whose tokens open nothing else. Every other rule but public is for the users of a tenant. */
-    boolean isSystem() {
+    public boolean isSystem() {
         return access.contains(SYSTEM);
     }
 
-    boolean isSignedIn() {
+    public boolean isSignedIn() {
         return access.contains(SIGNED_IN);
     }
 
     /** The names of path variables do not matter: /a/{id} and /a/{code} are the same API. */
-    String key() {
+    public String key() {
         return key(method.name(), path);
     }
 
-    static String key(String method, String path) {
+    public static String key(String method, String path) {
         return method + " " + path.replaceAll("\\{[^}]*}", "{}");
     }
 }

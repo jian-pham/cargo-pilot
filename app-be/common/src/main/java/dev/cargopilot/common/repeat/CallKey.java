@@ -17,7 +17,7 @@ import javax.crypto.spec.SecretKeySpec;
  * The key of one user for one call. It is never stored: an answer can hold a link to choose a password, and a request the password of a
  * database. What is stored is made with the key, so only the caller who has it can find the answer and open it.
  */
-final class CallKey {
+public final class CallKey {
     private static final Pattern UUID = Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     private static final String HMAC = "HmacSHA256";
     private static final String CIPHER = "AES/GCM/NoPadding";
@@ -41,20 +41,20 @@ final class CallKey {
         return UUID.matcher(key).matches() ? new CallKey(key, loginId, call) : null;
     }
 
-    String loginId() {
+    public String loginId() {
         return loginId;
     }
 
-    String call() {
+    public String call() {
         return call;
     }
 
     /** Finds the row. Another user or another call with the same key has another one. */
-    byte[] id() {
+    public byte[] id() {
         return mac("id", new byte[0]);
     }
 
-    byte[] fingerprint(byte[] request) {
+    public byte[] fingerprint(byte[] request) {
         return mac("request", request);
     }
 
@@ -62,7 +62,7 @@ final class CallKey {
         return MessageDigest.isEqual(fingerprint, fingerprint(request));
     }
 
-    byte[] seal(byte[] answer) {
+    public byte[] seal(byte[] answer) {
         byte[] nonce = new byte[NONCE_BYTES];
         RANDOM.nextBytes(nonce);
         byte[] sealed = crypt(Cipher.ENCRYPT_MODE, nonce, answer);

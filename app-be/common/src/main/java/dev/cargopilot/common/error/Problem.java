@@ -16,15 +16,15 @@ public class Problem extends RuntimeException {
         this.values = values;
     }
 
-    ErrorCode error() {
+    public ErrorCode error() {
         return error;
     }
 
-    List<FieldError> fields() {
+    public List<FieldError> fields() {
         return fields;
     }
 
-    Object[] values() {
+    public Object[] values() {
         return values;
     }
 

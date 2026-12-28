@@ -1,0 +1,34 @@
+package dev.cargopilot.catalog.application.service.tenant;
+
+import dev.cargopilot.catalog.application.dto.tenant.TenantResponse;
+import dev.cargopilot.catalog.application.mapper.TenantMapper;
+import dev.cargopilot.catalog.application.port.out.SubscriptionStore;
+import dev.cargopilot.catalog.application.port.out.TenantDatabaseStore;
+import dev.cargopilot.catalog.domain.model.TenantDatabase;
+import dev.cargopilot.common.error.Problem;
+import org.springframework.stereotype.Component;
+
+/** A company as it is answered, with its connection and subscriptions. Used inside the transaction that read or changed it. */
+@Component
+public class TenantAnswers {
+    private final TenantDatabaseStore databases;
+    private final SubscriptionStore subscriptions;
+    private final TenantMapper mapper;
+
+    TenantAnswers(TenantDatabaseStore databases, SubscriptionStore subscriptions, TenantMapper mapper) {
+        this.databases = databases;
+        this.subscriptions = subscriptions;
+        this.mapper = mapper;
+    }
+
+    public TenantResponse of(String code) {
+        return of(databases.findByTenantCode(code).orElseThrow(() -> Problem.notFound("tenant", code)));
+    }
+
+    public TenantResponse of(TenantDatabase database) {
+        // Flushed here so that the answer carries the new version.
+        databases.flush();
+        var tenant = database.getTenant();
+        return mapper.toResponse(tenant, database, subscriptions.findByTenantIdOrderByStartsOnDesc(tenant.getId()));
+    }
+}

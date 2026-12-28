@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.common.security.CalledApis;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.master.entity.TradePartner;
-import dev.cargopilot.master.repository.TradePartnerRepository;
-import dev.cargopilot.platform.repository.RoleRepository;
+import dev.cargopilot.master.application.port.out.TradePartnerStore;
+import dev.cargopilot.master.domain.model.TradePartner;
+import dev.cargopilot.platform.application.port.out.RoleStore;
 import jakarta.persistence.EntityManager;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -40,10 +40,10 @@ class HistoryTest extends RunningApplication {
     TransactionTemplate tx;
 
     @Autowired
-    TradePartnerRepository partners;
+    TradePartnerStore partners;
 
     @Autowired
-    RoleRepository roles;
+    RoleStore roles;
 
     @Autowired
     EntityManager entities;

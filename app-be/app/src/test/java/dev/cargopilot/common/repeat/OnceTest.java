@@ -3,6 +3,7 @@ package dev.cargopilot.common.repeat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.RunningApplication;
+import dev.cargopilot.common.repeat.adapter.persistence.CallStores;
 import dev.cargopilot.common.tenancy.TenantContext;
 import java.nio.charset.StandardCharsets;
 import java.util.List;

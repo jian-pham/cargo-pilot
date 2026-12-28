@@ -1,5 +1,6 @@
 package dev.cargopilot.common.history;
 
+import dev.cargopilot.common.history.port.ScreenCodes;
 import dev.cargopilot.common.security.TokenClaims;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;

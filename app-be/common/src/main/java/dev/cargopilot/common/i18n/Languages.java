@@ -40,7 +40,7 @@ public record Languages(String defaultCode, List<Language> supported) {
         return find(locale.getLanguage()).orElseGet(this::defaultLanguage);
     }
 
-    List<Locale> locales() {
+    public List<Locale> locales() {
         return supported.stream().map(Language::locale).toList();
     }
 

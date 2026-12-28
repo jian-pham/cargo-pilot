@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 
 @SpringBootApplication
 public class EdiApplication {
-    static final String QUEUE = "edi.outbound";
+    public static final String QUEUE = "edi.outbound";
     static final String DEAD_LETTERS = "edi.outbound.dead";
 
     public static void main(String[] args) {

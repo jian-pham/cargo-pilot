@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.common.saving.RuledRecords;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.platform.config.ChoiceListDeclarations;
-import dev.cargopilot.platform.config.SettingDeclarations;
+import dev.cargopilot.platform.domain.model.ChoiceListDeclarations;
+import dev.cargopilot.platform.domain.model.SettingDeclarations;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

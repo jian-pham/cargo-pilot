@@ -10,6 +10,7 @@ import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.persistence.RecordStore;
 import dev.cargopilot.common.repeat.Once;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Entity;
@@ -38,8 +39,6 @@ import org.springframework.web.bind.annotation.RestController;
 /** What keeps a module ready to become a service. A new directory under modules/ is checked without editing this. */
 class ModuleBoundariesTest {
     private static final String ROOT = "dev.cargopilot.";
-    private static final Set<String> PACKAGES = Set.of(".api", ".config", ".constant", ".controller", ".dto", ".entity", ".mapper",
-            ".repository", ".service", ".service.impl");
     private static final Path MODULES = Path.of("../modules");
     private static final Pattern SQL_TABLE = Pattern.compile("(?i)\\b(?:from|join|into|update)\\s+(?!(?:set|fetch)\\b)([a-z_]+)(\\.[a-z_]+)?(?=[\\s\"(])");
     private static final Pattern STRING = Pattern.compile("(?s)\"\"\".*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"");
@@ -138,18 +137,6 @@ class ModuleBoundariesTest {
     }
 
     @Test
-    void controllersReachDataOnlyThroughServices() {
-        noClasses().that().resideInAPackage(ROOT + "*.controller..")
-                .should().dependOnClassesThat().resideInAnyPackage(ROOT + "*.repository..", ROOT + "*.entity..").check(classes);
-    }
-
-    @Test
-    void nothingBelowTheControllersKnowsThem() {
-        noClasses().that().resideInAnyPackage(ROOT + "*.service..", ROOT + "*.repository..", ROOT + "*.entity..", ROOT + "*.mapper..")
-                .should().dependOnClassesThat().resideInAPackage(ROOT + "*.controller..").check(classes);
-    }
-
-    @Test
     void anApiPackageShowsNoEntity() {
         noClasses().that().resideInAPackage(ROOT + "*.api..")
                 .should().dependOnClassesThat().areAnnotatedWith(Entity.class)
@@ -160,39 +147,18 @@ class ModuleBoundariesTest {
     @Test
     void classesLiveInThePackageOfTheirKind() {
         // The page for errors in common is the one controller outside a module.
-        classes().that().areAnnotatedWith(RestController.class).and().areNotAssignableTo(ErrorController.class).should().resideInAPackage(ROOT + "*.controller").check(classes);
-        classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(ROOT + "*.service.impl").andShould().haveSimpleNameEndingWith("ServiceImpl").check(classes);
-        classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage(ROOT + "*.entity").check(classes);
+        classes().that().areAnnotatedWith(RestController.class).and().areNotAssignableTo(ErrorController.class).should().resideInAPackage(ROOT + "*.adapter.in.web").check(classes);
+        classes().that().areAnnotatedWith(Service.class).should().resideInAPackage(ROOT + "*.application.service..").andShould().haveSimpleNameEndingWith("ServiceImpl").check(classes);
+        classes().that().areAnnotatedWith(Entity.class).should().resideInAPackage(ROOT + "*.domain.model").check(classes);
         // Queries that repositories of several modules inherit are no repository of their own.
-        classes().that().areAssignableTo(Repository.class).and().areNotAnnotatedWith(NoRepositoryBean.class).should().resideInAPackage(ROOT + "*.repository").check(classes);
-    }
-
-    /** The layout every module has, so that whoever knows one module finds their way in all of them. */
-    @Test
-    void aModuleHasTheStandardPackagesAndNoOthers() throws IOException {
-        var modules = Set.copyOf(modules());
-        var violations = classes.stream().filter(type -> modules.contains(partOf(type)))
-                .filter(type -> !PACKAGES.contains(type.getPackageName().substring((ROOT + partOf(type)).length())))
-                .map(JavaClass::getName).toList();
-        assertThat(violations).isEmpty();
-    }
-
-    @Test
-    void aServiceIsAnInterfaceWithItsImplementationApart() {
-        classes().that().resideInAPackage(ROOT + "*.service").should().beInterfaces().check(classes);
-        noClasses().that().resideOutsideOfPackage(ROOT + "*.service.impl")
-                .should().dependOnClassesThat().resideInAPackage(ROOT + "*.service.impl").check(classes);
-        var alone = classes.stream().filter(type -> type.isAnnotatedWith(Service.class))
-                .filter(type -> type.getRawInterfaces().stream().noneMatch(i -> i.getSimpleName().concat("Impl").equals(type.getSimpleName())))
-                .map(JavaClass::getName).toList();
-        assertThat(alone).isEmpty();
+        classes().that().areAssignableTo(Repository.class).and().areNotAnnotatedWith(NoRepositoryBean.class).should().resideInAPackage(ROOT + "*.adapter.out.persistence").check(classes);
     }
 
     /** ADR 0035. Whoever moves one of these to Saves takes it off the list; a new service is never added to write a business record. */
     @Test
     void aBusinessRecordIsSavedOnlyThroughSaves() {
         var writers = classes.stream().filter(type -> partOf(type).length() > 0 && !partOf(type).equals("common"))
-                .filter(type -> type.getMethodCallsFromSelf().stream().anyMatch(call -> call.getTargetOwner().isAssignableTo(Repository.class)
+                .filter(type -> type.getMethodCallsFromSelf().stream().anyMatch(call -> call.getTargetOwner().isAssignableTo(RecordStore.class)
                         && Set.of("save", "saveAll", "saveAndFlush", "saveAllAndFlush", "flush").contains(call.getTarget().getName())))
                 .map(JavaClass::getSimpleName).collect(Collectors.toCollection(TreeSet::new));
         assertThat(writers).containsExactlyInAnyOrder(

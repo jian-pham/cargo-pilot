@@ -1,5 +1,6 @@
 package dev.cargopilot.common.history;
 
+import dev.cargopilot.common.history.adapter.persistence.RecordRef;
 import dev.cargopilot.common.persistence.BaseEntity;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class ActivityLog {
     /** How the call ended. */
-    record Result(int status, String errorCode, long millis, String clientAddress) {}
+    public record Result(int status, String errorCode, long millis, String clientAddress) {}
 
     private final JdbcClient jdbc;
 
@@ -37,7 +38,7 @@ public class ActivityLog {
     }
 
     /** The row of a call, once it is answered. */
-    void add(CurrentCall call, Instant start, Result result) {
+    public void add(CurrentCall call, Instant start, Result result) {
         insert(call, start, call.action(), call.record(result.status() < 400), result);
     }
 

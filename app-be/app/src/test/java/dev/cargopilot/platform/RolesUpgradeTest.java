@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.catalog.TestDatabases;
-import dev.cargopilot.common.tenancy.SchemaMigrations;
 import dev.cargopilot.common.tenancy.TenantContext;
+import dev.cargopilot.common.tenancy.adapter.persistence.SchemaMigrations;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;

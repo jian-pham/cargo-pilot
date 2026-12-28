@@ -6,16 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.cargopilot.RunningApplication;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.persistence.RecordStore;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.master.entity.TradePartner;
-import dev.cargopilot.master.repository.TradePartnerRepository;
+import dev.cargopilot.master.application.port.out.TradePartnerStore;
+import dev.cargopilot.master.domain.model.TradePartner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -26,7 +26,7 @@ class SavesTest extends RunningApplication {
     Saves saves;
 
     @Autowired
-    TradePartnerRepository partners;
+    TradePartnerStore partners;
 
     @Autowired
     JdbcClient jdbc;
@@ -46,7 +46,7 @@ class SavesTest extends RunningApplication {
         }
 
         @Override
-        public JpaRepository<TradePartner, Long> repository() {
+        public RecordStore<TradePartner, Long> repository() {
             return partners;
         }
 

@@ -2,6 +2,8 @@ package dev.cargopilot.common.signin;
 
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.history.CurrentCall;
+import dev.cargopilot.common.signin.port.AccountStore;
+import dev.cargopilot.common.signin.port.SessionTokenStore;
 import dev.cargopilot.common.tenancy.TenantContext;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -46,8 +48,8 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
         T create(String tokenHash, UUID familyId, A user, Instant expiresAt);
     }
 
-    private final AccountRepository<A> accounts;
-    private final SessionTokenRepository<T> tokens;
+    private final AccountStore<A> accounts;
+    private final SessionTokenStore<T> tokens;
     private final TokenFactory<A, T> factory;
     private final Consumer<Collection<UUID>> revocations;
     private final PasswordEncoder passwords;
@@ -57,7 +59,7 @@ public class SignIn<A extends Account, T extends SessionToken<A>> {
     private final SecureRandom random = new SecureRandom();
 
     /** @param revocations stops the access tokens already issued for these sessions */
-    public SignIn(AccountRepository<A> accounts, SessionTokenRepository<T> tokens, TokenFactory<A, T> factory,
+    public SignIn(AccountStore<A> accounts, SessionTokenStore<T> tokens, TokenFactory<A, T> factory,
             Consumer<Collection<UUID>> revocations, PasswordEncoder passwords, AuditorAware<String> auditor, Duration refreshTtl) {
         this.accounts = accounts;
         this.tokens = tokens;

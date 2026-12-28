@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.nimbusds.jwt.SignedJWT;
 import dev.cargopilot.RunningApplication;
-import dev.cargopilot.catalog.service.AdministratorService;
+import dev.cargopilot.catalog.application.port.in.AdministratorService;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;

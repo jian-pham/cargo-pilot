@@ -56,7 +56,7 @@ public enum CommonError implements ErrorCode {
     }
 
     /** The reason for a status that Spring or the server chose. */
-    static CommonError ofStatus(int status) {
+    public static CommonError ofStatus(int status) {
         for (CommonError error : values()) {
             if (error.status == status && status != 400) {
                 return error;

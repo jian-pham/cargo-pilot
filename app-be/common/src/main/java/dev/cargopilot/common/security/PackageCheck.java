@@ -3,7 +3,7 @@ package dev.cargopilot.common.security;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.tenancy.PackageUse;
-import dev.cargopilot.common.tenancy.TenantPackages;
+import dev.cargopilot.common.tenancy.port.TenantPackages;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
@@ -12,15 +12,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class PackageCheck {
     /** Caught by the handler of refusals, which answers with the code. */
-    static class RefusedException extends AccessDeniedException {
+    public static class RefusedException extends AccessDeniedException {
         private final transient CommonError error;
 
-        RefusedException(CommonError error, String detail) {
+        public RefusedException(CommonError error, String detail) {
             super(detail);
             this.error = error;
         }
 
-        CommonError error() {
+        public CommonError error() {
             return error;
         }
     }
@@ -60,7 +60,7 @@ public class PackageCheck {
     }
 
     /** @throws RefusedException when the program is off or the package does not allow the call */
-    void require(String tenant, AccessRule rule) {
+    public void require(String tenant, AccessRule rule) {
         if (!rule.belongsToProgram()) {
             return;
         }

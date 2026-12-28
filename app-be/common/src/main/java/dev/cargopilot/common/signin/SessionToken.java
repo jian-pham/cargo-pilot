@@ -2,6 +2,7 @@ package dev.cargopilot.common.signin;
 
 import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.signin.port.SessionTokenStore;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
 import java.util.UUID;
@@ -45,7 +46,7 @@ public abstract class SessionToken<A extends Account> extends BaseEntity {
         return !revoked && !expired;
     }
 
-    /** Only for a token read with SessionTokenRepository.findForUpdate. */
+    /** Only for a token read with SessionTokenStore.findForUpdate. */
     void spend() {
         spentAt = Instant.now();
     }

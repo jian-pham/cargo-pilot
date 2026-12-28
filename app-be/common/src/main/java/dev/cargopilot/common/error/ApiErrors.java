@@ -36,7 +36,7 @@ public class ApiErrors {
         return of(request, error.status(), error, detail, List.of());
     }
 
-    ApiError of(HttpServletRequest request, int status, ErrorCode error, String detail, List<FieldError> fields, Object... values) {
+    public ApiError of(HttpServletRequest request, int status, ErrorCode error, String detail, List<FieldError> fields, Object... values) {
         request.setAttribute(CODE, error.code());
         Locale locale = locales.resolveLocale(request);
         return new ApiError(status, error.code(), messages.getMessage(error.messageKey(), values, locale), detail,

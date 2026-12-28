@@ -3,7 +3,7 @@ package dev.cargopilot.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.cargopilot.RunningApplication;
-import dev.cargopilot.catalog.dto.DatabaseConnection;
+import dev.cargopilot.catalog.application.dto.tenant.DatabaseConnection;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpRequest;

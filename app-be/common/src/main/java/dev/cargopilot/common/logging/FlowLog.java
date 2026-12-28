@@ -1,6 +1,8 @@
 package dev.cargopilot.common.logging;
 
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.logging.adapter.web.RequestLogFilter;
+import dev.cargopilot.common.logging.config.LoggingProperties;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -34,12 +36,12 @@ class FlowLog {
         this.properties = properties;
     }
 
-    @Around("execution(* dev.cargopilot.*.controller..*.*(..))")
+    @Around("execution(* dev.cargopilot.*.adapter.in.web..*.*(..))")
     Object controller(ProceedingJoinPoint call) throws Throwable {
         return follow("controller", call.getTarget().getClass(), call);
     }
 
-    @Around("execution(* dev.cargopilot.*.service.impl..*.*(..))")
+    @Around("execution(* dev.cargopilot.*.application.service..*.*(..))")
     Object service(ProceedingJoinPoint call) throws Throwable {
         return follow("service", call.getTarget().getClass(), call);
     }

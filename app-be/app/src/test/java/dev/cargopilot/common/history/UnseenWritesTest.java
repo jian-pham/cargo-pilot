@@ -6,6 +6,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import dev.cargopilot.common.history.adapter.persistence.HistoryMonths;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Modifying;

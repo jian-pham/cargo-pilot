@@ -2,7 +2,7 @@ package dev.cargopilot.catalog;
 
 import static dev.cargopilot.RunningApplication.DB;
 
-import dev.cargopilot.catalog.dto.DatabaseConnection;
+import dev.cargopilot.catalog.application.dto.tenant.DatabaseConnection;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;

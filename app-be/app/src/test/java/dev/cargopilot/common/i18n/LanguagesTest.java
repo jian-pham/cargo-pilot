@@ -3,6 +3,7 @@ package dev.cargopilot.common.i18n;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.cargopilot.common.i18n.config.ModuleMessageSource;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;

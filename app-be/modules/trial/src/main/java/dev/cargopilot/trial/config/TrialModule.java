@@ -2,7 +2,7 @@ package dev.cargopilot.trial.config;
 
 import dev.cargopilot.common.logic.ModuleLogic;
 import dev.cargopilot.common.tenancy.ModuleSchema;
-import dev.cargopilot.trial.constant.BillLogic;
+import dev.cargopilot.trial.domain.model.BillLogic;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

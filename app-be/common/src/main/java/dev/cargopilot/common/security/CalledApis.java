@@ -1,6 +1,7 @@
 package dev.cargopilot.common.security;
 
 import dev.cargopilot.common.history.ActivityAction;
+import dev.cargopilot.common.security.config.SecurityConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Optional;

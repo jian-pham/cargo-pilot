@@ -16,8 +16,8 @@ import dev.cargopilot.common.rules.RuleAction;
 import dev.cargopilot.common.rules.RuleState;
 import dev.cargopilot.common.settings.CompanySettings;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.master.entity.TradePartner;
-import dev.cargopilot.master.repository.TradePartnerRepository;
+import dev.cargopilot.master.application.port.out.TradePartnerStore;
+import dev.cargopilot.master.domain.model.TradePartner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +39,7 @@ class SaveTableTest extends RunningApplication {
     Saves saves;
 
     @Autowired
-    TradePartnerRepository partners;
+    TradePartnerStore partners;
 
     @Autowired
     JdbcClient jdbc;
@@ -61,7 +61,7 @@ class SaveTableTest extends RunningApplication {
         }
 
         @Override
-        public TradePartnerRepository repository() {
+        public TradePartnerStore repository() {
             return partners;
         }
 

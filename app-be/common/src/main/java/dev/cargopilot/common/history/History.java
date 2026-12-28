@@ -1,5 +1,7 @@
 package dev.cargopilot.common.history;
 
+import dev.cargopilot.common.history.adapter.persistence.HistoryValues;
+import dev.cargopilot.common.history.adapter.persistence.RecordRef;
 import dev.cargopilot.common.paging.PageQuery;
 import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.persistence.BaseEntity;

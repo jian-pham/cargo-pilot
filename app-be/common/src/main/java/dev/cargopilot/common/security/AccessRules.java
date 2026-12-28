@@ -15,10 +15,10 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /** The rules of every module. Which role has which permission is not here: tenants decide that in their database. */
-record AccessRules(List<AccessRule> rules) {
+public record AccessRules(List<AccessRule> rules) {
     private static final String FILES = "classpath*:access-rules/*.yml";
 
-    AccessRules {
+    public AccessRules {
         var seen = new TreeSet<String>();
         for (AccessRule rule : rules) {
             if (!seen.add(rule.key())) {
@@ -27,7 +27,7 @@ record AccessRules(List<AccessRule> rules) {
         }
     }
 
-    static AccessRules load() {
+    public static AccessRules load() {
         try {
             var rules = new ArrayList<AccessRule>();
             for (Resource file : new PathMatchingResourcePatternResolver().getResources(FILES)) {
@@ -46,7 +46,7 @@ record AccessRules(List<AccessRule> rules) {
     }
 
     /** Fails unless the rules and the APIs of the application are exactly the same set. */
-    void mustMatch(Set<String> apis) {
+    public void mustMatch(Set<String> apis) {
         var named = rules.stream().map(AccessRule::key).collect(Collectors.toCollection(TreeSet::new));
         var unnamed = new TreeSet<>(apis);
         unnamed.removeAll(named);

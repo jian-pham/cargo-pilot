@@ -1,5 +1,7 @@
 package dev.cargopilot.common.history;
 
+import dev.cargopilot.common.history.adapter.persistence.RecordRef;
+import dev.cargopilot.common.history.adapter.web.ActivityFilter;
 import dev.cargopilot.common.security.CalledApis;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,7 +17,7 @@ public final class CurrentCall {
     private static final Set<String> READING = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
     /** Work without a user is recorded under this name, as the columns of BaseEntity do. */
-    static final String SYSTEM = "system";
+    public static final String SYSTEM = "system";
 
     private final String method;
     private final CalledApis.Api api;
@@ -32,17 +34,17 @@ public final class CurrentCall {
         this.api = api;
     }
 
-    static CurrentCall open(String method, CalledApis.Api api) {
+    public static CurrentCall open(String method, CalledApis.Api api) {
         var call = new CurrentCall(method, api);
         CURRENT.set(call);
         return call;
     }
 
-    static void close() {
+    public static void close() {
         CURRENT.remove();
     }
 
-    static CurrentCall get() {
+    public static CurrentCall get() {
         return CURRENT.get();
     }
 
@@ -58,7 +60,7 @@ public final class CurrentCall {
     }
 
     /** What the caller did, or null for one who only reads. */
-    ActivityAction action() {
+    public ActivityAction action() {
         if (api != null && api.action() != null) {
             return api.action();
         }
@@ -66,7 +68,7 @@ public final class CurrentCall {
     }
 
     /** Only what users of a company do. What system administrators do is in the log of the catalog. */
-    boolean isRecorded() {
+    public boolean isRecorded() {
         return tenant != null && action() != null && action() != ActivityAction.NOT_RECORDED && (api == null || !api.ofSystem());
     }
 
@@ -74,7 +76,7 @@ public final class CurrentCall {
         this.screen = screen;
     }
 
-    void changed(RecordRef record) {
+    public void changed(RecordRef record) {
         changed.add(record);
     }
 
@@ -88,32 +90,32 @@ public final class CurrentCall {
         return new RecordRef(null, null, id, api == null ? null : api.recordCode());
     }
 
-    String tenant() {
+    public String tenant() {
         return tenant;
     }
 
-    String loginId() {
+    public String loginId() {
         return loginId;
     }
 
-    String userName() {
+    public String userName() {
         return userName;
     }
 
-    String office() {
+    public String office() {
         return office;
     }
 
-    String screen() {
+    public String screen() {
         return screen;
     }
 
-    String method() {
+    public String method() {
         return method;
     }
 
     /** Null when no rule names the address. It is not written down then: anything can stand in it. */
-    String path() {
+    public String path() {
         return api == null ? null : api.path();
     }
 }

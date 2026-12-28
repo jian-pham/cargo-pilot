@@ -2,6 +2,7 @@ package dev.cargopilot.common.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.cargopilot.common.error.adapter.web.ApiExceptionHandler;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import jakarta.validation.ConstraintViolationException;
 import java.sql.SQLException;

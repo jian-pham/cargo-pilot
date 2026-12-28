@@ -1,9 +1,9 @@
 package dev.cargopilot.catalog.config;
 
-import dev.cargopilot.catalog.entity.SystemAccount;
-import dev.cargopilot.catalog.entity.SystemRefreshToken;
-import dev.cargopilot.catalog.repository.SystemAccountRepository;
-import dev.cargopilot.catalog.repository.SystemRefreshTokenRepository;
+import dev.cargopilot.catalog.application.port.out.SystemAccountStore;
+import dev.cargopilot.catalog.application.port.out.SystemRefreshTokenStore;
+import dev.cargopilot.catalog.domain.model.SystemAccount;
+import dev.cargopilot.catalog.domain.model.SystemRefreshToken;
 import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.platform.api.RevocationService;
 import java.time.Duration;
@@ -20,7 +20,7 @@ class SystemSignInConfig {
     record SystemSignInProperties(Duration refreshTtl) {}
 
     @Bean
-    SignIn<SystemAccount, SystemRefreshToken> systemSignIn(SystemAccountRepository accounts, SystemRefreshTokenRepository tokens,
+    SignIn<SystemAccount, SystemRefreshToken> systemSignIn(SystemAccountStore accounts, SystemRefreshTokenStore tokens,
             RevocationService revocations, PasswordEncoder passwords, AuditorAware<String> auditor, SystemSignInProperties properties) {
         return new SignIn<>(accounts, tokens, SystemRefreshToken::new, revocations::revoke, passwords, auditor, properties.refreshTtl());
     }

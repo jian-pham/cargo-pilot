@@ -3,12 +3,13 @@ package dev.cargopilot.common.signin;
 import dev.cargopilot.common.history.NotInHistory;
 import dev.cargopilot.common.history.RecordCode;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.signin.port.AccountStore;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
 import org.hibernate.annotations.Formula;
 
 /**
- * Somebody who signs in with a password. Failure count and lock have no setters: AccountRepository changes them in one
+ * Somebody who signs in with a password. Failure count and lock have no setters: AccountStore changes them in one
  * statement, so none is lost. Change anything else only on an account read with a lock. What only this package needs is
  * protected and not private to it: the proxies of Hibernate live in the package of the entity and would answer null.
  */
