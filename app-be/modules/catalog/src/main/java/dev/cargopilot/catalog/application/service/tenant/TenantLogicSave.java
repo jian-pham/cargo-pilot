@@ -37,12 +37,12 @@ class TenantLogicSave implements SaveSteps<Void, LogicChange, Tenant> {
 
     @Override
     public Object remember(Tenant tenant) {
-        return AuditTrail.LogicFacts.of(tenant.getLogic());
+        return LogicFacts.of(tenant.getLogic());
     }
 
     @Override
     public Tenant create(Void nothing) {
-        throw new UnsupportedOperationException("TenantServiceImpl makes tenants");
+        throw new UnsupportedOperationException("TenantRegistration makes tenants");
     }
 
     /** What is wrong is refused here, because it cannot be put into the record. All of it at once. */
@@ -59,8 +59,8 @@ class TenantLogicSave implements SaveSteps<Void, LogicChange, Tenant> {
 
     @Override
     public void after(Saving<Tenant> saving) {
-        var before = saving.stored(AuditTrail.LogicFacts.class);
-        var after = AuditTrail.LogicFacts.of(saving.record().getLogic());
+        var before = saving.stored(LogicFacts.class);
+        var after = LogicFacts.of(saving.record().getLogic());
         if (!after.equals(before)) {
             audit.add(AuditAction.CHANGE_LOGIC, saving.record().getCode(), before, after);
         }

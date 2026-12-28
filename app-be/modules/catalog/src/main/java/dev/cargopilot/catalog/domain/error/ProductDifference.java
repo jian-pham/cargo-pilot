@@ -1,4 +1,4 @@
-package dev.cargopilot.catalog.adapter.out.tenantdb;
+package dev.cargopilot.catalog.domain.error;
 
 import dev.cargopilot.platform.api.ProductMenuService.Product;
 import dev.cargopilot.platform.api.ProgramButton;

@@ -32,7 +32,7 @@ class CustomerStateSave implements SaveSteps<Void, CustomerState, Customer> {
 
     @Override
     public Object remember(Customer customer) {
-        return AuditTrail.CustomerFacts.of(customer);
+        return CustomerFacts.of(customer);
     }
 
     @Override
@@ -51,7 +51,7 @@ class CustomerStateSave implements SaveSteps<Void, CustomerState, Customer> {
 
     @Override
     public void after(Saving<Customer> saving) {
-        audit.add(saving.record().isActive() ? AuditAction.ACTIVATE_CUSTOMER : AuditAction.SUSPEND_CUSTOMER, null, saving.stored(AuditTrail.CustomerFacts.class),
-                AuditTrail.CustomerFacts.of(saving.record()));
+        audit.add(saving.record().isActive() ? AuditAction.ACTIVATE_CUSTOMER : AuditAction.SUSPEND_CUSTOMER, null, saving.stored(CustomerFacts.class),
+                CustomerFacts.of(saving.record()));
     }
 }

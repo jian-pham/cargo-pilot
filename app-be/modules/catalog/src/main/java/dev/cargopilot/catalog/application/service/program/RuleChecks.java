@@ -64,19 +64,11 @@ class RuleChecks {
         if (rule.state() == null) {
             wrong.add(FieldError.of(row + ".state", FieldError.MISSING));
         }
-        if (rule.companies() != null) {
-            var known = had == null || had.companies() == null ? List.<String>of() : had.companies();
-            if (rule.companies().isEmpty()) {
-                wrong.add(FieldError.of(row + ".companies", NOT_EMPTY));
-            } else if (!rule.companies().stream().allMatch(code -> companies.contains(code) || known.contains(code))) {
-                wrong.add(FieldError.of(row + ".companies", FieldError.INVALID));
-            }
-        }
+        var ofCompanies = companies(row, rule, had, companies, wrong);
         boolean stays = had != null && had.action() == rule.action() && had.field().equals(rule.field()) && had.conditions().equals(rule.conditions());
         if (!stays) {
             checkConditions(row, rule, fields, wrong);
         }
-        var companiesInOrder = rule.companies() == null ? null : rule.companies().stream().distinct().sorted().toList();
         if (rule.action() == null) {
             wrong.add(FieldError.of(row + ".action", FieldError.MISSING));
             return rule;
@@ -86,13 +78,27 @@ class RuleChecks {
             if (!(stays && value != null && value.equals(had.value()))) {
                 checkValue(row, rule.field(), value, fields, wrong);
             }
-            return new Rule(id, name, rule.state(), companiesInOrder, rule.conditions(), rule.action(), rule.field(), value, null, null);
+            return new Rule(id, name, rule.state(), ofCompanies, rule.conditions(), rule.action(), rule.field(), value, null, null);
         }
         if (!stays && fields.find(rule.field()).isEmpty()) {
             wrong.add(FieldError.of(row + ".field", FieldError.INVALID));
         }
-        return new Rule(id, name, rule.state(), companiesInOrder, rule.conditions(), rule.action(), rule.field(), null,
+        return new Rule(id, name, rule.state(), ofCompanies, rule.conditions(), rule.action(), rule.field(), null,
                 text(row + ".message", rule.message(), MOST_LETTERS_OF_MESSAGE, wrong), messages(row, rule.messages(), wrong));
+    }
+
+    /** In one order, or null for all. One that the stored rule names may stay, also when the company is gone. */
+    private static List<String> companies(String row, Rule rule, Rule had, Set<String> companies, List<FieldError> wrong) {
+        if (rule.companies() == null) {
+            return null;
+        }
+        var known = had == null || had.companies() == null ? List.<String>of() : had.companies();
+        if (rule.companies().isEmpty()) {
+            wrong.add(FieldError.of(row + ".companies", NOT_EMPTY));
+        } else if (!rule.companies().stream().allMatch(code -> companies.contains(code) || known.contains(code))) {
+            wrong.add(FieldError.of(row + ".companies", FieldError.INVALID));
+        }
+        return rule.companies().stream().distinct().sorted().toList();
     }
 
     /** One that refuses or warns without a condition would stop every save. */

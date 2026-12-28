@@ -71,9 +71,9 @@ class StartingRoleServiceImpl implements StartingRoleService {
         }
         var wanted = new HashSet<>(body.controls());
         body.controls().stream().map(ProgramButton::openingOf).filter(all::containsKey).forEach(wanted::add);
-        var before = AuditTrail.StartingRights.of(role);
+        var before = StartingRightsFacts.of(role);
         role.allowOnly(wanted.stream().map(button -> new StartingControl(all.get(button).programCode(), button)).toList());
-        var after = AuditTrail.StartingRights.of(role);
+        var after = StartingRightsFacts.of(role);
         if (!after.equals(before)) {
             audit.add(AuditAction.CHANGE_STARTING_ROLE, null, before, after);
         }

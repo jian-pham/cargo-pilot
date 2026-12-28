@@ -1,0 +1,97 @@
+package dev.cargopilot.catalog.application.service.program;
+
+import dev.cargopilot.catalog.application.dto.program.ProgramChange;
+import dev.cargopilot.catalog.application.port.out.ProgramVersions;
+import dev.cargopilot.catalog.application.port.out.SoldControlStore;
+import dev.cargopilot.catalog.application.port.out.SoldProgramStore;
+import dev.cargopilot.catalog.application.service.audit.AuditTrail;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
+import dev.cargopilot.catalog.domain.error.CatalogError;
+import dev.cargopilot.catalog.domain.model.AuditAction;
+import dev.cargopilot.catalog.domain.model.Program;
+import dev.cargopilot.common.error.CommonError;
+import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.platform.api.MenuLayer;
+import org.springframework.stereotype.Component;
+
+/** Changes one program that the catalog has already. Used inside a transaction. */
+@Component
+class ProgramEdits {
+    private final SoldProgramStore programs;
+    private final SoldControlStore controls;
+    private final OwnButtons buttons;
+    private final ProgramCodes codes;
+    private final ProgramRenames renames;
+    private final ProgramVersions versions;
+    private final CatalogReload reload;
+    private final AuditTrail audit;
+
+    ProgramEdits(SoldProgramStore programs, SoldControlStore controls, OwnButtons buttons, ProgramCodes codes, ProgramRenames renames, ProgramVersions versions,
+            CatalogReload reload, AuditTrail audit) {
+        this.programs = programs;
+        this.controls = controls;
+        this.buttons = buttons;
+        this.codes = codes;
+        this.renames = renames;
+        this.versions = versions;
+        this.reload = reload;
+        this.audit = audit;
+    }
+
+    /** Writes nothing. */
+    void check(Program program, ProgramChange body) {
+        String code = program.getCode();
+        MenuLayer.name(body.name());
+        if (Boolean.FALSE.equals(body.active()) && program.isFixed()) {
+            throw Problem.of(CommonError.MENU_NEEDED, code + " cannot be turned off: a company needs it to manage itself");
+        }
+        if (body.controls() != null && !program.isOwn()) {
+            throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "the buttons of " + code + " come with a release");
+        }
+        if (codes.renames(program, body.newCode())) {
+            // Packages know it by its id, so it may be in some.
+            codes.requireGroup("newCode", body.newCode());
+        }
+    }
+
+    void apply(Program program, ProgramChange body) {
+        check(program, body);
+        var before = factsOf(program);
+        int version = program.getVersion();
+        setValues(program, body);
+        // Flushed here so that the answer carries the new version.
+        programs.flush();
+        if (body.controls() != null) {
+            buttons.replace(program.getCode(), body.controls());
+        }
+        var after = factsOf(program);
+        if (!after.equals(before)) {
+            if (program.getVersion() == version) {
+                versions.increase(program);
+            }
+            audit.add(AuditAction.CHANGE_PROGRAM, null, before, after);
+            reload.loadAfterCommit();
+        }
+    }
+
+    private void setValues(Program program, ProgramChange body) {
+        if (codes.renames(program, body.newCode())) {
+            renames.rename(program, body.newCode());
+        } else if (body.newCode() != null) {
+            program.setAlias(body.newCode());
+        }
+        if (body.name() != null) {
+            program.setName(MenuLayer.name(body.name()));
+        }
+        if (body.active() != null) {
+            program.setActive(body.active());
+        }
+        if (body.url() != null) {
+            program.setUrl(body.url());
+        }
+    }
+
+    private ProgramFacts factsOf(Program program) {
+        return ProgramFacts.of(program, controls.findByProgramCodeOrderBySortOrderAscIdAsc(program.getCode()));
+    }
+}

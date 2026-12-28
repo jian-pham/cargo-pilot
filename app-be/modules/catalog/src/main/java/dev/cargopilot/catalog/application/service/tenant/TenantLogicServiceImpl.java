@@ -5,7 +5,7 @@ import dev.cargopilot.catalog.application.dto.tenant.TenantLogicResponse;
 import dev.cargopilot.catalog.application.port.in.TenantLogicService;
 import dev.cargopilot.catalog.application.port.out.SoldProgramStore;
 import dev.cargopilot.catalog.application.port.out.TenantStore;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
 import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.Program;
 import dev.cargopilot.catalog.domain.model.Tenant;
@@ -26,15 +26,15 @@ class TenantLogicServiceImpl implements TenantLogicService {
     private final LogicOptions options;
     private final Saves saves;
     private final TenantLogicSave steps;
-    private final CatalogCopy copy;
+    private final CatalogReload reload;
 
-    TenantLogicServiceImpl(TenantStore tenants, SoldProgramStore programs, LogicOptions options, Saves saves, TenantLogicSave steps, CatalogCopy copy) {
+    TenantLogicServiceImpl(TenantStore tenants, SoldProgramStore programs, LogicOptions options, Saves saves, TenantLogicSave steps, CatalogReload reload) {
         this.tenants = tenants;
         this.programs = programs;
         this.options = options;
         this.saves = saves;
         this.steps = steps;
-        this.copy = copy;
+        this.reload = reload;
     }
 
     @Override
@@ -46,7 +46,7 @@ class TenantLogicServiceImpl implements TenantLogicService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public TenantLogicResponse change(String code, LogicChange body, Locale locale) {
         var tenant = saves.change(steps, existing(code).getId(), body.version(), body);
-        copy.loadAfterCommit();
+        reload.loadAfterCommit();
         return answer(tenant, locale);
     }
 

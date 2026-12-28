@@ -2,7 +2,7 @@ package dev.cargopilot.catalog.application.service.setting;
 
 import dev.cargopilot.catalog.application.port.in.SystemSettingService;
 import dev.cargopilot.catalog.application.port.out.SystemSettingStore;
-import dev.cargopilot.catalog.application.service.administrator.AdministratorServiceImpl;
+import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.SystemSetting;
 import dev.cargopilot.common.settings.OwnSettings;
 import java.util.Map;
@@ -15,7 +15,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 @Service
-@Transactional(transactionManager = AdministratorServiceImpl.CATALOG, readOnly = true)
+@Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, readOnly = true)
 class SystemSettingServiceImpl implements SystemSettingService {
     private static final String SHORTCUTS = "shortcuts";
     private static final String ANIMATIONS = "animations";
@@ -37,13 +37,13 @@ class SystemSettingServiceImpl implements SystemSettingService {
     }
 
     @Override
-    @Transactional(AdministratorServiceImpl.CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public void keepShortcuts(String loginId, Map<String, String> shortcuts) {
         keep(loginId, SHORTCUTS, shortcuts, new TypeReference<>() {}, Map.of());
     }
 
     @Override
-    @Transactional(AdministratorServiceImpl.CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public void keepAnimations(String loginId, boolean animations) {
         keep(loginId, ANIMATIONS, animations, new TypeReference<>() {}, true);
     }

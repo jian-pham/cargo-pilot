@@ -9,4 +9,4 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param generate development only: create the current pair when it does not exist
  */
 @ConfigurationProperties("cargopilot.catalog.keys")
-public record KeyProperties(Path directory, String currentId, boolean generate) {}
+record KeyProperties(Path directory, String currentId, boolean generate) {}

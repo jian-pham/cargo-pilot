@@ -86,7 +86,7 @@ class AdministratorSave implements TableSteps<NewAdministrator, ChangedAdministr
 
     @Override
     public Object remember(SystemAccount account) {
-        return AuditTrail.Administrator.of(account);
+        return AdministratorFacts.of(account);
     }
 
     @Override
@@ -138,7 +138,7 @@ class AdministratorSave implements TableSteps<NewAdministrator, ChangedAdministr
             signIn.endAll(saving.record());
         }
         audit.add(saving.added() ? AuditAction.CREATE_ADMINISTRATOR : AuditAction.CHANGE_ADMINISTRATOR, null,
-                saving.stored(AuditTrail.Administrator.class), AuditTrail.Administrator.of(saving.record()));
+                saving.stored(AdministratorFacts.class), AdministratorFacts.of(saving.record()));
     }
 
     private boolean isCaller(Saving<SystemAccount> saving) {
@@ -146,6 +146,6 @@ class AdministratorSave implements TableSteps<NewAdministrator, ChangedAdministr
     }
 
     private static boolean stops(Saving<SystemAccount> saving) {
-        return saving.stored(AuditTrail.Administrator.class).active() && !saving.record().isActive();
+        return saving.stored(AdministratorFacts.class).active() && !saving.record().isActive();
     }
 }

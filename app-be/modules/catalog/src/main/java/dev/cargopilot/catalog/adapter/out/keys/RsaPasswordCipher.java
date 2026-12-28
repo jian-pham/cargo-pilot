@@ -1,7 +1,6 @@
-package dev.cargopilot.catalog.application.service.tenant;
+package dev.cargopilot.catalog.adapter.out.keys;
 
-import dev.cargopilot.catalog.adapter.out.keys.DatabaseKeys;
-import dev.cargopilot.catalog.application.port.in.PasswordCipherService;
+import dev.cargopilot.catalog.application.port.out.PasswordCipher;
 import dev.cargopilot.catalog.domain.model.EncryptedPassword;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -11,17 +10,17 @@ import java.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
-@Service
-class PasswordCipherServiceImpl implements PasswordCipherService {
+@Component
+class RsaPasswordCipher implements PasswordCipher {
     /** Said in full: with the algorithm name alone, Java takes SHA-1 for MGF1, and other tools would not agree. */
     private static final OAEPParameterSpec OAEP =
             new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
 
     private final DatabaseKeys keys;
 
-    PasswordCipherServiceImpl(DatabaseKeys keys) {
+    RsaPasswordCipher(DatabaseKeys keys) {
         this.keys = keys;
     }
 

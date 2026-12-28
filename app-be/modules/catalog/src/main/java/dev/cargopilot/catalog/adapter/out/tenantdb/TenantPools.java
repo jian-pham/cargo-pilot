@@ -1,9 +1,10 @@
 package dev.cargopilot.catalog.adapter.out.tenantdb;
 
-import com.zaxxer.hikari.HikariDataSource;
-import dev.cargopilot.catalog.application.port.in.PasswordCipherService;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
-import dev.cargopilot.common.tenancy.TenantContext;
+import dev.cargopilot.catalog.application.port.in.KnownCompanies;
+import dev.cargopilot.catalog.application.port.in.ReleaseCheck;
+import dev.cargopilot.catalog.application.port.out.ServedDatabases;
+import dev.cargopilot.catalog.domain.error.DatabaseUnusableException;
+import dev.cargopilot.catalog.domain.model.TenantConnection;
 import dev.cargopilot.common.tenancy.TenantUnavailableException;
 import dev.cargopilot.common.tenancy.adapter.persistence.SchemaMigrations;
 import dev.cargopilot.common.tenancy.port.TenantRegistry;
@@ -33,29 +34,28 @@ import org.springframework.stereotype.Component;
  * served, so a request costs no catalog query and goes on while the catalog itself is down.
  */
 @Component
-public class TenantPools implements TenantRegistry {
+class TenantPools implements TenantRegistry, ServedDatabases {
     private static final Logger log = LoggerFactory.getLogger(TenantPools.class);
 
     private final Map<String, TenantPool> pools = new ConcurrentHashMap<>();
-    /** The database that this thread prepares and that nobody else may reach yet. */
-    private final ThreadLocal<Preparing> preparing = new ThreadLocal<>();
+    private final PreparedDatabase prepared = new PreparedDatabase();
     // One thread for each database: one that hangs must not hold up the others, nor the scheduler.
     private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
     private final PoolProperties properties;
-    private final PasswordCipherService cipher;
+    private final TenantDataSources sources;
     private final SchemaMigrations migrations;
-    private final CatalogCopy copy;
+    private final KnownCompanies companies;
+    private final ReleaseCheck release;
     private final ObjectProvider<ProductMenuService> products;
 
-    private record Preparing(String tenant, TenantPool pool) {}
-
     /** @param products looked up late: it reads through JPA, whose setup asks for the companies first */
-    TenantPools(PoolProperties properties, PasswordCipherService cipher, SchemaMigrations migrations, CatalogCopy copy,
+    TenantPools(PoolProperties properties, TenantDataSources sources, SchemaMigrations migrations, KnownCompanies companies, ReleaseCheck release,
             ObjectProvider<ProductMenuService> products) {
         this.properties = properties;
-        this.cipher = cipher;
+        this.sources = sources;
         this.migrations = migrations;
-        this.copy = copy;
+        this.companies = companies;
+        this.release = release;
         this.products = products;
     }
 
@@ -66,17 +66,17 @@ public class TenantPools implements TenantRegistry {
 
     @Override
     public String nameOf(String tenant) {
-        return copy.nameOf(tenant);
+        return companies.nameOf(tenant);
     }
 
     @Override
     public ZoneId zoneOf(String tenant) {
-        return copy.zoneOf(tenant);
+        return companies.zoneOf(tenant);
     }
 
     @Override
     public String currencyOf(String tenant) {
-        return copy.currencyOf(tenant);
+        return companies.currencyOf(tenant);
     }
 
     @Override
@@ -91,15 +91,14 @@ public class TenantPools implements TenantRegistry {
 
     @Override
     public Connection connect(String tenant) {
-        var mine = preparing.get();
-        var pool = mine != null && mine.tenant().equals(tenant) ? mine.pool() : pools.get(tenant);
+        var pool = prepared.of(tenant).orElseGet(() -> pools.get(tenant));
         if (pool == null) {
             throw new TenantUnavailableException(tenant, null);
         }
         return pool.connect();
     }
 
-    /** At the start: every active company at the same time, and never longer than the configured wait. */
+    @Override
     public void openAll(Collection<TenantConnection> connections) {
         connections.forEach(connection -> replace(connection.tenant(), poolFor(connection)));
         var attempts = pools.values().stream().map(pool -> CompletableFuture.runAsync(pool::tryPrepare, background)).toArray(CompletableFuture[]::new);
@@ -115,44 +114,41 @@ public class TenantPools implements TenantRegistry {
         }
     }
 
-    /**
-     * Opens and migrates a database without serving it yet. Fails with the reason, and then leaves nothing open.
-     *
-     * @param setup runs last, for this company and in this database; for everybody else nothing has changed yet
-     */
-    public TenantPool open(TenantConnection connection, Runnable setup) {
+    @Override
+    public Opened open(TenantConnection connection, Runnable setup) {
+        String tenant = connection.tenant();
         var pool = poolFor(connection);
         try {
             pool.prepare();
-            workIn(connection.tenant(), pool, setup);
-            return pool;
+            prepared.workIn(tenant, pool, setup);
         } catch (RuntimeException e) {
             pool.close();
-            throw e;
+            // The words of the driver stay in the log.
+            log.warn("The database of {} cannot be opened: {}", tenant, FailureReason.of(e));
+            throw new DatabaseUnusableException(FailureReason.kindOf(e), e);
         }
+        return new Opened() {
+            @Override
+            public void serve() {
+                replace(tenant, pool);
+            }
+
+            @Override
+            public void close() {
+                pool.close();
+            }
+        };
     }
 
-    /** Runs in this database, for this company, before anybody else can reach it. */
-    private void workIn(String tenant, TenantPool pool, Runnable work) {
-        preparing.set(new Preparing(tenant, pool));
-        try {
-            TenantContext.call(tenant, () -> {
-                work.run();
-                return null;
-            });
-        } finally {
-            preparing.remove();
-        }
-    }
-
-    public void replace(String tenant, TenantPool pool) {
+    private void replace(String tenant, TenantPool pool) {
         var previous = pools.put(tenant, pool);
         if (previous != null) {
             previous.close();
         }
     }
 
-    public void remove(String tenant) {
+    @Override
+    public void stop(String tenant) {
         var pool = pools.remove(tenant);
         if (pool != null) {
             pool.close();
@@ -167,30 +163,12 @@ public class TenantPools implements TenantRegistry {
     @PreDestroy
     void closeAll() {
         background.shutdownNow();
-        pools.keySet().forEach(this::remove);
+        pools.keySet().forEach(this::stop);
     }
 
     private TenantPool poolFor(TenantConnection connection) {
-        return new TenantPool(connection.tenant(), () -> dataSource(connection), database -> migrations.migrateTenant(connection.tenant(), database),
-                pool -> workIn(connection.tenant(), pool, () -> copy.compare(products.getObject().read())));
-    }
-
-    private HikariDataSource dataSource(TenantConnection connection) {
-        long timeout = properties.connectTimeout().toMillis();
-        long seconds = Math.max(1, properties.connectTimeout().toSeconds() - 1);
-        var pool = new HikariDataSource();
-        pool.setPoolName("tenant-" + connection.tenant());
-        pool.setJdbcUrl(connection.url());
-        pool.setUsername(connection.username());
-        pool.setPassword(cipher.decrypt(connection.password()));
-        pool.setMaximumPoolSize(connection.poolSize());
-        pool.setMinimumIdle(0);
-        pool.setIdleTimeout(properties.idleTimeout().toMillis());
-        pool.setConnectionTimeout(timeout);
-        // Shorter than the pool's own limit, so that the failure says why. loginTimeout covers a server that accepts and stays silent.
-        pool.addDataSourceProperty("connectTimeout", String.valueOf(seconds));
-        pool.addDataSourceProperty("loginTimeout", String.valueOf(seconds));
-        pool.addDataSourceProperty("tcpKeepAlive", "true");
-        return pool;
+        String tenant = connection.tenant();
+        return new TenantPool(tenant, () -> sources.of(connection), database -> migrations.migrateTenant(tenant, database),
+                pool -> prepared.workIn(tenant, pool, () -> release.compare(products.getObject().read())));
     }
 }

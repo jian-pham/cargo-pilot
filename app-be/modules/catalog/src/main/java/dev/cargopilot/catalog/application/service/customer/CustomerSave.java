@@ -34,7 +34,7 @@ class CustomerSave implements TableSteps<NewCustomer, ChangedCustomer, Customer>
 
     @Override
     public Object remember(Customer customer) {
-        return AuditTrail.CustomerFacts.of(customer);
+        return CustomerFacts.of(customer);
     }
 
     @Override
@@ -54,7 +54,7 @@ class CustomerSave implements TableSteps<NewCustomer, ChangedCustomer, Customer>
 
     @Override
     public void after(Saving<Customer> saving) {
-        audit.add(saving.added() ? AuditAction.CREATE_CUSTOMER : AuditAction.CHANGE_CUSTOMER, null, saving.stored(AuditTrail.CustomerFacts.class),
-                AuditTrail.CustomerFacts.of(saving.record()));
+        audit.add(saving.added() ? AuditAction.CREATE_CUSTOMER : AuditAction.CHANGE_CUSTOMER, null, saving.stored(CustomerFacts.class),
+                CustomerFacts.of(saving.record()));
     }
 }

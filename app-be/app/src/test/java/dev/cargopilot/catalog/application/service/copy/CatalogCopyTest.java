@@ -5,10 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.cargopilot.catalog.adapter.out.persistence.CatalogFailureAnalyzer;
-import dev.cargopilot.catalog.adapter.out.tenantdb.ProductDifference;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy.Company;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy.Period;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy.ProgramState;
+import dev.cargopilot.catalog.application.service.copy.Snapshot.ProgramState;
+import dev.cargopilot.catalog.domain.error.ProductDifference;
 import dev.cargopilot.common.tenancy.PackageUse;
 import dev.cargopilot.common.tenancy.port.TenantPackages.Subscribed;
 import dev.cargopilot.platform.api.ProductMenuService.Product;
@@ -59,7 +57,7 @@ class CatalogCopyTest {
     /** The application does not start when no company agrees with the catalog, and does when one of them does. */
     @Test
     void theStartFailsOnlyWhenEveryDatabaseDiffers() {
-        var copy = new CatalogCopy(null, null, null, null, null, null, null, null);
+        var copy = new CatalogCopy(null);
         copy.mustHaveAgreed();
         var other = new Product(List.of(), Set.of("NEW"), Set.of(new ProgramButton("NEW", "new:read")));
         assertThatThrownBy(() -> copy.compare(other)).isInstanceOf(ProductDifference.class).hasMessageContaining("NEW not in the catalog").hasMessageContaining("new:read");

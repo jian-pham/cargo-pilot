@@ -12,6 +12,7 @@ import dev.cargopilot.catalog.application.mapper.AdministratorMapper;
 import dev.cargopilot.catalog.application.port.in.AdministratorService;
 import dev.cargopilot.catalog.application.port.out.SystemAccountStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
+import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.AuditAction;
 import dev.cargopilot.catalog.domain.model.SystemAccount;
 import dev.cargopilot.catalog.domain.model.SystemRefreshToken;
@@ -31,9 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Each change is all or nothing: when the sessions of somebody cannot be ended, nothing has changed. */
 @Service
-@Transactional(transactionManager = AdministratorServiceImpl.CATALOG, readOnly = true)
-public class AdministratorServiceImpl implements AdministratorService {
-    public static final String CATALOG = "catalogTransactionManager";
+@Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, readOnly = true)
+class AdministratorServiceImpl implements AdministratorService {
     private static final Sort BY_LOGIN = Sort.by("loginId");
 
     private final SystemAccountStore accounts;
@@ -64,21 +64,21 @@ public class AdministratorServiceImpl implements AdministratorService {
     }
 
     @Override
-    @Transactional(CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public AdministratorCreated create(NewAdministrator request, String caller) {
         var steps = steps(caller, true);
         return created(saves.create(steps, request), steps.links().getFirst());
     }
 
     @Override
-    @Transactional(CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public AdministratorResponse change(long id, AdministratorChange request, String caller) {
         return mapper.toResponse(saves.change(steps(caller, true), id, request.version(),
                 new ChangedAdministrator(id, request.displayName(), request.active(), request.version())));
     }
 
     @Override
-    @Transactional(CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public AdministratorsSaved save(AdministratorChanges body, String caller) {
         var steps = steps(caller, false);
         var saved = saves.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
@@ -97,15 +97,15 @@ public class AdministratorServiceImpl implements AdministratorService {
     }
 
     @Override
-    @Transactional(CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public PasswordLinkResponse makeLink(long id) {
         var account = existing(id);
-        audit.add(AuditAction.ADMINISTRATOR_PASSWORD_LINK, null, null, AuditTrail.Administrator.of(account));
+        audit.add(AuditAction.ADMINISTRATOR_PASSWORD_LINK, null, null, AdministratorFacts.of(account));
         return link(account);
     }
 
     @Override
-    @Transactional(CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public PasswordLinkResponse letIn(String loginId) {
         var known = accounts.findByLoginId(loginId).orElse(null);
         if (known != null) {

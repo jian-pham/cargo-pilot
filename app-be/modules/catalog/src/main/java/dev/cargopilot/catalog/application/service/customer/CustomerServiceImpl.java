@@ -12,6 +12,7 @@ import dev.cargopilot.catalog.application.port.in.TenantService;
 import dev.cargopilot.catalog.application.port.out.CustomerStore;
 import dev.cargopilot.catalog.application.port.out.TenantStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
+import dev.cargopilot.catalog.application.service.tenant.StateFacts;
 import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.error.CatalogError;
 import dev.cargopilot.catalog.domain.model.AuditAction;
@@ -104,9 +105,9 @@ class CustomerServiceImpl implements CustomerService {
         var answer = tx.execute(status -> {
             var customer = inState(id, true);
             for (Tenant tenant : tenants.findByCustomerIdAndStateOrderByCode(id, TenantState.ACTIVE)) {
-                var was = AuditTrail.State.of(tenant);
+                var was = StateFacts.of(tenant);
                 tenant.suspend();
-                audit.add(AuditAction.SUSPEND, tenant.getCode(), was, AuditTrail.State.of(tenant));
+                audit.add(AuditAction.SUSPEND, tenant.getCode(), was, StateFacts.of(tenant));
                 stopped.add(tenant.getCode());
             }
             return answer(saves.change(states, id, customer.getVersion(), CustomerState.SUSPENDED));

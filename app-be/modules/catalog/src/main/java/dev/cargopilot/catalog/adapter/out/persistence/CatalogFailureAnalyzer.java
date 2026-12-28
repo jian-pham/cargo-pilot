@@ -1,6 +1,6 @@
 package dev.cargopilot.catalog.adapter.out.persistence;
 
-import dev.cargopilot.catalog.adapter.out.tenantdb.ProductDifference;
+import dev.cargopilot.catalog.domain.error.ProductDifference;
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 import org.springframework.core.NestedExceptionUtils;

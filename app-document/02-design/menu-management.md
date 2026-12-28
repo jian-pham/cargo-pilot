@@ -34,7 +34,7 @@ flowchart LR
 
 - They stand in `program` and `program_control` of the catalog, marked `own`, and always `sold`. Packages and starting roles therefore treat them like
   the others. No row about them is written into the database of a company, except the code of a button that a role was given.
-- `CatalogCopy` puts them into the menu of the product before the standard is applied. `platform` hears of them through `StandardMenu`: the tree, and
+- `ProductMenu` puts them into the menu of the product before the standard is applied. `platform` hears of them through `StandardMenu`: the tree, and
   `added`, the programs with their buttons. `Controls` in `platform` joins those with `program_control`; screens of roles, the context and the rights of a request read only that.
 - **No foreign key from `role_permission` to `program_control` any more**, because the button may be known to the catalog only. Two checks take its place: the service
   accepts only codes that `Controls` has, and a stored code that `Controls` does not have is no right. A code left behind goes when its role is saved. The key also
@@ -179,7 +179,7 @@ Approved by the owner on 2026-12-26, and built. Business: [the section of the sa
 
 | Subject | Design |
 | --- | --- |
-| Main name | Programs writes `name` of `catalog.program`, no longer `menu_setting`. `CatalogCopy` puts it on the entry of the product before the standard is applied, so the menu follows it |
+| Main name | Programs writes `name` of `catalog.program`, no longer `menu_setting`. `ProductMenu` puts it on the entry of the product before the standard is applied, so the menu follows it |
 | Names set until now | Stay in `menu_setting` and count as names of the menu. Programs then shows the main name again for a program that was renamed there |
 | Hidden at first | Every program of the product and every added one enters the tree with `hidden` true. A migration of the catalog writes `hidden` false into `menu_setting` for each program that is in the catalog then and has no value of its own there. Those of `NeededPrograms` are never hidden, as today |
 | Icon | The check that allows an `icon` for an `AREA` only goes, in `menu_setting` of both databases, and with it the refusal in `MenuLayer`. `GET /api/context` also gives the `icon` of the group and of the program. The panel draws one only where it was chosen |
@@ -206,7 +206,7 @@ Asked for by the owner on 2026-12-27, and built. This text was written with it a
 | Subject | Design |
 | --- | --- |
 | Code | A cell for every program. An added one is renamed. One whose code the product knows gets an `alias`, also a `reserved` one, so that no second line appears for it; so does an added one that takes a code which another program still has inside. Typing the own code again takes the alias away |
-| To the user | `CatalogCopy` puts the `alias` on the entry of the menu, so both menus, `GET /api/programs` and `GET /api/context` have it. The frontend shows it, searches by it and finds the page by it |
+| To the user | `ProductMenu` puts the `alias` on the entry of the menu, so both menus, `GET /api/programs` and `GET /api/context` have it. The frontend shows it, searches by it and finds the page by it |
 | Buttons | The cell only shows their names. A double click or Enter opens the side panel at "Buttons", where they are set and saved ([design](buttons.md)). `edit.open` of a column does this for any value that is more than a cell can hold |
 | URL | A cell with a link to the page on the tenants' site, in a new tab; without a URL it shows the code. Marked when this version has no page for the code (`page-ids.json`). Not a link before the row is saved. `urls()` of `StandardMenu` and `GET /api/context` carry it. The unique keys of URL and `alias` are checked at the end of the transaction, so two programs can change places in one save ([ADR 0032](decisions/0032-the-url-of-a-program.md)) |
 | Areas and groups | Only headings here. The menu of a right click leads to the standard menu, where their name, icon and place are changed |

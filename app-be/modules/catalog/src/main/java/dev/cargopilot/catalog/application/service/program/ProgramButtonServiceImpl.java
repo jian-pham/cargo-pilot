@@ -4,11 +4,12 @@ import dev.cargopilot.catalog.application.dto.program.ButtonsChange;
 import dev.cargopilot.catalog.application.dto.program.ProgramButtonsResponse;
 import dev.cargopilot.catalog.application.mapper.ProgramMapper;
 import dev.cargopilot.catalog.application.port.in.ProgramButtonService;
+import dev.cargopilot.catalog.application.port.out.ProgramVersions;
 import dev.cargopilot.catalog.application.port.out.SoldControlStore;
 import dev.cargopilot.catalog.application.port.out.SoldProgramStore;
 import dev.cargopilot.catalog.application.port.out.StartingRoleStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
 import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.error.CatalogError;
 import dev.cargopilot.catalog.domain.model.AuditAction;
@@ -17,6 +18,7 @@ import dev.cargopilot.catalog.domain.model.ProgramControl;
 import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.platform.api.ButtonValues;
 import dev.cargopilot.platform.api.MenuControl;
+import dev.cargopilot.platform.api.PageDeclaration;
 import dev.cargopilot.platform.api.ScreenButton;
 import dev.cargopilot.platform.api.ScreenButtons;
 import java.util.List;
@@ -30,6 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, readOnly = true)
 class ProgramButtonServiceImpl implements ProgramButtonService {
+    /** What the page of a program brings, for the rights that the program has now. {@code thing} is null when it has none. */
+    private record Brought(PageDeclaration page, List<MenuControl> menu, String thing, Map<String, ButtonValues> buttons) {}
+
     private final SoldProgramStore programs;
     private final SoldControlStore controls;
     private final StartingRoleStore roles;
@@ -37,12 +42,12 @@ class ProgramButtonServiceImpl implements ProgramButtonService {
     private final OwnButtons plain;
     private final ButtonRules rules;
     private final ProgramVersions versions;
-    private final CatalogCopy copy;
+    private final CatalogReload reload;
     private final AuditTrail audit;
     private final ProgramMapper mapper;
 
     ProgramButtonServiceImpl(SoldProgramStore programs, SoldControlStore controls, StartingRoleStore roles, ButtonsOfPrograms screens, OwnButtons plain,
-            ButtonRules rules, ProgramVersions versions, CatalogCopy copy, AuditTrail audit, ProgramMapper mapper) {
+            ButtonRules rules, ProgramVersions versions, CatalogReload reload, AuditTrail audit, ProgramMapper mapper) {
         this.programs = programs;
         this.controls = controls;
         this.roles = roles;
@@ -50,7 +55,7 @@ class ProgramButtonServiceImpl implements ProgramButtonService {
         this.plain = plain;
         this.rules = rules;
         this.versions = versions;
-        this.copy = copy;
+        this.reload = reload;
         this.audit = audit;
         this.mapper = mapper;
     }
@@ -68,32 +73,40 @@ class ProgramButtonServiceImpl implements ProgramButtonService {
         if (body.controls() != null && !program.isOwn()) {
             throw Problem.of(CatalogError.PROGRAM_OF_PRODUCT, "the rights of " + code + " come with a release");
         }
-        var before = AuditTrail.ProgramFacts.of(program, its(code));
+        var before = ProgramFacts.of(program, its(code));
         var had = screens.of(program, its(code));
         if (body.controls() != null) {
             plain.replace(code, body.controls());
         }
-        var menu = its(code).stream().map(ButtonsOfPrograms::toControl).toList();
-        String thing = ScreenButtons.thingOf(menu.stream().map(MenuControl::code).toList()).orElse(null);
-        var page = screens.pageOf(program);
-        Map<String, ButtonValues> brought = thing == null ? Map.of() : ScreenButtons.broughtBy(page, thing, menu);
         int version = program.getVersion();
-        program.setButtons(rules.checked(body.groups(), body.buttons(), new ButtonRules.Allowed(thing, page, brought,
-                had.stream().map(ScreenButton::values).collect(Collectors.toMap(ButtonValues::id, Function.identity())),
-                menu.stream().map(control -> control.code().substring(control.code().indexOf(':') + 1)).collect(Collectors.toSet()),
-                programs.findAllByOrderByName().stream().map(Program::getCode).collect(Collectors.toSet()))));
+        program.setButtons(rules.checked(body.groups(), body.buttons(), allowed(program, had)));
         // Flushed here so that the answer carries the new version.
         programs.flush();
-        var after = AuditTrail.ProgramFacts.of(program, its(code));
+        var after = ProgramFacts.of(program, its(code));
         if (!after.equals(before)) {
             if (program.getVersion() == version) {
                 versions.increase(program);
             }
             takeAwayGone(program, had);
             audit.add(AuditAction.CHANGE_PROGRAM, null, before, after);
-            copy.loadAfterCommit();
+            reload.loadAfterCommit();
         }
         return answer(program);
+    }
+
+    private Brought broughtTo(Program program, List<ProgramControl> its) {
+        var menu = its.stream().map(ButtonsOfPrograms::toControl).toList();
+        var page = screens.pageOf(program);
+        String thing = ScreenButtons.thingOf(menu.stream().map(MenuControl::code).toList()).orElse(null);
+        return new Brought(page, menu, thing, thing == null ? Map.of() : ScreenButtons.broughtBy(page, thing, menu));
+    }
+
+    private ButtonRules.Allowed allowed(Program program, List<ScreenButton> had) {
+        var brought = broughtTo(program, its(program.getCode()));
+        return new ButtonRules.Allowed(brought.thing(), brought.page(), brought.buttons(),
+                had.stream().map(ScreenButton::values).collect(Collectors.toMap(ButtonValues::id, Function.identity())),
+                brought.menu().stream().map(control -> control.code().substring(control.code().indexOf(':') + 1)).collect(Collectors.toSet()),
+                programs.findAllByOrderByName().stream().map(Program::getCode).collect(Collectors.toSet()));
     }
 
     /** One that is only not shown for now keeps its place in the roles. */
@@ -107,15 +120,13 @@ class ProgramButtonServiceImpl implements ProgramButtonService {
 
     private ProgramButtonsResponse answer(Program program) {
         var its = its(program.getCode());
-        var menu = its.stream().map(ButtonsOfPrograms::toControl).toList();
-        var page = screens.pageOf(program);
-        String thing = ScreenButtons.thingOf(menu.stream().map(MenuControl::code).toList()).orElse(null);
-        Map<String, ButtonValues> brought = thing == null ? Map.of() : ScreenButtons.broughtBy(page, thing, menu);
-        var functions = page.functions().stream().filter(function -> thing != null && ScreenButtons.canCall(function, thing))
+        var brought = broughtTo(program, its);
+        var page = brought.page();
+        var functions = page.functions().stream().filter(function -> brought.thing() != null && ScreenButtons.canCall(function, brought.thing()))
                 .map(function -> new ProgramButtonsResponse.Callable(function.name(), function.places())).toList();
         return new ProgramButtonsResponse(program.getCode(), program.getVersion(), its.stream().map(mapper::toButton).toList(), page.places(), page.fields(), functions,
                 program.getButtons().groups(), screens.of(program, its).stream()
-                        .map(button -> new ProgramButtonsResponse.SetButton(button.code(), button.missing(), button.values(), brought.get(button.values().id()))).toList());
+                        .map(button -> new ProgramButtonsResponse.SetButton(button.code(), button.missing(), button.values(), brought.buttons().get(button.values().id()))).toList());
     }
 
     private List<ProgramControl> its(String program) {

@@ -2,6 +2,7 @@ package dev.cargopilot.catalog.application.service.administrator;
 
 import dev.cargopilot.catalog.application.dto.administrator.SystemTokenResponse;
 import dev.cargopilot.catalog.application.port.in.SystemAuthService;
+import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.SystemAccount;
 import dev.cargopilot.catalog.domain.model.SystemRefreshToken;
 import dev.cargopilot.common.error.Problem;
@@ -13,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** A failure count or a revocation is kept although the call is refused, hence noRollbackFor. */
 @Service
 class SystemAuthServiceImpl implements SystemAuthService {
-    private static final String CATALOG = "catalogTransactionManager";
-
     private final SignIn<SystemAccount, SystemRefreshToken> signIn;
     private final SystemTokens tokens;
 
@@ -24,26 +23,26 @@ class SystemAuthServiceImpl implements SystemAuthService {
     }
 
     @Override
-    @Transactional(transactionManager = CATALOG, noRollbackFor = Problem.class)
+    @Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, noRollbackFor = Problem.class)
     public SystemTokenResponse login(String loginId, String password) {
         return answer(signIn.open(loginId, password));
     }
 
     @Override
-    @Transactional(transactionManager = CATALOG, noRollbackFor = Problem.class)
+    @Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, noRollbackFor = Problem.class)
     public SystemTokenResponse refresh(String refreshToken) {
         return answer(signIn.renew(refreshToken));
     }
 
     @Override
-    @Transactional(transactionManager = CATALOG, noRollbackFor = Problem.class)
+    @Transactional(transactionManager = CatalogDatabase.TRANSACTIONS, noRollbackFor = Problem.class)
     public void logout(String refreshToken) {
         signIn.end(refreshToken);
     }
 
     /** All or nothing: when the old sessions cannot be ended, the link still works. */
     @Override
-    @Transactional(CATALOG)
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public void choosePassword(String link, String password) {
         signIn.choosePassword(link, password);
     }

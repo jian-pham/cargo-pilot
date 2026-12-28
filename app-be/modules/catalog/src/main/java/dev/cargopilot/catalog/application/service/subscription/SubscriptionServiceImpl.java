@@ -40,9 +40,9 @@ class SubscriptionServiceImpl implements SubscriptionService {
         }
         // The open-ended one, which the new one closes. Its end is then the day before.
         var before = subscriptions.findByTenantIdOrderByStartsOnDesc(tenant.getId()).stream()
-                .filter(subscription -> subscription.getEndsOn() == null).findFirst().map(AuditTrail.Period::of).orElse(null);
+                .filter(subscription -> subscription.getEndsOn() == null).findFirst().map(PeriodFacts::of).orElse(null);
         var added = periods.add(tenant, body.packageCode(), body.startsOn(), body.endsOn());
-        audit.add(AuditAction.ADD_SUBSCRIPTION, code, before, AuditTrail.Period.of(added));
+        audit.add(AuditAction.ADD_SUBSCRIPTION, code, before, PeriodFacts.of(added));
         return answers.of(code);
     }
 }

@@ -4,6 +4,7 @@ import dev.cargopilot.catalog.application.port.in.StandardMenuService;
 import dev.cargopilot.catalog.application.port.out.StandardMenuStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
 import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
 import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.AuditAction;
 import dev.cargopilot.catalog.domain.model.MenuSetting;
@@ -30,12 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 class StandardMenuServiceImpl implements StandardMenuService {
     private final StandardMenuStore settings;
     private final CatalogCopy copy;
+    private final CatalogReload reload;
     private final AuditTrail audit;
     private final Languages languages;
 
-    StandardMenuServiceImpl(StandardMenuStore settings, CatalogCopy copy, AuditTrail audit, Languages languages) {
+    StandardMenuServiceImpl(StandardMenuStore settings, CatalogCopy copy, CatalogReload reload, AuditTrail audit, Languages languages) {
         this.settings = settings;
         this.copy = copy;
+        this.reload = reload;
         this.audit = audit;
         this.languages = languages;
     }
@@ -109,9 +112,9 @@ class StandardMenuServiceImpl implements StandardMenuService {
         var before = had.tree().find(kind, code).orElse(null);
         var after = has.tree().find(kind, code).orElse(null);
         if (!Objects.equals(before, after)) {
-            audit.add(AuditAction.CHANGE_MENU, null, AuditTrail.MenuFacts.of(before), AuditTrail.MenuFacts.of(after));
+            audit.add(AuditAction.CHANGE_MENU, null, MenuFacts.of(before), MenuFacts.of(after));
         }
-        copy.loadAfterCommit();
+        reload.loadAfterCommit();
     }
 
     private MenuLayer layer(Collection<MenuSetting> stored) {

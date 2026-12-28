@@ -163,11 +163,11 @@ class ModuleBoundariesTest {
                 .map(JavaClass::getSimpleName).collect(Collectors.toCollection(TreeSet::new));
         assertThat(writers).containsExactlyInAnyOrder(
                 // Does not fit the frame: its rows are found by a code that the same save may change, and may be of a program that is not stored yet.
-                "ProgramServiceImpl",
+                "ProgramEdits", "ProgramRenames", "ProgramRows", "StandardPlaces",
                 // Settings, the menu, companies, logs and jobs: not decided yet which of them count as business records.
-                "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupServiceImpl", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
-                "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
-                "SubscriptionPeriods", "SystemSettingServiceImpl", "TenantAnswers", "TenantServiceImpl", "TenantSetupServiceImpl");
+                "AuditTrail", "MenuServiceImpl", "OptionBackupServiceImpl", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
+                "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SeedServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
+                "SubscriptionPeriods", "SystemSettingServiceImpl", "TenantAnswers", "TenantRegistration", "TenantSetupServiceImpl");
     }
 
     /** ADR 0023. A new POST that creates or saves gets @Once. One that is safe to send twice comes on the list, with its reason. */

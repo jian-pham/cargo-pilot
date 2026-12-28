@@ -7,9 +7,9 @@ import dev.cargopilot.RunningApplication;
 import dev.cargopilot.catalog.TestDatabases;
 import dev.cargopilot.catalog.application.dto.tenant.DatabaseConnection;
 import dev.cargopilot.catalog.application.dto.tenant.NewTenant;
-import dev.cargopilot.catalog.application.port.in.PasswordCipherService;
 import dev.cargopilot.catalog.application.port.in.TenantService;
 import dev.cargopilot.catalog.application.port.out.AuditLogStore;
+import dev.cargopilot.catalog.application.port.out.PasswordCipher;
 import dev.cargopilot.catalog.application.port.out.SubscriptionPackageStore;
 import dev.cargopilot.catalog.application.port.out.SubscriptionStore;
 import dev.cargopilot.catalog.application.port.out.TenantDatabaseStore;
@@ -18,6 +18,7 @@ import dev.cargopilot.catalog.domain.model.AuditAction;
 import dev.cargopilot.catalog.domain.model.AuditLog;
 import dev.cargopilot.catalog.domain.model.ConnectionFailure;
 import dev.cargopilot.catalog.domain.model.Subscription;
+import dev.cargopilot.catalog.domain.model.TenantConnection;
 import dev.cargopilot.catalog.domain.model.TenantState;
 import dev.cargopilot.common.error.Problem;
 import jakarta.persistence.EntityManagerFactory;
@@ -63,7 +64,7 @@ class TenantCatalogTest extends RunningApplication {
     AuditLogStore audit;
 
     @Autowired
-    PasswordCipherService cipher;
+    PasswordCipher cipher;
 
     @Autowired
     EntityManagerFactory companyEntities;

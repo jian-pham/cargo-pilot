@@ -2,7 +2,7 @@ package dev.cargopilot.catalog.application.service.subscription;
 
 import dev.cargopilot.catalog.application.port.out.SubscriptionPackageStore;
 import dev.cargopilot.catalog.application.port.out.SubscriptionStore;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
 import dev.cargopilot.catalog.domain.error.CatalogError;
 import dev.cargopilot.catalog.domain.model.Subscription;
 import dev.cargopilot.catalog.domain.model.SubscriptionPackage;
@@ -17,12 +17,12 @@ import org.springframework.stereotype.Component;
 public class SubscriptionPeriods {
     private final SubscriptionStore subscriptions;
     private final SubscriptionPackageStore packages;
-    private final CatalogCopy copy;
+    private final CatalogReload reload;
 
-    SubscriptionPeriods(SubscriptionStore subscriptions, SubscriptionPackageStore packages, CatalogCopy copy) {
+    SubscriptionPeriods(SubscriptionStore subscriptions, SubscriptionPackageStore packages, CatalogReload reload) {
         this.subscriptions = subscriptions;
         this.packages = packages;
-        this.copy = copy;
+        this.reload = reload;
     }
 
     public Subscription add(Tenant tenant, String packageCode, LocalDate startsOn, LocalDate endsOn) {
@@ -42,7 +42,7 @@ public class SubscriptionPeriods {
         }
         // The shorter period must reach the database first: its own check of overlaps would refuse the new one.
         subscriptions.flush();
-        copy.loadAfterCommit();
+        reload.loadAfterCommit();
         return subscriptions.saveAndFlush(new Subscription(tenant, wanted, startsOn, endsOn));
     }
 }

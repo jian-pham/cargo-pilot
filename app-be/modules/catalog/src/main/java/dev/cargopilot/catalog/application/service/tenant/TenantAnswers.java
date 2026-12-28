@@ -22,7 +22,11 @@ public class TenantAnswers {
     }
 
     public TenantResponse of(String code) {
-        return of(databases.findByTenantCode(code).orElseThrow(() -> Problem.notFound("tenant", code)));
+        return of(existing(code));
+    }
+
+    TenantDatabase existing(String code) {
+        return databases.findByTenantCode(code).orElseThrow(() -> Problem.notFound("tenant", code));
     }
 
     public TenantResponse of(TenantDatabase database) {

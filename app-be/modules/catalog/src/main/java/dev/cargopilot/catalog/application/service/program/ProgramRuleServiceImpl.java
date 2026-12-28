@@ -10,18 +10,15 @@ import dev.cargopilot.catalog.application.port.out.ProgramRulesStore;
 import dev.cargopilot.catalog.application.port.out.SoldProgramStore;
 import dev.cargopilot.catalog.application.port.out.TenantStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
 import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.AuditAction;
 import dev.cargopilot.catalog.domain.model.Program;
 import dev.cargopilot.catalog.domain.model.ProgramRules;
 import dev.cargopilot.catalog.domain.model.Tenant;
-import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
-import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.rules.RecordFields;
 import dev.cargopilot.common.rules.Rule;
-import dev.cargopilot.common.rules.RuleAction;
 import dev.cargopilot.common.rules.RuleSet;
 import dev.cargopilot.common.saving.RuledRecords;
 import dev.cargopilot.common.time.TimeMapper;
@@ -42,17 +39,19 @@ class ProgramRuleServiceImpl implements ProgramRuleService {
     private final TenantStore tenants;
     private final RuledRecords records;
     private final RuleChecks checks;
-    private final CatalogCopy copy;
+    private final RuleTrials trials;
+    private final CatalogReload reload;
     private final AuditTrail audit;
 
-    ProgramRuleServiceImpl(SoldProgramStore programs, ProgramRulesStore versions, TenantStore tenants, RuledRecords records, RuleChecks checks, CatalogCopy copy,
-            AuditTrail audit) {
+    ProgramRuleServiceImpl(SoldProgramStore programs, ProgramRulesStore versions, TenantStore tenants, RuledRecords records, RuleChecks checks, RuleTrials trials,
+            CatalogReload reload, AuditTrail audit) {
         this.programs = programs;
         this.versions = versions;
         this.tenants = tenants;
         this.records = records;
         this.checks = checks;
-        this.copy = copy;
+        this.trials = trials;
+        this.reload = reload;
         this.audit = audit;
     }
 
@@ -76,8 +75,8 @@ class ProgramRuleServiceImpl implements ProgramRuleService {
             return answer(program, latest);
         }
         var saved = versions.saveAndFlush(new ProgramRules(program.getId(), number + 1, now));
-        audit.add(AuditAction.CHANGE_RULES, null, AuditTrail.RuleFacts.of(code, had, now), AuditTrail.RuleFacts.of(code, now, had));
-        copy.loadAfterCommit();
+        audit.add(AuditAction.CHANGE_RULES, null, RuleFacts.of(code, had, now), RuleFacts.of(code, now, had));
+        reload.loadAfterCommit();
         return answer(program, saved);
     }
 
@@ -98,24 +97,7 @@ class ProgramRuleServiceImpl implements ProgramRuleService {
     @Override
     public RuleTrialResponse attempt(String code, RuleTrial body, Locale locale) {
         existing(code);
-        var rule = body.rule();
-        var fields = fieldsOf(code);
-        var wrong = new ArrayList<FieldError>();
-        if (rule.action() == null) {
-            throw Problem.field("rule.action", FieldError.MISSING);
-        }
-        checks.checkConditions("rule", rule, fields, wrong);
-        if (rule.action() == RuleAction.FILL) {
-            checks.checkValue("rule", rule.field(), rule.value(), fields, wrong);
-        }
-        if (!wrong.isEmpty()) {
-            throw Problem.fields(wrong);
-        }
-        if (!rule.isMet(body.before(), body.now())) {
-            return new RuleTrialResponse(false, null, null);
-        }
-        return rule.action() == RuleAction.FILL ? new RuleTrialResponse(true, rule.value(), null)
-                : new RuleTrialResponse(true, null, Names.in(locale, Objects.requireNonNullElse(rule.message(), ""), rule.messages()));
+        return trials.attempt(body, fieldsOf(code), locale);
     }
 
     private ProgramRulesResponse answer(Program program, ProgramRules latest) {

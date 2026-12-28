@@ -10,7 +10,7 @@ import dev.cargopilot.catalog.application.port.in.PackageService;
 import dev.cargopilot.catalog.application.port.out.SoldProgramStore;
 import dev.cargopilot.catalog.application.port.out.SubscriptionPackageStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
-import dev.cargopilot.catalog.application.service.copy.CatalogCopy;
+import dev.cargopilot.catalog.application.service.copy.CatalogReload;
 import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.model.Program;
 import dev.cargopilot.catalog.domain.model.SubscriptionPackage;
@@ -38,17 +38,17 @@ class PackageServiceImpl implements PackageService {
     private final SubscriptionsToday today;
     private final AuditTrail audit;
     private final PackageMapper mapper;
-    private final CatalogCopy copy;
+    private final CatalogReload reload;
     private final Saves saves;
 
     PackageServiceImpl(SubscriptionPackageStore packages, SoldProgramStore programs, SubscriptionsToday today, AuditTrail audit,
-            PackageMapper mapper, CatalogCopy copy, Saves saves) {
+            PackageMapper mapper, CatalogReload reload, Saves saves) {
         this.packages = packages;
         this.programs = programs;
         this.today = today;
         this.audit = audit;
         this.mapper = mapper;
-        this.copy = copy;
+        this.reload = reload;
         this.saves = saves;
     }
 
@@ -75,7 +75,7 @@ class PackageServiceImpl implements PackageService {
     public PackageResponse update(long id, PackageChange body) {
         var changed = saves.change(steps(Stream.of(body.programs())), id, body.version(),
                 new ChangedPackage(id, body.name(), body.maxUsers(), body.programs(), body.version()));
-        copy.loadAfterCommit();
+        reload.loadAfterCommit();
         return answer(changed);
     }
 
@@ -86,7 +86,7 @@ class PackageServiceImpl implements PackageService {
         var saved = saves.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
         // Once for all rows. A new package is in no subscription yet.
         if (!body.changed().isEmpty()) {
-            copy.loadAfterCommit();
+            reload.loadAfterCommit();
         }
         var counts = today.countByPackage(saved.stream().map(SubscriptionPackage::getId).toList());
         return saved.stream().map(one -> mapper.toResponse(one, counts.getOrDefault(one.getId(), 0L))).toList();

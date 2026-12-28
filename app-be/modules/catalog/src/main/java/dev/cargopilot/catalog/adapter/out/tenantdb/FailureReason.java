@@ -5,13 +5,13 @@ import java.sql.SQLException;
 import java.sql.SQLTransientConnectionException;
 
 /** Why a database could not be used: one line for the log, and one of a few reasons for people. */
-public final class FailureReason {
+final class FailureReason {
     private static final int MAX_LENGTH = 500;
 
     private FailureReason() {}
 
     /** Read from the SQLSTATE, which does not depend on the language or the version of the server. */
-    public static ConnectionFailure kindOf(Throwable failure) {
+    static ConnectionFailure kindOf(Throwable failure) {
         var kind = ConnectionFailure.OTHER;
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof SQLException sql) {
@@ -32,7 +32,7 @@ public final class FailureReason {
     }
 
     /** For the log only. Drivers name hosts and users in it, never a password. */
-    public static String of(Throwable failure) {
+    static String of(Throwable failure) {
         String reason = failure.getMessage();
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             // The deepest one is what the server or the network said; those above it only wrap it.

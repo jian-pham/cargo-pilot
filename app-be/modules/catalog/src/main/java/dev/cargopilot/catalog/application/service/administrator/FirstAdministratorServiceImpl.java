@@ -5,6 +5,7 @@ import dev.cargopilot.catalog.application.dto.administrator.PasswordLinkResponse
 import dev.cargopilot.catalog.application.port.in.FirstAdministratorService;
 import dev.cargopilot.catalog.application.port.out.TenantStore;
 import dev.cargopilot.catalog.application.service.audit.AuditTrail;
+import dev.cargopilot.catalog.config.CatalogDatabase;
 import dev.cargopilot.catalog.domain.error.CatalogError;
 import dev.cargopilot.catalog.domain.model.AuditAction;
 import dev.cargopilot.catalog.domain.model.TenantState;
@@ -32,13 +33,13 @@ class FirstAdministratorServiceImpl implements FirstAdministratorService {
      * the log goes too, and when the line cannot be kept, nobody gets to see the link.
      */
     @Override
-    @Transactional("catalogTransactionManager")
+    @Transactional(CatalogDatabase.TRANSACTIONS)
     public PasswordLinkResponse makeLink(String code, FirstAdministrator request) {
         var tenant = tenants.findByCode(code).orElseThrow(() -> Problem.notFound("tenant", code));
         if (tenant.getState() != TenantState.ACTIVE) {
             throw Problem.of(CatalogError.TENANT_STATE, "not possible while the company is " + tenant.getState());
         }
-        audit.add(AuditAction.FIRST_ADMINISTRATOR_LINK, code, null, new AuditTrail.FirstAdministrator(request.loginId()));
+        audit.add(AuditAction.FIRST_ADMINISTRATOR_LINK, code, null, new InvitationFacts(request.loginId()));
         var link = TenantContext.call(code, () -> setup.inviteAdministrator(request.loginId(), request.displayName(), request.email()));
         return new PasswordLinkResponse(link.link(), TimeMapper.toUserTime(link.expiresAt()));
     }

@@ -42,7 +42,7 @@ class PackageSave implements TableSteps<NewPackage, ChangedPackage, Subscription
 
     @Override
     public Object remember(SubscriptionPackage stored) {
-        return AuditTrail.PackageFacts.of(stored);
+        return PackageFacts.of(stored);
     }
 
     @Override
@@ -62,8 +62,8 @@ class PackageSave implements TableSteps<NewPackage, ChangedPackage, Subscription
 
     @Override
     public void after(Saving<SubscriptionPackage> saving) {
-        audit.add(saving.added() ? AuditAction.CREATE_PACKAGE : AuditAction.CHANGE_PACKAGE, null, saving.stored(AuditTrail.PackageFacts.class),
-                AuditTrail.PackageFacts.of(saving.record()));
+        audit.add(saving.added() ? AuditAction.CREATE_PACKAGE : AuditAction.CHANGE_PACKAGE, null, saving.stored(PackageFacts.class),
+                PackageFacts.of(saving.record()));
     }
 
     private List<Program> known(Set<String> codes) {

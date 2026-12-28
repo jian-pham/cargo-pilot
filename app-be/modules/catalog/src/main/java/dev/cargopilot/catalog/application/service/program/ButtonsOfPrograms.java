@@ -19,7 +19,7 @@ public class ButtonsOfPrograms {
         this.pages = pages;
     }
 
-    public PageDeclaration pageOf(Program program) {
+    PageDeclaration pageOf(Program program) {
         return pages.of(program.getShownCode());
     }
 

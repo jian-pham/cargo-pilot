@@ -14,13 +14,13 @@ import org.springframework.stereotype.Component;
 
 /** The key pairs of the companies' database passwords, and of nothing else: the token keys are another pair. */
 @Component
-public class DatabaseKeys {
+class DatabaseKeys {
     private static final int BITS = 3072;
 
     private final Path directory;
     private final String currentId;
 
-    public DatabaseKeys(KeyProperties properties) {
+    DatabaseKeys(KeyProperties properties) {
         this.directory = properties.directory();
         this.currentId = properties.currentId();
         if (currentId == null || currentId.isBlank()) {
@@ -33,11 +33,11 @@ public class DatabaseKeys {
         requireUsable();
     }
 
-    public String currentId() {
+    String currentId() {
         return currentId;
     }
 
-    public RSAPublicKey publicKey(String id) {
+    RSAPublicKey publicKey(String id) {
         try {
             return (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Files.readAllBytes(publicFile(id))));
         } catch (IOException | GeneralSecurityException e) {
@@ -45,7 +45,7 @@ public class DatabaseKeys {
         }
     }
 
-    public RSAPrivateKey privateKey(String id) {
+    RSAPrivateKey privateKey(String id) {
         try {
             return (RSAPrivateKey) KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(Files.readAllBytes(privateFile(id))));
         } catch (IOException | GeneralSecurityException e) {
