@@ -2,7 +2,7 @@ import type { LogicOption } from '@/common/logic/types';
 import type { State } from '../shell/StateLabel';
 
 /** Shapes of app-document/02-design/system-api.md. */
-export type SavedConnection = { host: string; port: number; databaseName: string; username: string; poolSize: number };
+type SavedConnection = { host: string; port: number; databaseName: string; username: string; poolSize: number };
 export type Connection = SavedConnection & { password: string };
 export type SubscriptionInput = { packageCode: string; startsOn: string; endsOn: string | null };
 export type Subscription = SubscriptionInput & { id: number; packageName: string };

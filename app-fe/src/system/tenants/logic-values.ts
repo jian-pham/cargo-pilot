@@ -8,7 +8,7 @@ export const fieldOf = (name: string) => name.replaceAll('.', '_');
 export const isNumber = ({ choices }: LogicOption) => choices.length === 0;
 
 /** What the form holds, by the name of the field. */
-export type LogicValues = Record<string, string>;
+type LogicValues = Record<string, string>;
 
 export const toForm = (options: LogicOption[]): LogicValues =>
   Object.fromEntries(options.map((option) => [fieldOf(option.name), option.value ?? (isNumber(option) ? '' : PRODUCT)]));

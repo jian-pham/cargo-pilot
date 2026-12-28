@@ -17,7 +17,7 @@ export function PageMissing() {
 export const RecordMissing = () => <Missing home={home} />;
 
 /** What a page of one record shows when the record could not be loaded. */
-export const PageFailure = (props: Omit<ComponentProps<typeof RecordFailure>, 'home'>) => <RecordFailure home={home} {...props} />;
+const PageFailure = (props: Omit<ComponentProps<typeof RecordFailure>, 'home'>) => <RecordFailure home={home} {...props} />;
 
 /** In place of what is not here yet: why it could not be loaded, or that it is coming. */
 export const NotLoaded = ({ error, onRetry }: { error: unknown; onRetry: ComponentProps<typeof PageFailure>['onRetry'] }) => (

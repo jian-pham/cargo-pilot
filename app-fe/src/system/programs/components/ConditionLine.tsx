@@ -1,38 +1,25 @@
 'use client';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import type { Comparison, Condition } from '@/common/buttons/types';
 import { CheckListInput } from '@/common/form/fields';
-import { Labelled, useLabelled } from '@/common/form/labelled';
-import { NAME_LENGTH } from '@/common/menu/names';
 import { Button } from '@/common/ui/button';
 import { FieldError } from '@/common/ui/field';
-import { Input } from '@/common/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
-import { type AskedField, takesValues, valuesFor } from '../conditions';
 import { useFieldTexts } from '../button-texts';
+import { takesValues, valuesFor } from '../conditions';
+import type { AskedField } from '../types';
+import { Chosen } from './Chosen';
+import { ValuesInput } from './ValuesInput';
 
-/** A select whose value is not one field of the form. */
-export function Chosen({ label, testId, value, options, error, onChange }: { label: string; testId: string; value: string; options: { value: string; label: string }[]; error?: string; onChange: (value: string) => void }) {
-  return (
-    <Labelled label={label} error={error} id={testId}>
-      <Select items={options} value={value} onValueChange={(next) => { if (next) onChange(next); }}>
-        <SelectTrigger id={testId} data-testid={testId} className="w-full" aria-invalid={error ? true : undefined}><SelectValue /></SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>{options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-      </Select>
-    </Labelled>
-  );
-}
-
-type LineProps = {
+type Props = {
   fields: AskedField[]; comparisons: readonly Comparison[]; i: number; condition: Condition; wrong: string | undefined;
   /** Puts the box of the values into the field of the form that holds them. */
   inForm: (box: ReactNode) => ReactNode; /** Null takes it away. */ onChange: (next: Condition | null) => void;
 };
 
 /** One condition of a button or of a rule. */
-export function ConditionLine({ fields, comparisons, i, condition, wrong, inForm, onChange }: LineProps) {
+export function ConditionLine({ fields, comparisons, i, condition, wrong, inForm, onChange }: Props) {
   const t = useTranslations('programButtons');
   const texts = useFieldTexts();
   const fixed = fields.find((one) => one.name === condition.field)?.values ?? [];
@@ -55,27 +42,4 @@ export function ConditionLine({ fields, comparisons, i, condition, wrong, inForm
       {wrong && <FieldError>{wrong}</FieldError>}
     </div>
   );
-}
-
-/** What a field is compared with: one of a fixed list, a text, or several texts with commas between them. */
-function ValuesInput({ label, several, fixed }: { label: string; several: boolean; fixed: { value: string; label: string }[] }) {
-  const { field, error, control } = useLabelled<string[]>();
-  const choose = useTranslations('common')('choose');
-  // The commas are typed too, so the box keeps its own text.
-  const [text, setText] = useState(field.state.value.join(', '));
-  if (fixed.length > 0) {
-    return (
-      <Labelled label={label} error={error} id={control.id}>
-        <Select items={fixed} value={field.state.value[0] ?? null} onValueChange={(value) => field.handleChange(value ? [value] : [])}>
-          <SelectTrigger {...control} className="w-full"><SelectValue placeholder={choose} /></SelectTrigger>
-          <SelectContent alignItemWithTrigger={false}>{fixed.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
-        </Select>
-      </Labelled>
-    );
-  }
-  const take = (typed: string) => {
-    setText(typed);
-    field.handleChange((several ? typed.split(',') : [typed]).map((one) => one.trim()).filter(Boolean));
-  };
-  return <Labelled label={label} error={error} id={control.id}><Input {...control} value={text} maxLength={several ? 1000 : NAME_LENGTH} autoComplete="off" onChange={(e) => take(e.target.value)} /></Labelled>;
 }

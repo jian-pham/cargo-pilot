@@ -6,10 +6,8 @@ import { useTableSaveKey } from '@/common/api/saveKey';
 import { useMenuNodes } from '@/common/menu/hooks';
 import { nameIn } from '@/common/menu/names';
 import { systemApi } from '../session/client';
-import type { ProgramButtons, Settings } from './button-settings';
-import type { ProgramRules, Rule, RuleVersion, Trial, TrialAnswer } from './rule-settings';
 import type { TenantRow } from '../tenants/types';
-import type { Program } from './types';
+import type { Program, ProgramButtons, ProgramChanges, ProgramRules, Rule, RuleVersion, Settings, Trial, TrialAnswer } from './types';
 
 export const usePrograms = () => useQuery({ queryKey: ['system', 'programs'], queryFn: () => systemApi.get<Program[]>('/programs') });
 
@@ -31,15 +29,11 @@ function useProgramsChanged() {
   return () => Promise.all([['system', 'programs'], ['system', 'starting-roles'], ['menu']].map((queryKey) => client.invalidateQueries({ queryKey })));
 }
 
-type Typed = Pick<Program, 'code' | 'name'> & { url: string };
-/** What is left out stays as it is. An empty `url` takes it away. */
-type Changed = Pick<Program, 'code' | 'version'> & Partial<Pick<Program, 'name' | 'active'>> & { newCode?: string; url?: string };
-
 /** Everything or nothing. */
 export function useSavePrograms() {
   const key = useTableSaveKey();
   const onSettled = useProgramsChanged();
-  return useMutation({ mutationFn: (changes: { added: Typed[]; changed: Changed[]; deleted: Pick<Program, 'code' | 'version'>[] }) => systemApi.create<Program[]>('/programs/changes', changes, key), onSettled });
+  return useMutation({ mutationFn: (changes: ProgramChanges) => systemApi.create<Program[]>('/programs/changes', changes, key), onSettled });
 }
 
 /** Never from before: the version of the program is in it, and every save of the table gives it another one. */

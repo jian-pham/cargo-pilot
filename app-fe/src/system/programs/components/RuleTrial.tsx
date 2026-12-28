@@ -7,11 +7,11 @@ import { FailureNotice } from '@/common/components/SaveFailure';
 import { Button } from '@/common/ui/button';
 import { Checkbox } from '@/common/ui/checkbox';
 import { Field, FieldLabel } from '@/common/ui/field';
-import { Input } from '@/common/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { useFieldTexts } from '../button-texts';
 import { useTryRule } from '../hooks';
-import type { Rule, RuleField } from '../rule-settings';
+import type { Rule, RuleField } from '../types';
+import { TrialResult } from './TrialResult';
+import { TrialValue } from './TrialValue';
 
 type Values = Record<string, string>;
 
@@ -32,20 +32,10 @@ export function RuleTrial({ program, fields, rule }: { program: string; fields: 
   const isOfNow = JSON.stringify(attempt.variables) === JSON.stringify(sent);
   const answer = isOfNow ? attempt.data?.data : undefined;
   const run = () => attempt.mutate(sent);
-  const box = (side: 'before' | 'now', { name, values: fixed }: RuleField) => {
-    const take = (value: string) => setValues((had) => ({ ...had, [side]: { ...had[side], [name]: value } }));
-    const label = `${texts.field(name)}, ${t(`trial.${side}`)}`;
-    const items = fixed.map((value) => ({ value, label: texts.value(value) }));
-    return fixed.length > 0 ? (
-      <Select items={items} value={values[side][name]!} onValueChange={(value) => { if (value) take(value); }}>
-        <SelectTrigger aria-label={label} data-testid={`trial-${side}-${name}`} className="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
-      </Select>
-    ) : (
-      // Enter would save the form around it.
-      <Input aria-label={label} data-testid={`trial-${side}-${name}`} value={values[side][name]} autoComplete="off" onChange={(e) => take(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } }} />
-    );
-  };
+  const box = (side: 'before' | 'now', field: RuleField) => (
+    <TrialValue side={side} field={field} value={values[side][field.name]!} onEnter={run}
+      onChange={(value) => setValues((had) => ({ ...had, [side]: { ...had[side], [field.name]: value } }))} />
+  );
   const refused = attempt.error instanceof ApiFailure ? attempt.error.error.fields : [];
   return (
     <section data-testid="rule-trial" aria-label={t('trial.open')} className="grid gap-3 rounded-md bg-sunken p-3">
@@ -69,13 +59,7 @@ export function RuleTrial({ program, fields, rule }: { program: string; fields: 
       <Button size="sm" className="justify-self-start" data-testid="action-try" disabled={attempt.isPending} onClick={run}>{t('trial.run')}</Button>
       {isOfNow && attempt.isError && (refused.length > 0
         ? <Notice tone="error">{t('trial.ruleWrong', { problems: refused.map(({ message }) => message).join(' ') })}</Notice> : <FailureNotice error={attempt.error} />)}
-      {answer && (
-        <div data-testid="trial-answer">
-          {!answer.met ? <Notice tone="info">{t('trial.nothing')}</Notice>
-            : rule.action === 'FILL' ? <Notice tone="success">{t('trial.FILL', { field: texts.field(rule.field), value: answer.value ?? '' })}</Notice>
-              : <Notice tone={rule.action === 'WARN' ? 'warning' : 'error'}>{t(`trial.${rule.action}`, { field: texts.field(rule.field), message: answer.message ?? '' })}</Notice>}
-        </div>
-      )}
+      {answer && <div data-testid="trial-answer"><TrialResult rule={rule} answer={answer} /></div>}
     </section>
   );
 }

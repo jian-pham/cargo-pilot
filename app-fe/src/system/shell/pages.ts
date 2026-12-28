@@ -22,6 +22,6 @@ export const PAGES = {
   log: LogList,
 } satisfies Record<string, ComponentType>;
 
-export type PageName = keyof typeof PAGES;
+type PageName = keyof typeof PAGES;
 export const HOME: PageName = 'tenants';
 export const isPage = (name: string): name is PageName => Object.hasOwn(PAGES, name);

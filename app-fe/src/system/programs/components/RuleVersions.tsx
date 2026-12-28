@@ -6,7 +6,8 @@ import { Button } from '@/common/ui/button';
 import { NotLoaded } from '../../shell/Failures';
 import { useFieldTexts } from '../button-texts';
 import { useRuleVersions } from '../hooks';
-import { isSameRule, type Rule } from '../rule-settings';
+import { isSameRule } from '../rule-settings';
+import type { Rule } from '../types';
 
 /** The times when this rule was changed. An old one is put into the form, and counts once that is saved. */
 export function RuleVersions({ program, id, now, onUse }: { program: string; id: number; /** As it stands in the form. */ now: Rule; onUse: (rule: Rule) => void }) {
