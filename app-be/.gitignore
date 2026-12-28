@@ -2,6 +2,8 @@
 build/
 bin/
 out/
+# Packages of ports and adapters, not output of an IDE.
+!**/src/**/out/
 .idea/
 *.log
 app/config/
