@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { TabPanel } from '@/common/tabs/TabHost';
+import { TabPanel } from '@/common/tabs/TabPanel';
 import { Button } from '@/common/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/common/ui/dialog';
 import { Input } from '@/common/ui/input';

@@ -25,7 +25,7 @@ export class TabBoundary extends Component<Props, { failed: boolean }> {
   }
 }
 
-export function Crashed({ onAgain }: { onAgain: () => void }) {
+function Crashed({ onAgain }: { onAgain: () => void }) {
   const t = useTranslations('failures');
   return <StatePage testId="screen-crashed" failed title={t('crashed')} text={t('crashedText')}><Button data-testid="action-open-again" onClick={onAgain}>{t('openAgain')}</Button></StatePage>;
 }
