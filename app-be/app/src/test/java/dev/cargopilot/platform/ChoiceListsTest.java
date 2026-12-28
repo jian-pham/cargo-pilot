@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.cargopilot.common.saving.RuledRecords;
 import dev.cargopilot.common.tenancy.TenantContext;
-import dev.cargopilot.platform.domain.model.ChoiceListDeclarations;
+import dev.cargopilot.platform.adapter.out.yaml.ChoiceListFiles;
 import dev.cargopilot.platform.domain.model.SettingDeclarations;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -396,7 +396,7 @@ class ChoiceListsTest extends CompanyTest {
     void everyFieldWithAListIsKnownToItsScreenAndItsRecord() throws Exception {
         try (var files = Files.walk(Path.of("../modules"))) {
             var real = files.filter(file -> file.toString().replace('\\', '/').matches(".*/src/main/resources/choice-lists/[^/]+\\.yml")).map(FileSystemResource::new).toArray(Resource[]::new);
-            var lists = ChoiceListDeclarations.read(real).lists();
+            var lists = ChoiceListFiles.read(real).lists();
             assertThat(lists).containsKey("partner-group");
             lists.values().forEach(list -> list.fields().forEach((program, fields) -> {
                 assertThat(settings.places()).containsKey(program);
@@ -409,7 +409,7 @@ class ChoiceListsTest extends CompanyTest {
     void aWrongFileStopsTheStart() {
         for (var wrong : Map.of("{ kind: loose, fields: { A: [x] } }", "loose", "{ fields: { A: [x] } }", "needs a kind", "{ kind: open }", "no field",
                 "{ kind: open, fields: { A: [] } }", "no field in A", "{ kind: open, fields: { A: [x, x] } }", "two lists").entrySet()) {
-            assertThatThrownBy(() -> ChoiceListDeclarations.read(new ByteArrayResource(("lists:\n  one: " + wrong.getKey()).getBytes(StandardCharsets.UTF_8))))
+            assertThatThrownBy(() -> ChoiceListFiles.read(new ByteArrayResource(("lists:\n  one: " + wrong.getKey()).getBytes(StandardCharsets.UTF_8))))
                     .hasMessageContaining(wrong.getValue());
         }
     }

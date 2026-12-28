@@ -28,8 +28,7 @@ class HexagonalTest {
     private static final String OUT = ROOT + "*.adapter.out..";
     /** Not moved yet. Whoever moves one takes it off, and nothing is ever added. */
     private static final Set<String> PENDING = Set.of(
-            "catalog",
-            "platform");
+            "catalog");
     private static final Set<String> NOT_A_MODULE = Set.of("common", "docs", "");
     /** A topic is a package more in "dto" and "service" only, and an adapter is named after what it speaks to. */
     private static final Pattern PACKAGES = Pattern.compile(

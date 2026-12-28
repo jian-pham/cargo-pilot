@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** AC-8 of app-document/01-business/tenant-options.md. The job looks for itself once when the application starts, so each test begins without backups. */
 class OptionBackupJobTest extends RunningApplication {
     @Autowired
-    OptionBackupJob job;
+    OptionBackupServiceImpl job;
     @Autowired
     TenantRegistry tenants;
     @Autowired

@@ -165,7 +165,7 @@ class ModuleBoundariesTest {
                 // Does not fit the frame: its rows are found by a code that the same save may change, and may be of a program that is not stored yet.
                 "ProgramServiceImpl",
                 // Settings, the menu, companies, logs and jobs: not decided yet which of them count as business records.
-                "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupJob", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
+                "AuditTrail", "DevelopmentSeed", "MenuServiceImpl", "OptionBackupServiceImpl", "OptionFileServiceImpl", "OptionServiceImpl", "OwnButtons",
                 "OwnSettingServiceImpl", "ProgramButtonServiceImpl", "ProgramRuleServiceImpl", "SettingServiceImpl", "StandardMenuServiceImpl", "StartingRoleServiceImpl",
                 "SubscriptionPeriods", "SystemSettingServiceImpl", "TenantAnswers", "TenantServiceImpl", "TenantSetupServiceImpl");
     }

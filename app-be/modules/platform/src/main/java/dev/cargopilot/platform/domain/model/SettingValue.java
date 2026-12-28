@@ -2,9 +2,9 @@ package dev.cargopilot.platform.domain.model;
 
 import dev.cargopilot.common.history.RecordCode;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.persistence.StoredAsJson;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.ColumnTransformer;
 
 /** A value that differs from the product, of the company or of one user. */
 @Entity
@@ -17,7 +17,7 @@ public class SettingValue extends BaseEntity {
     /** Null for the company. */
     private String loginId;
     /** JSON. */
-    @ColumnTransformer(write = "?::jsonb")
+    @StoredAsJson
     private String value;
     private boolean locked;
 

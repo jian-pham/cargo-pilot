@@ -2,14 +2,14 @@ package dev.cargopilot.platform.application.service.option;
 
 import dev.cargopilot.common.tenancy.TenantContext;
 import dev.cargopilot.common.tenancy.port.TenantRegistry;
+import dev.cargopilot.platform.application.port.in.OptionBackupService;
 import dev.cargopilot.platform.application.port.out.OptionBackupStore;
 import dev.cargopilot.platform.domain.model.BackupKind;
 import dev.cargopilot.platform.domain.model.OptionBackup;
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,9 +17,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Makes a backup of the options of each company when a week or a month has ended. When the application was off at that moment it is made
  * at the next look, and holds the options of then.
  */
-@Component
-class OptionBackupJob {
-    private static final Logger log = LoggerFactory.getLogger(OptionBackupJob.class);
+@Service
+class OptionBackupServiceImpl implements OptionBackupService {
+    private static final Logger log = LoggerFactory.getLogger(OptionBackupServiceImpl.class);
 
     private final OptionFileServiceImpl files;
     private final OptionBackupStore backups;
@@ -27,7 +27,7 @@ class OptionBackupJob {
     private final TransactionTemplate tx;
     private final JsonMapper json;
 
-    OptionBackupJob(OptionFileServiceImpl files, OptionBackupStore backups, TenantRegistry tenants, TransactionTemplate tx, JsonMapper json) {
+    OptionBackupServiceImpl(OptionFileServiceImpl files, OptionBackupStore backups, TenantRegistry tenants, TransactionTemplate tx, JsonMapper json) {
         this.files = files;
         this.backups = backups;
         this.tenants = tenants;
@@ -35,8 +35,8 @@ class OptionBackupJob {
         this.json = json;
     }
 
-    @Scheduled(fixedDelayString = "${cargopilot.options.backup-check-every}")
-    void run() {
+    @Override
+    public void run() {
         for (String tenant : tenants.available()) {
             try {
                 look(tenant, LocalDate.now(tenants.zoneOf(tenant)));

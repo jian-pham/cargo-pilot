@@ -1,6 +1,6 @@
 package dev.cargopilot.platform.domain.model;
 
-import dev.cargopilot.common.paging.PageLimits;
+import dev.cargopilot.common.persistence.LoadedInBatches;
 import dev.cargopilot.common.signin.Account;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
-import org.hibernate.annotations.BatchSize;
 
 /** A user of a company. */
 @Entity
@@ -24,7 +23,7 @@ public class AppUser extends Account {
     private String language;
 
     // One query for the roles of a whole page of users.
-    @BatchSize(size = PageLimits.MAX_SIZE)
+    @LoadedInBatches
     @ManyToMany
     @JoinTable(schema = "platform", name = "user_role", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();

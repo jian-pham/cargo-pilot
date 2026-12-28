@@ -9,6 +9,7 @@ import dev.cargopilot.common.tenancy.ModuleSchema;
 import dev.cargopilot.platform.api.PageDeclarations;
 import dev.cargopilot.platform.api.RevocationService;
 import dev.cargopilot.platform.application.port.out.AppUserStore;
+import dev.cargopilot.platform.application.port.out.DeclarationSource;
 import dev.cargopilot.platform.application.port.out.ProgramStore;
 import dev.cargopilot.platform.application.port.out.RefreshTokenStore;
 import dev.cargopilot.platform.domain.model.AppUser;
@@ -46,18 +47,18 @@ class PlatformModule {
     }
 
     @Bean
-    SettingDeclarations settingDeclarations() {
-        return SettingDeclarations.load();
+    SettingDeclarations settingDeclarations(DeclarationSource declared) {
+        return declared.settings();
     }
 
     @Bean
-    ChoiceListDeclarations choiceListDeclarations() {
-        return ChoiceListDeclarations.load();
+    ChoiceListDeclarations choiceListDeclarations(DeclarationSource declared) {
+        return declared.choiceLists();
     }
 
     @Bean
-    PageDeclarations pageDeclarations() {
-        return PageDeclarations.load();
+    PageDeclarations pageDeclarations(DeclarationSource declared) {
+        return declared.pages();
     }
 
     @Bean

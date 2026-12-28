@@ -50,7 +50,7 @@ lists:
   partner-group: { kind: open, fields: { MDM_CMP_PTN: [partnerGroup] } }
 ```
 
-- `platform.config.ChoiceListDeclarations` is a plain record that reads all files, as `SettingDeclarations` does. The start stops for an unknown kind, a list without a field, or a field with two lists.
+- `platform.domain.model.ChoiceListDeclarations` is a plain record, as `SettingDeclarations` is. `ChoiceListFiles` in `adapter.out.yaml` reads all files into it. The start stops for an unknown kind, a list without a field, or a field with two lists.
 - `ChoiceListServiceImpl` takes all `ChoiceUse` and stops the start for an open list without one. The declarations know none: `Saves` reaches them through `Choices`, so a use that needs `Saves` would close a circle of beans.
 - The name of a list stands in `messages/{language}/master.properties`, as `choice-list.partner-group`.
 - A screen with such a field needs a place in `settings/<module>.yml`, because the choices come with its settings. A test checks this, and that `RecordFields` of the program has the field, for the files of `modules/*/src/main/resources`.

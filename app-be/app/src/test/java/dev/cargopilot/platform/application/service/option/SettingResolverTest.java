@@ -3,6 +3,7 @@ package dev.cargopilot.platform.application.service.option;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.cargopilot.platform.adapter.out.yaml.SettingFiles;
 import dev.cargopilot.platform.application.service.option.SettingResolver.Stored;
 import dev.cargopilot.platform.domain.model.SettingDeclarations;
 import java.io.IOException;
@@ -33,7 +34,7 @@ class SettingResolverTest {
             """;
 
     private static SettingDeclarations read(String text) throws IOException {
-        return SettingDeclarations.read(new ByteArrayResource(text.getBytes(StandardCharsets.UTF_8)));
+        return SettingFiles.read(new ByteArrayResource(text.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static Stored company(String place, String name, Object value) {

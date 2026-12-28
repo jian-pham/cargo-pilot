@@ -1,7 +1,7 @@
 package dev.cargopilot.platform.application.service.option;
 
+import dev.cargopilot.platform.domain.model.Setting;
 import dev.cargopilot.platform.domain.model.SettingDeclarations;
-import dev.cargopilot.platform.domain.model.SettingDeclarations.Setting;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

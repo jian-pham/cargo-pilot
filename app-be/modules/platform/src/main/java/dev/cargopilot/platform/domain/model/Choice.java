@@ -2,13 +2,12 @@ package dev.cargopilot.platform.domain.model;
 
 import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.persistence.BaseEntity;
+import dev.cargopilot.common.persistence.StoredAsJson;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.util.Locale;
 import java.util.Map;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One entry of a choice list. Records keep its code, so that never changes, and one that is used is made inactive instead of deleted. */
 @Entity
@@ -22,7 +21,7 @@ public class Choice extends BaseEntity {
 
     private String name;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @StoredAsJson
     private Map<String, String> names;
 
     private int sortOrder;

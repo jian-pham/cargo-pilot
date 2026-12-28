@@ -1,24 +1,12 @@
 package dev.cargopilot.platform.domain.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.cargopilot.common.i18n.Countries;
-import dev.cargopilot.common.time.TimeZones;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
-import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.StringNode;
 
 /**
@@ -29,7 +17,6 @@ import tools.jackson.databind.node.StringNode;
  * @param popups by the name of the popup, wherever it opens
  */
 public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<String, Place> places, Map<String, Place> popups) {
-    private static final String FILES = "classpath*:settings/*.yml";
     /** Before the name of a field, in the name of a setting: field.taxId.use, field.country.initial. */
     public static final String FIELD = "field.";
     /** The arrangement of the grid of a screen, as the name of a setting. */
@@ -39,7 +26,6 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
     public static final int LONGEST_NAME = 60;
     private static final String OFFERED = ".initial";
     private static final JsonNode NOTHING = StringNode.valueOf("");
-    private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
     /**
      * @param uses the blocks it follows
@@ -98,28 +84,6 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
     /** @param fixed it cannot be hidden */
     public record Column(boolean fixed) {}
 
-    /**
-     * @param initial the value of the product
-     * @param choices for a CHOICE
-     * @param min for a NUMBER
-     * @param max for a NUMBER, and the longest TEXT or LABEL
-     * @param taste a user may have a value of their own
-     */
-    public record Setting(SettingType type, @JsonProperty("default") JsonNode initial, List<JsonNode> choices, Integer min, Integer max, boolean taste) {
-        /** Whether this can be a value of the setting. Columns and names have parts that can be wrong alone, so OptionValues reads them. */
-        public boolean allows(JsonNode value) {
-            return switch (type) {
-                case BOOLEAN -> value.isBoolean();
-                case COUNTRY -> value.isString() && (value.asString().isEmpty() || Countries.exists(value.asString()));
-                case TIME_ZONE -> value.isString() && (value.asString().isEmpty() || TimeZones.find(value.asString()).isPresent());
-                case CHOICE -> choices.contains(value);
-                case TEXT -> value.isString() && (max == null || value.asString().length() <= max);
-                case NUMBER -> value.isNumber() && (min == null || value.asDouble() >= min) && (max == null || value.asDouble() <= max);
-                case COLUMNS, LABEL -> false;
-            };
-        }
-    }
-
     public SettingDeclarations {
         blocks = blocks == null ? Map.of() : blocks;
         places = places == null ? Map.of() : places;
@@ -128,21 +92,25 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
         var all = new LinkedHashMap<>(places);
         all.putAll(popups);
         for (var place : all.entrySet()) {
-            place.getValue().values().forEach((setting, declared) -> check(place.getKey() + "." + setting, declared));
-            place.getValue().fields().forEach((field, declared) ->
-                    must(declared != null && (declared.optional() || declared.offers() != null), place.getKey() + " has a field with nothing to set: " + field));
-            for (String block : place.getValue().uses()) {
-                must(blocks.containsKey(block), place.getKey() + " uses an unknown block: " + block);
-            }
-            for (String popup : place.getValue().popups()) {
-                must(popups.containsKey(popup), place.getKey() + " opens an unknown popup: " + popup);
-            }
+            check(place.getKey(), place.getValue(), blocks.keySet(), popups.keySet());
         }
         // One name is one setting. A popup follows its screen by name, so two of them would be mixed up.
         var seen = new ArrayList<String>();
         blocks.values().forEach(block -> seen.addAll(block.keySet()));
         all.values().forEach(place -> seen.addAll(place.values().keySet()));
         must(seen.size() == seen.stream().distinct().count(), "a setting is declared twice, put it in a block: " + seen);
+    }
+
+    private static void check(String name, Place place, Set<String> blocks, Set<String> popups) {
+        place.values().forEach((setting, declared) -> check(name + "." + setting, declared));
+        place.fields().forEach((field, declared) ->
+                must(declared != null && (declared.optional() || declared.offers() != null), name + " has a field with nothing to set: " + field));
+        for (String block : place.uses()) {
+            must(blocks.contains(block), name + " uses an unknown block: " + block);
+        }
+        for (String popup : place.popups()) {
+            must(popups.contains(popup), name + " opens an unknown popup: " + popup);
+        }
     }
 
     private static void check(String name, Setting setting) {
@@ -156,36 +124,4 @@ public record SettingDeclarations(Map<String, Map<String, Setting>> blocks, Map<
             throw new IllegalStateException("settings files are wrong: " + otherwise);
         }
     }
-
-    public static SettingDeclarations load() {
-        try {
-            return read(new PathMatchingResourcePatternResolver().getResources(FILES));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    public static SettingDeclarations read(Resource... files) throws IOException {
-        var blocks = new LinkedHashMap<String, Map<String, Setting>>();
-        var places = new LinkedHashMap<String, Place>();
-        var popups = new LinkedHashMap<String, Place>();
-        for (Resource file : files) {
-            try (var text = file.getInputStream()) {
-                var part = JSON.convertValue(new Yaml(new SafeConstructor(new LoaderOptions())).load(text), Part.class);
-                add(blocks, part.blocks());
-                add(places, part.places());
-                add(popups, part.popups());
-            }
-        }
-        return new SettingDeclarations(blocks, places, popups);
-    }
-
-    private static <T> void add(Map<String, T> all, Map<String, T> some) {
-        if (some != null) {
-            some.forEach((name, value) -> must(all.put(name, value) == null, name + " is in two files"));
-        }
-    }
-
-    /** One file. Only all of them together can be checked, because a screen may use the block of another module. */
-    private record Part(Map<String, Map<String, Setting>> blocks, Map<String, Place> places, Map<String, Place> popups) {}
 }

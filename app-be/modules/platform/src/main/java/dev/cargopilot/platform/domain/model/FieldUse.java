@@ -1,6 +1,5 @@
 package dev.cargopilot.platform.domain.model;
 
-import dev.cargopilot.platform.domain.model.SettingDeclarations.Setting;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
