@@ -103,6 +103,24 @@ class AdministratorServiceImpl implements AdministratorService {
         return link(account);
     }
 
+    @Override
+    @Transactional(CATALOG)
+    public PasswordLinkResponse letIn(String loginId) {
+        var known = accounts.findByLoginId(loginId).orElse(null);
+        if (known != null) {
+            if (!known.isActive()) {
+                throw new IllegalStateException(loginId + " is inactive. Another administrator can make them active");
+            }
+            return makeLink(known.getId());
+        }
+        var steps = steps(null, true);
+        if (steps.hasActive()) {
+            throw new IllegalStateException("an active administrator exists, and only they can add " + loginId);
+        }
+        saves.create(steps, new NewAdministrator(loginId, loginId));
+        return steps.links().getFirst();
+    }
+
     private PasswordLinkResponse link(SystemAccount account) {
         Instant until = Instant.now().plus(links.ttl());
         return new PasswordLinkResponse(links.ofSystem(signIn.makeLink(account, until)), TimeMapper.toUserTime(until));

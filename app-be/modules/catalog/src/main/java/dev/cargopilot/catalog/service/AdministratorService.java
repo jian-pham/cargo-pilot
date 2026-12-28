@@ -27,4 +27,11 @@ public interface AdministratorService {
 
     /** Ends the sessions as well. The password works until the link is used. */
     PasswordLinkResponse makeLink(long id);
+
+    /**
+     * For whoever runs the server, when nobody can sign in: the first administrator, or a new link for one who lost the password.
+     *
+     * @throws IllegalStateException for a new login while an active administrator exists, and for one who is inactive. Its message is for the operator
+     */
+    PasswordLinkResponse letIn(String loginId);
 }

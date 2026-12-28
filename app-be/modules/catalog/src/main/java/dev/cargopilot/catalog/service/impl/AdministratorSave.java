@@ -58,6 +58,10 @@ class AdministratorSave implements TableSteps<NewAdministrator, ChangedAdministr
         return links;
     }
 
+    boolean hasActive() {
+        return active > 0;
+    }
+
     @Override
     public String name() {
         return "administrator";

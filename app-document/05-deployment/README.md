@@ -34,7 +34,20 @@ the gateway fetches the public keys from `BACKEND_URL`. Only the gateway's port 
 - [ ] A signing key pair kept outside the container: now a new container makes a new pair and signs everyone out
 - [ ] A way to add the first company: the catalog has no API yet (ADR 0009)
 - [ ] The database key pair kept outside the container as well, and backed up apart from the databases
-- [ ] First system administrator: only the development seed has one ([agreed, not built](../02-design/three-levels.md#answered-by-the-owner-on-2026-12-24))
+- [x] First system administrator: start the application once with `--create-administrator=<login>`. See [below](#the-first-system-administrator)
 - [ ] Daily database backup, with a restore that was tried
 - [ ] Images tagged by commit, so going back is starting the previous tag. Migrations only add, so old code still runs
 - [ ] Logs and an alert when health fails
+
+## The first system administrator
+
+```sh
+docker compose run --rm --no-deps app --create-administrator=anna
+```
+
+It prints a link on the screen of the operator, where Anna chooses a password, and ends without serving anybody. It needs the database and Redis, and opens no port, so it can run beside the application.
+`--rm` matters: Docker would keep the output of the container, with the link in it.
+
+- With a new login it is refused while an active administrator exists: they add others at `/system`.
+- With a login that exists it makes a new link, for one who lost the password. Their sessions end. An inactive one is refused.
+- Both are in the log of `/system`, made by `system`. A refusal ends with exit code 1.

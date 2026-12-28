@@ -1,9 +1,11 @@
 package dev.cargopilot.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.nimbusds.jwt.SignedJWT;
 import dev.cargopilot.RunningApplication;
+import dev.cargopilot.catalog.service.AdministratorService;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
@@ -17,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** Who the system administrators are. AC numbers: tenants-and-subscriptions.md. */
@@ -29,6 +33,13 @@ class SystemSignInTest extends RunningApplication {
 
     @Autowired
     StringRedisTemplate redis;
+
+    @Autowired
+    @Qualifier("catalog")
+    PlatformTransactionManager transactions;
+
+    @Autowired
+    AdministratorService administrators;
 
     private JdbcClient jdbc;
 
@@ -298,5 +309,28 @@ class SystemSignInTest extends RunningApplication {
         } finally {
             jdbc.sql("update catalog.system_account set active = true").update();
         }
+    }
+
+    /** --create-administrator, when nobody can sign in (three-levels.md). Undone at the end, because the other tests need their administrators. */
+    @Test
+    void theOperatorLetsInTheFirstAdministrator() {
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var ours = JdbcClient.create(catalog);
+            ours.sql("update catalog.system_account set active = false").update();
+            assertThat(administrators.letIn("very-first").link()).startsWith(LINK);
+            assertThat(ours.sql("select active from catalog.system_account where login_id = 'very-first'").query(Boolean.class).single()).isTrue();
+            assertThat(ours.sql("select created_by from catalog.audit_log where action = 'CREATE_ADMINISTRATOR' and after_value like '%very-first%'").query(String.class).single()).isEqualTo("system");
+            assertThatThrownBy(() -> administrators.letIn("a-second")).isInstanceOf(IllegalStateException.class).hasMessageContaining("active administrator exists");
+            assertThatThrownBy(() -> administrators.letIn("sysadmin")).isInstanceOf(IllegalStateException.class).hasMessageContaining("inactive");
+            status.setRollbackOnly();
+        });
+    }
+
+    @Test
+    void theOperatorGivesAnAdministratorWhoLostThePasswordANewLink() throws Exception {
+        administrator("forgetful");
+        String link = administrators.letIn("forgetful").link();
+        assertThat(choose(link.substring(LINK.length()), "another long password").status()).isEqualTo(204);
+        assertThat(tryLogin("forgetful", "another long password").status()).isEqualTo(200);
     }
 }

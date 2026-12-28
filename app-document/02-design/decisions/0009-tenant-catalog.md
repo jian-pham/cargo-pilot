@@ -68,4 +68,4 @@ What was decided while building the database layer:
   suspended company, until they start again. This must be solved before a second process runs: by a message to all, or by
   reading the copy again every few seconds.
 
-Not built: the first system administrator outside development, and the most users of a package.
+The first system administrator outside development is made [by a command](../../05-deployment/README.md#the-first-system-administrator).

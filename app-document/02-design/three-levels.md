@@ -140,7 +140,7 @@ keeps its own tables and makes a `SignIn` for them.
 
 ## Answered by the owner on 2026-12-24
 
-Nothing of this is built.
+The first two are built since 2026-12-28 ([how to run it](../05-deployment/README.md#the-first-system-administrator)). The third is not.
 
 1. **How is the first system administrator of a real environment made?** Development has `sysadmin`. The application is
    started once with a command, `--create-administrator=<login>`. It adds the account and prints a link on the operator's own
