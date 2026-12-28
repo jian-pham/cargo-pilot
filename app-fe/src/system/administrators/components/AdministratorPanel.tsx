@@ -4,14 +4,13 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
-import { Loading } from '@/common/components/Loading';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
 import { FailureNotice } from '@/common/components/SaveFailure';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
-import { PageFailure } from '../../shell/Failures';
+import { NotLoaded } from '../../shell/Failures';
 import { ActiveLabel } from './ActiveLabel';
 import { useAdministrator, useOwnLoginId, usePasswordLink } from '../hooks';
 
@@ -26,7 +25,7 @@ export function AdministratorPanel({ panel, link, onLink }: { panel: PanelState;
   const newLink = usePasswordLink();
   const own = useOwnLoginId();
   const administrator = data?.data;
-  if (!administrator) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
+  if (!administrator) return <RecordPanel panel={panel} title={t('one')}><NotLoaded error={error} onRetry={refetch} /></RecordPanel>;
   const ownLink = link?.id === administrator.id ? { made: link.made, name: link.name } : null;
   const makeLink = () => {
     setAsking(false);

@@ -1,38 +1,26 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
-import { required } from '@/common/form/validators';
-import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
-import { useCustomers } from '../../customers/hooks';
-import { Page } from '../../shell/Page';
 import { withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import { useTab } from '@/common/navigation/tab-context';
 import { useTabs } from '@/common/navigation/tabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
+import { Page } from '../../shell/Page';
+import { COMPANY_FIELDS, CompanyFields, EMPTY_COMPANY } from '../components/CompanyFields';
 import { ConnectionFields, EMPTY_CONNECTION } from '../components/ConnectionFields';
-import { useCreateTenant } from '../hooks';
-import { LANGUAGE_OPTIONS } from '@/common/form/languages';
-import { usePlaces } from '@/common/form/places';
 import { EMPTY_SUBSCRIPTION, SUBSCRIPTION_FIELDS, SubscriptionFields, toSubscription } from '../components/SubscriptionFields';
+import { useCreateTenant } from '../hooks';
 import type { Connection } from '../types';
 
-const EMPTY = {
-  customerCode: '', code: '', name: '', country: '', currency: '', timeZone: '', language: 'en', connection: EMPTY_CONNECTION, ...EMPTY_SUBSCRIPTION,
-};
-/** Users type the code to sign in, so it has the plainest letters only. */
-const tenantCode = ({ value }: { value: string }) => required({ value }) ?? (/^[a-z][a-z0-9-]*$/.test(value) ? undefined : 'tenantCode');
+const EMPTY = { ...EMPTY_COMPANY, connection: EMPTY_CONNECTION, ...EMPTY_SUBSCRIPTION };
 
 export function NewTenant() {
   const t = useTranslations('tenants');
-  const system = useTranslations('system');
   const common = useTranslations('common');
   const nav = useNavigate();
   const tab = useTab();
-  const places = usePlaces();
-  const [q, search] = useState('');
-  const customers = useCustomers({ q }).data?.data ?? [];
   const create = useCreateTenant();
   const form = useAppForm({
     defaultValues: EMPTY,
@@ -53,19 +41,7 @@ export function NewTenant() {
         <form.Frame refusal={create.error} className="grid max-w-3xl gap-4">
           <Card>
             <CardHeader><CardTitle>{t('company')}</CardTitle></CardHeader>
-            <CardContent className="grid items-start gap-4 @md:grid-cols-2">
-              <form.AppField name="customerCode" validators={{ onSubmit: required }}>
-                {(field) => <field.ComboInput label={t('customer')} className="@md:col-span-2" onSearch={search} options={customers.map((c) => ({
-                  value: c.code, label: `${c.code} · ${c.name}${c.state === 'ACTIVE' ? '' : ` (${system(c.state)})`}`,
-                }))} />}
-              </form.AppField>
-              <form.AppField name="code" validators={{ onSubmit: tenantCode }}>{(field) => <field.TextInput label={t('codeForever')} maxLength={30} autoComplete="off" />}</form.AppField>
-              <form.AppField name="name" validators={{ onSubmit: required }}>{(field) => <field.TextInput label={system('displayName')} maxLength={200} />}</form.AppField>
-              <form.AppField name="country" validators={{ onSubmit: required }}>{(field) => <field.ComboInput label={t('country')} options={places.countries} />}</form.AppField>
-              <form.AppField name="currency" validators={{ onSubmit: required }}>{(field) => <field.ComboInput label={t('currency')} options={places.currencies} />}</form.AppField>
-              <form.AppField name="timeZone" validators={{ onSubmit: required }}>{(field) => <field.ComboInput label={t('timeZone')} options={places.timeZones} />}</form.AppField>
-              <form.AppField name="language">{(field) => <field.SelectInput label={common('language')} options={LANGUAGE_OPTIONS} />}</form.AppField>
-            </CardContent>
+            <CardContent className="grid items-start gap-4 @md:grid-cols-2"><CompanyFields form={form} fields={COMPANY_FIELDS} /></CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>{t('connection')}</CardTitle></CardHeader>

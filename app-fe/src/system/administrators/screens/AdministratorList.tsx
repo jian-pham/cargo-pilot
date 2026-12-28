@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { OneTimeLink } from '@/common/components/OneTimeLink';
-import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
+import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import { TableButtons } from '@/common/grid/TableButtons';
 import { useTableEditing } from '@/common/grid/tableEditing';
 import { useRecordActions } from '@/common/grid/useRecordActions';
@@ -11,7 +11,7 @@ import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../../shell/navigation';
 import { Page } from '../../shell/Page';
 import { useListSearch } from '../../shell/useListSearch';
-import { ActiveLabel } from '../components/ActiveLabel';
+import { useAdministratorColumns } from '../columns';
 import { AdministratorPanel, type LinkFor } from '../components/AdministratorPanel';
 import { useAdministrators, useSaveAdministrators } from '../hooks';
 import type { Administrator, NewAdministrator } from '../types';
@@ -38,16 +38,7 @@ export function AdministratorList() {
     setMade((before) => [...data.added, ...before]);
   } });
   const query = useAdministrators(search);
-  const columns: ListColumn<Administrator>[] = [
-    { key: 'loginId', header: t('loginId'), cell: (a) => <span className="font-medium">{a.loginId}</span>,
-      edit: { value: (a) => a.loginId, required: true, most: 50, when: (_, isNew) => isNew, put: (a, loginId) => ({ ...a, loginId }) } },
-    { key: 'displayName', header: system('displayName'), cell: (a) => a.displayName, edit: { value: (a) => a.displayName, required: true, most: 100, put: (a, displayName) => ({ ...a, displayName }) } },
-    { key: 'state', header: system('state'), cell: (a) => <ActiveLabel active={a.active} />,
-      edit: {
-        value: (a) => String(a.active), required: true, field: 'active', when: (_, isNew) => !isNew, put: (a, active) => ({ ...a, active: active === 'true' }),
-        options: () => [{ value: 'true', label: system('ACTIVE') }, { value: 'false', label: t('inactive') }],
-      } },
-  ];
+  const columns = useAdministratorColumns();
   const actions = useRecordActions<Administrator>(panel, { id: (a) => a.id });
   return (
     <ListWithPanel panel={panel} record={<AdministratorPanel panel={panel} link={link} onLink={setLink} />}>

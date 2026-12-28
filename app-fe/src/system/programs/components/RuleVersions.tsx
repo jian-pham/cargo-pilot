@@ -1,10 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { showMoment } from '@/common/api/moment';
-import { Loading } from '@/common/components/Loading';
 import { Badge } from '@/common/ui/badge';
 import { Button } from '@/common/ui/button';
-import { PageFailure } from '../../shell/Failures';
+import { NotLoaded } from '../../shell/Failures';
 import { useFieldTexts } from '../button-texts';
 import { useRuleVersions } from '../hooks';
 import { isSameRule, type Rule } from '../rule-settings';
@@ -15,7 +14,7 @@ export function RuleVersions({ program, id, now, onUse }: { program: string; id:
   const conditions = useTranslations('programButtons');
   const texts = useFieldTexts();
   const { data, error, refetch } = useRuleVersions(program, id);
-  if (!data) return error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />;
+  if (!data) return <NotLoaded error={error} onRetry={refetch} />;
   const sentence = (rule: Rule) => [
     ...rule.conditions.map(({ field, comparison, values }) => `${texts.field(field)} ${conditions(`comparisons.${comparison}`)} ${values.map(texts.value).join(', ')}`.trim()),
     `→ ${t(`actions.${rule.action}`)}, ${texts.field(rule.field)}: ${rule.value ?? rule.message ?? ''}`,

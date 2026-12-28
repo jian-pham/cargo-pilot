@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTableSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
+import { useSystemUser } from '../shell/context';
 import type { MadeLink } from '@/common/components/OneTimeLink';
 import type { Administrator, AdministratorsSaved } from './types';
 
@@ -12,8 +13,7 @@ export const useAdministrators = (query: PageQuery) =>
   useQuery({ queryKey: [...KEY, 'list', query], queryFn: () => systemApi.get<Administrator[]>('/administrators', query), placeholderData: keepPreviousData });
 
 /** Who is signed in. The frame has already asked for it. */
-export const useOwnLoginId = () =>
-  useQuery({ queryKey: ['system', 'context'], queryFn: () => systemApi.get<{ loginId: string; displayName: string }>('/context') }).data?.data.loginId;
+export const useOwnLoginId = () => useSystemUser().data?.data.loginId;
 
 /** Forgotten when its panel closes, so that it is always read anew. */
 export const useAdministrator = (id: string) =>
