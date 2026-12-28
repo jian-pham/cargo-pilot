@@ -11,7 +11,7 @@ shape, and a database that was down looked like a fault in the program.
 
 ## Decision
 
-1. **Each reason is an enum constant** with its status and code: `CommonError` for general ones, one enum in the `constant`
+1. **Each reason is an enum constant** with its status and code: `CommonError` for general ones, one enum in the `domain.error`
    package of a module for its own. A published code never changes.
 2. **`ApiErrors` makes every refusal body.** `ApiExceptionHandler` covers exceptions of controllers, `SecurityConfig` the
    security filter, `ErrorPageController` everything else. Nothing about the inside of the system reaches the caller.

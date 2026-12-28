@@ -21,7 +21,7 @@ The file of a decision has its exact status. This table is the overview.
 | [0012](0012-gridnova-data-grid.md) | The gridnova data grid | Yes | Yes |
 | [0013](0013-addresses.md) | Addresses | Yes | Yes |
 | [0014](0014-time-and-office-time-zone.md) | Time as an epoch, shown on the office's clock | Partly | Yes, except entering a time |
-| [0015](0015-backend-module-layout.md) | The same packages in every backend module | Yes | Yes |
+| [0015](0015-backend-module-layout.md) | The same packages in every backend module | Yes, the packages replaced by 0037 | Yes |
 | [0016](0016-refusals-and-languages.md) | Refusals and languages | Partly | Backend and gateway |
 | [0017](0017-logging.md) | Logging | Yes | Yes |
 | [0018](0018-openapi-per-module.md) | API documentation by module | The split | The page |
@@ -43,3 +43,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0034](0034-buttons-are-data.md) | The buttons of a screen are data, their functions are source | Yes | Yes |
 | [0035](0035-one-way-to-save.md) | Every record is saved the same way, with a before and an after | Yes | Yes, but for programs |
 | [0036](0036-logic-options.md) | An option that changes logic belongs to one decision, in one class | Yes | Yes, with a trial bill |
+| [0037](0037-ports-and-adapters.md) | The backend is built of ports and adapters | Yes | Yes |

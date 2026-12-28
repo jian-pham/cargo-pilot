@@ -229,7 +229,7 @@ A missing `locked` means false. Columns that are left out of the list stand at t
 | --- | --- |
 | `SettingDeclarations.Place` | `own()` stays as it is. `settable()` is `own()` with `columns` and the labels. `OptionPlaces.find` and the list of options use it |
 | `SettingResolver` | `labels(screen, locale)` |
-| `OptionValues`, new in `service.impl` | `accepted` checks what is sent, refuses at the wrong field and answers what to store. `readable` answers what counts of a stored value, and what was dropped. The simple types go on to `Setting.allows` |
+| `OptionValues`, new in `application.service` | `accepted` checks what is sent, refuses at the wrong field and answers what to store. `readable` answers what counts of a stored value, and what was dropped. The simple types go on to `Setting.allows` |
 | `OptionServiceImpl`, `OptionFileServiceImpl` | Ask `OptionValues` in place of `allows` |
 | `SettingServiceImpl` | Takes its check of columns and the filling up from there too. Its refusals stay at `columns[1].name` |
 | `messages/{language}/master.properties` | `setting.{place}.{field}` for every column too: today only the fields have one |

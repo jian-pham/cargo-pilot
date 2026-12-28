@@ -102,7 +102,7 @@ These numbers are free today. When other work takes one first, the later one mov
 | New or changed, and an active choice of the list | Fine |
 | Anything else | 400 `validation` at the field, with `invalid` (AC-7) |
 
-- `master` adds `partnerGroup` to its request (`@Size(max = 20)`), response, entity and `RecordFields`, and a small component `PartnerGroupUse` in `service.impl`, with only `TradePartnerRepository`, that implements `ChoiceUse`.
+- `master` adds `partnerGroup` to its request (`@Size(max = 20)`), response, entity and `RecordFields`, and a small component `PartnerGroupUse` in `application.service`, with only `TradePartnerRepository`, that implements `ChoiceUse`.
 - `offers` reads the row `for share`. Deleting takes the rows of the list `for update` and asks for uses after that. So a choice cannot disappear while a partner is being saved with it.
 - What implements `Choices` is a component of its own, with only the declarations and the repository: the service of the screen uses `Saves`, and `Saves` uses `Choices`.
 

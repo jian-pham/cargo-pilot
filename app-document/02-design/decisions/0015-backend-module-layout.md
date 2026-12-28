@@ -1,7 +1,7 @@
 # 0015. Every backend module has the same packages
 
 - **Date:** 2026-12-23
-- **Status:** Accepted: the owner asked for each point. Built, and enforced by `ModuleBoundariesTest`.
+- **Status:** Points 1 to 3 are superseded by [ADR 0037](0037-ports-and-adapters.md). The others: accepted, the owner asked for each point, built, and enforced by `ModuleBoundariesTest`.
   Replaces the data row of [ADR 0007](0007-technology-stack.md): JPA is now used for lists too.
 
 ## Context

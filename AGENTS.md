@@ -16,7 +16,8 @@ and state of each feature.
   another only through its `api` package. No SQL or foreign key crosses schemas. `common` holds no business rule.
 - Every backend module has the packages in `app-document/02-design/backend.md` and no others. A service is an interface with a
   `ServiceImpl`; JPA first; MapStruct; enums and constants before literals.
-- A business record is saved only through `Saves` (ADR 0035), with a `{Record}Save` in `service.impl`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
+- Ports and adapters (ADR 0037): `domain` and `application` never know an adapter or its technology. A service asks a `{Record}Store` in `application.port.out`; the repository in `adapter.out.persistence` implements it and is not public.
+- A business record is saved only through `Saves` (ADR 0035), with a `{Record}Save` in `application.service`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
   customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved.
 - A choice of how the system calculates for one company is a `LogicOption` in the module that uses it (ADR 0036). Exactly one class reads it, through `CompanyLogic`; the record keeps the choice it was made with. Never `if` on a company.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
