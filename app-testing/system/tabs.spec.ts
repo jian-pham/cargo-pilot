@@ -49,6 +49,8 @@ test('a page is open twice, each copy with its own search', async ({ page }) => 
 });
 
 test('at most ten tabs are open', async ({ page }) => {
+  // Ten tables of the log, which the other tests fill meanwhile: 6 s alone, 27 s among them.
+  test.slow();
   await open(page, '/system/en/log');
   for (let count = 2; count <= 10; count++) {
     await choose(page, 'log', 'duplicate');

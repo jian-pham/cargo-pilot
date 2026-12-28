@@ -57,7 +57,7 @@ test('ac10 a downloaded file is changed, compared and loaded, and a wrong one ch
   const all = page.getByTestId('option-page-size-block:list');
   await expect(all).toBeVisible();
   // The job looks once when the application starts, so a new database has one as well.
-  await expect(page.getByRole('gridcell', { name: /^Week from/ })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: /^Week from/ }).first()).toBeVisible();
 
   const waiting = page.waitForEvent('download');
   await page.getByTestId('action-download').click();
@@ -85,8 +85,8 @@ test('ac10 a downloaded file is changed, compared and loaded, and a wrong one ch
   await expect(dialog).toHaveCount(0);
   await expect(all).toHaveText(new RegExp(`^${value}\\D*$`));
 
-  // AC-9: the backup was made before that.
-  await openMenu(page, page.getByRole('row').filter({ hasText: 'Week from' }));
+  // AC-9: the backup was made before that. The newest stands first, and there is one more with each week.
+  await openMenu(page, page.getByRole('row').filter({ hasText: 'Week from' }).first());
   await rowEntry(page, 'detail').click();
   const panel = page.getByTestId('record-panel');
   await expect(panel.getByTestId('differences')).toContainText(`Now: ${value}`);
