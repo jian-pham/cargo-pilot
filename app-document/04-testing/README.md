@@ -27,6 +27,9 @@ The tests of `/system` leave customers, tenants and databases behind, so run the
 is where they make the database of a tenant. Without `SYSTEM_DB_CONTAINER` they expect the mock: a frontend with
 `BACKEND_URL=http://localhost:8099`, its address in `SYSTEM_URL`.
 
+On the real backend, use a stack with empty volumes. With the records of many runs the lists get too long for the tests, and a test that fails halfway leaves the standard menu changed,
+which every company of that stack then sees.
+
 `failures.spec.ts` reads the log of the web server: that of the container `cargo-pilot-web-1`, of another in `WEB_CONTAINER`, or of a file in
 `WEB_LOG`. With another `BASE_URL` or `SYSTEM_URL` and neither of them, only that part is skipped.
 

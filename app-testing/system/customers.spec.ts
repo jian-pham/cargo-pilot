@@ -29,7 +29,8 @@ test('a new row keeps the keyboard when the list arrives after it', async ({ pag
   await page.getByTestId('action-new').click();
   await expect(saveTable(page)).toHaveText('Save (1)');
   release();
-  await expect(cell(page, 'CUST01', 'name')).toBeVisible();
+  // Any of the list: which ones are near the top depends on what other tests have made.
+  await expect(page.locator('.gn-pane-center [data-row-id]:not([data-row-id^="new-"])').filter({ visible: true }).first()).toBeVisible();
   await expectChosen(page, 'new-1', 'code');
   await page.keyboard.type('X');
   await expect(cellEditor(page, 'Code')).toBeFocused();
