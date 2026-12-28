@@ -1,10 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ComponentType, type ReactNode, useCallback, useMemo, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { statusOf, toneOf } from '@/common/api/http';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
+import { ReadFailure } from '@/common/components/StatePage';
 import { useReportUnsaved } from '@/common/navigation/unsaved';
 import { SetupProvider } from '@/common/settings/setup';
 import { Button } from '@/common/ui/button';
@@ -26,7 +24,6 @@ type Props = {
 /** Here a company sets up a screen on the screen itself (02-design/screen-setup.md): a click chooses a field or a column, and the panel says what can be set. */
 export function SetupScreen({ onDone, title, ...props }: Props) {
   const t = useTranslations();
-  const errorText = useErrorText();
   const { data, error, refetch } = useOptions();
   const [view, setView] = useState('list');
   return (
@@ -44,7 +41,7 @@ export function SetupScreen({ onDone, title, ...props }: Props) {
       {data ? <Mode {...props} view={view === 'form' ? 'form' : 'list'} subjects={data.data} /> : (
         <div className="p-6">
           {error == null ? <Loading />
-            : <Notice tone={toneOf(statusOf(error))} status={statusOf(error)} action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{errorText.message(error)}</Notice>}
+            : <ReadFailure error={error} onRetry={refetch} />}
         </div>
       )}
     </Tabs>

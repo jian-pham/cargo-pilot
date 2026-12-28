@@ -15,7 +15,7 @@ export function RuleVersions({ program, id, now, onUse }: { program: string; id:
   const conditions = useTranslations('programButtons');
   const texts = useFieldTexts();
   const { data, error, refetch } = useRuleVersions(program, id);
-  if (!data) return error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />;
   const sentence = (rule: Rule) => [
     ...rule.conditions.map(({ field, comparison, values }) => `${texts.field(field)} ${conditions(`comparisons.${comparison}`)} ${values.map(texts.value).join(', ')}`.trim()),
     `→ ${t(`actions.${rule.action}`)}, ${texts.field(rule.field)}: ${rule.value ?? rule.message ?? ''}`,

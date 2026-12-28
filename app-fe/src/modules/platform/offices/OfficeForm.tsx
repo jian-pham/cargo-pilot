@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { Notice } from '@/common/components/Notice';
+import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { timeZoneOptions } from '@/common/form/timeZones';
 import { required } from '@/common/form/validators';
@@ -10,12 +10,12 @@ import { Clock } from '@/common/components/Clock';
 import { useSaveOffice } from './hooks';
 import type { Office } from './types';
 
-type Props = { office: Office | null; canWrite: boolean; onSaved: (office: Office) => void; onCancel?: () => void };
+/** `onReload` starts over from what the backend holds now, when somebody else was faster. */
+type Props = { office: Office | null; canWrite: boolean; onSaved: (office: Office) => void; onReload?: () => void; onCancel?: () => void };
 
-export function OfficeForm({ office, canWrite, onSaved, onCancel }: Props) {
+export function OfficeForm({ office, canWrite, onSaved, onReload, onCancel }: Props) {
   const t = useTranslations('office');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   // What the form started from. Its version tells the backend whether somebody else was faster.
   const [start] = useState(office);
   const save = useSaveOffice(start);
@@ -44,7 +44,7 @@ export function OfficeForm({ office, canWrite, onSaved, onCancel }: Props) {
           <form.Subscribe selector={(state) => state.values.timeZone}>{(zone) => zone && <Clock zone={zone} />}</form.Subscribe>
           {start && <form.AppField name="active">{(field) => <field.CheckInput label={t('active')} disabled={!canWrite} />}</form.AppField>}
         </form.Fields>
-        {save.isError && <Notice tone="error">{errorText.message(save.error)}</Notice>}
+        {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
         <form.Buttons canWrite={canWrite} onCancel={onCancel} />
       </form.Frame>
     </form.AppForm>

@@ -2,9 +2,9 @@
 import { KeyboardIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { Badge } from '@/common/ui/badge';
 import { Button } from '@/common/ui/button';
 import { Input } from '@/common/ui/input';
@@ -40,7 +40,6 @@ type Question = { action: Action; keys: string; taken: Action[] };
 /** All shortcuts of this site, to find and to change. */
 export function ShortcutSettings({ own, keep, actions }: Props) {
   const t = useTranslations('shortcuts');
-  const errorText = useErrorText();
   const [text, setText] = useState('');
   const [byKeys, setByKeys] = useState<string | null>(null);
   /** Whose keys are being asked for: those of an action, or those to search by. */
@@ -93,7 +92,7 @@ export function ShortcutSettings({ own, keep, actions }: Props) {
           <RotateCcwIcon aria-hidden />{t('resetAll')}
         </Button>
       </div>
-      {keep.error != null && <Notice tone="error">{t('notKept')} {errorText.message(keep.error)}</Notice>}
+      {keep.error != null && <FailureNotice error={keep.error} before={t('notKept')} />}
       {refused && <Notice tone="warning">{t('refused', { keys: showKeys(refused) })}</Notice>}
       {asking !== null && !refused && <p role="status">{asking === 'search' ? t('askSearch') : t('ask', { name: name(asking) })}</p>}
       {question && (

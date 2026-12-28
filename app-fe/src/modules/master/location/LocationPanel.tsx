@@ -28,14 +28,14 @@ export function LocationPanel({ panel, can, buttons }: { panel: PanelState } & P
   if (panel.id === 'new') {
     return (
       <RecordPanel panel={panel} title={t('newTitle')}>
-        <LocationForm location={null} canWrite={canWrite} onReload={() => {}} onSaved={({ id }) => { panel.saved(id); setAdded(true); }} />
+        <LocationForm location={null} canWrite={canWrite} onSaved={({ id }) => { panel.saved(id); setAdded(true); }} />
       </RecordPanel>
     );
   }
   const location = data?.data;
-  if (!location) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  if (!location) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={location.code} note={location.name} onEdit={canWrite && !editing ? () => { setAdded(false); edit(); } : undefined}
+    <RecordPanel panel={panel} title={location.code} failure={error} note={location.name} onEdit={canWrite && !editing ? () => { setAdded(false); edit(); } : undefined}
       views={[{ key: 'history', name: common('history'), content: <RecordHistory path={`/locations/${location.id}/history`} /> }]}
       status={<StatusLabel tone={location.active ? 'success' : 'neutral'}>{t(location.active ? 'active' : 'inactive')}</StatusLabel>}>
       {editing

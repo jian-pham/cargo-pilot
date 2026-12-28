@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { Notice } from '@/common/components/Notice';
 import type { MadeLink } from '@/common/components/OneTimeLink';
+import { FailureNotice, SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import { required, someChosen } from '@/common/form/validators';
@@ -15,12 +15,15 @@ const valuesOf = (user: User | null): UserInput => ({
   roles: user?.roles.map(({ code }) => code) ?? [], language: user?.language ?? 'en', active: user?.active ?? true,
 });
 /** `link` comes once, with a new user. */
-type Props = { user: User | null; canWrite: boolean; onSaved: (user: User, link?: MadeLink) => void; onCancel?: () => void };
+type Props = {
+  user: User | null; canWrite: boolean; onSaved: (user: User, link?: MadeLink) => void; onCancel?: () => void;
+  /** Starts over from what the backend holds now, when somebody else was faster. */
+  onReload?: () => void;
+};
 
-export function UserForm({ user, canWrite, onSaved, onCancel }: Props) {
+export function UserForm({ user, canWrite, onSaved, onReload, onCancel }: Props) {
   const t = useTranslations('user');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   // What the form started from. Its version tells the backend whether somebody else was faster.
   const [start] = useState(user);
   const add = useAddUser();
@@ -69,8 +72,8 @@ export function UserForm({ user, canWrite, onSaved, onCancel }: Props) {
           </form.AppField>
           {start && <form.AppField name="active">{(field) => <field.CheckInput label={t('active')} disabled={!canWrite} />}</form.AppField>}
         </form.Fields>
-        {roles.isError && <Notice tone="error">{errorText.message(roles.error)}</Notice>}
-        {refusal && <Notice tone="error">{errorText.message(refusal)}</Notice>}
+        {roles.isError && <FailureNotice error={roles.error} />}
+        {refusal && <SaveFailure error={refusal} onReload={onReload} />}
         <form.Buttons canWrite={canWrite} onCancel={onCancel} />
       </form.Frame>
     </form.AppForm>

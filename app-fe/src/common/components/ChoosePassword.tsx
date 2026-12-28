@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { useAppForm } from '@/common/form';
 import { newPassword } from '@/common/form/validators';
 import { Notice } from './Notice';
+import { SaveFailure } from './SaveFailure';
 import { useHydrated } from './useHydrated';
 
 /** `send` spends the token and throws an ApiFailure when it is refused. `signIn` is where to go afterwards. */
@@ -39,7 +39,6 @@ function WithToken({ send, signIn }: Props) {
 
 function PasswordForm({ send, signIn }: { send: (password: string) => Promise<unknown>; signIn: string }) {
   const t = useTranslations('password');
-  const errorText = useErrorText();
   const [refusal, setRefusal] = useState<unknown>(null);
   const [done, setDone] = useState(false);
   const form = useAppForm({
@@ -66,7 +65,7 @@ function PasswordForm({ send, signIn }: { send: (password: string) => Promise<un
     <form.AppForm>
       <form.Frame confirm={false} method="post" refusal={refusal} className="grid gap-4">
         <p className="text-muted-foreground">{t('rule')}</p>
-        {refusal !== null && <Notice tone="error">{errorText.message(refusal)}</Notice>}
+        {refusal !== null && <SaveFailure error={refusal} />}
         <form.AppField name="password" validators={{ onSubmit: newPassword }}>
           {(field) => <field.TextInput label={t('password')} type="password" autoComplete="new-password" autoFocus />}
         </form.AppField>

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { notePress } from '@/common/failures/actions';
 import { type Action, type Keys, keysInForce } from './actions';
 
 /**
@@ -87,7 +88,9 @@ export function listen() {
     const found = working(reachable(), useKeys.getState()).find((entry) => entry.keys === keys);
     // The browser would save the page as a file, which nobody wants here, also where nothing can be saved.
     if (found || keys === 'mod+s') event.preventDefault();
-    found?.run();
+    if (!found) return;
+    notePress(found.action);
+    found.run();
   };
   window.addEventListener('keydown', onKey);
   return () => window.removeEventListener('keydown', onKey);

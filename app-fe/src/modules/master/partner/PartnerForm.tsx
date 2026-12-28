@@ -20,11 +20,11 @@ const FIELDS = [
   { name: 'email', maxLength: 200, upperCase: false, required: false },
 ] as const;
 /** `onReload` starts over from what the backend holds now, when somebody else was faster. */
-type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onReload: () => void; onCancel?: () => void };
+type Props = { partner: Partner | null; canWrite: boolean; onSaved: (partner: Partner) => void; onReload?: () => void; onCancel?: () => void };
 
 export const PartnerForm = (props: Props) => <FormSettings place="MDM_CMP_PTN">{(fields) => <PartnerFields {...props} fields={fields} />}</FormSettings>;
 /** To set up the fields. It saves nothing. */
-export const NewPartner = () => <PartnerForm partner={null} canWrite onSaved={() => {}} onReload={() => {}} />;
+export const NewPartner = () => <PartnerForm partner={null} canWrite onSaved={() => {}} />;
 
 function PartnerFields({ partner, canWrite, fields, onSaved, onReload, onCancel }: Props & { fields: FieldSettings }) {
   const t = useTranslations();

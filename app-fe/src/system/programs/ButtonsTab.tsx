@@ -30,7 +30,7 @@ function Loaded({ program, waits }: { program: Program; waits: boolean }) {
   const { data, error, refetch } = useProgramButtons(program.code);
   const [round, setRound] = useState(0);
   const [saved, setSaved] = useState(false);
-  if (!data) return error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />;
   return (
     <ButtonsForm key={round} program={program} loaded={data.data} waits={waits} saved={saved} onSaved={() => { setSaved(true); setRound(round + 1); }}
         onReload={() => void refetch().then(({ isSuccess }) => { if (isSuccess) { setSaved(false); setRound(round + 1); } })} />

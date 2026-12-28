@@ -6,15 +6,14 @@ import {
 import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
+import { type ReactNode, useInsertionEffect, useState } from 'react';
 import { useKeepOwn } from '@/common/api/useKeepOwn';
 import { BrandMark } from '@/common/art/SignInArt';
 import { AccountAvatar } from '@/common/components/AccountAvatar';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
 import { PreferenceMenus } from '@/common/components/PreferenceMenus';
+import { reportAs } from '@/common/failures/report';
 import type { Theme } from '@/common/components/theme';
 import { SideBar, SideBarItem } from '@/common/menu/SideBar';
 import { parseSystem, tabId } from '@/common/navigation/address';
@@ -28,6 +27,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/common/ui/dropdown-menu';
 import { signOut, systemApi } from '../session/client';
+import { PageFailure } from './Failures';
 import { isPage } from './pages';
 import { SystemTabs } from './SystemTabs';
 
@@ -54,7 +54,6 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
   const t = useTranslations('system');
   const common = useTranslations('common');
   const texts = useTranslations('tabs');
-  const errorText = useErrorText();
   const { page } = parseSystem(usePathname());
   const query = useSearchParams().toString();
   const search = query && `?${query}`;
@@ -64,6 +63,9 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
   const keep = useKeepOwn(CONTEXT, 'shortcuts', (body: { shortcuts: OwnKeys }) => systemApi.put('/shortcuts', body));
   const keepAnimations = useKeepOwn(CONTEXT, 'animations', (body: { animations: boolean }) => systemApi.put('/animations', body));
   const user = data?.data;
+  const loginId = user?.loginId;
+  // Before the first drawing is done: a screen that crashes in it is reported at once.
+  useInsertionEffect(() => { if (loginId) reportAs({ user: loginId }); }, [loginId]);
   return (
     <SiteProvider value="system">
     <div data-animations={user?.animations === false ? 'off' : undefined} className="
@@ -100,11 +102,7 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
       <main className="flex min-h-0 min-w-0 flex-col">
         {/* `children` is only the "does not exist" page of an unknown address. It must go when the user moves on without a page load. */}
         {user ? <SystemTabs loginId={user.loginId} path={page} search={search} missing={!isPage(page) && children} />
-          : error ? (
-            <div className="p-6">
-              <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{common('retry')}</Button>}>{errorText.message(error)}</Notice>
-            </div>
-          ) : <Loading />}
+          : error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}
       </main>
       <ShortcutHelp own={user?.shortcuts} keep={keep} actions={ACTIONS} />
       <Toaster />

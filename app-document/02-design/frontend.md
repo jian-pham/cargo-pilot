@@ -42,7 +42,7 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | Request body | A plain record | A plain type, such as `PartnerInput`. No wrapper: company and user come from the token | Built |
 | Refusal body | `ApiError`, thrown as `Problem` | `ApiError`, thrown as `ApiFailure` | Built |
 | Texts of a refusal, in the user's language | `message`, also for each field | Shown as they come | Built |
-| Following one request | `X-Trace-Id` | Forwarded to the browser, not shown to the user | Built |
+| Following one request | `X-Trace-Id` | Forwarded to the browser, and shown to the user after a 5xx | Built |
 | Types generated from OpenAPI | Planned | Planned | Planned |
 
 ## Failures
@@ -53,7 +53,7 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | --- | --- |
 | 401 | The token is renewed once and the call repeated. If that fails, the sign-in page, which says that the session has ended |
 | A refusal | The backend's `message`. After a 403 the shell also asks for `/api/context` again: a right was taken away |
-| 403 or 404 of a screen or a record | `StatePage` in the tab: the status, what happened, what to do, and a way home |
+| A screen, a list or a record that cannot be read | A page in the tab: the status, what happened, what to do, and a way home; with "Try again" where that may help. A list that is shown keeps its rows, with a message |
 | Look of a refusal | 401, 403 and 409 are a warning, because the user or an administrator can solve them; every other status is an error. The status is shown |
 | 409 `staleVersion` | `SaveFailure`: the message, and a button that loads the new version after a question |
 | A refusal of a field | The backend's `message` of that field, beside it |

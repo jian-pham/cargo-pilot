@@ -1,7 +1,7 @@
 import axios, { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
 
 /** One answer: a body with status 200, a refusal, no answer at all, or one that never comes. */
-export type Answer = { status?: number; body: unknown } | 'offline' | 'never';
+export type Answer = { status?: number; body: unknown; headers?: Record<string, string> } | 'offline' | 'never';
 export type Call = { query: Record<string, unknown>; body: Record<string, unknown> };
 /** By method and path, such as `GET /partners/5`. */
 export type Backend = Record<string, Answer | ((call: Call) => Answer)>;
@@ -19,7 +19,7 @@ const adapter: AxiosAdapter = async (config) => {
   if (answer === undefined) throw new Error(`The story has no answer for ${key}`);
   if (answer === 'never') return new Promise(() => {});
   if (answer === 'offline') throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
-  const response: AxiosResponse = { data: answer.body, status: answer.status ?? 200, statusText: '', headers: {}, config };
+  const response: AxiosResponse = { data: answer.body, status: answer.status ?? 200, statusText: '', headers: answer.headers ?? {}, config };
   if (config.validateStatus && !config.validateStatus(response.status)) throw new AxiosError(`Status ${response.status}`, undefined, config, null, response);
   return response;
 };

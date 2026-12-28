@@ -31,7 +31,7 @@ export function ProgramPanel({ panel, nodes, waits }: { panel: PanelState; nodes
   if (!program) {
     return (
       <RecordPanel panel={panel} title={panel.id}>
-        {error ? <PageFailure error={error} onRetry={() => void refetch()} /> : data ? <RecordMissing /> : <Loading />}
+        {error ? <PageFailure error={error} onRetry={refetch} /> : data ? <RecordMissing /> : <Loading />}
       </RecordPanel>
     );
   }

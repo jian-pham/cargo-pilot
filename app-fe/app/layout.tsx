@@ -5,6 +5,7 @@ import { getLocale } from 'next-intl/server';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { parseTheme } from '@/common/components/theme';
+import { UncaughtErrors } from '@/common/failures/UncaughtErrors';
 import './globals.css';
 
 /** Downloaded when the application is built and served by us: no user's browser calls Google. */
@@ -16,7 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = parseTheme((await cookies()).get('theme')?.value);
   return (
     <html lang={await getLocale()} className={inter.variable} data-theme={theme === 'system' ? undefined : theme}>
-      <body><NextIntlClientProvider>{children}</NextIntlClientProvider></body>
+      <body><NextIntlClientProvider>{children}<UncaughtErrors /></NextIntlClientProvider></body>
     </html>
   );
 }

@@ -13,7 +13,7 @@ export function PackagePanel({ panel }: { panel: PanelState }) {
   const t = useTranslations('packages');
   const { data, error, refetch } = usePackage(panel.id);
   const record = data?.data;
-  if (!record) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  if (!record) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={record.code} note={record.name}
       views={[{ key: 'programs', name: t('programs'), content: <PackagePrograms codes={record.programs} /> }]}>

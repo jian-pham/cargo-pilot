@@ -1,13 +1,16 @@
 'use client';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { Notice } from '@/common/components/Notice';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { noteScreen } from '@/common/failures/actions';
 import { parseNth, tabId } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import { TabContext, type TabPlace } from '@/common/navigation/tab-context';
+import { HomeContext, TabContext, type TabPlace } from '@/common/navigation/tab-context';
 import { copyTab, MAX_TABS, moveTab, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import { isUnsaved } from '@/common/navigation/unsaved';
+import { TabBoundary } from './TabBoundary';
 import { TabStrip } from './TabStrip';
 
 /** What a site puts into its tabs: that of the tenants, and that of system administrators. */
@@ -48,6 +51,7 @@ const idOf = (tab: Tab) => tabId(tab.path, tab.search);
 export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const t = useTranslations('tabs');
   const nav = useNavigate();
+  const client = useQueryClient();
   const { tabs, ready, set } = useTabs();
   const [first] = useState<Tab>(() => ({ key: 'first', path, search }));
   const [limitHit, setLimitHit] = useState(false);
@@ -58,6 +62,9 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const [asking, setAsking] = useState<Asking[]>([]);
   const known = site.isKnown(path);
   const allowed = known && site.isAllowed(path);
+
+  // Before the first drawing is done: a screen that crashes in it is reported at once.
+  useInsertionEffect(() => { if (allowed) noteScreen('open', path); }, [allowed, path]);
 
   // The saved list is read after hydration: the server cannot know it.
   useEffect(() => {
@@ -108,6 +115,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
     // By key: while the question was open, a tab may have been replaced by a renamed one.
     const rest = tabs.filter((tab) => !keys.includes(tab.key));
     const index = tabs.findIndex(isHere);
+    for (const tab of tabs) if (!rest.includes(tab)) noteScreen('close', tab.path);
     setLimitHit(false);
     if (index >= 0 && !rest.includes(tabs[index]!)) {
       const next = tabs.slice(index).find((tab) => rest.includes(tab)) ?? rest.at(-1);
@@ -122,6 +130,12 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
     if (!tab || !site.isKnown(tab.path)) return;
     site.reload(tab);
     set(tabs.map((other) => (other === tab ? { ...tab, key: newTab(tab.path).key } : other)));
+  }
+
+  /** After a crash. What the failed screen had loaded goes first: drawn from the same data, it would fail again. No other tab uses it. */
+  function openAgain(tab: Tab) {
+    client.removeQueries({ type: 'inactive' });
+    refresh([tab.key]);
   }
 
   /** The same address in one more tab, beside the first, which is then shown. */
@@ -158,7 +172,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const shown = (ready ? tabs : allowed ? [first] : []).map((tab) => (isHere(tab) ? { ...tab, search } : tab));
   const kept = (tab: Tab) => tabs.find(({ key }) => key === tab.key) ?? tab;
   return (
-    <>
+    <HomeContext value={site.home}>
       <TabStrip tabs={shown.map((tab) => ({ tab, id: idOf(tab), title: title(tab), active: isHere(tab) }))} onAct={act}
         onCopy={(tab) => duplicate(kept(tab))} onMove={(key, to) => set(moveTab(tabs, key, to))} />
       {limitHit && <div className="border-b border-border p-2"><Notice tone="error">{t('tabLimit', { max: MAX_TABS })}</Notice></div>}
@@ -166,11 +180,11 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
       {known && !allowed && !shown.some(isHere) && <div className="min-h-0 flex-1 overflow-auto p-6">{forbidden}</div>}
       {shown.map((tab) => (
         <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>
-          {site.draw(tab)}
+          <TabBoundary path={tab.path} onAgain={() => openAgain(tab)}>{site.draw(tab)}</TabBoundary>
           <LeaveQuestion asking={asking.find(({ host }) => host === tab.key)} onCancel={() => forget(tab.key)} onConfirm={agree} />
         </TabPanel>
       ))}
-    </>
+    </HomeContext>
   );
 }
 

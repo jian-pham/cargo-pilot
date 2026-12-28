@@ -107,8 +107,9 @@ Not solved: while a popup is open in the tab that is shown, a screen reader does
 | Any other button | `action-<verb>`, such as `action-confirm` |
 | Tab | `tab-<address>`, such as `tab-ADM_ORG_ROL_5` |
 | Panel of a record, and a tab in it | `record-panel`, `view-<part>`, such as `view-history` |
-| Page instead of a screen, or of a record | `not-built`, `screen-missing`, `screen-forbidden`, `record-missing`, `record-forbidden` |
-| Status of a refusal | `status-code` |
+| Page instead of a screen, or of a record | `not-built`, `screen-missing`, `screen-forbidden`, `record-missing`, `record-forbidden`, `read-failed`, `screen-crashed`; without the frame `page-crashed`, `page-missing` |
+| Status and trace id of a refusal | `status-code`, `trace-id` |
+| Message that our own code failed in an event | `unexpected-error` |
 | Row of a list | gridnova's own `data-row-id="<key>"` |
 | Icon of a menu area, and a screen in the menu | `area-<code>`, `menu-<code>` |
 

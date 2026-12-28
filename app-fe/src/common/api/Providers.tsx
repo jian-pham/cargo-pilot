@@ -16,9 +16,11 @@ export function Providers({ children }: { children: ReactNode }) {
       queryCache: new QueryCache({ onError: (error, { queryKey }) => { if (queryKey[0] !== 'context') learn(error); } }),
       mutationCache: new MutationCache({ onError: learn }),
       defaultOptions: {
+        // Otherwise a browser without a network waits without a word, and sends a write by itself when it is back.
+        mutations: { networkMode: 'always' },
         // A refusal will not change by asking again; a network failure might.
         // An answer is reused for five minutes, in memory only: a reload or another account starts empty.
-        queries: { staleTime: CACHE, gcTime: CACHE, retry: (count, error) => !(error instanceof ApiFailure) && count < 2 },
+        queries: { networkMode: 'always', refetchOnReconnect: true, staleTime: CACHE, gcTime: CACHE, retry: (count, error) => !(error instanceof ApiFailure) && count < 2 },
       },
     });
     return made;

@@ -2,9 +2,9 @@
 import { UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ChangeEvent, useRef, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { ApiFailure, statusOf, toneOf } from '@/common/api/http';
+import { ApiFailure, statusOf } from '@/common/api/http';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { Button } from '@/common/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/common/ui/dialog';
 import { Input } from '@/common/ui/input';
@@ -15,15 +15,13 @@ import { useCompareFile, useLoadFile } from './hooks';
 
 /** Why a file was refused, with each option that is wrong. */
 function Refused({ error }: { error: unknown }) {
-  const errorText = useErrorText();
   const fields = error instanceof ApiFailure ? error.error.fields : [];
   return (
-    <Notice tone={toneOf(statusOf(error))} status={statusOf(error)}>
-      {errorText.message(error)}
+    <FailureNotice error={error}>
       {fields.length > 0 && <ul className="mt-1 list-disc pl-5">{fields.map(({ name, message }) => <li key={name} className="
         wrap-break-word
       ">{name.replace(/^(file\.)?sections\./, '')}: {message}</li>)}</ul>}
-    </Notice>
+    </FailureNotice>
   );
 }
 

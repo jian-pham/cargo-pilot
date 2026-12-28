@@ -1,8 +1,7 @@
 # Frontend: failures, logs and reports
 
-- **Status:** Approved by the owner on 2026-12-24. Built for review: the pages for 403 and 404, the reason on the sign-in page
-  after a 401, and "load the new version" after a `staleVersion`; see "Failures" in Storybook, port 6008. The rest is **planned**:
-  other failures are a text on the screen, a crash shows Next's own page, and the frontend logs nothing after it has started.
+- **Status:** Approved by the owner on 2026-12-24. All five tasks are built, on both sites. See "Failures" in Storybook, port 6008.
+  What is left out is under "Not done yet" and "Limits".
 
 How an answer of the backend becomes a text is in [Frontend](frontend.md#failures). This file is where the text is shown, what
 happens when our own code fails, and how we hear of it.
@@ -27,15 +26,16 @@ happens when our own code fails, and how we hear of it.
 
 ## What such a page looks like
 
-The owner asked on 2026-12-24 for an icon and the status on each. Two components of `common/components` draw them; a screen chooses none
-of this itself.
+The owner asked on 2026-12-24 for an icon and the status on each. `common/components` draws them; a screen chooses none
+of this itself: `ReadFailure` for a list or a screen, `RecordFailure` for a record, `SaveFailure` for a refused save.
 
 | Status | Icon | Where |
 | --- | --- | --- |
 | 401 | Warning | At the top of the sign-in page, only when this browser has accounts. Signing in leads back to the screen |
 | 403 | Warning | `StatePage`: ask the administrator of the company |
 | 409 | Warning | `SaveFailure`, one line at the form. For `staleVersion` "Load the new version", which asks first because typed text goes |
-| 404, and every other status | Error | `StatePage` for 404, one line for the others |
+| 404, and every other status | Error | `StatePage` after reading, one line at the form after a save, both with the trace id of a 5xx |
+| None: no answer | Error | The same, without a status |
 | None: a screen that is not built | A hammer, in grey | `StatePage` in its tab. Nothing went wrong, so there is no status |
 
 - A warning is what the user can solve, alone or with an administrator. `toneOf` in `common/api/http.ts` is the only place that decides.
@@ -45,10 +45,7 @@ of this itself.
 
 **Not done yet:**
 
-- Only partners use `RecordFailure` and `SaveFailure`. Offices, users, roles, the history and `/system` still show the plain red line,
-  without the status and without "Load the new version".
 - After a 401 the text that was typed is lost, because the sign-in page replaces the screen. Signing in on top of it would keep the text.
-- The line of a refused save is beside the button at the end of the form. Whoever saves a long form with Ctrl+S may not see it.
 
 ## When our own code fails
 
@@ -60,7 +57,8 @@ of this itself.
 | In an event or a forgotten promise | `window` listeners | A short message. The screen stays |
 | On the Next server | `onRequestError` in `instrumentation.ts` | One of the pages above |
 
-All of them call one function, `reportError()`.
+All of them call one function, `reportError()` of `common/failures`, but for the Next server, which writes its line itself.
+"Open again" also drops what the crashed screen had loaded: drawn from the same data, it would crash again.
 
 ## What reaches our server
 
@@ -75,6 +73,13 @@ A browser's error is sent to the Next server, which writes it to its log. The ba
 
 - At most 10 reports a minute from one browser and 16 KB each; the same error once a minute. The address is open to anybody, so
   the server checks size, shape and rate, and removes line breaks before logging.
+- The address is `POST /api/web-errors` of the Next server, not of the backend, so it is not in [API](api.md). It takes a page of the same origin
+  only (403), JSON (415), 16 KB counted while reading, within 5 s (413), and the exact shape (400). Over the limit it answers 429, else 204.
+- Several browsers stand behind one network address, so each sends a random number of its own, which is counted and never logged. All together
+  may send 200 a minute to one process.
+- **What is ours passes, the rest becomes `*` or `(left out)`** (`common/failures/clean.ts`). Nobody can tell a typed text from ours by looking
+  for it, so a message must begin like a known one of the browser or of React, a path is made of known words, and a stack keeps only file, line and
+  column. The browser cleans, and the server cleans again. A new word in an address of the API is added there; until then it is `*`.
 - Only these last actions live in the browser's memory. What users did for good is the [history](history.md), a different thing.
 
 ## Logs of the Next server
@@ -82,6 +87,17 @@ A browser's error is sent to the Next server, which writes it to its log. The ba
 One JSON object per line, with the names of the backend's log ([ADR 0017](decisions/0017-logging.md)): time, level, service `web`, trace
 id, tenant, user. One line for each forwarded `/api` call that failed or took more than 1 s, each error while rendering, and
 each report. The trace id joins it to the backend's lines.
+
+A line of a report has the logger `browser`, level WARN and `claimed: true`: the company, the user and the trace id in it are what a browser
+says, and anybody can say it. The user stands on a line of a forwarded call only when the backend had checked the token. The lines that Next
+prints when it starts are plain text. `APP_VERSION` at the build (an argument of the `Dockerfile`) says which build a line is about.
+
+### Limits
+
+- An error with a message that is not known is sent as `(left out)`. Its place in the stack finds it, in a build of the same version.
+- Whoever sends other numbers each time can fill the 200 a minute, and real reports are dropped meanwhile. Whoever keeps
+  20 slow calls open does the same, since no more are read at once, each for at most 5 s. The log says either once a minute.
+- Reports are counted in memory, so a restart and a second process count for themselves.
 
 GlitchTip or Sentry, which group equal errors and send alerts, can take these reports later. **Recommended: not before there is
 a server to run it on.**
@@ -97,8 +113,8 @@ a server to run it on.**
 
 ## Tasks
 
-- [ ] 1. The page component (built) and the boundary around a tab (AC-1, AC-2)
-- [ ] 2. `app/error.tsx`, `app/global-error.tsx`, `not-found.tsx`
-- [ ] 3. Messages of failed writes on the form, with "load the new version" (AC-3). Built for partners; the other forms are left
-- [ ] 4. Log of the Next server and `instrumentation.ts`
-- [ ] 5. `reportError()`, the last actions and the address that receives them (AC-4, AC-5)
+- [x] 1. The page component and the boundary around a tab (AC-1, AC-2)
+- [x] 2. `app/error.tsx`, `app/global-error.tsx`, `not-found.tsx`
+- [x] 3. Messages of failed writes on the form, with "load the new version" (AC-3).
+- [x] 4. Log of the Next server and `instrumentation.ts`
+- [x] 5. `reportError()`, the last actions and the address that receives them (AC-4, AC-5)

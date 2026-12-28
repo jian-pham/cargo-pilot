@@ -1,13 +1,12 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
 import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { StateLabel } from '../shell/StateLabel';
@@ -22,9 +21,9 @@ export function CustomerPanel({ panel }: { panel: PanelState }) {
   const tenants = useTranslations('system')('tenants');
   const { data, error, refetch } = useCustomer(panel.id);
   const customer = data?.data;
-  if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  if (!customer) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={customer.code} note={customer.name} status={<StateLabel state={customer.state} />}
+    <RecordPanel panel={panel} title={customer.code} failure={error} note={customer.name} status={<StateLabel state={customer.state} />}
       views={[{ key: 'tenants', name: tenants, content: <CustomerTenants customer={customer.code} /> }]}>
       <DetailList items={[
         { label: t('contact'), value: customer.contact },
@@ -37,13 +36,12 @@ export function CustomerPanel({ panel }: { panel: PanelState }) {
 
 function StateButton({ customer }: { customer: Customer }) {
   const t = useTranslations('customers');
-  const errorText = useErrorText();
   const [asking, setAsking] = useState(false);
   const change = useCustomerState(customer.id);
   const active = customer.state === 'ACTIVE';
   return (
     <>
-      {change.isError && <Notice tone="error">{errorText.message(change.error)}</Notice>}
+      {change.isError && <FailureNotice error={change.error} />}
       <PanelButtons>
         <Button variant="outline" disabled={change.isPending} data-testid={active ? 'action-suspend' : 'action-activate'}
           onClick={() => (active ? setAsking(true) : change.mutate('activate'))}>{t(active ? 'suspend' : 'activate')}</Button>

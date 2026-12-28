@@ -1,13 +1,14 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { RecordFailure } from '@/common/components/StatePage';
 import { StatusLabel } from '@/common/components/StatusLabel';
+import { useEditing } from '@/common/form/useEditing';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { RecordHistory } from '../history/RecordHistory';
@@ -21,36 +22,33 @@ export function OfficePanel({ panel, can, buttons }: { panel: PanelState } & Pic
   const t = useTranslations('office');
   const common = useTranslations('common');
   const history = useTranslations('history')('title');
-  const errorText = useErrorText();
   const { data, error, refetch } = useOffice(panel.id);
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
+  const [added, setAdded] = useState(false);
   const programs = useAppContext({ refetchOnMount: false }).data?.data.programs ?? [];
   const seesUsers = programs.some(({ controls }) => controls.some(({ code }) => code === 'user:read'));
   const canWrite = can('office:write');
   if (panel.id === 'new') {
     return (
       <RecordPanel panel={panel} title={t('newTitle')}>
-        <OfficeForm office={null} canWrite={canWrite} onSaved={({ id }) => { panel.saved(id); setSaved(true); }} />
+        <OfficeForm office={null} canWrite={canWrite} onSaved={({ id }) => { panel.saved(id); setAdded(true); }} />
       </RecordPanel>
     );
   }
   const office = data?.data;
-  if (!office) return <RecordPanel panel={panel} title={t('one')}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
+  if (!office) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const views = [
     ...(seesUsers ? [{ key: 'users', name: t('people'), content: <OfficeUsers office={office.code} /> }] : []),
     { key: 'history', name: history, content: <RecordHistory path={`/offices/${office.id}/history`} /> },
   ];
-  // The form starts from what the backend holds now, not from what was read when the panel was opened.
-  const edit = () => void refetch().then(() => { setSaved(false); setEditing(true); });
   return (
-    <RecordPanel panel={panel} title={office.code} note={office.name} onEdit={canWrite && !editing ? edit : undefined} views={views}
+    <RecordPanel panel={panel} title={office.code} failure={error} note={office.name} onEdit={canWrite && !editing ? () => { setAdded(false); edit(); } : undefined} views={views}
       status={<StatusLabel tone={office.active ? 'success' : 'neutral'}>{t(office.active ? 'active' : 'inactive')}</StatusLabel>}>
       {editing
-        ? <OfficeForm office={office} canWrite={canWrite} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); setSaved(true); }} />
+        ? <OfficeForm key={round} office={office} canWrite={canWrite} onReload={reload} onCancel={cancel} onSaved={done} />
         : (
           <>
-            {saved && <Notice tone="success">{common('saved')}</Notice>}
+            {(saved || added) && <Notice tone="success">{common('saved')}</Notice>}
             <DetailList items={[
               { label: t('name'), value: office.name },
               { label: t('timeZone'), value: office.timeZone },

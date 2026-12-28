@@ -1,8 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { Notice } from '@/common/components/Notice';
+import { SaveFailure } from '@/common/components/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
@@ -29,7 +28,6 @@ export function NewTenant() {
   const t = useTranslations('tenants');
   const system = useTranslations('system');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const nav = useNavigate();
   const tab = useTab();
   const places = usePlaces();
@@ -77,7 +75,7 @@ export function NewTenant() {
             <CardHeader><CardTitle>{t('subscription')}</CardTitle></CardHeader>
             <CardContent><SubscriptionFields form={form} fields={SUBSCRIPTION_FIELDS} /></CardContent>
           </Card>
-          {create.isError && <Notice tone="error">{errorText.message(create.error)}</Notice>}
+          {create.isError && <SaveFailure error={create.error} />}
           <div><form.SubmitButton disabled={create.isSuccess}>{common('save')}</form.SubmitButton></div>
         </form.Frame>
       </form.AppForm>

@@ -2,14 +2,13 @@
 import { KeyRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { PageFailure } from '../shell/Failures';
@@ -22,22 +21,21 @@ export type LinkFor = { id: number; name: string; made: MadeLink; /** Their pane
 export function AdministratorPanel({ panel, link, onLink }: { panel: PanelState; link: LinkFor | null; onLink: (link: LinkFor | null) => void }) {
   const t = useTranslations('administrators');
   const system = useTranslations('system');
-  const errorText = useErrorText();
   const { data, error, refetch } = useAdministrator(panel.id);
   const [asking, setAsking] = useState(false);
   const newLink = usePasswordLink();
   const own = useOwnLoginId();
   const administrator = data?.data;
-  if (!administrator) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  if (!administrator) return <RecordPanel panel={panel} title={t('one')}>{error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const ownLink = link?.id === administrator.id ? { made: link.made, name: link.name } : null;
   const makeLink = () => {
     setAsking(false);
     newLink.mutate(administrator, { onSuccess: ({ data: made }) => onLink({ id: administrator.id, made, name: administrator.displayName }) });
   };
   return (
-    <RecordPanel panel={panel} title={administrator.loginId} note={administrator.displayName} status={<ActiveLabel active={administrator.active} />}>
+    <RecordPanel panel={panel} title={administrator.loginId} failure={error} note={administrator.displayName} status={<ActiveLabel active={administrator.active} />}>
       {ownLink && <OneTimeLink {...ownLink} onClose={() => onLink(null)} />}
-      {newLink.isError && <Notice tone="error">{errorText.message(newLink.error)}</Notice>}
+      {newLink.isError && <FailureNotice error={newLink.error} />}
       <DetailList items={[{ label: system('displayName'), value: administrator.displayName }]} />
       <PanelButtons>
         <Button variant="outline" data-testid="action-password-link" disabled={newLink.isPending} onClick={() => setAsking(true)}><KeyRoundIcon aria-hidden />{t('newLink')}</Button>

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { failureOf } from '../api/http';
 import type { Envelope } from '../api/types';
 import { accountPath } from '../navigation/address';
 
@@ -68,7 +69,7 @@ const post = <T = unknown>(path: string, body: unknown) => axios.post<T>(path, b
 export async function signIn(tenant: string, loginId: string, password: string): Promise<number | null> {
   const answer = await post<Envelope<TokenResponse>>('/api/auth/login', { tenant, loginId, password });
   if (answer.status === 401 || answer.status === 400) return null;
-  if (answer.status !== 200) throw new Error(`login answered ${answer.status}`);
+  if (answer.status !== 200) throw failureOf(answer);
   const { data } = answer.data;
   const others = listAccounts().filter((a) => a.tenant !== tenant || a.loginId !== loginId);
   const known = listAccounts().find((a) => a.tenant === tenant && a.loginId === loginId);
@@ -97,7 +98,7 @@ export function refresh(slot: number, rejected: string | null): Promise<string |
         setCookie(slot, '', 0);
         return null;
       }
-      if (answer.status !== 200) throw new Error(`refresh answered ${answer.status}`);
+      if (answer.status !== 200) throw failureOf(answer);
       const { data } = answer.data;
       update(slot, { refreshToken: data.refreshToken });
       setCookie(slot, data.accessToken, data.expiresIn);

@@ -2,16 +2,15 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useId, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { ApiFailure, statusOf, toneOf } from '@/common/api/http';
+import { ApiFailure } from '@/common/api/http';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { Notice } from '@/common/components/Notice';
+import { FailureNotice, ValueFailure } from '@/common/components/SaveFailure';
 import { type Question, useSaveQuestion } from '@/common/components/saveQuestion';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { NamesBox } from '@/common/form/NamesBox';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '@/common/ui/field';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/common/ui/field';
 import { toast } from '@/common/ui/sonner';
 import { Switch } from '@/common/ui/switch';
 import { OptionChoice } from '../options/OptionChoice';
@@ -33,7 +32,6 @@ export function SetupPanel({ place, view, subjects, options, columns, labels, fi
   const common = useTranslations('common');
   const ours = useTranslations('option')('product');
   const locale = useLocale();
-  const errorText = useErrorText();
   const question = useSaveQuestion();
   const [asked, setAsked] = useState<Question & { open: boolean; run: () => void } | null>(null);
 
@@ -67,10 +65,9 @@ export function SetupPanel({ place, view, subjects, options, columns, labels, fi
     <aside data-testid="setup-panel" className="flex w-96 max-w-1/2 shrink-0 flex-col border-l border-border bg-card">
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-auto p-5">
         {refused?.field === null && (
-          <Notice tone={toneOf(statusOf(refused.error))} status={statusOf(refused.error)}>
-            {errorText.message(refused.error)}
+          <FailureNotice error={refused.error}>
             {refused.error instanceof ApiFailure && refused.error.error.fields.map(({ name, message }) => <span key={name} className="block">{message}</span>)}
-          </Notice>
+          </FailureNotice>
         )}
         {chosen !== null ? (
           <>
@@ -86,7 +83,7 @@ export function SetupPanel({ place, view, subjects, options, columns, labels, fi
             ))}
             {labels.has(chosen) && (
               <NameOf key={`name ${chosen}`} option={labels.get(chosen)!} names={draft.namesOf(chosen)} disabled={draft.sending} onChange={(names) => draft.rename(chosen, names)}
-                error={refused?.field === chosen ? errorText.field(refused.error, 'value') ?? errorText.message(refused.error) : undefined}>
+                error={refused?.field === chosen ? refused.error : undefined}>
                 {from(labels.get(chosen)!.value !== null)}
                 {labels.get(chosen)!.value !== null && <Button variant="outline" size="sm" className="self-start" data-testid="action-name-back" disabled={draft.sending} onClick={() => takeBack(chosen)}>{t('nameBack')}</Button>}
               </NameOf>
@@ -165,7 +162,7 @@ function HiddenColumn({ name, columns, draft }: { name: string; columns?: Column
   return <Toggle testId="setup-hidden" label={t('hidden')} help={t('hiddenHelp')} checked={column.hidden} disabled={draft.sending} onChange={(next) => draft.hide(name, next)} />;
 }
 
-function NameOf({ option, names, error, disabled, onChange, children }: { option: LabelOption; names: Record<string, string>; error?: string; disabled: boolean; onChange: (names: Record<string, string>) => void; children: ReactNode }) {
+function NameOf({ option, names, error, disabled, onChange, children }: { option: LabelOption; names: Record<string, string>; error?: unknown; disabled: boolean; onChange: (names: Record<string, string>) => void; children: ReactNode }) {
   const t = useTranslations('setup');
   const id = useId();
   return (
@@ -173,7 +170,7 @@ function NameOf({ option, names, error, disabled, onChange, children }: { option
       <FieldLabel htmlFor={id}>{t('name')}</FieldLabel>
       <NamesBox id={id} data-testid="setup-name" names={names} instead={option.initial} first={useLocale()} maxLength={option.max ?? undefined} disabled={disabled} onChange={onChange}
         aria-invalid={error ? true : undefined} aria-describedby={`${id}-help${error ? ` ${id}-error` : ''}`} />
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+      {error !== undefined && <ValueFailure id={`${id}-error`} error={error} />}
       <FieldDescription id={`${id}-help`}>{t('nameHelp')}</FieldDescription>
       {children}
     </Field>

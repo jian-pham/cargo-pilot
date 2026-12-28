@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { type Account, MAX_ACCOUNTS, signIn, TooManyAccounts } from '@/common/auth/accounts';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { StateHeader } from '@/common/components/StatePage';
 import { useHydrated } from '@/common/components/useHydrated';
 import { useAppForm } from '@/common/form';
@@ -72,6 +73,7 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
   const errors = useTranslations('errors');
   const password = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   // Until then a submit would be a plain form post, password included.
   const ready = useHydrated();
   const form = useAppForm({
@@ -79,6 +81,7 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
     onSubmit: async ({ value }) => {
       onSubmit();
       setError(null);
+      setFailure(null);
       try {
         const slot = await signIn(value.tenant.trim(), value.loginId.trim(), value.password);
         if (slot !== null) {
@@ -88,8 +91,9 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
         }
         setError(errors('badCredentials'));
         password.current?.select();
-      } catch (failure) {
-        setError(failure instanceof TooManyAccounts ? errors('tooManyAccounts', { max: MAX_ACCOUNTS }) : errors('unknown'));
+      } catch (caught) {
+        if (caught instanceof TooManyAccounts) setError(errors('tooManyAccounts', { max: MAX_ACCOUNTS }));
+        else setFailure(caught);
       }
     },
   });
@@ -99,6 +103,7 @@ function SignInForm({ account, focus, onSubmit, onSignedIn, onBack }: FormProps)
       <form.Frame confirm={false} method="post" className="grid gap-4">
         <h1 className="text-xl font-semibold">{t('title')}</h1>
         {error && <Notice tone="error">{error}</Notice>}
+        {failure !== null && <FailureNotice error={failure} />}
         {account ? (
           <div className="flex rounded-md border border-border p-3">
             <AccountItem account={account} active={false} />

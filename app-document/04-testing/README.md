@@ -27,6 +27,9 @@ The tests of `/system` leave customers, tenants and databases behind, so run the
 is where they make the database of a tenant. Without `SYSTEM_DB_CONTAINER` they expect the mock: a frontend with
 `BACKEND_URL=http://localhost:8099`, its address in `SYSTEM_URL`.
 
+`failures.spec.ts` reads the log of the web server: that of the container `cargo-pilot-web-1`, of another in `WEB_CONTAINER`, or of a file in
+`WEB_LOG`. With another `BASE_URL` or `SYSTEM_URL` and neither of them, only that part is skipped.
+
 The tests of the shared components and of the grid need a frontend built with `NEXT_PUBLIC_TRIAL=on`, and `TRIAL=on` when they run.
 Without it they are skipped, also in CI.
 

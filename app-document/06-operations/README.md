@@ -49,6 +49,12 @@ signed out:
 When the old key was stolen, delete both old files in step 1. Its tokens are then refused by the application at once and by the
 gateway within five minutes, and browsers renew theirs unnoticed.
 
+## Errors that users met
+
+The web server writes one JSON object per line. `docker logs cargo-pilot-web-1` shows them: logger `browser` for a report of a browser, `forward` for
+a call that failed or was slow, `render` for a page that the server could not draw. The `traceId` finds the backend's lines. Build the image with
+`--build-arg APP_VERSION=<commit>` to know which build a line is about; see [the design](../02-design/frontend-errors.md#what-reaches-our-server).
+
 ## Problems seen
 
 | Problem | Fix |

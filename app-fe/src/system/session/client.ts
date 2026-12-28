@@ -1,6 +1,6 @@
 'use client';
 import axios from 'axios';
-import { createApi } from '@/common/api/http';
+import { createApi, failureOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
 
 type Access = { accessToken: string; expiresIn: number };
@@ -15,7 +15,7 @@ const post = <T = unknown>(path: string, body: object = {}) => axios.post<T>(`/a
 export async function signIn(loginId: string, password: string): Promise<boolean> {
   const answer = await post<Envelope<Access>>('/login', { loginId, password });
   if (answer.status === 401 || answer.status === 400) return false;
-  if (answer.status !== 200) throw new Error(`login answered ${answer.status}`);
+  if (answer.status !== 200) throw failureOf(answer);
   access = answer.data.data.accessToken;
   return true;
 }
@@ -26,7 +26,7 @@ function renew(): Promise<string | null> {
   const ask = async () => {
     const answer = await post<Envelope<Access>>('/refresh');
     if (answer.status === 401) return (access = null);
-    if (answer.status !== 200) throw new Error(`refresh answered ${answer.status}`);
+    if (answer.status !== 200) throw failureOf(answer);
     return (access = answer.data.data.accessToken);
   };
   const started = (async () => navigator.locks.request('cargo-pilot.system', ask))().finally(() => { running = undefined; });

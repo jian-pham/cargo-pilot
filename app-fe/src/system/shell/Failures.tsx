@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
-import { RecordFailure, StatePage } from '@/common/components/StatePage';
+import { RecordFailure, RecordMissing as Missing, StatePage } from '@/common/components/StatePage';
 import { AppLink } from '@/common/navigation/links';
 
 /** The way out of a page that cannot be shown. */
@@ -13,10 +13,7 @@ export function PageMissing() {
 }
 
 /** A record that is not in a list that came whole. */
-export function RecordMissing() {
-  const t = useTranslations('common');
-  return <StatePage testId="record-missing" status={404} title={t('recordMissing')} text={t('recordMissingText')} home={home} />;
-}
+export const RecordMissing = () => <Missing home={home} />;
 
 /** What a page of one record shows when the record could not be loaded. */
 export const PageFailure = (props: Omit<ComponentProps<typeof RecordFailure>, 'home'>) => <RecordFailure home={home} {...props} />;

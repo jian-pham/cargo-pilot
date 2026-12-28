@@ -2,19 +2,19 @@
 import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useInsertionEffect } from 'react';
 import { BrandMark } from '@/common/art/SignInArt';
 import { Loading } from '@/common/components/Loading';
+import { ReadFailure } from '@/common/components/StatePage';
 import { useHydrated } from '@/common/components/useHydrated';
-import { Notice } from '@/common/components/Notice';
 import { WarningQuestion } from '@/common/components/WarningQuestion';
 import type { Theme } from '@/common/components/theme';
+import { reportAs } from '@/common/failures/report';
 import { formatAddress, parseAddress, tabId, urlOfTab } from '@/common/navigation/address';
 import { replaceAddress, SiteProvider } from '@/common/navigation/links';
 import { UrlProvider, useKnownUrls, useTabOfUrl } from '@/common/navigation/urls';
 import { useAskBeforeLeaving } from '@/common/navigation/unsaved';
 import { ShortcutHelp } from '@/common/shortcuts/ShortcutHelp';
-import { Button } from '@/common/ui/button';
 import { AccountMenu } from '@/modules/platform/account/components/AccountMenu';
 import { useAppContext, useKeepOwnShortcuts } from '@/modules/platform/hooks';
 import { UnknownScreen } from './Missing';
@@ -30,8 +30,11 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
   const query = useSearchParams().toString();
   const search = query && `?${query}`;
   useAskBeforeLeaving();
-  const { data, isError, refetch } = useAppContext();
+  const { data, error, refetch } = useAppContext();
   const context = data?.data;
+  const { tenant, loginId } = context ?? {};
+  // Before the first drawing is done: a screen that crashes in it is reported at once.
+  useInsertionEffect(() => { if (tenant && loginId) reportAs({ tenant, user: loginId }); }, [tenant, loginId]);
   const urls = useKnownUrls(context?.programs);
   const path = useTabOfUrl(url, urls);
   const route = matchRoute(path);
@@ -55,11 +58,7 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
           {context ? (
             <TenantTabs context={context} path={path} search={search} missing={route === null && <UnknownScreen />} />
           )
-            : isError ? (
-              <div className="p-6">
-                <Notice tone="error" action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{t('errors.unknown')}</Notice>
-              </div>
-            ) : <Loading />}
+            : error ? <ReadFailure error={error} onRetry={refetch} /> : <Loading />}
         </main>
       </div>
       {/* The user sees that a page is missing above. Drawn here too, because only then does the server answer with 404. */}

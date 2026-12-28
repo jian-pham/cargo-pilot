@@ -1,14 +1,27 @@
-import axios, { type InternalAxiosRequestConfig, isAxiosError } from 'axios';
+import axios, { type AxiosResponse, type InternalAxiosRequestConfig, isAxiosError } from 'axios';
+import { noteCall } from '../failures/actions';
+import { noteTrace } from '../failures/trace';
 import type { ApiError, Envelope, PageQuery } from './types';
 
 export class ApiFailure extends Error {
-  constructor(readonly error: ApiError) {
+  /** `traceId` finds the lines of the backend about this call. */
+  constructor(readonly error: ApiError, readonly traceId?: string) {
     super(error.detail);
+    this.name = 'ApiFailure';
   }
+}
+
+/** Of any answer that is no success. What stands before the backend may send another body than a Problem. */
+export function failureOf({ status, data, headers }: Pick<AxiosResponse<unknown>, 'status' | 'data' | 'headers'>) {
+  const known = typeof data === 'object' && data !== null && 'code' in data ? (data as ApiError) : null;
+  return new ApiFailure(known ?? { status, code: 'unknown', message: '', detail: '', fields: [] }, noteTrace(headers['x-trace-id']));
 }
 
 /** The status the backend refused with, or null when there was no answer. */
 export const statusOf = (error: unknown) => (error instanceof ApiFailure ? error.error.status : null);
+
+/** For a failure that only the log explains. A refusal explains itself. */
+export const traceOf = (error: unknown) => (error instanceof ApiFailure && error.error.status >= 500 ? error.traceId : undefined);
 
 /** What the user can solve, alone or with an administrator, is a warning. The rest is an error. */
 export const toneOf = (status: number | null) => (status === 401 || status === 403 || status === 409 ? 'warning' : 'error');
@@ -48,26 +61,29 @@ export function createApi(baseURL: string, session: Session) {
     return config;
   });
 
-  http.interceptors.response.use(undefined, async (error: unknown) => {
+  const noted = ({ method = 'get', url = '' }: InternalAxiosRequestConfig, status: number) => noteCall(method, baseURL + url, status);
+
+  http.interceptors.response.use((answer) => { noted(answer.config, answer.status); return answer; }, async (error: unknown) => {
+    if (isAxiosError(error) && error.config) noted(error.config, error.response?.status ?? 0);
     // No answer at all: a network failure, which the query may try again.
     if (!isAxiosError(error) || !error.response || !error.config) throw error;
     const config: Config = error.config;
-    const { status, data } = error.response;
-    if (status === 401) {
+    if (error.response.status === 401) {
       const rejected = String(config.headers.get('Authorization')).slice('Bearer '.length);
       if (config.renewed || !(await session.renew(rejected))) return session.leave();
       const again: Config = { ...config, renewed: true };
       return http.request(again);
     }
-    const known = typeof data === 'object' && data !== null && 'code' in data ? (data as ApiError) : null;
-    if (known?.code === 'warningsToAccept' && session.accept) {
+    const failure = failureOf(error.response);
+    const known = failure.error;
+    if (known.code === 'warningsToAccept' && session.accept) {
       // Another rule may warn the second time, so each answer asks again for what is new.
       if (await session.accept(known.fields.map(({ message }) => message))) {
         const again: Config = { ...config, accepted: [...(config.accepted ?? []), ...known.fields.map(({ code }) => code.slice(RULE.length))] };
         return http.request(again);
       }
     }
-    throw new ApiFailure(known ?? { status, code: 'unknown', message: '', detail: '', fields: [] });
+    throw failure;
   });
 
   return {

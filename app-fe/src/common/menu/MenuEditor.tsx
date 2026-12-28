@@ -2,7 +2,6 @@
 import { ArrowDownIcon, ArrowUpIcon, ListIcon, PlusIcon, Undo2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { useLanguages } from '@/common/languages/hooks';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
@@ -12,6 +11,7 @@ import { useTableEditing } from '@/common/grid/tableEditing';
 import type { RowAction } from '@/common/grid/rowActions';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { ListWithPanel } from '@/common/components/RecordPanel';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { SearchForm } from '@/common/form/SearchForm';
@@ -62,7 +62,6 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
   const common = useTranslations('common');
   const locale = useLocale();
   const languages = useLanguages();
-  const errorText = useErrorText();
   const query = useMenuNodes(api);
   const { save, standard } = useMenuChanges(api);
   /** Its refusal belongs to the table, which shows it. */
@@ -199,7 +198,7 @@ export function MenuEditor({ api, prefix, canWrite, canReset, viewer, panel, fra
         )}
       </SearchForm>
       {role !== null && <Notice tone="info">{t('viewerText')}</Notice>}
-      {failure && <Notice tone="error">{errorText.message(failure)}</Notice>}
+      {failure && <FailureNotice error={failure} />}
       {tree.added.length > 0 && <Notice tone="info">{t('codeText', { prefix })}</Notice>}
       <CargoListGrid columns={columns} query={{ ...query, data: rows }} rowKey={keyOfRow} actions={actions} table={canWrite ? table : undefined}
         // Among the rows that a search or a role leaves out, nobody could see where it lands.

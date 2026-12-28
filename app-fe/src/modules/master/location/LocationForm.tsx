@@ -15,11 +15,11 @@ import { useSaveLocation } from './hooks';
 import { KINDS, type Location, type LocationKind } from './types';
 
 /** `onReload` starts over from what the backend holds now, when somebody else was faster. */
-type Props = { location: Location | null; canWrite: boolean; onSaved: (location: Location) => void; onReload: () => void; onCancel?: () => void };
+type Props = { location: Location | null; canWrite: boolean; onSaved: (location: Location) => void; onReload?: () => void; onCancel?: () => void };
 
 export const LocationForm = (props: Props) => <FormSettings place="MDM_LOC_LCN">{(fields) => <LocationFields {...props} fields={fields} />}</FormSettings>;
 /** To set up the fields. It saves nothing. */
-export const NewLocation = () => <LocationForm location={null} canWrite onSaved={() => {}} onReload={() => {}} />;
+export const NewLocation = () => <LocationForm location={null} canWrite onSaved={() => {}} />;
 
 function LocationFields({ location, canWrite, fields, onSaved, onReload, onCancel }: Props & { fields: FieldSettings }) {
   const t = useTranslations('location');
@@ -87,7 +87,7 @@ function LocationFields({ location, canWrite, fields, onSaved, onReload, onCance
           <form.Subscribe selector={(state) => state.values.timeZone}>{(zone) => zone && <Clock zone={zone} />}</form.Subscribe>
           {start && <form.AppField name="active">{(field) => <field.CheckInput label={t('active')} disabled={!canWrite} />}</form.AppField>}
         </form.Fields>
-        {save.isError && <SaveFailure error={save.error} onReload={onReload} />}
+        {save.isError && <SaveFailure error={save.error} notDrawn={start ? [] : [{ name: 'active', label: t('active') }]} onReload={onReload} />}
         <form.Buttons canWrite={canWrite} onCancel={onCancel} />
       </form.Frame>
     </form.AppForm>

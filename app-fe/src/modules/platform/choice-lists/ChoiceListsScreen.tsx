@@ -1,10 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { statusOf, toneOf } from '@/common/api/http';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
+import { ReadFailure } from '@/common/components/StatePage';
 import { useTableEditing } from '@/common/grid/tableEditing';
 import type { ScreenProps } from '@/common/navigation/page';
 import { Button } from '@/common/ui/button';
@@ -17,11 +15,10 @@ import type { ChoiceList, ListChoice } from './types';
 /** ADM_SYS_MCD: what the fields of this company offer. The lists come with the product, so only their choices are edited. */
 export function ChoiceListsScreen({ can }: Pick<ScreenProps, 'can'>) {
   const t = useTranslations();
-  const errorText = useErrorText();
   const { data, error, refetch } = useChoiceLists();
   if (!data) {
     return error == null ? <Loading />
-      : <Notice tone={toneOf(statusOf(error))} status={statusOf(error)} action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{errorText.message(error)}</Notice>;
+      : <ReadFailure error={error} onRetry={refetch} />;
   }
   if (!data.data[0]) return <Card className="py-0"><Empty><EmptyDescription>{t('choiceList.noLists')}</EmptyDescription></Empty></Card>;
   return <Lists lists={data.data} first={data.data[0]} canWrite={can('choice-list:write')} />;

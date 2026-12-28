@@ -1,10 +1,9 @@
 'use client';
 import { useLocale, useTranslations } from 'next-intl';
-import { useErrorText } from '@/common/api/errors';
 import { DetailList } from '@/common/components/DetailList';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { RecordFailure, RecordMissing } from '@/common/components/StatePage';
 import { shownCode } from '@/common/navigation/address';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { type MenuApi, useMenuNodes } from './hooks';
@@ -17,14 +16,13 @@ export function MenuEntryPanel({ panel, api }: { panel: PanelState; api: MenuApi
   const t = useTranslations('menuEditor');
   const common = useTranslations('common');
   const locale = useLocale();
-  const errorText = useErrorText();
-  const { data, error } = useMenuNodes(api);
+  const { data, error, refetch } = useMenuNodes(api);
   const nodes = data?.data;
   const node = nodes?.find((one) => idOf(one) === panel.id);
   if (!nodes || !node) {
     return (
       <RecordPanel panel={panel} title={panel.id.split('.')[1] ?? ''}>
-        {error || nodes ? <Notice tone="error">{error ? errorText.message(error) : common('recordMissing')}</Notice> : <Loading />}
+        {nodes ? <RecordMissing /> : error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}
       </RecordPanel>
     );
   }

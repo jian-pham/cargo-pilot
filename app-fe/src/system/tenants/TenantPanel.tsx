@@ -1,7 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
@@ -10,6 +9,7 @@ import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { PanelButtons } from '@/common/components/PanelButtons';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { showDate } from '@/common/form/date';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
@@ -40,9 +40,9 @@ export function TenantPanel({ panel }: { panel: PanelState }) {
   const [link, setLink] = useState<{ made: MadeLink; name: string } | null>(null);
   const busy = [details, connection, subscription, administrator].some(({ editing }) => editing);
   const tenant = data?.data;
-  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  if (!tenant) return <RecordPanel panel={panel} title={panel.id}>{error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
-    <RecordPanel panel={panel} title={tenant.code} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={busy ? undefined : details.edit} views={[
+    <RecordPanel panel={panel} title={tenant.code} failure={error} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={busy ? undefined : details.edit} views={[
       { key: 'connection', name: t('connection'), keep: connection.editing, content: <ConnectionPart tenant={tenant} form={connection} busy={busy} /> },
       { key: 'subscriptions', name: t('subscriptions'), keep: subscription.editing, content: <Subscriptions tenant={tenant} form={subscription} busy={busy} /> },
     ]}>
@@ -65,12 +65,11 @@ export function TenantPanel({ panel }: { panel: PanelState }) {
 function Facts({ tenant, busy, onFirstAdministrator }: { tenant: Tenant; busy: boolean; onFirstAdministrator: () => void }) {
   const t = useTranslations('tenants');
   const common = useTranslations('common');
-  const errorText = useErrorText();
   const places = usePlaceNames();
   const state = useTenantState(tenant.code);
   return (
     <>
-      {state.isError && <Notice tone="error">{errorText.message(state.error)}</Notice>}
+      {state.isError && <FailureNotice error={state.error} />}
       {tenant.stateReason && <Notice tone="error">{t('stateReason', { reason: tenant.stateReason })}</Notice>}
       <DetailList items={[
         { label: t('customer'), value: `${tenant.customerCode} · ${tenant.customerName}` },

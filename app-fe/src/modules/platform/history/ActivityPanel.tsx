@@ -22,8 +22,7 @@ function Detail({ id }: { id: string }) {
   const t = useTranslations('history');
   const programName = useProgramName();
   const { data, error, refetch } = useActivity(id);
-  if (error) return <RecordFailure error={error} onRetry={() => void refetch()} />;
-  if (!data) return <Loading />;
+  if (!data) return error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />;
   const { activity: a, changes } = data.data;
   const entityName = (entity: string) => (t.has(`entities.${entity}`) ? t(`entities.${entity}`) : entity);
   return (

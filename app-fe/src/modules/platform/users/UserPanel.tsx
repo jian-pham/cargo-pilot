@@ -1,7 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { PageButtons } from '@/common/buttons/PageButtons';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { DetailList } from '@/common/components/DetailList';
@@ -9,8 +8,11 @@ import { Loading } from '@/common/components/Loading';
 import { Notice } from '@/common/components/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
 import { RecordPanel } from '@/common/components/RecordPanel';
+import { FailureNotice } from '@/common/components/SaveFailure';
+import { RecordFailure } from '@/common/components/StatePage';
 import { StatusLabel } from '@/common/components/StatusLabel';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
+import { useEditing } from '@/common/form/useEditing';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { RecordHistory } from '../history/RecordHistory';
@@ -22,10 +24,9 @@ export function UserPanel({ panel, can, buttons }: { panel: PanelState } & Pick<
   const t = useTranslations('user');
   const common = useTranslations('common');
   const history = useTranslations('history')('title');
-  const errorText = useErrorText();
   const { data, error, refetch } = useUser(panel.id);
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const { editing, saved, round, edit, reload, cancel, done } = useEditing(refetch);
+  const [added, setAdded] = useState(false);
   const [link, setLink] = useState<{ made: MadeLink; name: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const newLink = usePasswordLink();
@@ -37,30 +38,28 @@ export function UserPanel({ panel, can, buttons }: { panel: PanelState } & Pick<
         <UserForm user={null} canWrite={canWrite} onSaved={(made, oneTime) => {
           if (oneTime) setLink({ made: oneTime, name: made.displayName });
           panel.saved(made.id);
-          setSaved(true);
+          setAdded(true);
         }} />
       </RecordPanel>
     );
   }
   const user = data?.data;
-  if (!user) return <RecordPanel panel={panel} title={t('one')}>{error ? <Notice tone="error">{errorText.message(error)}</Notice> : <Loading />}</RecordPanel>;
-  // The form starts from what the backend holds now, not from what was read when the panel was opened.
-  const edit = () => void refetch().then(() => { setSaved(false); setEditing(true); });
+  if (!user) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const makeLink = () => {
     setAsking(false);
     newLink.mutate({ id: user.id, own }, { onSuccess: ({ data: made }) => setLink({ made, name: user.displayName }) });
   };
   return (
-    <RecordPanel panel={panel} title={user.loginId} note={user.displayName} onEdit={canWrite && !editing ? edit : undefined}
+    <RecordPanel panel={panel} title={user.loginId} failure={error} note={user.displayName} onEdit={canWrite && !editing ? () => { setAdded(false); edit(); } : undefined}
       views={[{ key: 'history', name: history, content: <RecordHistory path={`/users/${user.id}/history`} /> }]}
       status={<StatusLabel tone={user.active ? 'success' : 'neutral'}>{t(user.active ? 'active' : 'inactive')}</StatusLabel>}>
       {link && <OneTimeLink {...link} onClose={() => setLink(null)} />}
       {editing
-        ? <UserForm user={user} canWrite={canWrite} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); setSaved(true); }} />
+        ? <UserForm key={round} user={user} canWrite={canWrite} onReload={reload} onCancel={cancel} onSaved={done} />
         : (
           <>
-            {saved && !link && <Notice tone="success">{common('saved')}</Notice>}
-            {newLink.isError && <Notice tone="error">{errorText.message(newLink.error)}</Notice>}
+            {(saved || added) && !link && <Notice tone="success">{common('saved')}</Notice>}
+            {newLink.isError && <FailureNotice error={newLink.error} />}
             <DetailList items={[
               { label: t('displayName'), value: user.displayName },
               { label: t('email'), value: user.email },

@@ -2,8 +2,8 @@
 import { useStore } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import { useContext } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { withFieldGroup } from '@/common/form';
 import { RefusalContext } from '@/common/form/context';
 import { between, required } from '@/common/form/validators';
@@ -22,7 +22,6 @@ export const ConnectionFields = withFieldGroup({
   defaultValues: EMPTY_CONNECTION,
   render: function Fields({ group }) {
     const t = useTranslations('tenants');
-    const errorText = useErrorText();
     const test = useTestConnection();
     const values = useStore(group.store, (state) => state.values);
     // A result says nothing about what was typed after it.
@@ -46,7 +45,7 @@ export const ConnectionFields = withFieldGroup({
         </div>
         <div className="flex min-h-9 items-center gap-3">
           <Button variant="outline" data-testid="action-test" disabled={test.isPending} onClick={() => void tryIt()}>{t(test.isPending ? 'testing' : 'test')}</Button>
-          {failure && <Notice tone="error" className="w-auto">{errorText.message(failure)}</Notice>}
+          {failure && <FailureNotice error={failure} className="w-auto" />}
           {current && test.isSuccess && <Notice tone="success" className="w-auto">{t('testWorked')}</Notice>}
         </div>
       </RefusalContext>

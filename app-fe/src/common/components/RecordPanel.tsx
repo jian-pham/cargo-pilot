@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Fragment, type MouseEvent, type ReactNode, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { PanelFooter } from '@/common/components/PanelButtons';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { InPanelContext } from '@/common/navigation/unsaved';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
@@ -46,6 +47,8 @@ type Props = {
   /** Under the title, such as the name that belongs to the code. */
   note?: string;
   status?: ReactNode;
+  /** The record is shown as it was read before, because asking for it again failed so. */
+  failure?: unknown;
   /** Leave it out for whoever may only read, and while the form is open. */
   onEdit?: () => void;
   /** Beside the details, which are the children. */
@@ -57,10 +60,12 @@ type Props = {
  * The record in the side panel: first to read, with a button to change it, and one tab for each part. Title, tabs and buttons stay while
  * the rest scrolls. Whatever a part can do stands in `PanelButtons`.
  */
-export function RecordPanel({ panel, title, note, status, onEdit, views = [], children }: Props) {
+export function RecordPanel({ panel, title, note, status, failure, onEdit, views = [], children }: Props) {
   const t = useTranslations('common');
+  const failures = useTranslations('failures');
   const view = views.some(({ key }) => key === panel.view) ? panel.view : 'details';
   const edit = onEdit && <Button data-testid="action-edit" onClick={onEdit}><PencilIcon aria-hidden />{t('edit')}</Button>;
+  const details = <>{failure != null && <FailureNotice error={failure} before={failures('notRefreshed')} />}{children}</>;
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-start gap-3 border-b border-border bg-sunken px-5 py-3">
@@ -70,7 +75,7 @@ export function RecordPanel({ panel, title, note, status, onEdit, views = [], ch
         </div>
         <Button variant="ghost" size="icon-sm" data-testid="action-close-panel" aria-label={t('close')} onClick={panel.close}><XIcon aria-hidden /></Button>
       </header>
-      {views.length === 0 ? <div className="flex min-h-0 flex-1 flex-col"><Part last={edit}>{children}</Part></div> : (
+      {views.length === 0 ? <div className="flex min-h-0 flex-1 flex-col"><Part last={edit}>{details}</Part></div> : (
         <Tabs value={view} onValueChange={(next) => panel.show(String(next))} className="min-h-0 flex-1 gap-0">
           {/* The line under the chosen tab stays inside the strip: below it, the strip would scroll up and down. */}
           <TabsList variant="line" className="h-10 w-full shrink-0 justify-start overflow-x-auto border-b border-border px-4">
@@ -80,7 +85,7 @@ export function RecordPanel({ panel, title, note, status, onEdit, views = [], ch
             ">{name}</TabsTrigger>)}
           </TabsList>
           {/* Kept, so that a half-typed form survives a look at the history. */}
-          <TabsContent value="details" keepMounted className="flex min-h-0 flex-col data-hidden:hidden"><Part last={edit}>{children}</Part></TabsContent>
+          <TabsContent value="details" keepMounted className="flex min-h-0 flex-col data-hidden:hidden"><Part last={edit}>{details}</Part></TabsContent>
           {views.map(({ key, content, keep }) => <TabsContent key={key} value={key} keepMounted={keep} className="
             flex min-h-0 flex-col
             data-hidden:hidden

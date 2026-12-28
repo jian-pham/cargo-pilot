@@ -1,5 +1,6 @@
 'use client';
-import type { ComponentProps } from 'react';
+import { cn } from 'cn';
+import type { ComponentProps, ReactNode } from 'react';
 import { Checkbox } from '@/common/ui/checkbox';
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/common/ui/field';
 import { Input } from '@/common/ui/input';
@@ -67,14 +68,26 @@ export function RadioInput({ label, className, disabled, options }: Common & { o
   );
 }
 
+/** A box or a switch beside its label, with what was refused below both. */
+function Beside({ label, className, error, id, ourName, children }: { label: string; className?: string; error?: string; id: string; ourName?: string; children: ReactNode }) {
+  return (
+    <div className={cn('grid gap-2', className)}>
+      <Field orientation="horizontal" data-invalid={error ? true : undefined}>
+        {children}
+        <FieldLabel htmlFor={id} title={ourName}>{label}</FieldLabel>
+      </Field>
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </div>
+  );
+}
+
 /** Base UI draws the box itself, so a disabled fieldset does not reach it: pass `disabled`. The same holds for all but the text fields. */
 export function CheckInput({ label, disabled, className }: Common) {
-  const { field, control, ourName } = useLabelled<boolean>();
+  const { field, error, control, ourName } = useLabelled<boolean>();
   return (
-    <Field orientation="horizontal" className={className}>
+    <Beside label={label} className={className} error={error} id={control.id} ourName={ourName}>
       <Checkbox {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-      <FieldLabel htmlFor={control.id} title={ourName}>{label}</FieldLabel>
-    </Field>
+    </Beside>
   );
 }
 
@@ -105,11 +118,10 @@ export function CheckListInput({ label, className, disabled, options }: Common &
 
 /** For a setting that acts at once. Inside a form that is saved with a button, use CheckInput. */
 export function SwitchInput({ label, disabled, className }: Common) {
-  const { field, control, ourName } = useLabelled<boolean>();
+  const { field, error, control, ourName } = useLabelled<boolean>();
   return (
-    <Field orientation="horizontal" className={className}>
+    <Beside label={label} className={className} error={error} id={control.id} ourName={ourName}>
       <Switch {...control} disabled={disabled} checked={field.state.value} onCheckedChange={(checked) => field.handleChange(checked)} />
-      <FieldLabel htmlFor={control.id} title={ourName}>{label}</FieldLabel>
-    </Field>
+    </Beside>
   );
 }

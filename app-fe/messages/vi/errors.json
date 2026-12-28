@@ -1,5 +1,6 @@
 {
   "badCredentials": "Sai công ty, tên đăng nhập hoặc mật khẩu, hoặc tài khoản đang bị khoá.",
+  "unavailable": "Hệ thống hiện không dùng được. Vui lòng thử lại sau vài phút.",
   "unknown": "Có lỗi xảy ra. Vui lòng thử lại.", "noAnswer": "Máy chủ không trả lời. Hãy kiểm tra kết nối rồi thử lại.",
   "tooManyAccounts": "Trình duyệt này đã có {max} tài khoản. Hãy xóa một tài khoản đã đăng xuất trước."
 }

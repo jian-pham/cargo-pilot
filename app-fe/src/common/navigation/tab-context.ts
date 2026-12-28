@@ -10,5 +10,8 @@ export type TabPlace = { key: string; path: string; search: string; active: bool
 
 export const TabContext = createContext<TabPlace | null>(null);
 
+/** The target of the first page of this site, for a page that leads out of a failure. */
+export const HomeContext = createContext('');
+
 /** null outside a tab: the menu bar and the sign-in page. */
 export const useTab = () => useContext(TabContext);

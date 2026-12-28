@@ -1,12 +1,10 @@
 'use client';
 import { ChevronRightIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useErrorText } from '@/common/api/errors';
-import { statusOf, toneOf } from '@/common/api/http';
 import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
 import { Section } from '@/common/components/Section';
 import { ListWithPanel } from '@/common/components/RecordPanel';
+import { ReadFailure } from '@/common/components/StatePage';
 import { withSetup } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
@@ -23,14 +21,13 @@ import { isChoice, type Option } from './types';
 /** What the company sets for all its users, by subject (settings.md). A choice counts at once, for everybody. */
 export function OptionsScreen({ search, can }: Pick<ScreenProps, 'search' | 'can'>) {
   const t = useTranslations();
-  const errorText = useErrorText();
   const { data, error, refetch } = useOptions();
   const canSetUp = useCanSetUp();
   const mayChange = can('option:write');
   const panel = useRecordPanel('ADM_SYS_OPT', search);
   if (!data) {
     return error == null ? <Loading />
-      : <Notice tone={toneOf(statusOf(error))} status={statusOf(error)} action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('common.retry')}</Button>}>{errorText.message(error)}</Notice>;
+      : <ReadFailure error={error} onRetry={refetch} />;
   }
   return (
     <ListWithPanel panel={panel} record={<BackupPanel panel={panel} mayChange={mayChange} />}>

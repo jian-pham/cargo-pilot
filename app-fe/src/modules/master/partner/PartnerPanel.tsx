@@ -27,18 +27,18 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
   if (panel.id === 'new') {
     return (
       <RecordPanel panel={panel} title={t('partner.newTitle')}>
-        <PartnerForm partner={null} canWrite={canWrite} onReload={() => {}} onSaved={({ id }) => { panel.saved(id); setSaved(true); }} />
+        <PartnerForm partner={null} canWrite={canWrite} onSaved={({ id }) => { panel.saved(id); setSaved(true); }} />
       </RecordPanel>
     );
   }
   const partner = data?.data;
-  if (!partner) return <RecordPanel panel={panel} title={t('partner.one')}>{error ? <RecordFailure error={error} onRetry={() => void refetch()} /> : <Loading />}</RecordPanel>;
+  if (!partner) return <RecordPanel panel={panel} title={t('partner.one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const group = partner.partnerGroup && choiceName(fields.choices('partnerGroup'), partner.partnerGroup);
   // The form starts from what the backend holds now, not from what was read when the panel was opened.
   const edit = () => void refetch().then(() => { setSaved(false); setEditing(true); });
   const reload = () => void refetch().then(({ isSuccess }) => { if (isSuccess) setRound(round + 1); });
   return (
-    <RecordPanel panel={panel} title={partner.code} note={partner.name} onEdit={canWrite && !editing ? edit : undefined}
+    <RecordPanel panel={panel} title={partner.code} failure={error} note={partner.name} onEdit={canWrite && !editing ? edit : undefined}
       views={[{ key: 'history', name: t('history.title'), content: <RecordHistory path={`/partners/${partner.id}/history`} /> }]}
       status={<StatusLabel tone={partner.active ? 'success' : 'neutral'}>{t(partner.active ? 'partner.active' : 'partner.inactive')}</StatusLabel>}>
       {editing

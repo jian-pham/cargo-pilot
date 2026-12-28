@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
 import { ApiFailure } from '@/common/api/http';
 import { Notice } from '@/common/components/Notice';
+import { FailureNotice } from '@/common/components/SaveFailure';
 import { Button } from '@/common/ui/button';
 import { Checkbox } from '@/common/ui/checkbox';
 import { Field, FieldLabel } from '@/common/ui/field';
@@ -19,7 +19,6 @@ type Values = Record<string, string>;
 export function RuleTrial({ program, fields, rule }: { program: string; fields: RuleField[]; rule: Rule }) {
   const t = useTranslations('programRules');
   const texts = useFieldTexts();
-  const errorText = useErrorText();
   const id = useId();
   const attempt = useTryRule(program);
   const [stored, setStored] = useState(false);
@@ -68,7 +67,8 @@ export function RuleTrial({ program, fields, rule }: { program: string; fields: 
         ))}
       </div>
       <Button size="sm" className="justify-self-start" data-testid="action-try" disabled={attempt.isPending} onClick={run}>{t('trial.run')}</Button>
-      {isOfNow && attempt.isError && <Notice tone="error">{refused.length > 0 ? t('trial.ruleWrong', { problems: refused.map(({ message }) => message).join(' ') }) : errorText.message(attempt.error)}</Notice>}
+      {isOfNow && attempt.isError && (refused.length > 0
+        ? <Notice tone="error">{t('trial.ruleWrong', { problems: refused.map(({ message }) => message).join(' ') })}</Notice> : <FailureNotice error={attempt.error} />)}
       {answer && (
         <div data-testid="trial-answer">
           {!answer.met ? <Notice tone="info">{t('trial.nothing')}</Notice>

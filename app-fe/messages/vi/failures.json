@@ -1,0 +1,19 @@
+{
+  "wrong": "Có lỗi xảy ra",
+  "wrongText": "Không tải được nội dung này. Nếu còn gặp lại, hãy gửi mã truy vết cho người hỗ trợ bạn.",
+  "malformedText": "Máy chủ không hiểu yêu cầu. Hãy kiểm tra địa chỉ, hoặc bắt đầu lại từ trang chủ.",
+  "unavailable": "Hiện không dùng được",
+  "unavailableText": "Hệ thống đang khởi động hoặc đang được sửa. Hãy thử lại sau vài phút.",
+  "noConnection": "Không kết nối được với máy chủ",
+  "noConnectionText": "Hãy kiểm tra mạng rồi thử lại.",
+  "notRefreshed": "Không tải lại được. Bạn đang xem nội dung đã tải trước đó.",
+  "forbidden": "Bạn không có quyền xem nội dung này",
+  "traceId": "Mã truy vết",
+  "crashed": "Màn hình này đã ngừng hoạt động",
+  "crashedText": "Các tab khác không bị ảnh hưởng. Những gì đã nhập ở đây mà chưa lưu sẽ bị mất.",
+  "openAgain": "Mở lại",
+  "pageCrashed": "Trang đã ngừng hoạt động",
+  "pageCrashedText": "Hãy tải lại trang. Những gì chưa lưu sẽ bị mất.",
+  "reload": "Tải lại",
+  "unexpected": "Có lỗi xảy ra. Nội dung đang hiển thị có thể chưa mới nhất. Nếu có chỗ nào không phản hồi, hãy tải lại trang."
+}

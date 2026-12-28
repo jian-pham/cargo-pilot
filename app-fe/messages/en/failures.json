@@ -1,0 +1,19 @@
+{
+  "wrong": "Something went wrong",
+  "wrongText": "This could not be loaded. If it happens again, give the trace ID to whoever helps you.",
+  "malformedText": "The server does not understand what was asked for. Check the address, or start again from home.",
+  "unavailable": "Not available now",
+  "unavailableText": "The system is being started or repaired. Try again in a few minutes.",
+  "noConnection": "No connection to the server",
+  "noConnectionText": "Check your network, then try again.",
+  "notRefreshed": "This could not be loaded again. You see what was loaded before.",
+  "forbidden": "You do not have access to this",
+  "traceId": "Trace ID",
+  "crashed": "This screen stopped working",
+  "crashedText": "The other tabs are not touched. What was typed here and not saved is lost.",
+  "openAgain": "Open again",
+  "pageCrashed": "The page stopped working",
+  "pageCrashedText": "Load it again. What was not saved is lost.",
+  "reload": "Reload",
+  "unexpected": "Something went wrong. What you see may not be up to date. If something does not answer, reload the page."
+}

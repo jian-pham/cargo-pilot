@@ -1,7 +1,7 @@
 'use client';
 import { type ReactNode, useId } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '@/common/ui/field';
+import { ValueFailure } from '@/common/components/SaveFailure';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/common/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { useSetOption } from './hooks';
 import { PlaceChoice } from './PlaceChoice';
@@ -23,7 +23,6 @@ type Props = {
 
 /** One option at one place. The first entry is "no value of its own", so going back needs no other button. */
 export function OptionChoice({ place, option, label, help, value, follows, disabled, below }: Props) {
-  const errorText = useErrorText();
   const id = useId();
   const { mutate, isPending, variables, error } = useSetOption(place, option.name);
   const text = useValueText();
@@ -41,7 +40,7 @@ export function OptionChoice({ place, option, label, help, value, follows, disab
       <FieldContent>
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {help && <FieldDescription id={`${id}-help`}>{help}</FieldDescription>}
-        {error && <FieldError id={`${id}-error`}>{errorText.field(error, 'value') ?? errorText.message(error)}</FieldError>}
+        {error && <ValueFailure id={`${id}-error`} error={error} />}
       </FieldContent>
       {option.type === 'country' || option.type === 'time-zone' ? (
         <PlaceChoice {...control} kind={option.type} value={shown === null ? FOLLOW : String(shown)} follow={follow} disabled={disabled || isPending}

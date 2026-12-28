@@ -33,7 +33,7 @@ function Loaded({ program }: { program: Program }) {
   const { data, error, refetch } = useProgramRules(program.code);
   const [round, setRound] = useState(0);
   const [saved, setSaved] = useState(false);
-  if (!data) return error ? <PageFailure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <PageFailure error={error} onRetry={refetch} /> : <Loading />;
   const { fields, rules, setAt } = data.data;
   if (fields.length === 0 && rules.length === 0) {
     return setAt

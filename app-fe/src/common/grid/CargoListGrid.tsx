@@ -2,8 +2,6 @@
 import { Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, type KeyboardEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useErrorText } from '@/common/api/errors';
-import { statusOf, toneOf } from '@/common/api/http';
 import type { Envelope } from '@/common/api/types';
 import type { CellMenuParams, MenuItem } from 'gridnova-react';
 import { type ColumnDef, CargoDataGrid, type GridApi } from './CargoDataGrid';
@@ -18,6 +16,8 @@ import { Card } from '@/common/ui/card';
 import { Empty, EmptyDescription } from '@/common/ui/empty';
 import { Notice } from '@/common/components/Notice';
 import { Pager } from '@/common/components/Pager';
+import { FailureNotice } from '@/common/components/SaveFailure';
+import { ReadFailure } from '@/common/components/StatePage';
 import type { Paging } from '@/common/navigation/address';
 import { type ColumnEdit, type EditLook, lookOf } from './columnEdit';
 import { menuItems, type RowActions } from './rowActions';
@@ -118,7 +118,7 @@ function Cell({ name, line }: { name: string; line: Line<unknown> }) {
  */
 export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table, fillHandle, onOpen, onMove, toRow, onPage, arrangeable }: Props<T>) {
   const t = useTranslations('common');
-  const errorText = useErrorText();
+  const failures = useTranslations('failures');
   const { data, error, isPlaceholderData, refetch } = query;
   const rows = data?.data ?? NONE;
 
@@ -293,9 +293,10 @@ export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table
   const hint = !setup && actions && <p className="text-xs text-muted-foreground max-md:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
   return (
     <>
-      {error != null && (
-        <Notice tone={toneOf(statusOf(error))} status={statusOf(error)} action={<Button variant="outline" size="xs" onClick={() => refetch()}>{t('retry')}</Button>}>{errorText.message(error)}</Notice>
-      )}
+      {/* What is shown stays: the rows from before, or the columns that are being set up. Without either there is only the failure. */}
+      {error != null && (data || setup
+        ? <FailureNotice error={error} before={data && failures('notRefreshed')} action={<Button variant="outline" size="xs" data-testid="action-retry" onClick={() => refetch()}>{t('retry')}</Button>} />
+        : <ReadFailure error={error} onRetry={refetch} />)}
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {table && <TableNotices table={table} headers={new Map(columns.map((column) => [fieldOf(column), column.header]))}
         marked={new Set(columns.filter(({ key }) => !hiddenColumns.has(key)).map(fieldOf))} onReload={() => { table.dropStale(); void refetch(); }} />}
