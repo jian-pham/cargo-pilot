@@ -8,16 +8,13 @@ import dev.cargopilot.common.i18n.Names;
 import dev.cargopilot.common.mapping.TextCleaner;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.IntStream;
 
 /**
  * What one administrator set over the menu before, and the rules for changing it. The same for the standard and for a company: only
@@ -61,7 +58,7 @@ public final class MenuLayer {
     private MenuEntry entry(MenuNode node, Integer version) {
         var old = before.find(node.kind(), node.code());
         return new MenuEntry(node.kind(), node.code(), node.parentCode(), node.name(), node.names(), node.icon(), node.sortOrder(), tree.isHidden(node),
-                old.isEmpty(), old.map(was -> changed(was, node, showsPrograms(node.kind()))).orElse(List.of()), tree.isNeeded(node), version, node.alias());
+                old.isEmpty(), old.map(was -> changed(was, node)).orElse(List.of()), tree.isNeeded(node), version, node.alias());
     }
 
     /** Only the standard says whether a program is in the menu. Nothing before it does, so there is nothing to go back to. */
@@ -69,29 +66,18 @@ public final class MenuLayer {
         return kind == MenuKind.PROGRAM && prefix.equals(STANDARD_PREFIX);
     }
 
-    private static List<String> changed(MenuNode was, MenuNode is, boolean ownHidden) {
-        var names = new ArrayList<String>();
-        add(names, "parentCode", MenuNode::parentCode, was, is);
-        add(names, "name", MenuNode::name, was, is);
-        add(names, "names", MenuNode::names, was, is);
-        add(names, "icon", MenuNode::icon, was, is);
-        add(names, "sortOrder", MenuNode::sortOrder, was, is);
-        if (!ownHidden) {
-            add(names, "hidden", MenuNode::hidden, was, is);
+    private List<String> changed(MenuNode was, MenuNode is) {
+        var fields = is.fieldsUnlike(was);
+        if (showsPrograms(is.kind())) {
+            fields.remove("hidden");
         }
-        return names;
-    }
-
-    private static void add(List<String> names, String name, Function<MenuNode, Object> field, MenuNode was, MenuNode is) {
-        if (!Objects.equals(field.apply(was), field.apply(is))) {
-            names.add(name);
-        }
+        return fields;
     }
 
     /** What to store for this entry from now on. Empty when it no longer differs from the menu before. */
     public MenuValues changed(MenuKind kind, String code, MenuChange change) {
         var old = before.find(kind, code).orElse(null);
-        var had = stored.stream().filter(value -> value.kind() == kind && value.code().equals(code)).findFirst().orElse(MenuValues.none(kind, code));
+        var had = storedFor(kind, code).orElse(MenuValues.none(kind, code));
         if (tree.find(kind, code).isEmpty()) {
             requireNewCode(kind, code);
         }
@@ -121,64 +107,23 @@ public final class MenuLayer {
      * @param versions the version of what is stored for an entry, or null
      */
     public List<MenuValues> changed(MenuChanges body, BiFunction<MenuKind, String, Integer> versions) {
-        var wanted = new ArrayList<MenuValues>();
-        var wrong = new ArrayList<FieldError>();
-        var stale = new ArrayList<FieldError>();
-        var seen = new HashSet<List<Object>>();
-        var now = this;
-        for (var list : List.of(body.added(), body.changed())) {
-            boolean adds = list == body.added();
-            for (int i = 0; i < list.size(); i++) {
-                var row = list.get(i);
-                String name = (adds ? "added[" : "changed[") + i + "]";
-                if (tree.find(row.kind(), row.code()).isPresent() == adds || !seen.add(List.of(row.kind(), row.code()))) {
-                    wrong.add(FieldError.of(name + ".code", adds ? FieldError.IN_USE : FieldError.INVALID));
-                } else if (!Objects.equals(row.version(), versions.apply(row.kind(), row.code()))) {
-                    stale.add(FieldError.of(name + ".version", FieldError.STALE));
-                } else {
-                    try {
-                        var values = now.changed(row.kind(), row.code(), row.change());
-                        wanted.add(values);
-                        now = now.with(values);
-                    } catch (Problem refused) {
-                        wrong.addAll(refused.inRow(name, adds ? "code" : Boolean.TRUE.equals(row.hidden()) ? "hidden" : "parentCode"));
-                    }
-                }
-            }
-        }
-        // A group before the area that holds it.
-        var deleted = body.deleted();
-        for (int i : IntStream.range(0, deleted.size()).boxed().sorted(Comparator.comparing((Integer at) -> deleted.get(at).kind()).reversed()).toList()) {
-            var row = deleted.get(i);
-            String name = "deleted[" + i + "]";
-            if (tree.find(row.kind(), row.code()).isEmpty() || before.find(row.kind(), row.code()).isPresent() || !seen.add(List.of(row.kind(), row.code()))) {
-                wrong.add(FieldError.of(name + ".code", FieldError.INVALID));
-            } else if (!Objects.equals(row.version(), versions.apply(row.kind(), row.code()))) {
-                stale.add(FieldError.of(name + ".version", FieldError.STALE));
-            } else {
-                try {
-                    now.requireRemovable(row.kind(), row.code());
-                    wanted.add(MenuValues.none(row.kind(), row.code()));
-                    now = now.without(row.kind(), row.code());
-                } catch (Problem refused) {
-                    wrong.addAll(refused.inRow(name, "code"));
-                }
-            }
-        }
-        if (!wrong.isEmpty()) {
-            throw Problem.fields(wrong);
-        }
-        if (!stale.isEmpty()) {
-            throw Problem.stale(stale);
-        }
-        return wanted;
+        return new MenuTableChange(this, versions).of(body);
     }
 
-    private MenuLayer with(MenuValues values) {
+    /** Made in this layer. */
+    boolean isOwn(MenuKind kind, String code) {
+        return tree.find(kind, code).isPresent() && before.find(kind, code).isEmpty();
+    }
+
+    private Optional<MenuValues> storedFor(MenuKind kind, String code) {
+        return stored.stream().filter(value -> value.kind() == kind && value.code().equals(code)).findFirst();
+    }
+
+    MenuLayer with(MenuValues values) {
         return new MenuLayer(before, storedWith(values), prefix, languages);
     }
 
-    private MenuLayer without(MenuKind kind, String code) {
+    MenuLayer without(MenuKind kind, String code) {
         return new MenuLayer(before, storedWithout(kind, code), prefix, languages);
     }
 
@@ -255,7 +200,7 @@ public final class MenuLayer {
     /** What is left of an entry that goes back to the menu before. Empty when nothing is, as always for an own one. */
     public MenuValues reset(MenuKind kind, String code) {
         requireRemovable(kind, code);
-        var hidden = showsPrograms(kind) ? stored.stream().filter(value -> value.kind() == kind && value.code().equals(code)).findFirst().map(MenuValues::hidden).orElse(null) : null;
+        var hidden = showsPrograms(kind) ? storedFor(kind, code).map(MenuValues::hidden).orElse(null) : null;
         return new MenuValues(kind, code, null, null, null, null, null, hidden);
     }
 

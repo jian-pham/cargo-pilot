@@ -31,10 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 class ChoiceListServiceImpl implements ChoiceListService {
-    private static final String LIST_FIXED = "listFixed";
-    private static final String LAST_CHOICE = "lastChoice";
-    private static final String CHOICE_IN_USE = "choiceInUse";
-
     private final ChoiceListDeclarations declared;
     private final ChoiceStore choices;
     private final Languages languages;

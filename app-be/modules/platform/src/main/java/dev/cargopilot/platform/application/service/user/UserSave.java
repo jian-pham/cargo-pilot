@@ -24,7 +24,6 @@ import dev.cargopilot.platform.domain.model.Role;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
 
 /**
  * Made for one call, because it asks what the caller may give away and answers the link of a new user. The service holds the lock of all
@@ -39,20 +38,20 @@ class UserSave implements SaveSteps<NewUser, UserChange, AppUser> {
     private final RightsService rights;
     private final TenantPackages subscriptions;
     private final SignIn<AppUser, RefreshToken> signIn;
+    private final UserLinks links;
     private final RequestContext caller;
-    private final Function<AppUser, PasswordLinkResponse> makeLink;
     private PasswordLinkResponse link;
 
     UserSave(AppUserStore users, RoleStore roles, OfficeStore offices, RightsService rights, TenantPackages subscriptions,
-            SignIn<AppUser, RefreshToken> signIn, RequestContext caller, Function<AppUser, PasswordLinkResponse> makeLink) {
+            SignIn<AppUser, RefreshToken> signIn, UserLinks links, RequestContext caller) {
         this.users = users;
         this.roles = roles;
         this.offices = offices;
         this.rights = rights;
         this.subscriptions = subscriptions;
         this.signIn = signIn;
+        this.links = links;
         this.caller = caller;
-        this.makeLink = makeLink;
     }
 
     /** Of the user who was added. */
@@ -104,24 +103,43 @@ class UserSave implements SaveSteps<NewUser, UserChange, AppUser> {
         var user = saving.record();
         var before = saving.stored(Before.class);
         boolean starts = before == null || !before.active() && user.isActive();
-        if ((starts || !user.getOfficeCode().equals(before.office())) && offices.findByCode(user.getOfficeCode()).filter(Office::isActive).isEmpty()) {
-            throw Problem.field("office", FieldError.INVALID);
+        if (starts || !user.getOfficeCode().equals(before.office())) {
+            requireActiveOffice(user);
         }
         if (before != null) {
-            if (user.isActive() && user.getEmail() == null) {
-                throw Problem.field("email", FieldError.MISSING);
-            }
-            boolean leaves = before.active() && before.administrator() && !(user.isActive() && user.isAdministrator());
-            if (leaves && !users.existsByIdNotAndRolesCodeAndActiveTrue(user.getId(), Role.ADMINISTRATOR)) {
-                throw Problem.of(CommonError.LAST_ADMINISTRATOR, user.getLoginId() + " is the last active administrator");
-            }
+            requireEmail(user);
+            requireAnotherAdministrator(user, before);
         }
         if (starts) {
-            int most = subscriptions.subscriptionOf(caller.tenant()).maxUsers();
-            long others = before == null ? users.countByActiveTrue() : users.countByIdNotAndActiveTrue(user.getId());
-            if (others >= most) {
-                throw Problem.of(PlatformError.USER_LIMIT_REACHED, "the package allows " + most + " active users", most);
-            }
+            requirePlace(user, before == null);
+        }
+    }
+
+    private void requireActiveOffice(AppUser user) {
+        if (offices.findByCode(user.getOfficeCode()).filter(Office::isActive).isEmpty()) {
+            throw Problem.field("office", FieldError.INVALID);
+        }
+    }
+
+    private static void requireEmail(AppUser user) {
+        if (user.isActive() && user.getEmail() == null) {
+            throw Problem.field("email", FieldError.MISSING);
+        }
+    }
+
+    private void requireAnotherAdministrator(AppUser user, Before before) {
+        boolean leaves = before.active() && before.administrator() && !(user.isActive() && user.isAdministrator());
+        if (leaves && !users.existsByIdNotAndRolesCodeAndActiveTrue(user.getId(), Role.ADMINISTRATOR)) {
+            throw Problem.of(CommonError.LAST_ADMINISTRATOR, user.getLoginId() + " is the last active administrator");
+        }
+    }
+
+    /** The package says how many can be active. */
+    private void requirePlace(AppUser user, boolean added) {
+        int most = subscriptions.subscriptionOf(caller.tenant()).maxUsers();
+        long others = added ? users.countByActiveTrue() : users.countByIdNotAndActiveTrue(user.getId());
+        if (others >= most) {
+            throw Problem.of(PlatformError.USER_LIMIT_REACHED, "the package allows " + most + " active users", most);
         }
     }
 
@@ -129,7 +147,7 @@ class UserSave implements SaveSteps<NewUser, UserChange, AppUser> {
     @Override
     public void writeLines(Saving<AppUser> saving) {
         if (saving.added()) {
-            link = makeLink.apply(saving.record());
+            link = links.make(saving.record(), caller.tenant());
         }
     }
 

@@ -18,7 +18,7 @@ class LanguageController {
     }
 
     @GetMapping("/api/languages")
-    public Envelope<List<LanguageResponse>> list() {
+    Envelope<List<LanguageResponse>> list() {
         return Envelope.of(all);
     }
 }

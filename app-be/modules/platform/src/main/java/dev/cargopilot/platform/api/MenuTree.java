@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * A menu of areas, groups and programs, and the only place where its layers are put together: the product, then the standard, then
@@ -21,7 +20,11 @@ import java.util.TreeMap;
 public final class MenuTree {
     private static final Comparator<MenuNode> BY_PLACE = Comparator.comparingInt(MenuNode::sortOrder).thenComparing(MenuNode::code);
 
-    private record Key(MenuKind kind, String code) {}
+    record Key(MenuKind kind, String code) {
+        static Key of(MenuNode node) {
+            return new Key(node.kind(), node.code());
+        }
+    }
 
     private final Map<Key, MenuNode> nodes;
     private final Map<Key, List<MenuNode>> children = new HashMap<>();
@@ -35,13 +38,13 @@ public final class MenuTree {
         children.values().forEach(siblings -> siblings.sort(BY_PLACE));
         nodes.values().stream().filter(node -> node.kind() == MenuKind.AREA).sorted(BY_PLACE).forEach(this::addWithChildren);
         nodes.values().stream().filter(node -> node.kind() == MenuKind.PROGRAM && NeededPrograms.contains(node.code()))
-                .forEach(program -> withParents(program).forEach(node -> needed.add(keyOf(node))));
+                .forEach(program -> withParents(program).forEach(node -> needed.add(Key.of(node))));
     }
 
     /** The menu of the product. Its own keys guarantee that each parent is there. */
     public static MenuTree of(Collection<MenuNode> product) {
         var nodes = new LinkedHashMap<Key, MenuNode>();
-        product.forEach(node -> nodes.put(keyOf(node), node));
+        product.forEach(node -> nodes.put(Key.of(node), node));
         return new MenuTree(nodes);
     }
 
@@ -55,55 +58,7 @@ public final class MenuTree {
         if (layer.isEmpty()) {
             return this;
         }
-        var values = new HashMap<Key, MenuValues>();
-        layer.forEach(value -> values.put(new Key(value.kind(), value.code()), value));
-        var result = new LinkedHashMap<>(nodes);
-        // From the top, so that each level finds its parents in place.
-        for (MenuKind kind : MenuKind.values()) {
-            values.values().stream().filter(value -> value.kind() == kind)
-                    .forEach(value -> merged(value, ownPrefix, result).ifPresent(node -> result.put(keyOf(node), node)));
-        }
-        return new MenuTree(result);
-    }
-
-    private Optional<MenuNode> merged(MenuValues value, String ownPrefix, Map<Key, MenuNode> soFar) {
-        var before = nodes.get(new Key(value.kind(), value.code()));
-        if (before != null) {
-            boolean moves = value.parentCode() != null && soFar.containsKey(new Key(value.kind().parent(), value.parentCode()));
-            return Optional.of(new MenuNode(value.kind(), value.code(), moves ? value.parentCode() : before.parentCode(), or(value.name(), before.name()),
-                    both(before.names(), value.names()), or(value.icon(), before.icon()), or(value.sortOrder(), before.sortOrder()), or(value.hidden(), before.hidden()), before.alias()));
-        }
-        if (value.kind() == MenuKind.PROGRAM || !value.code().startsWith(ownPrefix) || value.name() == null) {
-            return Optional.empty();
-        }
-        String parent = null;
-        if (value.kind() == MenuKind.GROUP) {
-            // Its area may be one of the standard that was deleted. It then stands in the first one, where it can be seen and moved.
-            parent = value.parentCode() != null && soFar.containsKey(new Key(MenuKind.AREA, value.parentCode())) ? value.parentCode()
-                    : inOrder.isEmpty() ? null : inOrder.getFirst().code();
-            if (parent == null) {
-                return Optional.empty();
-            }
-        }
-        return Optional.of(new MenuNode(value.kind(), value.code(), parent, value.name(), both(Map.of(), value.names()), value.icon(), or(value.sortOrder(), 0), or(value.hidden(), false)));
-    }
-
-    /** The names of the layer before, each language replaced that this layer has too. */
-    private static Map<String, String> both(Map<String, String> before, Map<String, String> own) {
-        if (own == null) {
-            return before;
-        }
-        var names = new TreeMap<>(before);
-        names.putAll(own);
-        return Collections.unmodifiableMap(names);
-    }
-
-    private static <T> T or(T value, T otherwise) {
-        return value == null ? otherwise : value;
-    }
-
-    private static Key keyOf(MenuNode node) {
-        return new Key(node.kind(), node.code());
+        return new MenuTree(new MenuMerge(nodes, inOrder.isEmpty() ? null : inOrder.getFirst().code(), ownPrefix).with(layer));
     }
 
     private static Key parentOf(MenuNode node) {
@@ -116,7 +71,7 @@ public final class MenuTree {
     }
 
     private List<MenuNode> childrenOf(MenuNode node) {
-        return children.getOrDefault(keyOf(node), List.of());
+        return children.getOrDefault(Key.of(node), List.of());
     }
 
     private List<MenuNode> withParents(MenuNode node) {
@@ -147,7 +102,7 @@ public final class MenuTree {
 
     /** It is, or holds, a program without which nobody could undo a mistake. It is therefore never hidden, whatever a layer says. */
     public boolean isNeeded(MenuNode node) {
-        return needed.contains(keyOf(node));
+        return needed.contains(Key.of(node));
     }
 
     /** Whether this entry itself is hidden. */

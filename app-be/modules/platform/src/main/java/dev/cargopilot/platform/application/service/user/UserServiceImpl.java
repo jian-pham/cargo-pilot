@@ -8,10 +8,8 @@ import dev.cargopilot.common.paging.PageResult;
 import dev.cargopilot.common.saving.Saves;
 import dev.cargopilot.common.security.PackageCheck;
 import dev.cargopilot.common.settings.CompanySettings;
-import dev.cargopilot.common.signin.PasswordLinks;
 import dev.cargopilot.common.signin.SignIn;
 import dev.cargopilot.common.tenancy.port.TenantPackages;
-import dev.cargopilot.common.time.TimeMapper;
 import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.application.dto.signin.PasswordLinkResponse;
 import dev.cargopilot.platform.application.dto.user.NewUser;
@@ -30,7 +28,6 @@ import dev.cargopilot.platform.domain.model.AppUser;
 import dev.cargopilot.platform.domain.model.Office;
 import dev.cargopilot.platform.domain.model.RefreshToken;
 import dev.cargopilot.platform.domain.model.Role;
-import java.time.Instant;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
@@ -47,7 +44,7 @@ class UserServiceImpl implements UserService {
     private final RoleStore roles;
     private final OfficeStore offices;
     private final SignIn<AppUser, RefreshToken> signIn;
-    private final PasswordLinks links;
+    private final UserLinks links;
     private final RightsService rights;
     private final PackageCheck packages;
     private final TenantPackages subscriptions;
@@ -56,7 +53,7 @@ class UserServiceImpl implements UserService {
     private final CompanySettings settings;
     private final Saves saves;
 
-    UserServiceImpl(AppUserStore users, RoleStore roles, OfficeStore offices, SignIn<AppUser, RefreshToken> signIn, PasswordLinks links,
+    UserServiceImpl(AppUserStore users, RoleStore roles, OfficeStore offices, SignIn<AppUser, RefreshToken> signIn, UserLinks links,
             RightsService rights, PackageCheck packages, TenantPackages subscriptions, UserMapper mapper, History history,
             CompanySettings settings, Saves saves) {
         this.users = users;
@@ -127,12 +124,7 @@ class UserServiceImpl implements UserService {
             throw Problem.of(PlatformError.USER_INACTIVE, user.getLoginId() + " is not active, so a link would open nothing");
         }
         rights.requireOwnRoles(caller.loginId(), user.getRoles());
-        return link(user, caller);
-    }
-
-    private PasswordLinkResponse link(AppUser user, RequestContext caller) {
-        Instant until = Instant.now().plus(links.ttl());
-        return new PasswordLinkResponse(links.ofTenant(caller.tenant(), signIn.makeLink(user, until)), TimeMapper.toUserTime(until));
+        return links.make(user, caller.tenant());
     }
 
     /** Or two calls could each take the last place of the package, or each remove one of the last two administrators. */
@@ -141,7 +133,7 @@ class UserServiceImpl implements UserService {
     }
 
     private UserSave steps(RequestContext caller) {
-        return new UserSave(users, roles, offices, rights, subscriptions, signIn, caller, user -> link(user, caller));
+        return new UserSave(users, roles, offices, rights, subscriptions, signIn, links, caller);
     }
 
     private UserResponse answer(AppUser user) {

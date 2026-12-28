@@ -1,8 +1,12 @@
 package dev.cargopilot.platform.api;
 
 import dev.cargopilot.common.i18n.Names;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * One entry of a menu, with everything decided.
@@ -28,6 +32,24 @@ public record MenuNode(MenuKind kind, String code, String parentCode, String nam
     /** The same with another code to show. */
     public MenuNode shownAs(String other) {
         return new MenuNode(kind, code, parentCode, name, names, icon, sortOrder, hidden, other);
+    }
+
+    /** The names of the fields that a layer can change and in which this differs from {@code other}. */
+    List<String> fieldsUnlike(MenuNode other) {
+        var fields = new ArrayList<String>();
+        addUnlike(fields, "parentCode", MenuNode::parentCode, other);
+        addUnlike(fields, "name", MenuNode::name, other);
+        addUnlike(fields, "names", MenuNode::names, other);
+        addUnlike(fields, "icon", MenuNode::icon, other);
+        addUnlike(fields, "sortOrder", MenuNode::sortOrder, other);
+        addUnlike(fields, "hidden", MenuNode::hidden, other);
+        return fields;
+    }
+
+    private void addUnlike(List<String> fields, String name, Function<MenuNode, Object> field, MenuNode other) {
+        if (!Objects.equals(field.apply(this), field.apply(other))) {
+            fields.add(name);
+        }
     }
 
     /** In the language of the reader, or else the main name. */
