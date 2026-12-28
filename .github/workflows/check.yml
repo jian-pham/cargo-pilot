@@ -26,7 +26,7 @@ jobs:
       - if: matrix.part == 'frontend'
         run: pnpm install --frozen-lockfile
         working-directory: app-fe
-      - run: bash scripts/check.sh ${{ matrix.part }}
+      - run: bash scripts/ci-run.sh bash scripts/check.sh ${{ matrix.part }}
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -36,11 +36,11 @@ jobs:
         with: { package_json_file: app-testing/package.json }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: docker compose up -d --build --wait
+      - run: bash ../scripts/ci-run.sh docker compose up -d --build --wait
         working-directory: deploy
-      - run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && pnpm run e2e
+      - run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && bash ../scripts/ci-run.sh pnpm run e2e
         working-directory: app-testing
       # Answers only, no times: shared runners are uneven. It uses the stack above, which is thrown away with the runner.
-      - run: pnpm run load:test && pnpm run load:smoke
+      - run: pnpm run load:test && bash ../scripts/ci-run.sh pnpm run load:smoke
         working-directory: app-testing
         env: { LOAD_STACK: cargo-pilot }
