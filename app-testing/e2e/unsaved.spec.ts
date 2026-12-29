@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { confirmSave, openRow, panel, signIn } from './session';
+import { confirmSave, openRow, panel, signIn, goToTab } from './session';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/login?redirect=/MDM_CMP_PTN');
@@ -26,7 +26,7 @@ test('two new records are open at once, each with its own text', async ({ page }
   await expect(page).toHaveURL(/roles\/new\?i=2$/);
   await expect(name).toHaveValue('');
   await name.fill('Second');
-  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+  await goToTab(page, 'ADM_ORG_ROL_new');
   await expect(name).toHaveValue('First');
   await page.goBack();
   await expect(name).toHaveValue('Second');

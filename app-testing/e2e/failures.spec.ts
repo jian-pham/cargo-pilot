@@ -1,7 +1,7 @@
 import { request } from 'node:http';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { HAS_LOG, linesWith, lineWith, newTrace } from '../web-log';
-import { closePanel, confirmSave, openScreen, panel, signIn } from './session';
+import { closePanel, confirmSave, openScreen, panel, signIn, goToTab } from './session';
 
 test('409: a record that somebody else saved first is loaded again, after a question', async ({ page, context }) => {
   await page.goto(`/login?redirect=${encodeURIComponent('/MDM_CMP_PTN?open=new')}`);
@@ -127,14 +127,14 @@ test('errors AC-1: a tab that crashes leaves the text in the other, and opens ag
   await openScreen(page, 'MDM_CMP_PTN');
   await expect(page.getByTestId('screen-crashed')).toBeVisible();
   await expect(page.getByTestId('account-menu')).toBeVisible();
-  await page.getByTestId('tab-ADM_ORG_OFC').click();
+  await goToTab(page, 'ADM_ORG_OFC');
   await expect(panel(page).getByLabel('Name')).toHaveValue('Do not lose me');
 
-  await page.getByTestId('tab-MDM_CMP_PTN').click();
+  await goToTab(page, 'MDM_CMP_PTN');
   await page.unroute(partnerList);
   await page.getByTestId('action-open-again').click();
   await expect(page.getByRole('gridcell', { name: 'BLUEOCEAN', exact: true })).toBeVisible();
-  await page.getByTestId('tab-ADM_ORG_OFC').click();
+  await goToTab(page, 'ADM_ORG_OFC');
   await expect(panel(page).getByLabel('Name')).toHaveValue('Do not lose me');
 });
 

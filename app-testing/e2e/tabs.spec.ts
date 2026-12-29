@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { chooseInMenu, confirmSave, openRow, panel, openScreen, search, signIn } from './session';
+import { chooseInMenu, confirmSave, openRow, panel, openScreen, search, signIn, goToTab, tabShown } from './session';
 
 /** Also while a question is open, which hides them from screen readers. */
 const names = (page: Page) => page.getByRole('tab', { includeHidden: true }).evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   await openScreen(page, 'ADM_ORG_ROL', 'ADM');
   await page.getByTestId('action-new').click();
   await page.getByLabel('Name').fill('Half typed');
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await page.getByTestId('action-new').click();
   await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new', 'ADM_ORG_ROL_new?i=2']);
 });
@@ -39,7 +39,7 @@ test('tabs are closed to the left, to the right, and all together', async ({ pag
 test('the question before a tab closes stands in that tab, one for each', async ({ page }) => {
   const question = page.getByRole('alertdialog');
   await page.getByRole('textbox', { name: 'Name' }).fill('Second');
-  await page.getByTestId('tab-HOME').click();
+  await goToTab(page, 'HOME');
   // Asked from elsewhere, it opens the tab that it is about.
   await choose(page, 'ADM_ORG_ROL_new', 'close');
   await expect(page).toHaveURL('/u/0/en/roles/new');
@@ -47,13 +47,13 @@ test('the question before a tab closes stands in that tab, one for each', async 
   await choose(page, 'ADM_ORG_ROL_new?i=2', 'close');
   await expect(page).toHaveURL('/u/0/en/roles/new?i=2');
   await expect(question).toBeVisible();
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await expect(question).toBeHidden();
-  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+  await goToTab(page, 'ADM_ORG_ROL_new');
   await question.getByTestId('action-confirm').click();
   await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new?i=2']);
   // The other question was not answered by that.
-  await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').click();
+  await goToTab(page, 'ADM_ORG_ROL_new?i=2');
   await question.getByTestId('action-cancel').click();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Second');
 });
@@ -63,9 +63,9 @@ test('text typed in another tab after the question is asked about too', async ({
   await choose(page, 'ADM_ORG_ROL', 'close-others');
   await expect(page).toHaveURL('/u/0/en/roles/new');
   await expect(question).toBeVisible();
-  await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').click();
+  await goToTab(page, 'ADM_ORG_ROL_new?i=2');
   await page.getByRole('textbox', { name: 'Name' }).fill('Typed later');
-  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+  await goToTab(page, 'ADM_ORG_ROL_new');
   await question.getByTestId('action-confirm').click();
   await expect(question).toBeVisible();
   await expect.poll(() => names(page)).toHaveLength(4);
@@ -92,7 +92,7 @@ test('a tab is dragged to another place, which a reload keeps', async ({ page })
 });
 
 test('refreshing loads one tab again and leaves the others alone', async ({ page }) => {
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   const calls: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/api/')) calls.push(new URL(request.url()).pathname); });
   await choose(page, 'ADM_ORG_ROL', 'refresh');
@@ -101,7 +101,7 @@ test('refreshing loads one tab again and leaves the others alone', async ({ page
   expect(calls).toEqual(['/api/context', '/api/roles']);
   await choose(page, 'ADM_ORG_ROL_new', 'refresh');
   await page.getByTestId('action-confirm').click();
-  await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+  await goToTab(page, 'ADM_ORG_ROL_new');
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('');
 });
 
@@ -124,30 +124,33 @@ test('refreshing starts a tab over: no search, no open record, and all its data 
 
 test('refreshing a record that is open twice leaves the text in the other tab', async ({ page }) => {
   const name = page.locator('[role=tabpanel]:not([hidden])').getByRole('textbox', { name: 'Name' });
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await openRow(page, 'ACCOUNTANT');
   await expect(page).toHaveURL(/roles\/\d+$/);
   const id = page.url().split('/').at(-1)!;
   const before = await name.inputValue();
   await choose(page, `ADM_ORG_ROL_${id}`, 'duplicate');
+  await tabShown(page, `ADM_ORG_ROL_${id}?i=2`);
   await expect(page).toHaveURL(/i=2$/);
   await name.fill('Typed in the copy');
-  await page.getByTestId(`tab-ADM_ORG_ROL_${id}`).click();
+  await goToTab(page, `ADM_ORG_ROL_${id}`);
   const loaded = page.waitForResponse((response) => response.url().includes(`/api/roles/${id}`));
   await choose(page, `ADM_ORG_ROL_${id}`, 'refresh');
   await loaded;
   await expect(name).toHaveValue(before);
-  await page.getByTestId(`tab-ADM_ORG_ROL_${id}?i=2`).click();
+  await goToTab(page, `ADM_ORG_ROL_${id}?i=2`);
   await expect(name).toHaveValue('Typed in the copy');
 });
 
 test('a refreshed tab without its search asks again, also for what another tab shows', async ({ page }) => {
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await choose(page, 'ADM_ORG_ROL', 'duplicate');
+  await tabShown(page, 'ADM_ORG_ROL?i=2');
   await expect(page).toHaveURL('/u/0/en/roles?i=2');
   await search(page, 'oper');
   await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
-  await page.waitForLoadState('networkidle');
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('gridcell', { name: 'ACCOUNTANT', exact: true })).toHaveCount(0);
+  await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('gridcell', { name: 'OPERATOR', exact: true })).toBeVisible();
   const calls: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/api/')) calls.push(request.url().replace(/^.*\/api/, '')); });
   await choose(page, 'ADM_ORG_ROL?i=2', 'refresh');
@@ -155,8 +158,22 @@ test('a refreshed tab without its search asks again, also for what another tab s
   await expect.poll(() => calls.filter((call) => /^\/roles(\?|$)/.test(call))).toHaveLength(1);
 });
 
+test('a refresh drops a search that is not drawn yet', async ({ page }) => {
+  const shown = page.locator('[role=tabpanel]:not([hidden])');
+  await goToTab(page, 'ADM_ORG_ROL');
+  await expect(shown.getByRole('gridcell', { name: 'ACCOUNTANT', exact: true })).toBeVisible();
+  // Both in one step, as on a slow device: the page is not drawn yet when the refresh is asked for.
+  await page.evaluate(() => {
+    window.history.pushState(null, '', '/u/0/en/roles?q=oper');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', altKey: true, bubbles: true }));
+  });
+  await expect(page).toHaveURL('/u/0/en/roles');
+  await expect(shown.getByTestId('search')).toHaveValue('');
+  await expect(shown.getByRole('gridcell', { name: 'ACCOUNTANT', exact: true })).toBeVisible();
+});
+
 test('a refreshed tab says when the rights and buttons could not be loaded again', async ({ page }) => {
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await page.route('**/api/context', (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', body: JSON.stringify({ status: 503, code: 'unavailable', message: 'Not now', detail: 'x', fields: [] }) }));
   await choose(page, 'ADM_ORG_ROL', 'refresh');
   const notice = page.getByText('This could not be loaded again.').filter({ visible: true });
@@ -196,7 +213,7 @@ test('two tabs are refreshed at once, and a record that is saved late does not o
   answer();
   await expect(page.getByRole('textbox', { name: 'Name' }).filter({ visible: true })).toHaveValue('');
   await expect(page).toHaveURL('/u/0/en/roles/new');
-  await page.getByTestId('tab-ADM_ORG_OFC').click();
+  await goToTab(page, 'ADM_ORG_OFC');
   await expect(page).toHaveURL('/u/0/en/offices');
   await expect(page.locator('[role=tabpanel]:not([hidden])').getByRole('grid')).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
@@ -205,6 +222,7 @@ test('two tabs are refreshed at once, and a record that is saved late does not o
 test('a screen is open twice, each copy with its own search', async ({ page }) => {
   const shown = page.locator('[role=tabpanel]:not([hidden])');
   await choose(page, 'ADM_ORG_ROL', 'duplicate');
+  await tabShown(page, 'ADM_ORG_ROL?i=2');
   await expect(page).toHaveURL('/u/0/en/roles?i=2');
   await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL?i=2', 'ADM_ORG_ROL_new', 'ADM_ORG_ROL_new?i=2']);
   await expect(page.getByTestId('tab-ADM_ORG_ROL?i=2')).toHaveText('Roles (2)');
@@ -212,7 +230,7 @@ test('a screen is open twice, each copy with its own search', async ({ page }) =
   await shown.getByTestId('search').press('Enter');
   await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
   await expect(shown.getByRole('gridcell', { name: 'ADMIN', exact: true })).toHaveCount(0);
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await expect(shown.getByRole('gridcell', { name: 'ADMIN', exact: true })).toBeVisible();
   await page.goBack();
   await expect(shown.getByTestId('search')).toHaveValue('oper');
@@ -220,7 +238,7 @@ test('a screen is open twice, each copy with its own search', async ({ page }) =
   await chooseInMenu(page, 'ADM_ORG_ROL', 'ADM');
   await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
   await choose(page, 'ADM_ORG_ROL', 'close');
-  await page.getByTestId('tab-HOME').click();
+  await goToTab(page, 'HOME');
   await chooseInMenu(page, 'ADM_ORG_ROL', 'ADM');
   await expect(page).toHaveURL('/u/0/en/roles?i=2&q=oper');
 });
@@ -242,7 +260,10 @@ test('at most ten tabs are open, and one more leaves the user where they are', a
 });
 
 test('a tab fades in each time it is shown, unless less motion is asked for', async ({ page }) => {
-  await page.evaluate(() => {
+  await tabShown(page, 'ADM_ORG_ROL_new?i=2');
+  await page.evaluate(async () => {
+    // The animation of the tab that was just shown has begun by then, and is not counted.
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
     const started: string[] = [];
     (window as unknown as { started: string[] }).started = started;
     document.addEventListener('animationstart', (event) => {
@@ -250,13 +271,12 @@ test('a tab fades in each time it is shown, unless less motion is asked for', as
     });
   });
   const animations = () => page.evaluate(() => (window as unknown as { started: string[] }).started);
-  await page.getByTestId('tab-HOME').click();
+  await goToTab(page, 'HOME');
   await expect.poll(animations).toEqual(['enter']);
-  await page.getByTestId('tab-ADM_ORG_ROL').click();
+  await goToTab(page, 'ADM_ORG_ROL');
   await expect.poll(animations).toEqual(['enter', 'enter']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByTestId('tab-HOME').click();
-  await expect(page.getByTestId('tab-HOME')).toHaveAttribute('aria-selected', 'true');
+  await goToTab(page, 'HOME');
   await page.waitForTimeout(100);
   expect(await animations()).toHaveLength(2);
 });

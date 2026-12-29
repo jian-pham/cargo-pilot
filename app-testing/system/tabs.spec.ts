@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { call, cell, open, typeInto } from './session';
+import { call, cell, open, typeInto, goToTab, tabShown } from './session';
 
 const names = (page: Page) => page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.testid!.slice('tab-'.length)));
 const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
@@ -31,19 +31,33 @@ test('each page opens in a tab that keeps its search and its text, also over a r
   await expect(page).toHaveURL('/system/en/tenants');
 });
 
+test('a refresh drops a search that is not drawn yet', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await expect(shown(page).getByRole('gridcell').first()).toBeVisible();
+  // Both in one step, as on a slow device: the page is not drawn yet when the refresh is asked for.
+  await page.evaluate(() => {
+    window.history.pushState(null, '', '/system/en/customers?q=demo');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', altKey: true, bubbles: true }));
+  });
+  await expect(page).toHaveURL('/system/en/customers');
+  await expect(shown(page).getByTestId('search')).toHaveValue('');
+  await expect(shown(page).getByRole('gridcell').first()).toBeVisible();
+});
+
 test('a page is open twice, each copy with its own search', async ({ page }) => {
   await open(page, '/system/en/customers?q=demo');
   await choose(page, 'customers', 'duplicate');
+  await tabShown(page, 'customers?i=2');
   await expect(page).toHaveURL('/system/en/customers?i=2&q=demo');
   await expect(page.getByTestId('tab-customers?i=2')).toHaveText('Customers (2)');
   await shown(page).getByTestId('search').fill('nobody-has-this');
   await shown(page).getByTestId('search').press('Enter');
   await expect(page).toHaveURL('/system/en/customers?i=2&q=nobody-has-this');
-  await page.getByTestId('tab-customers').click();
+  await goToTab(page, 'customers');
   await expect(shown(page).getByTestId('search')).toHaveValue('demo');
   await shown(page).getByTestId('action-new').click();
   await expect(shown(page).getByTestId('action-table-save')).toBeEnabled();
-  await page.getByTestId('tab-customers?i=2').click();
+  await goToTab(page, 'customers?i=2');
   await expect(shown(page).getByTestId('action-table-save')).toBeDisabled();
   await expect.poll(() => names(page)).toEqual(['customers', 'customers?i=2']);
 });

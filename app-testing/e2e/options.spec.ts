@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
-import { closePanel, confirmSave, openMenu, openRow, openScreen, panel, rowEntry, search, signIn } from './session';
+import { closePanel, confirmSave, openMenu, openRow, openScreen, panel, rowEntry, search, signIn, goToTab } from './session';
 
 /** AC numbers: app-document/01-business/tenant-options.md. In globex, because a company's options change the lists of every test in it. */
 test.describe.configure({ mode: 'serial' });
@@ -39,7 +39,7 @@ test('ac3 ac11 an administrator sets the rows of all lists, and others for one o
   await openScreen(page, 'MDM_CMP_PTN');
   expect(await rowsOfNextPage(page)).toBe(20);
 
-  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await goToTab(page, 'ADM_SYS_OPT');
   await choose(page, 'option-page-size-MDM_CMP_PTN', '100', 'PUT');
   await expect(page.getByTestId('screens-page-size')).toContainText('1 differs');
   await page.reload();
@@ -116,12 +116,12 @@ test('ac3 ac14 a company requires one field of a form and hides another, and an 
   await panel(page).getByTestId('field-name').fill('Partner of the options test');
   await panel(page).getByTestId('field-email').fill('kept@example.com');
 
-  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await goToTab(page, 'ADM_SYS_OPT');
   await choose(page, taxId, 'Required', 'PUT');
   await choose(page, email, 'Hidden', 'PUT');
 
   // AC-14: what is being typed stays as it was, but the backend goes by what counts now.
-  await page.getByTestId('tab-MDM_CMP_PTN').click();
+  await goToTab(page, 'MDM_CMP_PTN');
   await expect(panel(page).getByTestId('field-email')).toHaveValue('kept@example.com');
   await panel(page).getByTestId('action-submit').click();
   await confirmSave(page);
@@ -145,7 +145,7 @@ test('ac3 ac14 a company requires one field of a form and hides another, and an 
   await confirmSave(page);
   await expect(panel(page).getByText('Saved.', { exact: true })).toBeVisible();
 
-  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await goToTab(page, 'ADM_SYS_OPT');
   await reset(page, taxId);
   await reset(page, email);
   await page.goto('/u/0/en/MDM_CMP_PTN');
@@ -180,7 +180,7 @@ test('ac3 a new location starts with the country that the company offers first',
   await expect(panel(page).getByTestId('field-country')).toHaveValue('Vietnam (VN)');
   await expect(panel(page).getByTestId('field-timeZone')).toHaveValue('Asia/Ho_Chi_Minh');
 
-  await page.getByTestId('tab-ADM_SYS_OPT').click();
+  await goToTab(page, 'ADM_SYS_OPT');
   await offer('Default', /^Default/, 'DELETE');
   await expect(country).toHaveValue('Default (nothing)');
 });
@@ -313,7 +313,7 @@ test.describe('setting up a screen', () => {
     await expect(headings(page)).toHaveText(PRODUCT.map((one) => (one === 'Tax ID' ? 'VAT number' : one)));
 
     // AC-14
-    await page.getByTestId('tab-MDM_CMP_PTN').click();
+    await goToTab(page, 'MDM_CMP_PTN');
     await expect(panel(page).getByText('Tax ID', { exact: true })).toBeVisible();
     await panel(page).getByTestId('action-submit').click();
     await confirmSave(page);
@@ -371,7 +371,7 @@ test.describe('setting up a screen', () => {
     await expect(question(page)).toHaveCount(1);
     await question(page).getByTestId('action-cancel').click();
     await expect(panel(page).getByTestId('field-name')).toHaveValue('Do not lose me');
-    await page.getByTestId('tab-ADM_SYS_OPT').click();
+    await goToTab(page, 'ADM_SYS_OPT');
     await page.getByTestId('action-set-up-MDM_CMP_PTN').click();
     await question(page).getByTestId('action-confirm').click();
     await expect(page.getByTestId('setup-panel')).toBeVisible();

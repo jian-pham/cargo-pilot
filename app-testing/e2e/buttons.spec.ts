@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
-import { openMenu, openRow, openScreen, panel, rowEntry, rowOf, signIn } from './session';
+import { openMenu, openRow, openScreen, panel, rowEntry, rowOf, signIn, goToTab } from './session';
 
 // They set the buttons of the same program, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -75,7 +75,7 @@ test('refreshing a tab brings the buttons that were set meanwhile, and leaves th
     await refresh();
     await expect(page.getByTestId('action-late')).toHaveCount(0);
 
-    await page.getByTestId('tab-ADM_ORG_ROL_new').click();
+    await goToTab(page, 'ADM_ORG_ROL_new');
     await expect(page.getByLabel('Name')).toHaveValue('Half typed');
   } finally {
     await set('ADM_ORG_OFC', [], []);

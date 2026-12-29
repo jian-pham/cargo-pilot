@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { HAS_LOG, lineWith, newTrace } from '../web-log';
-import { cell, confirmSave, open, row, typeInto, uniqueCode } from './session';
+import { cell, confirmSave, open, row, typeInto, uniqueCode, goToTab } from './session';
 
 const customers = /\/api\/system\/customers\?/;
 /** No row can be drawn from this, so the page throws. */
@@ -14,9 +14,9 @@ test('errors AC-1: a page that crashes leaves the text in the other tab, and ope
   await page.route(customers, (route) => route.fulfill(BROKEN));
   await page.getByTestId('menu-customers').click();
   await expect(page.getByTestId('screen-crashed')).toBeVisible();
-  await page.getByTestId('tab-packages').click();
+  await goToTab(page, 'packages');
   await expect(cell(page, 'new-1', 'name')).toHaveText('Half typed');
-  await page.getByTestId('tab-customers').click();
+  await goToTab(page, 'customers');
   await page.unroute(customers);
   await page.getByTestId('action-open-again').click();
   await expect(page.getByTestId('screen-crashed')).toHaveCount(0);

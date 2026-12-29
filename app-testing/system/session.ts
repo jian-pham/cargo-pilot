@@ -32,6 +32,18 @@ export async function call(page: Page, method: 'get' | 'post' | 'put' | 'delete'
   return answer.status() === 204 ? undefined : (await answer.json()).data;
 }
 
+/**
+ * Ends when this tab is shown. The address changes a moment before the page is drawn, so waiting for the address alone lets a test type into
+ * the tab that is left.
+ */
+export const tabShown = (page: Page, tab: string) => expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
+
+/** Goes to a tab that is open. */
+export async function goToTab(page: Page, tab: string) {
+  await page.getByTestId(`tab-${tab}`).click();
+  await tabShown(page, tab);
+}
+
 /** Signs in and lands on `path`. */
 export async function open(page: Page, path = '/system/en/tenants') {
   await page.goto(`/system/login?redirect=${encodeURIComponent(path)}`);

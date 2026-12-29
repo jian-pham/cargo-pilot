@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { choose, closePanel, confirmSave, openMenu, openScreen, panel, rowEntry, rowOf, signIn } from './session';
+import { choose, closePanel, confirmSave, openMenu, openScreen, panel, rowEntry, rowOf, signIn, goToTab } from './session';
 
 /** AC numbers: app-document/01-business/code-lists.md. In globex, because a company's choices are in the forms of every test in it. */
 const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
@@ -68,7 +68,7 @@ test('AC-2, AC-4 and AC-5: a choice is added and used, cannot be deleted then, a
   await expect(panel(page)).toContainText(usedName);
 
   // AC-4: refused in its cell. Then it is made inactive instead.
-  await page.getByTestId('tab-ADM_SYS_MCD').click();
+  await goToTab(page, 'ADM_SYS_MCD');
   await mark(page, used);
   expect(await saveTable(page)).toBe(400);
   await expect(rowOf(page, used).locator('[data-refused]')).toHaveAttribute('title', /Make it inactive instead/);
@@ -82,7 +82,7 @@ test('AC-2, AC-4 and AC-5: a choice is added and used, cannot be deleted then, a
   expect(await saveTable(page)).toBe(200);
 
   // AC-5
-  await page.getByTestId('tab-MDM_CMP_PTN').click();
+  await goToTab(page, 'MDM_CMP_PTN');
   await expect(panel(page)).toContainText(usedName);
   await panel(page).getByTestId('action-edit').click();
   await expect(panel(page).getByTestId('field-partnerGroup')).toHaveValue(usedName);
@@ -103,7 +103,7 @@ test('AC-2, AC-4 and AC-5: a choice is added and used, cannot be deleted then, a
   await page.keyboard.press('Escape');
 
   // What no record has can be deleted.
-  await page.getByTestId('tab-ADM_SYS_MCD').click();
+  await goToTab(page, 'ADM_SYS_MCD');
   await mark(page, unused);
   expect(await saveTable(page)).toBe(200);
   await expect(page.getByTestId(`active-${unused}`)).toHaveCount(0);

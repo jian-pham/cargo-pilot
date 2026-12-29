@@ -6,10 +6,22 @@ export async function chooseInMenu(page: Page, code: string, area = 'MDM') {
   await page.getByTestId(`menu-${code}`).click();
 }
 
+/**
+ * Ends when this tab is shown. The address changes a moment before the page is drawn, so waiting for the address alone lets a test type into
+ * the tab that is left.
+ */
+export const tabShown = (page: Page, tab: string) => expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
+
+/** Goes to a tab that is open. */
+export async function goToTab(page: Page, tab: string) {
+  await page.getByTestId(`tab-${tab}`).click();
+  await tabShown(page, tab);
+}
+
 /** Ends when the tab of the screen is shown: a click before that would hold on to a button of the tab that is left. */
 export async function openScreen(page: Page, code: string, area?: string) {
   await chooseInMenu(page, code, area);
-  await expect(page.getByTestId(`tab-${code}`)).toHaveAttribute('aria-selected', 'true');
+  await tabShown(page, code);
 }
 
 export async function signIn(page: Page, tenant: string, loginId: string, password = 'cargopilot') {
@@ -93,7 +105,8 @@ export async function scrollTo(page: Page, target: Locator) {
   await scroller.evaluate((part) => { part.scrollTop = 0; });
   await expect(async () => {
     if (await target.count()) return;
-    await scroller.evaluate((part) => { part.scrollTop += part.clientHeight / 2; });
+    // From the end it starts over: a table that was slow to draw may have been passed.
+    await scroller.evaluate((part) => { part.scrollTop = part.scrollTop + part.clientHeight >= part.scrollHeight - 1 ? 0 : part.scrollTop + part.clientHeight / 2; });
     await expect(target).toBeAttached({ timeout: 250 });
   }).toPass({ intervals: [50] });
   await target.scrollIntoViewIfNeeded();

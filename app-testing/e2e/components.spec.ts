@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { confirmSave, openRow, openScreen, signIn } from './session';
+import { confirmSave, openRow, openScreen, signIn, goToTab } from './session';
 
 // The trial page exists only in a build with NEXT_PUBLIC_TRIAL=on. TRIAL=on says that this is one.
 test.skip(process.env.TRIAL !== 'on', 'the application was built without the trial pages');
@@ -56,7 +56,7 @@ for (const kind of ['Dialog', 'Sheet']) {
     await page.getByRole('searchbox').press('Enter');
     await expect(page.getByRole('row')).toHaveCount(2);
     await page.keyboard.press('Escape');
-    await page.getByTestId('tab-COMPONENTS').click();
+    await goToTab(page, 'COMPONENTS');
     await expect(popup).toBeVisible();
     if (kind === 'Dialog') await expect(popup.getByLabel('In the dialog')).toHaveValue('kept');
     await popup.getByRole('button', { name: 'Close' }).click();
@@ -66,23 +66,23 @@ for (const kind of ['Dialog', 'Sheet']) {
 
 test('a question covers its own tab only', async ({ page }) => {
   await openScreen(page, 'MDM_CMP_PTN');
-  await page.getByTestId('tab-COMPONENTS').click();
+  await goToTab(page, 'COMPONENTS');
   await page.getByRole('button', { name: 'Confirm' }).click();
   const question = page.getByRole('alertdialog');
   await expect(question).toBeVisible();
-  await page.getByTestId('tab-MDM_CMP_PTN').click();
+  await goToTab(page, 'MDM_CMP_PTN');
   await expect(question).toBeHidden();
   // By role: the question does not hide this tab from a screen reader either.
   await page.getByRole('searchbox').fill('blue');
   await page.getByRole('searchbox').press('Enter');
   await expect(page.getByRole('row')).toHaveCount(2);
   await page.keyboard.press('Escape');
-  await page.getByTestId('tab-COMPONENTS').click();
+  await goToTab(page, 'COMPONENTS');
   await expect(question).toBeVisible();
   // The menu works too, while the question is open.
   await openScreen(page, 'MDM_CMP_PTN');
   await expect(question).toBeHidden();
-  await page.getByTestId('tab-COMPONENTS').click();
+  await goToTab(page, 'COMPONENTS');
   await expect(question).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(question).toBeHidden();
@@ -91,14 +91,14 @@ test('a question covers its own tab only', async ({ page }) => {
 
 test('a question waits when the user goes back to another tab', async ({ page }) => {
   await openScreen(page, 'MDM_CMP_PTN');
-  await page.getByTestId('tab-COMPONENTS').click();
+  await goToTab(page, 'COMPONENTS');
   await page.getByRole('button', { name: 'Confirm' }).click();
   const question = page.getByRole('alertdialog');
   await expect(question).toBeVisible();
   await page.goBack();
   await expect(question).toBeHidden();
   await openRow(page, 'BLUEOCEAN');
-  await page.getByTestId('tab-COMPONENTS').click();
+  await goToTab(page, 'COMPONENTS');
   await expect(question).toBeVisible();
   await page.getByTestId('action-confirm').click();
   await expect(page.getByText('Deleted.')).toBeVisible();
