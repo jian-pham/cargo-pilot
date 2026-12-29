@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
-import { Notice } from '@/common/components/Notice';
-import { PanelButtons } from '@/common/components/PanelButtons';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Notice } from '@/common/components/feedback/Notice';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import { usePlaceNames } from '@/common/form/places';
 import { AppLink } from '@/common/navigation/links';

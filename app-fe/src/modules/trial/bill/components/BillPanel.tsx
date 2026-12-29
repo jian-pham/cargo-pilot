@@ -1,10 +1,10 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { PageButtons } from '@/common/buttons/PageButtons';
-import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
-import { RecordPanel } from '@/common/components/RecordPanel';
-import { RecordFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { Notice } from '@/common/components/feedback/Notice';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { useEditing } from '@/common/form/useEditing';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';

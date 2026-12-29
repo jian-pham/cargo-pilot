@@ -1,9 +1,9 @@
 'use client';
 import { ExternalLinkIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Notice } from '@/common/components/Notice';
-import { PanelButtons } from '@/common/components/PanelButtons';
-import { ListWithPanel, RecordPanel } from '@/common/components/RecordPanel';
+import { Notice } from '@/common/components/feedback/Notice';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
+import { ListWithPanel, RecordPanel } from '@/common/components/record/RecordPanel';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { useNavigate } from '@/common/navigation/links';

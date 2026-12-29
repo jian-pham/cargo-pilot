@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
-import { Section } from '@/common/components/Section';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Section } from '@/common/components/record/Section';
 import { Opt } from '@/common/logic/opts';
 import { showAmount } from '../../bill/amount';
 import type { Order } from '../types';

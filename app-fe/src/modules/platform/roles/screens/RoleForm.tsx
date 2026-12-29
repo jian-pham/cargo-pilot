@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { Loading } from '@/common/components/Loading';
-import { RecordFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { parseCopied, parseNth } from '@/common/navigation/address';
 import type { ScreenProps } from '@/common/navigation/page';
 import { RoleEditor } from '../components/RoleEditor';

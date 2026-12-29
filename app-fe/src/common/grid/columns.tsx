@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import type { ListColumn } from './CargoListGrid';
 import type { ColumnEdit } from './columnEdit';
 

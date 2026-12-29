@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { parseTheme } from '@/common/components/theme';
+import { parseTheme } from '@/common/components/preferences/theme';
 import { UserPassword } from '@/modules/platform/sign-in/screens/UserPassword';
 import { SignInFrame } from '@/modules/platform/sign-in/components/SignInFrame';
 

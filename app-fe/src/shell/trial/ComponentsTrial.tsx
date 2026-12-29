@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { Notice } from '@/common/components/Notice';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
+import { Notice } from '@/common/components/feedback/Notice';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required, requiredDate } from '@/common/form/validators';
 import { Button } from '@/common/ui/button';

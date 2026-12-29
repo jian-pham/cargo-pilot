@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
-import { ListWithPanel } from '@/common/components/RecordPanel';
+import { Notice } from '@/common/components/feedback/Notice';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { cargoColumns } from '@/common/grid/columns';
 import { useRecordActions } from '@/common/grid/useRecordActions';

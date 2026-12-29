@@ -6,7 +6,7 @@ import type { Comparison, Condition } from '@/common/buttons/types';
 import { CheckListInput } from '@/common/form/fields';
 import { Button } from '@/common/ui/button';
 import { FieldError } from '@/common/ui/field';
-import { useFieldTexts } from '../button-texts';
+import { useFieldTexts } from '../buttons/button-texts';
 import { takesValues, valuesFor } from '../conditions';
 import type { AskedField } from '../types';
 import { Chosen } from './Chosen';

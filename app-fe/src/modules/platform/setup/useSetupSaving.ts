@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { type Question, useSaveQuestion } from '@/common/components/saveQuestion';
+import { type Question, useSaveQuestion } from '@/common/components/feedback/saveQuestion';
 import { useShortcuts } from '@/common/shortcuts';
 import { toast } from '@/common/ui/sonner';
 import type { DraftState } from './useDraft';

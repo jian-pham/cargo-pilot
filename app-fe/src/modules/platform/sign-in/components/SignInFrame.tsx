@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Logo, SignInArt } from '@/common/art/SignInArt';
-import type { Theme } from '@/common/components/theme';
-import { ThemeSwitch } from '@/common/components/ThemeSwitch';
+import type { Theme } from '@/common/components/preferences/theme';
+import { ThemeSwitch } from '@/common/components/preferences/ThemeSwitch';
 import { Card, CardContent } from '@/common/ui/card';
 
 /** Around the pages of a company's users who are not signed in. */

@@ -1,5 +1,5 @@
 import type { useTranslations } from 'next-intl';
-import type { SaveQuestion } from '@/common/components/saveQuestion';
+import type { SaveQuestion } from '@/common/components/feedback/saveQuestion';
 import type { TableChanges } from '@/common/grid/tableEditing';
 import { shownCode } from '@/common/navigation/address';
 import type { EditedRow } from './new-program';

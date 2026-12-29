@@ -3,10 +3,10 @@ import { Building2Icon, ChevronDownIcon, LogOutIcon, MapPinIcon, SettingsIcon, U
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { signOutAll } from '@/common/auth/accounts';
-import { AccountAvatar } from '@/common/components/AccountAvatar';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { PreferenceMenus } from '@/common/components/PreferenceMenus';
-import type { Theme } from '@/common/components/theme';
+import { AccountAvatar } from '@/common/components/account/AccountAvatar';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
+import { PreferenceMenus } from '@/common/components/preferences/PreferenceMenus';
+import type { Theme } from '@/common/components/preferences/theme';
 import { formatAddress, parseLanguage } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';
 import { anyUnsaved, useUnsaved } from '@/common/navigation/unsaved';

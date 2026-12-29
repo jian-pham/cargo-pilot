@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { StatePage } from '@/common/components/StatePage';
+import { StatePage } from '@/common/components/feedback/StatePage';
 
 /** An address that is no screen of ours, or a program whose page there is not. */
 export function UnknownScreen() {

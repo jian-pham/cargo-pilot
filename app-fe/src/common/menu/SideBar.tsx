@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, type ReactElement, type ReactNode, type Ref, useContext, useState } from 'react';
-import { rememberMenu } from '@/common/components/preferences';
+import { rememberMenu } from '@/common/components/preferences/preferences';
 import { Button } from '@/common/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/common/ui/tooltip';
 

@@ -2,7 +2,7 @@
 import axios from 'axios';
 import { ApiFailure } from '@/common/api/http';
 import type { ApiError } from '@/common/api/types';
-import { ChoosePassword } from '@/common/components/ChoosePassword';
+import { ChoosePassword } from '@/common/components/account/ChoosePassword';
 import { noteTrace } from '@/common/failures/trace';
 
 /** Public, so not through `api`, which would ask for a session first. The link holds the company and the token, with a dot between. */

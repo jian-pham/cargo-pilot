@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Loading } from '@/common/components/Loading';
-import { ReadFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { ReadFailure } from '@/common/components/feedback/StatePage';
 import type { ScreenProps } from '@/common/navigation/page';
 import { Card } from '@/common/ui/card';
 import { Empty, EmptyDescription } from '@/common/ui/empty';

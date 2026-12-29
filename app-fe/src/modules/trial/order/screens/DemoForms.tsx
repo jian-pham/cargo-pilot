@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { NewButton } from '@/common/components/NewButton';
-import { Notice } from '@/common/components/Notice';
-import { Section } from '@/common/components/Section';
+import { NewButton } from '@/common/components/record/NewButton';
+import { Notice } from '@/common/components/feedback/Notice';
+import { Section } from '@/common/components/record/Section';
 import { useOpts } from '@/common/logic/opts';
 import { tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';

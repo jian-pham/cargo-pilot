@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import { Button } from '@/common/ui/button';
 
 /** Fields or columns, one below the other. */

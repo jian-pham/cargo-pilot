@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Notice } from '@/common/components/Notice';
-import type { MadeLink } from '@/common/components/OneTimeLink';
-import { FailureNotice, SaveFailure } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import type { MadeLink } from '@/common/components/account/OneTimeLink';
+import { FailureNotice, SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import { required, someChosen } from '@/common/form/validators';
 import { useOfficeChoices, useRoleChoices } from '../hooks';

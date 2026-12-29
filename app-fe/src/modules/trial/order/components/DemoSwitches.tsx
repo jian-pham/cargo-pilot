@@ -1,10 +1,10 @@
 'use client';
 import { RotateCcwIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { FailureNotice } from '@/common/components/SaveFailure';
-import { Loading } from '@/common/components/Loading';
-import { PreferenceSelect } from '@/common/components/PreferenceSelect';
-import { Section } from '@/common/components/Section';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
+import { Loading } from '@/common/components/feedback/Loading';
+import { PreferenceSelect } from '@/common/components/preferences/PreferenceSelect';
+import { Section } from '@/common/components/record/Section';
 import { Button } from '@/common/ui/button';
 import { useDemoOptions } from '../hooks';
 import { useTried } from '../useTried';

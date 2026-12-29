@@ -2,7 +2,7 @@
 import axios from 'axios';
 import { ApiFailure } from '@/common/api/http';
 import type { ApiError } from '@/common/api/types';
-import { ChoosePassword } from '@/common/components/ChoosePassword';
+import { ChoosePassword } from '@/common/components/account/ChoosePassword';
 import { noteTrace } from '@/common/failures/trace';
 
 /** Public, so not through systemApi, which would ask for a session first. A refusal is thrown as ApiFailure all the same. */

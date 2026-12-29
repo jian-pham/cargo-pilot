@@ -1,12 +1,12 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { OneTimeLink } from '@/common/components/OneTimeLink';
+import { OneTimeLink } from '@/common/components/account/OneTimeLink';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import { TableButtons } from '@/common/grid/TableButtons';
 import { useTableEditing } from '@/common/grid/tableEditing';
 import { useRecordActions } from '@/common/grid/useRecordActions';
-import { ListWithPanel } from '@/common/components/RecordPanel';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../../shell/navigation';
 import { Page } from '../../shell/Page';

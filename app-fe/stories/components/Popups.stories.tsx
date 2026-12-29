@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 import { Button } from '@/common/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/common/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/common/ui/dropdown-menu';

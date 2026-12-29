@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { ListWithPanel } from '@/common/components/RecordPanel';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import { TableButtons } from '@/common/grid/TableButtons';

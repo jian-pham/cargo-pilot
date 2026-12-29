@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
+import { DetailList } from '@/common/components/record/DetailList';
 import { showDate } from '@/common/form/date';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import { showAmount } from '../amount';

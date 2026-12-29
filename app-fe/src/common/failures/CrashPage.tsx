@@ -2,7 +2,7 @@
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
-import { StateHeader } from '@/common/components/StatePage';
+import { StateHeader } from '@/common/components/feedback/StatePage';
 import { isSystem } from '@/common/navigation/address';
 import { Button } from '@/common/ui/button';
 import { Empty, EmptyContent } from '@/common/ui/empty';

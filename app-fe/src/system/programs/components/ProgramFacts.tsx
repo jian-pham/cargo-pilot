@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
-import { Notice } from '@/common/components/Notice';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Notice } from '@/common/components/feedback/Notice';
 import { idOf } from '@/common/menu/tree';
 import { withOpen } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';

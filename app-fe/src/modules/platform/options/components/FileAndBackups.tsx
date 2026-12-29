@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { showClock } from '@/common/api/moment';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
 import { useRecordActions } from '@/common/grid/useRecordActions';
-import { Section } from '@/common/components/Section';
+import { Section } from '@/common/components/record/Section';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { DownloadCurrent } from './DownloadCurrent';
 import { useBackupList } from '../hooks';

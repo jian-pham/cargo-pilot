@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { Notice } from '@/common/components/Notice';
-import { FailureNotice, SaveFailure } from '@/common/components/SaveFailure';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
+import { Notice } from '@/common/components/feedback/Notice';
+import { FailureNotice, SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { required } from '@/common/form/validators';
 import { RightsTable } from '@/common/rights/RightsTable';
 import { Card, CardContent } from '@/common/ui/card';

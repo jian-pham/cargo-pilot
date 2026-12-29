@@ -1,5 +1,5 @@
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';
-import type { View } from '@/common/components/RecordPanel';
+import type { View } from '@/common/components/record/RecordPanel';
 
 const table = <T extends { id: number }>(columns: Record<string, (row: T) => string>, rows: T[]) => (
   <CargoListGrid columns={Object.entries(columns).map(([header, cell]): ListColumn<T> => ({ key: header, header, cell }))} rowKey={(row) => row.id} empty="Nothing yet."

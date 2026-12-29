@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Providers } from '@/common/api/Providers';
-import { parseTheme } from '@/common/components/theme';
+import { parseTheme } from '@/common/components/preferences/theme';
 import { formatAddress, tabOfUrl, urlOfTab } from '@/common/navigation/address';
 import { requestAddress } from '@/common/navigation/request';
 import { contextQuery } from '@/modules/platform/queries';

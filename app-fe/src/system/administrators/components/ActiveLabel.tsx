@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 
 export function ActiveLabel({ active }: { active: boolean }) {
   const t = useTranslations('administrators');

@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ComponentType, type ReactNode, useState } from 'react';
-import { Loading } from '@/common/components/Loading';
-import { ReadFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { ReadFailure } from '@/common/components/feedback/StatePage';
 import { Button } from '@/common/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/common/ui/tabs';
 import { useOptions } from '../../options/hooks';

@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Loading } from '@/common/components/Loading';
-import { Section } from '@/common/components/Section';
-import { ReadFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { Section } from '@/common/components/record/Section';
+import { ReadFailure } from '@/common/components/feedback/StatePage';
 import { LogicFacts } from '@/common/logic/LogicFacts';
 import { useLogic } from '../hooks';
 

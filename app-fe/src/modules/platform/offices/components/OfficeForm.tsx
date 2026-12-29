@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { Notice } from '@/common/components/Notice';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { timeZoneOptions } from '@/common/form/timeZones';
 import { required } from '@/common/form/validators';

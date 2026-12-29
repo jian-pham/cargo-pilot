@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
-import { PanelButtons } from '@/common/components/PanelButtons';
+import { Notice } from '@/common/components/feedback/Notice';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
 import type { useEditing } from '@/common/form/useEditing';
 import { LogicFacts } from '@/common/logic/LogicFacts';
 import { Button } from '@/common/ui/button';

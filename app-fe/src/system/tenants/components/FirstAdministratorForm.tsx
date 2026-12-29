@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import type { MadeLink } from '@/common/components/OneTimeLink';
-import { PanelButtons } from '@/common/components/PanelButtons';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import type { MadeLink } from '@/common/components/account/OneTimeLink';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { Button } from '@/common/ui/button';

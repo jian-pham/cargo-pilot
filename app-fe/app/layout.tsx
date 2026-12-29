@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { parseTheme } from '@/common/components/theme';
+import { parseTheme } from '@/common/components/preferences/theme';
 import { UncaughtErrors } from '@/common/failures/UncaughtErrors';
 import './globals.css';
 

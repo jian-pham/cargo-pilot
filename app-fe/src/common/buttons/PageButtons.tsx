@@ -1,6 +1,6 @@
 'use client';
 import { ChevronDownIcon, SquareIcon } from 'lucide-react';
-import { PanelButtons } from '@/common/components/PanelButtons';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
 import type { RowAction } from '@/common/grid/rowActions';
 import { tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';

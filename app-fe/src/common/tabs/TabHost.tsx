@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useInsertionEffect } from 'react';
-import { Notice } from '@/common/components/Notice';
-import { Loading } from '@/common/components/Loading';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import { Loading } from '@/common/components/feedback/Loading';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { noteScreen } from '@/common/failures/actions';
 import { HomeContext } from '@/common/navigation/tab-context';
 import { MAX_TABS, moveTab, type Tab } from '@/common/navigation/tabs';

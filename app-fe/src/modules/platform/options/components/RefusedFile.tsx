@@ -1,6 +1,6 @@
 'use client';
 import { ApiFailure } from '@/common/api/http';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 
 /** Why a file was refused, with each option that is wrong. */
 export function RefusedFile({ error }: { error: unknown }) {

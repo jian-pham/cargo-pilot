@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import type { MadeLink } from '@/common/components/OneTimeLink';
+import type { MadeLink } from '@/common/components/account/OneTimeLink';
 import { useAppForm } from '@/common/form';
 import { useAddUser, useChangeUser } from './hooks';
 import type { User, UserInput } from './types';

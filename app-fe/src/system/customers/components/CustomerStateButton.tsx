@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { PanelButtons } from '@/common/components/PanelButtons';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { Button } from '@/common/ui/button';
 import { useCustomerState } from '../hooks';
 import type { Customer } from '../types';

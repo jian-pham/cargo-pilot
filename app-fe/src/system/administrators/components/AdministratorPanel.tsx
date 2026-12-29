@@ -2,12 +2,12 @@
 import { KeyRoundIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { DetailList } from '@/common/components/DetailList';
-import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
-import { PanelButtons } from '@/common/components/PanelButtons';
-import { RecordPanel } from '@/common/components/RecordPanel';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
+import { DetailList } from '@/common/components/record/DetailList';
+import { type MadeLink, OneTimeLink } from '@/common/components/account/OneTimeLink';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { NotLoaded } from '../../shell/Failures';

@@ -1,15 +1,15 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { RecordPanel } from '@/common/components/RecordPanel';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
 import type { MenuNode } from '@/common/menu/types';
 import { shownCode } from '@/common/navigation/address';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { NotLoaded, RecordMissing } from '../../shell/Failures';
 import { usePrograms } from '../hooks';
-import { ButtonsTab } from './ButtonsTab';
+import { ButtonsTab } from '../buttons/components/ButtonsTab';
 import { ProgramFacts } from './ProgramFacts';
 import { ProgramStateLabel } from './ProgramStateLabel';
-import { RulesTab } from './RulesTab';
+import { RulesTab } from '../rules/components/RulesTab';
 
 /**
  * A program beside the list. The list comes whole, so the record is taken from it. Its details are only read here, because the

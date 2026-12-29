@@ -2,8 +2,8 @@
 import { useStore } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
 import { useContext } from 'react';
-import { Notice } from '@/common/components/Notice';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { withFieldGroup } from '@/common/form';
 import { RefusalContext } from '@/common/form/context';
 import { between, required } from '@/common/form/validators';

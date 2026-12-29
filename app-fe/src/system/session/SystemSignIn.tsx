@@ -2,8 +2,8 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useHydrated } from '@/common/components/useHydrated';
-import { Notice } from '@/common/components/Notice';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { isSystem, parseSystem } from '@/common/navigation/address';

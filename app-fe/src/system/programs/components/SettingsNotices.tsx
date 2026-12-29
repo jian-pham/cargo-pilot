@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useFormContext } from '@/common/form/context';
 
 type Props = {

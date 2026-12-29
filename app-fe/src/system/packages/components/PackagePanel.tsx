@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
-import { RecordPanel } from '@/common/components/RecordPanel';
+import { DetailList } from '@/common/components/record/DetailList';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { NotLoaded } from '../../shell/Failures';
 import { usePackage } from '../hooks';

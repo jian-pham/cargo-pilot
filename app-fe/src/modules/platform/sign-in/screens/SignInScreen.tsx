@@ -1,5 +1,5 @@
-import { LocaleSwitch } from '@/common/components/LocaleSwitch';
-import type { Theme } from '@/common/components/theme';
+import { LocaleSwitch } from '@/common/components/preferences/LocaleSwitch';
+import type { Theme } from '@/common/components/preferences/theme';
 import { SignInFrame } from '../components/SignInFrame';
 import { SignInPanel } from '../components/SignInPanel';
 

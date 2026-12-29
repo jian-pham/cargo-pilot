@@ -2,8 +2,8 @@ import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/common/art/SignInArt';
-import { parseTheme } from '@/common/components/theme';
-import { ThemeSwitch } from '@/common/components/ThemeSwitch';
+import { parseTheme } from '@/common/components/preferences/theme';
+import { ThemeSwitch } from '@/common/components/preferences/ThemeSwitch';
 import { Card, CardContent } from '@/common/ui/card';
 
 /** Around the pages without a session. Plain on purpose, so that nobody takes them for those of the customers. */

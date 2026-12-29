@@ -2,7 +2,7 @@
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { Notice } from '@/common/components/Notice';
+import { Notice } from '@/common/components/feedback/Notice';
 import { Button } from '@/common/ui/button';
 import { watchPresses } from './actions';
 import { reportError } from './report';

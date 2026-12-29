@@ -1,6 +1,6 @@
 'use client';
 import { type ReactNode, useId } from 'react';
-import { ValueFailure } from '@/common/components/SaveFailure';
+import { ValueFailure } from '@/common/components/feedback/SaveFailure';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/common/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/common/ui/select';
 import { useSetOption } from '../hooks';

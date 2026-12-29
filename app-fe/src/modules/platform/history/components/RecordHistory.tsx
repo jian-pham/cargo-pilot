@@ -2,10 +2,10 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { showMoment } from '@/common/api/moment';
-import { Loading } from '@/common/components/Loading';
-import { Pager } from '@/common/components/Pager';
-import { FailureNotice } from '@/common/components/SaveFailure';
-import { ReadFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { Pager } from '@/common/components/record/Pager';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
+import { ReadFailure } from '@/common/components/feedback/StatePage';
 import { Changes } from './Changes';
 import { useHistory } from '../hooks';
 import { useProgramName } from '../useProgramName';

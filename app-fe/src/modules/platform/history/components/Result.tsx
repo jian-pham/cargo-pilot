@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import type { Activity } from '../types';
 
 /** Done, or refused and why. A reason without a text here is shown by its code. */

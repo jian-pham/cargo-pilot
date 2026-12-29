@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { Account } from '@/common/auth/accounts';
-import { StateHeader } from '@/common/components/StatePage';
+import { StateHeader } from '@/common/components/feedback/StatePage';
 import { formatAddress, parseAddress } from '@/common/navigation/address';
 import { AccountChooser } from '../../account/components/AccountChooser';
 import { useAccounts } from '../../account/hooks';

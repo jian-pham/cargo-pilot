@@ -1,8 +1,8 @@
 'use client';
 import { ListTreeIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
-import { ListWithPanel } from '@/common/components/RecordPanel';
+import { Notice } from '@/common/components/feedback/Notice';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import type { RowActions } from '@/common/grid/rowActions';

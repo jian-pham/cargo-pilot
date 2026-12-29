@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
-import { Notice } from '@/common/components/Notice';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import { Notice } from '@/common/components/feedback/Notice';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { usePlaces } from '@/common/form/places';
 import { required } from '@/common/form/validators';
 import type { GridApi } from '@/common/grid/CargoDataGrid';

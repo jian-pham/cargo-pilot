@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
+import { Notice } from '@/common/components/feedback/Notice';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import type { RowActions } from '@/common/grid/rowActions';
 import { TableButtons } from '@/common/grid/TableButtons';

@@ -1,4 +1,4 @@
-import { AccountAvatar } from '@/common/components/AccountAvatar';
+import { AccountAvatar } from '@/common/components/account/AccountAvatar';
 
 type Shown = { displayName: string; tenant: string; loginId: string };
 

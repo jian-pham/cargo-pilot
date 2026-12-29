@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
 import { useRecordActions } from '@/common/grid/useRecordActions';
-import { ListWithPanel } from '@/common/components/RecordPanel';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
 import { formatFilters, tabName, withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';

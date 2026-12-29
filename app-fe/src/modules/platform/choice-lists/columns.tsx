@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import type { ListColumn } from '@/common/grid/CargoListGrid';
 import { CellSwitch } from '@/common/grid/CellSwitch';
 import { cargoColumns } from '@/common/grid/columns';

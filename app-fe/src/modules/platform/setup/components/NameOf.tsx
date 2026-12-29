@@ -1,7 +1,7 @@
 'use client';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useId } from 'react';
-import { ValueFailure } from '@/common/components/SaveFailure';
+import { ValueFailure } from '@/common/components/feedback/SaveFailure';
 import { NamesBox } from '@/common/form/NamesBox';
 import { Field, FieldDescription, FieldLabel } from '@/common/ui/field';
 import type { LabelOption } from '../../options/types';

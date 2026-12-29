@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Notice } from '@/common/components/Notice';
-import { type MadeLink, OneTimeLink } from '@/common/components/OneTimeLink';
-import { RecordPanel } from '@/common/components/RecordPanel';
+import { Notice } from '@/common/components/feedback/Notice';
+import { type MadeLink, OneTimeLink } from '@/common/components/account/OneTimeLink';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
 import { useEditing } from '@/common/form/useEditing';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { NotLoaded } from '../../shell/Failures';

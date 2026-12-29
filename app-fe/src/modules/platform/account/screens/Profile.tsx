@@ -1,10 +1,10 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
-import { LocaleSwitch } from '@/common/components/LocaleSwitch';
-import { Section } from '@/common/components/Section';
-import { ThemeSwitch } from '@/common/components/ThemeSwitch';
-import { useAnimations } from '@/common/components/useAnimations';
+import { DetailList } from '@/common/components/record/DetailList';
+import { LocaleSwitch } from '@/common/components/preferences/LocaleSwitch';
+import { Section } from '@/common/components/record/Section';
+import { ThemeSwitch } from '@/common/components/preferences/ThemeSwitch';
+import { useAnimations } from '@/common/components/preferences/useAnimations';
 import { Switch } from '@/common/ui/switch';
 import { useAppContext, useKeepAnimations } from '../../hooks';
 

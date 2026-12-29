@@ -1,4 +1,4 @@
-import type { MadeLink } from '@/common/components/OneTimeLink';
+import type { MadeLink } from '@/common/components/account/OneTimeLink';
 
 type Named = { code: string; name: string };
 export type User = {

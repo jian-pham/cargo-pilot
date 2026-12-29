@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { ApiFailure } from '@/common/api/http';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
-import { FailureNotice } from '@/common/components/SaveFailure';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { Button } from '@/common/ui/button';
 import type { AnyOption, ColumnsOption, LabelOption, OptionSubject } from '../../options/types';
 import type { DraftState } from '../useDraft';

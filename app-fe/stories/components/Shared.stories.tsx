@@ -3,13 +3,13 @@ import { action } from 'storybook/actions';
 import { Ship } from '@/common/art/Ship';
 import { BrandMark, Logo } from '@/common/art/SignInArt';
 import { CopyField } from '@/common/components/CopyField';
-import { DetailList } from '@/common/components/DetailList';
-import { Loading } from '@/common/components/Loading';
-import { LocaleSwitch } from '@/common/components/LocaleSwitch';
-import { Notice } from '@/common/components/Notice';
-import { Pager } from '@/common/components/Pager';
-import { StatusLabel } from '@/common/components/StatusLabel';
-import { ThemeSwitch } from '@/common/components/ThemeSwitch';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Loading } from '@/common/components/feedback/Loading';
+import { LocaleSwitch } from '@/common/components/preferences/LocaleSwitch';
+import { Notice } from '@/common/components/feedback/Notice';
+import { Pager } from '@/common/components/record/Pager';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
+import { ThemeSwitch } from '@/common/components/preferences/ThemeSwitch';
 import { Button } from '@/common/ui/button';
 
 /** Our own components in `src/common/components`, made of the basic ones. */

@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { DetailList } from '@/common/components/DetailList';
-import { Notice } from '@/common/components/Notice';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Notice } from '@/common/components/feedback/Notice';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import { useAppForm } from '@/common/form';
 import { required } from '@/common/form/validators';
 import { type Shipment, useShipments } from './shipments';

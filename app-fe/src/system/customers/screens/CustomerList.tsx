@@ -5,7 +5,7 @@ import { TableButtons } from '@/common/grid/TableButtons';
 import { useTableEditing } from '@/common/grid/tableEditing';
 import { useRecordActions } from '@/common/grid/useRecordActions';
 import { cargoColumns } from '@/common/grid/columns';
-import { ListWithPanel } from '@/common/components/RecordPanel';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
 import { SearchForm } from '@/common/form/SearchForm';
 import { useSystemPanel } from '../../shell/navigation';
 import { Page } from '../../shell/Page';

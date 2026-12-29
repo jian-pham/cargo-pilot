@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
-import { RecordPanel } from '@/common/components/RecordPanel';
+import { Notice } from '@/common/components/feedback/Notice';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
 import { useEditing } from '@/common/form/useEditing';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { RightsTable } from '@/common/rights/RightsTable';

@@ -2,7 +2,7 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
-import type { MadeLink } from '@/common/components/OneTimeLink';
+import type { MadeLink } from '@/common/components/account/OneTimeLink';
 import { systemApi } from '../session/client';
 import type { AdministratorInput, Connection, PackageChoice, SubscriptionInput, Tenant, TenantInput, TenantLogic, TenantRow } from './types';
 

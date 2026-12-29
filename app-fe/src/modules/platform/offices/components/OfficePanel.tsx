@@ -2,12 +2,12 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PageButtons } from '@/common/buttons/PageButtons';
-import { DetailList } from '@/common/components/DetailList';
-import { Loading } from '@/common/components/Loading';
-import { Notice } from '@/common/components/Notice';
-import { RecordPanel } from '@/common/components/RecordPanel';
-import { RecordFailure } from '@/common/components/StatePage';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Loading } from '@/common/components/feedback/Loading';
+import { Notice } from '@/common/components/feedback/Notice';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordFailure } from '@/common/components/feedback/StatePage';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 import { useEditing } from '@/common/form/useEditing';
 import type { ScreenProps } from '@/common/navigation/page';
 import type { PanelState } from '@/common/navigation/useRecordPanel';

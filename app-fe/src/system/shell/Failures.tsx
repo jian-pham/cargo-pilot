@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
-import { Loading } from '@/common/components/Loading';
-import { RecordFailure, RecordMissing as Missing, StatePage } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { RecordFailure, RecordMissing as Missing, StatePage } from '@/common/components/feedback/StatePage';
 import { AppLink } from '@/common/navigation/links';
 
 /** The way out of a page that cannot be shown. */

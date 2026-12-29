@@ -2,9 +2,9 @@
 import { ChevronDownIcon, LogOutIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
-import { AccountAvatar } from '@/common/components/AccountAvatar';
-import { PreferenceMenus } from '@/common/components/PreferenceMenus';
-import type { Theme } from '@/common/components/theme';
+import { AccountAvatar } from '@/common/components/account/AccountAvatar';
+import { PreferenceMenus } from '@/common/components/preferences/PreferenceMenus';
+import type { Theme } from '@/common/components/preferences/theme';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,

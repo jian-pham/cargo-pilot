@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { StatusLabel } from '@/common/components/StatusLabel';
+import { StatusLabel } from '@/common/components/record/StatusLabel';
 
 /** Of a customer only the second and the third. */
 export const STATES = ['PREPARING', 'ACTIVE', 'SUSPENDED', 'CLOSED'] as const;

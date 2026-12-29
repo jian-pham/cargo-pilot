@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { RightsTable } from '@/common/rights/RightsTable';
 import { useSaveStartingRights } from '../hooks';

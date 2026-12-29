@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { ConnectionFields, type ConnectionValues } from './ConnectionFields';
 import { useChangeConnection } from '../hooks';

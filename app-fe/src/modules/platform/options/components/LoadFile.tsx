@@ -3,7 +3,7 @@ import { UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ChangeEvent, useRef, useState } from 'react';
 import { statusOf } from '@/common/api/http';
-import { Notice } from '@/common/components/Notice';
+import { Notice } from '@/common/components/feedback/Notice';
 import { Button } from '@/common/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/common/ui/dialog';
 import { Input } from '@/common/ui/input';

@@ -1,8 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
-import { Notice } from '@/common/components/Notice';
-import { PanelButtons } from '@/common/components/PanelButtons';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Notice } from '@/common/components/feedback/Notice';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
 import type { useEditing } from '@/common/form/useEditing';
 import { Button } from '@/common/ui/button';
 import type { Tenant } from '../types';

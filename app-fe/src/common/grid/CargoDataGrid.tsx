@@ -23,10 +23,10 @@ type Loaded = <T>(props: Omit<CargoDataGridProps<T>, 'className' | 'height'> & {
 
 // Loaded when a grid is first drawn, never on the server. Only Vietnamese needs texts: gridnova's own are English.
 const loading = () => <div aria-busy="true" className="h-full rounded-md border border-border bg-sunken" />;
-const English = dynamic(() => import('./Grid').then((m) => m.Grid), { ssr: false, loading }) as unknown as Loaded;
+const English = dynamic(() => import('./gridnova/Grid').then((m) => m.Grid), { ssr: false, loading }) as unknown as Loaded;
 const Vietnamese = dynamic(
   async () => {
-    const [{ Grid }, { vi }] = await Promise.all([import('./Grid'), import('gridnova/locales/vi')]);
+    const [{ Grid }, { vi }] = await Promise.all([import('./gridnova/Grid'), import('gridnova/locales/vi')]);
     return function VietnameseGrid(props) { return <Grid {...props} localeText={vi} />; } as typeof Grid;
   },
   { ssr: false, loading },

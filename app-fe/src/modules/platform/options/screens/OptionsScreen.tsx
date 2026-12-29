@@ -1,10 +1,10 @@
 'use client';
 import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Loading } from '@/common/components/Loading';
-import { Section } from '@/common/components/Section';
-import { ListWithPanel } from '@/common/components/RecordPanel';
-import { ReadFailure } from '@/common/components/StatePage';
+import { Loading } from '@/common/components/feedback/Loading';
+import { Section } from '@/common/components/record/Section';
+import { ListWithPanel } from '@/common/components/record/RecordPanel';
+import { ReadFailure } from '@/common/components/feedback/StatePage';
 import { withSetup } from '@/common/navigation/address';
 import { AppLink } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';

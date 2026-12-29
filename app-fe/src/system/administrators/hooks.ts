@@ -4,7 +4,7 @@ import { useTableSaveKey } from '@/common/api/saveKey';
 import type { PageQuery } from '@/common/api/types';
 import { systemApi } from '../session/client';
 import { useSystemUser } from '../shell/context';
-import type { MadeLink } from '@/common/components/OneTimeLink';
+import type { MadeLink } from '@/common/components/account/OneTimeLink';
 import type { Administrator, AdministratorsSaved } from './types';
 
 const KEY = ['system', 'administrators'];

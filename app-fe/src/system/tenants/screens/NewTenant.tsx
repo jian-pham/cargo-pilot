@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { SaveFailure } from '@/common/components/SaveFailure';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';

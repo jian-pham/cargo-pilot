@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
-import { PanelButtons } from '@/common/components/PanelButtons';
+import { Notice } from '@/common/components/feedback/Notice';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
 import { showDate } from '@/common/form/date';
 import type { useEditing } from '@/common/form/useEditing';
 import { type ListColumn, CargoListGrid } from '@/common/grid/CargoListGrid';

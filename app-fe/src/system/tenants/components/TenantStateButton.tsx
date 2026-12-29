@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 import { Button } from '@/common/ui/button';
 import type { Tenant } from '../types';
 

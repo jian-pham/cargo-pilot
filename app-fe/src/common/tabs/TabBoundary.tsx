@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { Component, type ReactNode } from 'react';
-import { StatePage } from '@/common/components/StatePage';
+import { StatePage } from '@/common/components/feedback/StatePage';
 import { reportError } from '@/common/failures/report';
 import { Button } from '@/common/ui/button';
 

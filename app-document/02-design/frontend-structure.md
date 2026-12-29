@@ -9,10 +9,12 @@
 ```text
 src/
   common/            no business; imports no module
-    api/  auth/  navigation/  grid/
+    api/  auth/  navigation/
+    grid/            what a screen imports; list/, editing/ and gridnova/ are its inside
     ui/              shadcn/ui, as its command writes it
-    form/            useAppForm and its fields
-    components/      our own, made of ui: LocaleSwitch, ThemeSwitch
+    form/            useAppForm and what a screen imports; inputs/ and frame/ are its inside
+    menu/            the menu; editor/ is the inside of its editor
+    components/      our own, made of ui, by job: record/  feedback/  account/  preferences/
     art/             logos and drawings
   modules/<module>/  the names of the backend's modules
     {feature}/index.ts  its pages, for the index in shell/pages.ts
@@ -29,6 +31,9 @@ src/
 ```
 
 - A folder exists only when it has a file. No feature gets empty ones.
+- A folder with too many files to take in at a glance is divided by job, asked for by the owner on 2026-12-29. In `common/grid` and
+  `common/form`, what screens import stays at the top and the rest goes in a folder below; no screen imports from there.
+  A large feature is divided in the same way: `system/programs` has `buttons/` and `rules/`, each with its own `components/`.
 - A part used by two features of a module moves up to the module; one used by two modules moves to `api/` of its owner. Only what
   knows no business goes to `common`.
 - `pnpm run boundaries:check` refuses a wrong import today. It will also refuse a file in the wrong place.

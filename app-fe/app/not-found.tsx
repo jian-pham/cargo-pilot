@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { StateHeader } from '@/common/components/StatePage';
+import { StateHeader } from '@/common/components/feedback/StatePage';
 import { onSystemPage } from '@/common/navigation/request';
 import { Empty, EmptyContent } from '@/common/ui/empty';
 

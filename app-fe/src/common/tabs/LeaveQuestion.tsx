@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 
 /** A question that waits in the tab `host`. `keys` are the tabs that it is about, `unsaved` those of them whose text would be lost. */
 export type Asking = { host: string; action: 'close' | 'refresh'; keys: string[]; unsaved: string[]; names: string[] };

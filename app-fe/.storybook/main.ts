@@ -21,7 +21,7 @@ export const shared = {
       // The same smaller grid as in next.config.ts (ADR 0012).
       alias: [
         ...(Array.isArray(config.resolve?.alias) ? config.resolve.alias : Object.entries(config.resolve?.alias ?? {}).map(([find, replacement]) => ({ find, replacement: String(replacement) }))),
-        { find: /^gridnova$/, replacement: path('../src/common/grid/gridnova-lite.ts') },
+        { find: /^gridnova$/, replacement: path('../src/common/grid/gridnova/gridnova-lite.ts') },
       ],
     },
   }),

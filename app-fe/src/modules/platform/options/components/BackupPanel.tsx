@@ -2,12 +2,12 @@
 import { DownloadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { showMoment } from '@/common/api/moment';
-import { DetailList } from '@/common/components/DetailList';
-import { Loading } from '@/common/components/Loading';
-import { PanelButtons } from '@/common/components/PanelButtons';
-import { RecordPanel } from '@/common/components/RecordPanel';
-import { FailureNotice } from '@/common/components/SaveFailure';
-import { RecordFailure } from '@/common/components/StatePage';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Loading } from '@/common/components/feedback/Loading';
+import { PanelButtons } from '@/common/components/record/PanelButtons';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { FailureNotice } from '@/common/components/feedback/SaveFailure';
+import { RecordFailure } from '@/common/components/feedback/StatePage';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Button } from '@/common/ui/button';
 import { toast } from '@/common/ui/sonner';

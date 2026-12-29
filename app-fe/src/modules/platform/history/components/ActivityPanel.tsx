@@ -2,10 +2,10 @@
 import { useTranslations } from 'next-intl';
 import { showMoment } from '@/common/api/moment';
 import { CopyField } from '@/common/components/CopyField';
-import { DetailList } from '@/common/components/DetailList';
-import { Loading } from '@/common/components/Loading';
-import { RecordPanel } from '@/common/components/RecordPanel';
-import { RecordFailure } from '@/common/components/StatePage';
+import { DetailList } from '@/common/components/record/DetailList';
+import { Loading } from '@/common/components/feedback/Loading';
+import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordFailure } from '@/common/components/feedback/StatePage';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { Changes } from './Changes';
 import { useActivity } from '../hooks';

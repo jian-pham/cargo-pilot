@@ -2,7 +2,7 @@
 import { CheckIcon, PlusIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 import { useReportUnsaved } from '@/common/navigation/unsaved';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';

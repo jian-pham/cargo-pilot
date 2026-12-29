@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { type Changed, changesOf, type Draft, linesWith, type Refused, refusalsLeft, refusalsOf, sortedDrafts, stateOfDraft, type TableChanges, withChanged } from './tableDrafts';
-import { type QuestionOptions, useTableQuestion } from './useTableQuestion';
+import { type Changed, changesOf, type Draft, linesWith, type Refused, refusalsLeft, refusalsOf, sortedDrafts, stateOfDraft, type TableChanges, withChanged } from './editing/tableDrafts';
+import { type QuestionOptions, useTableQuestion } from './editing/useTableQuestion';
 
-export type { TableChanges, TableLine } from './tableDrafts';
+export type { TableChanges, TableLine } from './editing/tableDrafts';
 
 /** The grid, as far as saving needs it. */
 type Cells = {

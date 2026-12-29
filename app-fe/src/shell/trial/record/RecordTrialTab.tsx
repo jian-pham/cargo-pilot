@@ -1,7 +1,7 @@
 'use client';
 import { PencilIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Notice } from '@/common/components/Notice';
+import { Notice } from '@/common/components/feedback/Notice';
 import type { ScreenProps } from '@/common/navigation/page';
 import { useRecordTab } from '@/common/navigation/useRecordTab';
 import { Button } from '@/common/ui/button';

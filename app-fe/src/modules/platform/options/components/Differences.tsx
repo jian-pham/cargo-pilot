@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { Notice } from '@/common/components/Notice';
+import { Notice } from '@/common/components/feedback/Notice';
 import { DownloadCurrent } from './DownloadCurrent';
 import type { Compared } from '../types';
 import { useDifferenceText } from '../useValueText';

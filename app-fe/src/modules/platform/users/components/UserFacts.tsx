@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { DetailList } from '@/common/components/DetailList';
+import { DetailList } from '@/common/components/record/DetailList';
 import { LANGUAGE_OPTIONS } from '@/common/form/languages';
 import type { User } from '../types';
 
