@@ -8,6 +8,7 @@ import dev.cargopilot.common.choices.Choices;
 import dev.cargopilot.common.error.CommonError;
 import dev.cargopilot.common.error.FieldError;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.logic.port.CompanyLogic;
 import dev.cargopilot.common.rules.Comparison;
 import dev.cargopilot.common.rules.Condition;
 import dev.cargopilot.common.rules.RecordFields;
@@ -36,6 +37,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 /** The frame for a whole table (ADR 0035, and 0030), with steps of its own on a real table. */
 class SaveTableTest extends RunningApplication {
+    @Autowired
+    CompanyLogic logic;
+
     @Autowired
     Saves saves;
 
@@ -275,6 +279,6 @@ class SaveTableTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        return new Saves(program -> rules, settings, choices, accepted);
+        return new Saves(program -> rules, settings, choices, accepted, logic);
     }
 }

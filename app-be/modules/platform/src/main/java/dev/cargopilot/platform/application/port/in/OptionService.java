@@ -5,6 +5,7 @@ import dev.cargopilot.common.web.RequestContext;
 import dev.cargopilot.platform.application.dto.option.OptionChange;
 import dev.cargopilot.platform.application.dto.option.OptionSubjectResponse;
 import java.util.List;
+import java.util.Map;
 
 /** What the administrator of a company sets for everybody in it. */
 public interface OptionService {
@@ -13,6 +14,9 @@ public interface OptionService {
 
     /** The logic options that reach a program which the company has. */
     List<LogicOptionView> logic(RequestContext caller);
+
+    /** The choice of every option that counts for the company, by its name. */
+    Map<String, String> choices(RequestContext caller);
 
     /**
      * Who saves last wins: it is one value that stands on the page, and the history has both.

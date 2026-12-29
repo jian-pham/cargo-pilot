@@ -20,12 +20,14 @@ class SaveChecks {
     private final CompanySettings settings;
     private final Choices choices;
     private final AcceptedWarnings accepted;
+    private final OptSteps options;
 
-    SaveChecks(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted) {
+    SaveChecks(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, OptSteps options) {
         this.source = source;
         this.settings = settings;
         this.choices = choices;
         this.accepted = accepted;
+        this.options = options;
     }
 
     Demands demandsOf(SaveSteps<?, ?, ?> steps) {
@@ -35,11 +37,13 @@ class SaveChecks {
                 settings.requiredFields(program), choices.fieldsOf(program));
     }
 
-    /** What the rules fill in, what the source works out from it, then every check, that of the source first. */
+    /** What the rules fill in, what the source and the logic options work out from it, then every check, that of the source first. */
     <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
         demands.rules(RuleAction.FILL).filter(rule -> isMet(rule, steps, saving)).forEach(rule -> steps.fields().fill(saving.record(), rule.field(), rule.value()));
         steps.calculate(saving);
+        options.before(steps, saving);
         steps.check(saving);
+        options.check(steps, saving);
         var now = steps.fields().valuesOf(saving.record());
         checkRequired(now, saving, demands);
         checkChoices(now, saving, demands);

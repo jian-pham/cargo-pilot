@@ -16,6 +16,7 @@ import dev.cargopilot.platform.domain.model.Setting;
 import dev.cargopilot.platform.domain.model.SettingDeclarations;
 import dev.cargopilot.platform.domain.model.SettingValue;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,7 +58,12 @@ class OptionServiceImpl implements OptionService {
     public List<LogicOptionView> logic(RequestContext caller) {
         var names = places.programs(caller.locale());
         names.keySet().removeIf(program -> !packages.shows(caller.tenant(), program));
-        return logicOptions.show(companyLogic.chosen(caller.tenant()), names, caller.locale());
+        return logicOptions.show(companyLogic.chosen(caller.tenant()), companyLogic.countryOf(caller.tenant()), names, caller.locale());
+    }
+
+    @Override
+    public Map<String, String> choices(RequestContext caller) {
+        return logicOptions.counting(companyLogic.chosen(caller.tenant()), companyLogic.countryOf(caller.tenant()));
     }
 
     @Override

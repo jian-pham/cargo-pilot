@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { closePanel, confirmSave, openMenu as openRowMenu, rowEntry, signIn } from './session';
+import { closePanel, confirmSave, openMenu as openRowMenu, rowEntry, scrollTo, signIn } from './session';
 
 // One menu of one company for all of them, so they take turns.
 test.describe.configure({ mode: 'default' });
@@ -139,19 +139,24 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await expect(page.getByText('Contains a character that is not allowed, or starts or ends wrongly.')).toBeVisible();
   await typeInto(page, 'GROUP:#1', 'code', 'X_LISTS');
   // An area that no other spec opens, because they work in this company at the same time.
+  await scrollTo(page, page.getByTestId('shown-OCE'));
   await page.getByTestId('shown-OCE').click();
   const path = '**/api/menu/changes';
   await page.route(path, (route) => route.abort());
   await page.getByTestId('action-table-save').click();
   await confirmSave(page);
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
+  await scrollTo(page, row(page, 'GROUP:#1'));
   await expect(cell(page, 'GROUP:#1', 'name')).toHaveText('Own lists');
   await page.unroute(path);
   await saveTable(page);
+  await scrollTo(page, row(page, 'GROUP:X_LISTS'));
   await expect(row(page, 'GROUP:X_LISTS')).toContainText('Own lists');
+  await scrollTo(page, page.getByTestId('shown-OCE'));
   await expect(page.getByTestId('shown-OCE')).not.toBeChecked();
 
   // The backend names the row that somebody else has now, and nothing is saved.
+  await scrollTo(page, row(page, 'GROUP:X_LISTS'));
   await cell(page, 'GROUP:X_LISTS', 'code').click();
   await page.getByTestId('action-new').click();
   await typeInto(page, 'GROUP:#2', 'name', 'Twice');
@@ -161,20 +166,24 @@ test('AC-14 a company types a new group in a row of its own menu, and a refusal 
   await confirmSave(page);
   await expect(page.getByText('Already in use.')).toBeVisible();
   await page.unroute(path);
+  await scrollTo(page, row(page, 'GROUP:#2'));
   await cell(page, 'GROUP:#2', 'code').click();
   await page.getByTestId('action-list-delete').click();
   await expect(row(page, 'GROUP:#2')).toHaveCount(0);
 
+  await scrollTo(page, row(page, 'GROUP:X_LISTS'));
   await cell(page, 'GROUP:X_LISTS', 'code').click();
   // From the menu of its row. It waits for Save, together with another change.
   await openRowMenu(page, row(page, 'GROUP:X_LISTS'));
   await rowEntry(page, 'delete').click();
+  await scrollTo(page, page.getByTestId('shown-OCE'));
   await page.getByTestId('shown-OCE').click();
   await expect(page.getByTestId('action-table-save')).toHaveText('Save (2)');
   await page.getByTestId('action-table-save').click();
   await expect(page.getByRole('alertdialog')).toContainText('Deleted for good: Own lists.');
   await confirmSave(page);
   await expect(row(page, 'GROUP:X_LISTS')).toHaveCount(0);
+  await scrollTo(page, page.getByTestId('shown-OCE'));
   await expect(page.getByTestId('shown-OCE')).toBeChecked();
   // Nothing differs from the standard any more.
   await expect(page.getByTestId('action-standard-all')).toHaveCount(0);

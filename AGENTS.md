@@ -20,6 +20,7 @@ and state of each feature.
 - A business record is saved only through `Saves` (ADR 0035), with a `{Record}Save` in `application.service`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
   customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved.
 - A choice of how the system calculates for one company is a `LogicOption` in the module that uses it (ADR 0036). Exactly one class reads it, through `CompanyLogic`; the record keeps the choice it was made with. Never `if` on a company.
+- An option may also act on screens and after a save (ADR 0038, proposed): one `OptStep` in the backend, and its lines in the sheet `opts.ts` of the frontend module. A screen never asks for an option.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
   and its text in `messages/en` and `messages/vi`.
 - A `POST` that creates or saves has `@Once`, and its hook calls `api.create` with `useSaveKey()`, or `useTableSaveKey()` for a table (ADR 0023).

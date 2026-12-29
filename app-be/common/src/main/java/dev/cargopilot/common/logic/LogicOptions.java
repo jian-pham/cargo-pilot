@@ -47,6 +47,20 @@ public class LogicOptions {
         return stored.entrySet().stream().filter(one -> !byName.containsKey(one.getKey())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
+    /**
+     * The choice that counts for a company, of every option that has named choices. Numbers are left out: they are for the backend alone.
+     *
+     * @param chosen by the company
+     */
+    public Map<String, String> counting(Map<String, String> chosen, String country) {
+        return byName.values().stream().filter(option -> !option.choices().isEmpty())
+                .collect(Collectors.toMap(LogicOption::name, option -> chosen.getOrDefault(option.name(), initialOf(option, country))));
+    }
+
+    private static <T> String initialOf(LogicOption<T> option, String country) {
+        return option.write(option.initialIn(country));
+    }
+
     /** Null for an unknown name and for a value that it cannot have. */
     private String tidy(String name, String value) {
         var option = byName.get(name);
@@ -55,24 +69,25 @@ public class LogicOptions {
 
     /**
      * @param chosen by the company
+     * @param country of the company
      * @param programs the names to show, by code. An option that reaches none of these is left out
      */
-    public List<LogicOptionView> show(Map<String, String> chosen, Map<String, String> programs, Locale locale) {
+    public List<LogicOptionView> show(Map<String, String> chosen, String country, Map<String, String> programs, Locale locale) {
         var views = new ArrayList<LogicOptionView>();
         for (var option : byName.values()) {
             var reached = option.programs().stream().sorted().map(programs::get).filter(Objects::nonNull).toList();
             if (!reached.isEmpty()) {
-                views.add(view(option, chosen.get(option.name()), reached, locale));
+                views.add(view(option, chosen.get(option.name()), country, reached, locale));
             }
         }
         return views;
     }
 
-    private <T> LogicOptionView view(LogicOption<T> option, String value, List<String> programs, Locale locale) {
+    private <T> LogicOptionView view(LogicOption<T> option, String value, String country, List<String> programs, Locale locale) {
         var choices = option.choices().stream().map(choice -> new LogicOptionView.Choice(choice, text(option.name() + "." + choice, locale))).toList();
         return new LogicOptionView(option.name(), text(option.name(), locale), text(option.name() + ".help", locale), programs, choices,
                 option.min() == null ? null : option.min().toPlainString(), option.max() == null ? null : option.max().toPlainString(),
-                option.write(option.initial()), value);
+                option.write(option.initialIn(country)), value);
     }
 
     private String text(String name, Locale locale) {

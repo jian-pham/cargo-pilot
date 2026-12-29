@@ -89,10 +89,15 @@ public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource, Co
     }
 
     @Override
+    public String countryOf(String tenant) {
+        return known(tenant, Company::country);
+    }
+
+    @Override
     public <T> T get(LogicOption<T> option) {
         String tenant = TenantContext.current();
         String value = chosen(tenant).get(option.name());
-        return value == null ? option.initial()
+        return value == null ? option.initialIn(countryOf(tenant))
                 : option.read(value).orElseThrow(() -> new IllegalStateException(tenant + " has " + value + " for " + option + ", which this version does not know"));
     }
 

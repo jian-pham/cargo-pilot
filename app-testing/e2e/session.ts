@@ -86,3 +86,15 @@ export async function expectOverTheList(page: Page, open: () => Promise<unknown>
 export async function confirmSave(page: Page) {
   await page.getByRole('alertdialog').filter({ visible: true }).getByTestId('action-confirm').click();
 }
+
+/** A table draws only the rows in sight. Scrolls the one that is shown, from its top, until it has drawn `target`. */
+export async function scrollTo(page: Page, target: Locator) {
+  const scroller = page.locator('[role=tabpanel]:not([hidden]) .gn-scroller').first();
+  await scroller.evaluate((part) => { part.scrollTop = 0; });
+  await expect(async () => {
+    if (await target.count()) return;
+    await scroller.evaluate((part) => { part.scrollTop += part.clientHeight / 2; });
+    await expect(target).toBeAttached({ timeout: 250 });
+  }).toPass({ intervals: [50] });
+  await target.scrollIntoViewIfNeeded();
+}

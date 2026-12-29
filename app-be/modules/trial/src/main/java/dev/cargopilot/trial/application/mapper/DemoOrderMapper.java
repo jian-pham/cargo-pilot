@@ -1,0 +1,43 @@
+package dev.cargopilot.trial.application.mapper;
+
+import dev.cargopilot.common.mapping.TextCleaner;
+import dev.cargopilot.trial.application.dto.BillResponse;
+import dev.cargopilot.trial.application.dto.DemoOrderRequest;
+import dev.cargopilot.trial.application.dto.DemoOrderResponse;
+import dev.cargopilot.trial.domain.model.Amounts;
+import dev.cargopilot.trial.domain.model.DemoOrder;
+import java.math.BigDecimal;
+import java.util.List;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Context;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.Named;
+import org.mapstruct.ReportingPolicy;
+
+@Mapper(uses = TextCleaner.class)
+public interface DemoOrderMapper {
+    /** Replaces every field a caller may set. What is worked out is set by the save. */
+    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
+    void update(@MappingTarget DemoOrder order, DemoOrderRequest request);
+
+    @Mapping(target = "rate", source = "order.rate", qualifiedByName = "plain")
+    @Mapping(target = "lines", expression = "java(lines(order, currency))")
+    @Mapping(target = "localTotal", expression = "java(money(order.getLocalTotal(), localCurrency))")
+    DemoOrderResponse toResponse(DemoOrder order, String localCurrency, long tasks, @Context String currency);
+
+    default List<BillResponse.Line> lines(DemoOrder order, String currency) {
+        return order.getLines().stream().map(line -> new BillResponse.Line(line.description(), money(line.amount(), currency), plain(line.vatPercent()))).toList();
+    }
+
+    /** With the decimals of the currency: the database has four of each. */
+    default String money(BigDecimal amount, @Context String currency) {
+        return Amounts.round(amount, currency).toPlainString();
+    }
+
+    @Named("plain")
+    default String plain(BigDecimal number) {
+        return number.stripTrailingZeros().toPlainString();
+    }
+}

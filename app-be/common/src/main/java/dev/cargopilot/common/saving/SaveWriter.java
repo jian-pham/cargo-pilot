@@ -9,22 +9,25 @@ final class SaveWriter {
     private SaveWriter() {}
 
     /** @param deleted rows of a table whose records go. Last, so that a record can be emptied and deleted in one save (ADR 0030) */
-    static <N, C extends StoredRow, E extends BaseEntity> void write(TableSteps<N, C, E> steps, List<Saving<E>> rows, List<Saving<E>> deleted) {
-        write(steps, rows, () -> deleted.forEach(saving -> steps.repository().delete(saving.record())), () -> deleted.forEach(steps::afterDelete));
+    static <N, C extends StoredRow, E extends BaseEntity> void write(TableSteps<N, C, E> steps, List<Saving<E>> rows, List<Saving<E>> deleted, OptSteps options) {
+        write(steps, rows, options, () -> deleted.forEach(saving -> steps.repository().delete(saving.record())), () -> deleted.forEach(steps::afterDelete));
     }
 
-    static <E extends BaseEntity> void write(SaveSteps<?, ?, E> steps, Saving<E> saving) {
-        write(steps, List.of(saving), () -> {}, () -> {});
+    static <E extends BaseEntity> void write(SaveSteps<?, ?, E> steps, Saving<E> saving, OptSteps options) {
+        write(steps, List.of(saving), options, () -> {}, () -> {});
     }
 
-    private static <E extends BaseEntity> void write(SaveSteps<?, ?, E> steps, List<Saving<E>> rows, Runnable delete, Runnable afterDelete) {
+    private static <E extends BaseEntity> void write(SaveSteps<?, ?, E> steps, List<Saving<E>> rows, OptSteps options, Runnable delete, Runnable afterDelete) {
         var repository = steps.repository();
         writeRecords(repository, rows);
         rows.forEach(steps::writeLines);
         delete.run();
         repository.flush();
         var checked = rows.stream().map(row -> row.record().getVersion()).toList();
-        rows.forEach(steps::after);
+        rows.forEach(saving -> {
+            steps.after(saving);
+            options.after(steps, saving);
+        });
         afterDelete.run();
         repository.flush();
         requireUnchanged(steps, rows, checked);

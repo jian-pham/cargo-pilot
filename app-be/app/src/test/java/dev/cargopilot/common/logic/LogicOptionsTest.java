@@ -41,7 +41,17 @@ class LogicOptionsTest extends RunningApplication {
         for (var constant : constants) {
             var readers = constant.getAccessesToSelf().stream().map(access -> access.getOriginOwner()).filter(type -> !type.equals(constant.getOwner()))
                     .filter(type -> !type.getPackageName().endsWith(".config")).map(JavaClass::getName).collect(Collectors.toSet());
-            assertThat(readers).as(constant.getFullName()).hasSize(1);
+            assertThat(readers).as(constant.getFullName()).hasSize(optionOf(constant).isScreenOnly() ? 0 : 1);
+        }
+    }
+
+    private static LogicOption<?> optionOf(JavaField constant) {
+        try {
+            var field = constant.reflect();
+            field.setAccessible(true);
+            return (LogicOption<?>) field.get(null);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -52,7 +62,7 @@ class LogicOptionsTest extends RunningApplication {
             assertThat(option.programs()).as(option.name()).isNotEmpty().isSubsetOf(programs);
             assertThat(option.read(option.write(initialOf(option)))).as(option.name()).isPresent();
             for (var locale : List.of(Locale.ENGLISH, Locale.of("vi"))) {
-                assertThat(options.show(Map.of(), option.programs().stream().collect(Collectors.toMap(code -> code, code -> code)), locale)).isNotEmpty();
+                assertThat(options.show(Map.of(), "CA", option.programs().stream().collect(Collectors.toMap(code -> code, code -> code)), locale)).isNotEmpty();
             }
             assertThat(texts.getMessage("logic." + option.name(), null, Locale.of("vi"))).isNotEqualTo(texts.getMessage("logic." + option.name(), null, Locale.ENGLISH));
         }

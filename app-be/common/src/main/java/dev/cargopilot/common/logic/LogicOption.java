@@ -3,9 +3,12 @@ package dev.cargopilot.common.logic;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * One decision that companies make differently, such as how VAT gets into a bill (ADR 0036). The system administrator chooses for each
@@ -23,8 +26,12 @@ public final class LogicOption<T> {
     private final BigDecimal max;
     private final Set<String> programs;
     private final Function<String, Optional<T>> reader;
+    /** The default where another one is usual, by the code of the country. */
+    private final Map<String, T> countries;
+    private final boolean screenOnly;
 
-    private LogicOption(String name, T initial, List<String> choices, BigDecimal min, BigDecimal max, Set<String> programs, Function<String, Optional<T>> reader) {
+    private LogicOption(String name, T initial, List<String> choices, BigDecimal min, BigDecimal max, Set<String> programs, Function<String, Optional<T>> reader,
+            Map<String, T> countries, boolean screenOnly) {
         this.name = name;
         this.initial = initial;
         this.choices = choices;
@@ -32,6 +39,8 @@ public final class LogicOption<T> {
         this.max = max;
         this.programs = programs;
         this.reader = reader;
+        this.countries = countries;
+        this.screenOnly = screenOnly;
     }
 
     /**
@@ -41,13 +50,24 @@ public final class LogicOption<T> {
     public static <E extends Enum<E>> LogicOption<E> choice(String name, E initial, String... programs) {
         var all = initial.getDeclaringClass().getEnumConstants();
         return new LogicOption<>(name, initial, Arrays.stream(all).map(Enum::name).toList(), null, null, Set.of(programs),
-                text -> Arrays.stream(all).filter(one -> one.name().equals(text)).findFirst());
+                text -> Arrays.stream(all).filter(one -> one.name().equals(text)).findFirst(), Map.of(), false);
     }
 
     public static LogicOption<BigDecimal> number(String name, String initial, String min, String max, String... programs) {
         var least = new BigDecimal(min);
         var most = new BigDecimal(max);
-        return new LogicOption<>(name, new BigDecimal(initial), List.of(), least, most, Set.of(programs), text -> number(text, least, most));
+        return new LogicOption<>(name, new BigDecimal(initial), List.of(), least, most, Set.of(programs), text -> number(text, least, most), Map.of(), false);
+    }
+
+    /** Companies of this country start with another choice than the product. */
+    public LogicOption<T> in(String country, T usual) {
+        var all = Stream.concat(countries.entrySet().stream(), Stream.of(Map.entry(country, usual))).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, all, screenOnly);
+    }
+
+    /** It only changes what the screens show, ask, or do next (ADR 0038). No class of the backend reads it, and no record keeps it. */
+    public LogicOption<T> onScreen() {
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, true);
     }
 
     private static Optional<BigDecimal> number(String text, BigDecimal min, BigDecimal max) {
@@ -66,6 +86,21 @@ public final class LogicOption<T> {
 
     public T initial() {
         return initial;
+    }
+
+    /** What counts for a company of this country without a choice of its own. */
+    public T initialIn(String country) {
+        return country == null ? initial : countries.getOrDefault(country, initial);
+    }
+
+    public boolean isScreenOnly() {
+        return screenOnly;
+    }
+
+    /** @throws IllegalStateException when the record keeps a choice that this version does not know: it never counts as another one */
+    public T keptBy(KeepsChoices record) {
+        String kept = record.getChoices().get(name);
+        return kept == null ? initial : read(kept).orElseThrow(() -> new IllegalStateException("a record keeps " + kept + " for " + name + ", which this version does not know"));
     }
 
     /** Empty for a number. */

@@ -34,6 +34,8 @@ rules:
   - { method: DELETE, path: "/api/settings/{place}/own-columns", access: signed-in, program: none }
   - { method: GET, path: "/api/options", access: ["option:read"], program: ADM_SYS_OPT }
   - { method: GET, path: "/api/options/logic", access: ["option:read"], program: ADM_SYS_OPT }
+  # The screens follow the logic options, whoever opens them.
+  - { method: GET, path: "/api/options/choices", access: signed-in, program: none }
   - { method: GET, path: "/api/options/file", access: ["option:read"], program: ADM_SYS_OPT, action: EXPORT }
   - { method: POST, path: "/api/options/file/differences", access: ["option:write"], program: ADM_SYS_OPT, action: NOT_RECORDED }
   - { method: PUT, path: "/api/options/file", access: ["option:write"], program: ADM_SYS_OPT, action: RESTORE }

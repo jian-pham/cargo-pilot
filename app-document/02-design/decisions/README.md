@@ -44,3 +44,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0035](0035-one-way-to-save.md) | Every record is saved the same way, with a before and an after | Yes | Yes, but for programs |
 | [0036](0036-logic-options.md) | An option that changes logic belongs to one decision, in one class | Yes | Yes, with a trial bill |
 | [0037](0037-ports-and-adapters.md) | The backend is built of ports and adapters | Yes | Yes |
+| [0038](0038-options-act-everywhere.md) | An option can act anywhere: on screens, before a save and after it | Proposed | Yes, with a demo |

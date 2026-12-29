@@ -1,0 +1,156 @@
+import { expect, type Page, test } from '@playwright/test';
+import { confirmSave, openScreen, signIn } from './session';
+
+/** The three screens that show what an option can change (02-design/option-effects.md). Choices are tried on the screen, so no company is changed. */
+const shown = (page: Page) => page.locator('[role=tabpanel]:not([hidden])');
+const field = (page: Page, name: string) => shown(page).getByTestId(`field-${name}`);
+const header = (page: Page, name: string) => shown(page).locator(`[role=columnheader][data-col-id="${name}"]`);
+const uniqueNumber = () => `D${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
+
+async function choose(page: Page, option: string, choice: string) {
+  await shown(page).getByTestId(`try-${option}`).click();
+  await page.getByRole('option', { name: choice }).click();
+  await expect(shown(page).getByTestId(`try-${option}`)).toContainText(choice);
+}
+const save = (page: Page) => shown(page).getByTestId('action-submit').click();
+async function start(page: Page, tenant: string, code: string) {
+  await page.goto('/login');
+  await signIn(page, tenant, 'admin');
+  await openScreen(page, code, 'ACC');
+}
+async function fill(page: Page, values: Record<string, string>) {
+  for (const [name, value] of Object.entries(values)) await field(page, name).fill(value);
+}
+
+test('option-demo AC-1, AC-7 a form follows the country of the company, and each choice at once', async ({ page }) => {
+  await start(page, 'globex', 'ACC_OPR_DFM');
+  await expect(shown(page).getByLabel('RFC')).toBeVisible();
+  await expect(shown(page).getByLabel('IVA %')).toBeVisible();
+  await choose(page, 'demo.tax', 'VAT, added to the price');
+  await expect(shown(page).getByLabel('VAT number')).toBeVisible();
+  await choose(page, 'demo.tax', 'No tax');
+  await expect(field(page, 'taxNumber')).toHaveCount(0);
+  await expect(field(page, 'lines[0].vatPercent')).toHaveCount(0);
+
+  await expect(field(page, 'city')).toBeVisible();
+  await choose(page, 'demo.place', 'By port, required');
+  await expect(field(page, 'city')).toHaveCount(0);
+  await expect(field(page, 'rate')).toHaveCount(0);
+  await choose(page, 'demo.currency', 'Any, with a rate');
+  await expect(field(page, 'rate')).toBeVisible();
+
+  // Everything that is missing is said at once: what the form asks, and what an option asks.
+  await save(page);
+  for (const name of ['number', 'customer', 'port', 'lines[0].amount']) await expect(field(page, name), name).toHaveAccessibleDescription('Required');
+  await fill(page, { port: 'Veracruz' });
+  await expect(field(page, 'port')).toHaveAccessibleDescription('');
+
+  await choose(page, 'demo.summary', 'Hidden');
+  await expect(shown(page).getByTestId('order-sums')).toHaveCount(0);
+  await shown(page).getByTestId('action-forget-tried').click();
+  await expect(shown(page).getByLabel('RFC')).toBeVisible();
+  await expect(shown(page).getByTestId('order-sums')).toBeVisible();
+});
+
+test('option-demo AC-4, AC-5, AC-8 before and after saving', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFM');
+  await choose(page, 'demo.number', 'Given by the system');
+  await choose(page, 'demo.limit', 'Asks before saving');
+  await choose(page, 'demo.notify', 'Made with each new order');
+  await choose(page, 'demo.ask', 'Reminds to look at the amounts');
+  await expect(field(page, 'number')).toHaveCount(0);
+  const customer = uniqueNumber();
+  await fill(page, { customer, 'lines[0].description': 'Ocean freight', 'lines[0].amount': '1,500' });
+  await save(page);
+  await expect(page.getByRole('alertdialog')).toContainText('Have you looked at the amounts?');
+  await confirmSave(page);
+  const warning = page.getByRole('alertdialog').filter({ hasText: 'Save anyway?' });
+  await expect(warning).toContainText('the limit is 1,000');
+  await warning.getByTestId('action-confirm').click();
+  await expect(shown(page).getByText(/^Demo order AUTO-\d{5}$/)).toBeVisible();
+  await expect(shown(page).getByTestId('order-sums')).toContainText('1,500.00 CAD');
+  await expect(shown(page).getByTestId('order-sums')).toContainText('Tasks for the accountant1');
+
+  await shown(page).getByTestId('action-new').click();
+  await choose(page, 'demo.limit', 'Cannot be saved');
+  await fill(page, { customer, 'lines[0].description': 'Ocean freight', 'lines[0].amount': '1500' });
+  await save(page);
+  await confirmSave(page);
+  await expect(field(page, 'customer')).toHaveAccessibleDescription(/the limit is 1,000/);
+
+  await choose(page, 'demo.limit', 'Is saved');
+  await choose(page, 'demo.next', 'Starts another one');
+  await save(page);
+  await confirmSave(page);
+  await expect(field(page, 'customer')).toHaveValue('');
+  await choose(page, 'demo.next', 'Goes to the list');
+  await fill(page, { customer, 'lines[0].description': 'Ocean freight', 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await expect(page.getByTestId('tab-ACC_OPR_DGR')).toHaveAttribute('aria-selected', 'true');
+  await expect(shown(page).getByRole('gridcell', { name: customer }).first()).toBeVisible();
+});
+
+test('option-demo AC-6, AC-7 a form with a table: the column goes and comes, and an order keeps its choices', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFG');
+  await expect(header(page, 'amount')).toBeVisible();
+  await expect(header(page, 'vatPercent')).toHaveCount(0);
+  await choose(page, 'demo.tax', 'IVA, added, and 4% kept back');
+  await expect(header(page, 'vatPercent')).toContainText('IVA %');
+  const number = uniqueNumber();
+  await fill(page, { number, customer: 'Delta', taxNumber: 'AAA010101AAA' });
+  for (const [column, text] of [['description', 'Trucking'], ['amount', '1000'], ['vatPercent', '16']] as const) {
+    await field(page, 'lines').locator(`[data-col-id="${column}"][role=gridcell]`).first().click();
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  }
+  await save(page);
+  await confirmSave(page);
+  const sums = shown(page).getByTestId('order-sums');
+  await expect(sums).toContainText('160.00 CAD');
+  await expect(sums).toContainText('40.00 CAD');
+  await expect(sums).toContainText('1,120.00 CAD');
+
+  // Another choice counts for the next order, not for this one.
+  await choose(page, 'demo.tax', 'No tax');
+  await expect(shown(page).getByLabel('RFC')).toHaveValue('AAA010101AAA');
+  await shown(page).getByTestId('action-new').click();
+  await expect(field(page, 'taxNumber')).toHaveCount(0);
+});
+
+test('option-demo AC-6, AC-7, AC-8 a table: columns follow the options, cells the choices of their order', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFM');
+  const [city, port] = [uniqueNumber(), uniqueNumber()];
+  await fill(page, { number: city, customer: city, city: 'Toronto', 'lines[0].description': 'Freight', 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await shown(page).getByTestId('action-new').click();
+  await choose(page, 'demo.place', 'By port, required');
+  await fill(page, { number: port, customer: port, port: 'Halifax', 'lines[0].description': 'Freight', 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await expect(shown(page).getByText(`Demo order ${port}`)).toBeVisible();
+
+  await openScreen(page, 'ACC_OPR_DGR', 'ACC');
+  await expect(header(page, 'port')).toBeVisible();
+  await expect(header(page, 'city')).toHaveCount(0);
+  await expect(header(page, 'taxNumber')).toHaveCount(0);
+  await expect(header(page, 'net')).toBeVisible();
+  await choose(page, 'demo.columns', 'The most important ones');
+  await expect(header(page, 'net')).toHaveCount(0);
+
+  const cell = (number: string, column: string) => shown(page).getByRole('row').filter({ hasText: number }).locator(`[role=gridcell][data-col-id="${column}"]`);
+  await cell(port, 'port').dblclick();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('Montreal');
+  await page.keyboard.press('Enter');
+  // That order has a city, so there is nothing to type here.
+  await cell(city, 'port').dblclick();
+  await expect(shown(page).getByRole('grid').locator('input')).toHaveCount(0);
+  await choose(page, 'demo.ask', 'Reminds to look at the amounts');
+  await shown(page).getByTestId('action-table-save').click();
+  await expect(page.getByRole('alertdialog')).toContainText('Have you looked at the amounts?');
+  await confirmSave(page);
+  await expect(shown(page).getByTestId('action-table-save')).toHaveText('Save');
+  await expect(cell(port, 'port')).toHaveText('Montreal');
+});

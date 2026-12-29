@@ -2,6 +2,7 @@ package dev.cargopilot.common.saving;
 
 import dev.cargopilot.common.choices.Choices;
 import dev.cargopilot.common.error.Problem;
+import dev.cargopilot.common.logic.port.CompanyLogic;
 import dev.cargopilot.common.persistence.BaseEntity;
 import dev.cargopilot.common.rules.port.RuleSource;
 import dev.cargopilot.common.saving.port.AcceptedWarnings;
@@ -18,9 +19,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Component
 public class Saves {
     private final SaveChecks checks;
+    private final OptSteps options;
 
-    Saves(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted) {
-        this.checks = new SaveChecks(source, settings, choices, accepted);
+    Saves(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic) {
+        this.options = new OptSteps(logic);
+        this.checks = new SaveChecks(source, settings, choices, accepted, options);
     }
 
     public <N, E extends BaseEntity> E create(SaveSteps<N, ?, E> steps, N body) {
@@ -42,7 +45,7 @@ public class Saves {
         var demands = checks.demandsOf(steps);
         checks.check(steps, saving, demands);
         checks.refuse(steps, List.of(saving), saving.allWrong(), List.of(), demands);
-        SaveWriter.write(steps, saving);
+        SaveWriter.write(steps, saving, options);
         return saving.record();
     }
 
@@ -64,7 +67,7 @@ public class Saves {
         steps.checkTable(rows.table());
         var wrong = Stream.concat(saved.stream(), deleted.stream()).flatMap(saving -> saving.allWrong().stream()).toList();
         checks.refuse(steps, saved, wrong, rows.stale(), demands);
-        SaveWriter.write(steps, saved, deleted);
+        SaveWriter.write(steps, saved, deleted, options);
         return saved.stream().map(Saving::record).toList();
     }
 

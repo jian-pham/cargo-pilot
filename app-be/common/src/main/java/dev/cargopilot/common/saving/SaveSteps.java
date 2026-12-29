@@ -4,6 +4,7 @@ import dev.cargopilot.common.error.Problem;
 import dev.cargopilot.common.persistence.BaseEntity;
 import dev.cargopilot.common.persistence.RecordStore;
 import dev.cargopilot.common.rules.RecordFields;
+import java.util.List;
 
 /**
  * What is special about saving one kind of record. {@link Saves} calls the steps, always in this order (ADR 0035).
@@ -52,6 +53,11 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
      * A query for this kind of record makes Hibernate write the changed one first, so it finds the new values.
      */
     default void check(Saving<E> saving) {}
+
+    /** What companies do differently here, each in a class of its own, in the order in which they run: each sees what those before it filled in. */
+    default List<OptStep<E, ?>> options() {
+        return List.of();
+    }
 
     /** The lines that belong to the record, such as containers. The record has its id. */
     default void writeLines(Saving<E> saving) {}

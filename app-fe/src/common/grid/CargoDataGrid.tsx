@@ -4,6 +4,7 @@ import { useLocale } from 'next-intl';
 import dynamic from 'next/dynamic';
 import type { ReactElement, Ref } from 'react';
 import { cn } from 'cn';
+import { useOptColumns } from '@/common/logic/opts';
 
 export type { GridApi, ReactColumnDef as ColumnDef };
 
@@ -31,17 +32,20 @@ const Vietnamese = dynamic(
   { ssr: false, loading },
 ) as unknown as Loaded;
 
+// Those of a CargoListGrid have a `colId` and were looked at there.
+const nameOf = ({ colId, field }: { colId?: string; field?: unknown }) => (colId === undefined && typeof field === 'string' ? field : undefined);
+
 /**
  * The table for data that is sorted, edited or totalled. Keep `columns` and `rowData` stable: a new array replaces them. The same for
  * `getRowId` and `defaultColumn`: with new ones the grid makes its rows anew, and undo and marked cells are lost.
  * Editing writes into the row objects, so give an editable grid copies, never the objects of the query cache.
  */
-export function CargoDataGrid<T>({ className, height, ...props }: CargoDataGridProps<T>) {
+export function CargoDataGrid<T>({ className, height, columns, ...props }: CargoDataGridProps<T>) {
   const locale = useLocale();
   const Localized = locale === 'vi' ? Vietnamese : English;
   return (
     <div className={cn('h-96', className)} style={{ height }}>
-      <Localized<T> {...props} locale={locale} />
+      <Localized<T> {...props} columns={useOptColumns(columns, nameOf)} locale={locale} />
     </div>
   );
 }

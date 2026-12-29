@@ -39,6 +39,7 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
 | GET | `/api/options` | `option:read` | | 200 `[OptionSubject]` | |
 | GET | `/api/options/logic` | `option:read` | | 200 `[LogicOption]`, how the system calculates for this company ([Logic options](logic-options.md#calls)). To read only | |
+| GET | `/api/options/choices` | signed-in | | 200 `{"demo.tax": "VAT"}`: the choice that counts for this company, of every option with named choices ([What options do](option-effects.md)) | |
 | GET | `/api/trial-bills` | `trial-bill:read` | `?q=&page=0&size=50` | 200, one page of `TrialBill`, the newest first. [Only to try logic options](logic-options.md#the-trial-bill) | |
 | GET | `/api/trial-bills/start` | `trial-bill:write` | | 200 `{vatWay, rateDateFrom, localCurrency}`: what counts for a new one | |
 | GET | `/api/trial-bills/customers` | `trial-bill:write` | `?q=&page=0&size=20` | 200, one page of `{id, code, name}`: the active trade partners | |
@@ -46,6 +47,11 @@ or names another access than the `access-rules` files.
 | GET | `/api/trial-bills/{id}/history` | `trial-bill:read` | `?page=0` | 200, one page of `Change` | 404 `notFound` |
 | POST | `/api/trial-bills` | `trial-bill:write` | `{number, customerId, billDate, departureDate, currency, rate, vat, lines, version}`, amounts as text | 201 `TrialBill` | 400 `validation`, 409 `conflict`, `warningsToAccept` |
 | PUT | `/api/trial-bills/{id}` | `trial-bill:write` | The same | 200 `TrialBill`, calculated the way it was made | The same, and 404 `notFound`, 409 `staleVersion` |
+| GET | `/api/demo-orders` | `demo-grid:read` | `?q=&page=0&size=50` | 200, one page of `DemoOrder`, the newest first. [Only to try options](option-effects.md#the-demo) | |
+| GET | `/api/demo-orders/options` | `demo-form:read`, `demo-lines:read`, `demo-grid:read` | | 200 `[LogicOption]`, those of the demo | |
+| POST | `/api/demo-orders` | `demo-form:write`, `demo-lines:write` | `{number, customer, city, port, taxNumber, currency, rate, note, lines, tried, version}`, amounts as text. `tried` takes the place of what the company chose, only here | 201 `DemoOrder` | 400 `validation`, 409 `warnings` |
+| POST | `/api/demo-orders/changes` | `demo-grid:write` | `{changed: [{id, …}]}`, all or nothing | 200 `[DemoOrder]` | The same, and 409 `staleVersion` |
+| PUT | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | As a new one | 200 `DemoOrder`, saved with the choices it was made with | The same, and 404 `notFound` |
 | PUT | `/api/options/{place}/{name}` | `option:write` | `{value, locked}`. `place` is `block:list`, or the code of a screen that differs. `name` can be `columns` or `label.{field}` too. `locked` only for `columns`; missing means false | 204, in force from the next request | 400 `validation` at `value`, `value[1].name`, `.width`, `.hidden` or `locked`, 403 `subscriptionReadOnly`, 404 `notFound` |
 | DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again. With `columns` the lock goes too | 403 `subscriptionReadOnly`, 404 `notFound` |
 | GET | `/api/options/file` | `option:read` | | 200 `OptionFile` | |

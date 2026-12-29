@@ -80,6 +80,25 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
   }
 }
 
+// What options change on the screens (ADR 0038): a sheet names only options and choices that the backend has, and an option that acts on
+// screens alone is in a sheet.
+{
+  const java = all(/^app-be\/modules\/.*\/src\/main\/java\/.*\.java$/).map(({ text }) => text).join('\n');
+  const enums = new Map([...java.matchAll(/^public enum (\w+) \{([^}(;]*)/gm)].map(([, name, body]) => [name, body.match(/\b[A-Z][A-Z_]*\b/g) ?? []]));
+  const options = new Map([...java.matchAll(/LogicOption\.choice\("([\w.-]+)", (\w+)\.\w+[^;]*;/g)].map(([text, name, type]) => [name, { choices: enums.get(type) ?? [], onScreen: text.includes('.onScreen()') }]));
+  const sheets = all(/^app-fe\/src\/modules\/.*\/opts\.ts$/);
+  if (!options.size || !sheets.length) problems.push('no option or no opts.ts was found: does this check still look in the right place?');
+  const used = new Set();
+  for (const { file } of sheets) {
+    for (const [option, choices] of Object.values(await import(new URL(`../${file}`, import.meta.url))).flatMap((sheet) => Object.entries(sheet))) {
+      used.add(option);
+      if (!options.has(option)) { problems.push(`${file}: no module of the backend has the option ${option}`); continue; }
+      for (const choice of Object.keys(choices)) if (!options.get(option).choices.includes(choice)) problems.push(`${file}: the option ${option} has no choice ${choice}`);
+    }
+  }
+  for (const [option, { onScreen }] of options) if (onScreen && !used.has(option)) problems.push(`${option}: it acts on screens only, and no opts.ts has it`);
+}
+
 // The names of fields and columns that a company can change (02-design/screen-setup.md): the backend has ours for the options screen, and the
 // messages of the page for everything else. A page takes its messages from the file that `names` in its index.ts says.
 {
@@ -108,10 +127,11 @@ for (const page of pagesOf('app-fe/src/system/shell/pages.ts')) {
 const FEATURES = {
   history: 'history', menu: 'menu-and-programs', roles: 'roles-and-permissions', settings: 'tenant-options', tenants: 'tenants-and-subscriptions',
   users: 'users-and-offices', errors: 'frontend-errors', shipment: 'shipment', locations: 'locations', buttons: 'buttons', logic: 'logic-without-release',
-  choice: 'code-lists', options: 'logic-options',
+  choice: 'code-lists', options: 'logic-options', demo: 'option-effects',
 };
 /** What a number without a word means in these files. The first match counts. */
 const DEFAULTS = [
+  [/DemoOrders|option-demo/, 'demo'],
   [/LogicOption|logic-options|tenant-logic/, 'options'],
   [/Choice|choice/, 'choice'], [/Buttons|buttons/, 'buttons'], [/Rules|rules|warnings/, 'logic'],
   [/Location|location/, 'locations'],

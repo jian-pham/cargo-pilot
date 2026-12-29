@@ -10,5 +10,8 @@
   "ADM_SYS_OPT",
   "ADM_ORG_ROL",
   "ADM_ORG_USR",
-  "ACC_OPR_TRL"
+  "ACC_OPR_TRL",
+  "ACC_OPR_DFM",
+  "ACC_OPR_DFG",
+  "ACC_OPR_DGR"
 ]

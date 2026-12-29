@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useOptColumns } from '@/common/logic/opts';
 import { useTab } from '@/common/navigation/tab-context';
 import { ColumnMenu } from '@/common/settings/ColumnMenu';
 import { useColumnSettings } from '@/common/settings/hooks';
@@ -33,6 +34,7 @@ export type { ListColumn } from './listTypes';
 
 const NONE: never[] = [];
 const NO_MENU = () => [];
+const keyOfColumn = ({ key }: { key: string }) => key;
 const FREE = { sortable: false, filter: false } as const;
 /** While nothing could be kept, or the company decides for all. */
 const FIXED = { ...FREE, movable: false, resizable: false } as const;
@@ -42,7 +44,8 @@ const FIXED = { ...FREE, movable: false, resizable: false } as const;
  * with `table`, the cells that are edited. The backend searches and sorts, so the grid does not: it knows only the page that it shows.
  * While the company sets up the screen (`useSetup`) it is drawn also without rows, only to arrange its columns.
  */
-export function CargoListGrid<T>({ columns, query, rowKey, empty, actions, table, fillHandle, onOpen, onMove, toRow, onPage, arrangeable }: ListProps<T>) {
+export function CargoListGrid<T>({ columns: all, query, rowKey, empty, actions, table, fillHandle, onOpen, onMove, toRow, onPage, arrangeable }: ListProps<T>) {
+  const columns = useOptColumns(all, keyOfColumn);
   const t = useTranslations('common');
   const failures = useTranslations('failures');
   const { data, error, isPlaceholderData, refetch } = query;

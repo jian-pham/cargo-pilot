@@ -14,4 +14,7 @@ public interface CompanyLogic {
 
     /** What was chosen, by the name of the option. One that is not in it follows the product. */
     Map<String, String> chosen(String tenant);
+
+    /** The country of the company, whose usual choices count where it chose nothing. */
+    String countryOf(String tenant);
 }

@@ -1,6 +1,8 @@
 'use client';
 import { createFormHook } from '@tanstack/react-form';
 import dynamic from 'next/dynamic';
+import type { ComponentType } from 'react';
+import { withOpts } from '@/common/logic/opts';
 import { Skeleton } from '@/common/ui/skeleton';
 import { fieldContext, formContext } from './context';
 import { CheckInput, CheckListInput, RadioInput, SwitchInput } from './fields';
@@ -18,14 +20,17 @@ const TreeInput = dynamic(() => import('./TreeInput').then((m) => m.TreeInput), 
 const NamesInput = dynamic(() => import('./NamesInput').then((m) => m.NamesInput), { loading });
 const DateInput = dynamic(() => import('./DateInput').then((m) => m.DateInput), { loading });
 
-/** Every form of the app is made with this. A new kind of input is added here, once, with `inSetup` around it. `withFieldGroup` makes fields that several forms share. */
+/** What every kind of input follows: the options of the company, and its setup of the form. */
+const asField = <P extends { label: string }>(Input: ComponentType<P>) => withOpts(inSetup(Input));
+
+/** Every form of the app is made with this. A new kind of input is added here, once, with `asField` around it. `withFieldGroup` makes fields that several forms share. */
 export const { useAppForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
-    TextInput: inSetup(TextInput), NumberInput: inSetup(NumberInput), TextAreaInput: inSetup(TextAreaInput), SelectInput: inSetup(SelectInput), ComboInput: inSetup(ComboInput),
-    ChoiceInput: inSetup(ChoiceInput), TreeInput: inSetup(TreeInput), NamesInput: inSetup(NamesInput), DateInput: inSetup(DateInput), RadioInput: inSetup(RadioInput),
-    CheckInput: inSetup(CheckInput), CheckListInput: inSetup(CheckListInput), SwitchInput: inSetup(SwitchInput),
+    TextInput: asField(TextInput), NumberInput: asField(NumberInput), TextAreaInput: asField(TextAreaInput), SelectInput: asField(SelectInput), ComboInput: asField(ComboInput),
+    ChoiceInput: asField(ChoiceInput), TreeInput: asField(TreeInput), NamesInput: asField(NamesInput), DateInput: asField(DateInput), RadioInput: asField(RadioInput),
+    CheckInput: asField(CheckInput), CheckListInput: asField(CheckListInput), SwitchInput: asField(SwitchInput),
   },
   formComponents: { Frame, SubmitButton, Fields, Buttons },
 });

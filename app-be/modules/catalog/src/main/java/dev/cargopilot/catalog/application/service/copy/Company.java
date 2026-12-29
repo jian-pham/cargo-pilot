@@ -16,11 +16,11 @@ import java.util.Optional;
  *
  * @param logic what was chosen of the logic options
  */
-record Company(String name, ZoneId zone, String currency, Map<String, String> logic, List<Period> periods) {
+record Company(String name, ZoneId zone, String currency, String country, Map<String, String> logic, List<Period> periods) {
     static final Subscribed NO_SUBSCRIPTION = new Subscribed(PackageUse.NOT_IN_PACKAGE, 0);
 
     static Company of(Tenant tenant, List<Subscription> subscriptions) {
-        return new Company(tenant.getName(), ZoneId.of(tenant.getTimeZone()), tenant.getCurrency(), Map.copyOf(tenant.getLogic()), subscriptions.stream().map(Period::of).toList());
+        return new Company(tenant.getName(), ZoneId.of(tenant.getTimeZone()), tenant.getCurrency(), tenant.getCountry(), Map.copyOf(tenant.getLogic()), subscriptions.stream().map(Period::of).toList());
     }
 
     /** The one that began last. Periods never overlap, so when it is over, no other is in force. */

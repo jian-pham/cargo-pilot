@@ -2,6 +2,7 @@
 import { type ComponentProps, createContext, type ReactNode, useContext, useId, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { type Question, type SaveQuestion, useSaveQuestion } from '@/common/components/saveQuestion';
+import { useMissing } from '@/common/logic/useMissing';
 import { useReportUnsaved } from '@/common/navigation/unsaved';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
@@ -34,6 +35,7 @@ export function Frame({ refusal, confirm, children, ...props }: Omit<ComponentPr
   const form = useFormContext();
   const id = useId();
   const complete = useSaveQuestion();
+  const findMissing = useMissing(form);
   /** It stays for the text while its window closes. */
   const [asked, setAsked] = useState<Question & { open: boolean } | null>(null);
   const close = () => setAsked((now) => now && { ...now, open: false });
@@ -41,7 +43,8 @@ export function Frame({ refusal, confirm, children, ...props }: Omit<ComponentPr
     if (form.state.isSubmitting || asked?.open) return;
     if (confirm !== false) {
       await form.validateAllFields('submit');
-      if (form.state.isFieldsValid) return setAsked({ ...complete(typeof confirm === 'function' ? confirm() : confirm), open: true });
+      // Both, so that all that is wrong is said at once.
+      if (!findMissing() && form.state.isFieldsValid) return setAsked({ ...complete(typeof confirm === 'function' ? confirm() : confirm), open: true });
     }
     await form.handleSubmit();
   }

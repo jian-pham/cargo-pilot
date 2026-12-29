@@ -5,7 +5,7 @@ import { openRow, signIn } from './session';
 /** The screens of a company, by the code that also is an address. */
 const LISTS = ['MDM_LOC_LCN', 'MDM_CMP_PTN', 'ADM_LOG_ACT', 'ADM_MNU_MST', 'ADM_MNU_PGM', 'ADM_MNU_ROL', 'ADM_SYS_MCD', 'ADM_ORG_OFC', 'ADM_ORG_USR'];
 /** With something that each shows once it is loaded. */
-const OTHERS = { '': 'h1', ACC_OPR_TRL: '[data-testid=search]', ADM_SYS_OPT: '[data-testid^=option-]', ADM_ORG_ROL_1: 'h1', PROFILE: 'h1' };
+const OTHERS = { '': 'h1', ACC_OPR_TRL: '[data-testid=search]', ACC_OPR_DFM: '[data-testid=field-customer]', ACC_OPR_DFG: '[role=grid]', ACC_OPR_DGR: '[data-testid=search]', ADM_SYS_OPT: '[data-testid^=option-]', ADM_ORG_ROL_1: 'h1', PROFILE: 'h1' };
 
 test('the sign-in fits a narrow window', async ({ page }) => {
   await page.goto('/login');

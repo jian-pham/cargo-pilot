@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { confirmSave, openRow, openScreen, panel, search, signIn } from './session';
+import { confirmSave, openRow, openScreen, panel, scrollTo, search, signIn } from './session';
 
 const unique = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 /** The panel of the open tab. The others stay in the page, hidden. */
@@ -114,6 +114,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await openRow(page, 'ADMIN');
   await expect(shown(page).getByText('This role always has every right')).toBeVisible();
   await expect(shown(page).getByTestId('action-submit')).toHaveCount(0);
+  await scrollTo(page, shown(page).getByTestId('right-user:write'));
   await expect(shown(page).getByTestId('right-user:write')).toBeChecked();
   await expect(shown(page).getByTestId('right-user:write')).toBeDisabled();
 
@@ -129,6 +130,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await shown(page).getByTestId('right-partner:read').focus();
   await page.keyboard.press('Space');
   await expect(shown(page).getByTestId('right-partner:write')).not.toBeChecked();
+  await scrollTo(page, shown(page).getByTestId('right-activity:read'));
   await shown(page).getByTestId('right-activity:read').click();
   await save(page);
   await confirmSave(page);
@@ -136,6 +138,7 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
 
   // Name and rights are two calls; both arrive.
   await shown(page).getByTestId('field-name').fill('Renamed');
+  await scrollTo(page, shown(page).getByTestId('right-office:read'));
   await shown(page).getByTestId('right-office:read').click();
   await save(page);
   // "Saved." still stands there from the first time.
@@ -145,8 +148,11 @@ test('roles AC-9: a role is copied, changed, and deleted', async ({ page }) => {
   await expect(shown(page).getByText('Saved.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(shown(page).getByTestId('field-name')).toHaveValue('Renamed');
+  await scrollTo(page, shown(page).getByTestId('right-office:read'));
   await expect(shown(page).getByTestId('right-office:read')).toBeChecked();
+  await scrollTo(page, shown(page).getByTestId('right-activity:read'));
   await expect(shown(page).getByTestId('right-activity:read')).toBeChecked();
+  await scrollTo(page, shown(page).getByTestId('right-partner:read'));
   await expect(shown(page).getByTestId('right-partner:read')).not.toBeChecked();
 
   await shown(page).getByTestId('action-delete').click();

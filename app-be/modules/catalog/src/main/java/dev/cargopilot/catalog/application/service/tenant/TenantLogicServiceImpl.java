@@ -52,7 +52,7 @@ class TenantLogicServiceImpl implements TenantLogicService {
 
     private TenantLogicResponse answer(Tenant tenant, Locale locale) {
         var names = programs.findAllByOrderByName().stream().collect(Collectors.toMap(Program::getCode, program -> Names.in(locale, program.getName(), program.getNames())));
-        return new TenantLogicResponse(tenant.getCode(), tenant.getVersion(), options.show(tenant.getLogic(), names, locale));
+        return new TenantLogicResponse(tenant.getCode(), tenant.getVersion(), options.show(tenant.getLogic(), tenant.getCountry(), names, locale));
     }
 
     private Tenant existing(String code) {

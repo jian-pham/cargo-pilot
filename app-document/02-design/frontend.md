@@ -255,6 +255,16 @@ shadcn/ui on Base UI ([ADR 0011](decisions/0011-frontend-calls-and-components.md
 Icons come from `lucide-react` only. An icon that stands alone in a button needs an `aria-label` on the button; beside a text it
 is decoration. Logos and drawings are in `src/common/art`.
 
+## What an option of the company changes
+
+[ADR 0038](decisions/0038-options-act-everywhere.md), proposed; the demo in `src/modules/trial/order` is the example.
+
+1. Write the sheet of the module, `opts.ts`: option, choice, and what that hides, requires, renames, asks or does after saving.
+2. Put `<OptScreen sheet={…} chosen={record?.choices}>` around the screen, and `choicesQuery` into the `queries` of its `index.ts`.
+3. Draw every field and column that any company has. The inputs of a form, both grids, `DetailList` and the question before saving follow the sheet by themselves. Around any other part put `<Opt name="…">`.
+
+Never ask for an option in a screen, but where a sheet cannot reach: `useOpts` then says what is shown, never which choice was made. A field that an option can require has no `required` of its own.
+
 ## Data grid
 
 `CargoDataGrid` in `src/common/grid` wraps gridnova ([ADR 0012](decisions/0012-gridnova-data-grid.md)). **Built.** By the

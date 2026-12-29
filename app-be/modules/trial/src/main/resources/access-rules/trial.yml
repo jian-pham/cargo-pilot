@@ -7,3 +7,9 @@ rules:
   - { method: GET, path: "/api/trial-bills/{id}/history", access: ["trial-bill:read"], program: ACC_OPR_TRL }
   - { method: POST, path: "/api/trial-bills", access: ["trial-bill:write"], program: ACC_OPR_TRL }
   - { method: PUT, path: "/api/trial-bills/{id}", access: ["trial-bill:write"], program: ACC_OPR_TRL }
+  # One kind of order, from three screens.
+  - { method: GET, path: "/api/demo-orders", access: ["demo-grid:read"], program: ACC_OPR_DGR }
+  - { method: GET, path: "/api/demo-orders/options", access: ["demo-form:read", "demo-lines:read", "demo-grid:read"], program: none }
+  - { method: POST, path: "/api/demo-orders", access: ["demo-form:write", "demo-lines:write"], program: none }
+  - { method: POST, path: "/api/demo-orders/changes", access: ["demo-grid:write"], program: ACC_OPR_DGR }
+  - { method: PUT, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }

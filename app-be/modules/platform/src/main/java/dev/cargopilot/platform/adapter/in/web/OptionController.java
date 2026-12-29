@@ -15,6 +15,7 @@ import dev.cargopilot.platform.application.port.in.OptionFileService;
 import dev.cargopilot.platform.application.port.in.OptionService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,6 +48,12 @@ class OptionController {
     @GetMapping("/logic")
     Envelope<List<LogicOptionView>> logic(RequestContext caller) {
         return Envelope.of(options.logic(caller));
+    }
+
+    /** What counts for this company, by the name of the option, so that the screens can follow it (ADR 0038). For every signed-in user. */
+    @GetMapping("/choices")
+    Envelope<Map<String, String>> choices(RequestContext caller) {
+        return Envelope.of(options.choices(caller));
     }
 
     @PutMapping("/{place}/{name}")
