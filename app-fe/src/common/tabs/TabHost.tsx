@@ -41,7 +41,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
 
   const open = useOpenTabs(site, { path, search, allowed });
   const { tabs, set, shown, isHere } = open;
-  const { title, act, agree, forget, asking, duplicate, isRenewing, renewing, old, drawAgain, noteCrash, openAgain } = useTabActions(site, { path, search }, open);
+  const { title, act, agree, forget, asking, duplicate, isRenewing, renewing, old, drawAgain, noteCrash, openAgain } = useTabActions(site, open);
   const kept = (tab: Tab) => tabs.find(({ key }) => key === tab.key) ?? tab;
   return (
     <HomeContext value={site.home}>

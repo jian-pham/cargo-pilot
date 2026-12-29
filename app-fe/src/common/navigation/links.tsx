@@ -27,6 +27,13 @@ export function replaceAddress(address: string) {
   else window.location.replace(address);
 }
 
+/** The search in the address of the browser, or null when that is another page than `href`. The screen is drawn a moment after the address changed. */
+export function currentSearch(href: string): string | null {
+  if (window.location.pathname !== new URL(href, window.location.href).pathname) return null;
+  const query = new URLSearchParams(window.location.search).toString();
+  return query && `?${query}`;
+}
+
 /** A click that the page answers itself. With a key held down it is the browser's: a new tab or window. */
 const isPlainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
 

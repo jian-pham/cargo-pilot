@@ -1,17 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { noteScreen } from '@/common/failures/actions';
-import { parseNth, startSearch } from '@/common/navigation/address';
-import { useNavigate } from '@/common/navigation/links';
+import { parseNth, startSearch, tabId } from '@/common/navigation/address';
+import { currentSearch, useNavigate } from '@/common/navigation/links';
 import { copyTab, MAX_TABS, newTab, type Tab, useTabs } from '@/common/navigation/tabs';
 import { isUnsaved } from '@/common/navigation/unsaved';
 import type { Asking } from './LeaveQuestion';
 import { readersOf, type Renewing } from './Renewal';
 import type { TabSite } from './site';
-import type { useOpenTabs } from './useOpenTabs';
+import { idOf, type useOpenTabs } from './useOpenTabs';
 
 /** What can be done with the open tabs, and what is under way: questions about unsaved text, and tabs that start over. */
-export function useTabActions(site: TabSite, { path, search }: { path: string; search: string }, { tabs, set, isHere, setLimitHit }: ReturnType<typeof useOpenTabs>) {
+export function useTabActions(site: TabSite, { tabs, set, isHere, setLimitHit }: ReturnType<typeof useOpenTabs>) {
   const nav = useNavigate();
   const client = useQueryClient();
   const [asking, setAsking] = useState<Asking[]>([]);
@@ -43,10 +43,12 @@ export function useTabActions(site: TabSite, { path, search }: { path: string; s
   function renew(key: string | undefined, searchOf: (search: string) => string) {
     const tab = tabs.find((other) => other.key === key);
     if (!tab || isRenewing(tab) || !site.isKnown(tab.path)) return;
-    const active = isHere(tab);
-    const next = searchOf(active ? search : tab.search);
-    const moves = active && next !== search;
-    setRenewing((all) => [...all, { key: tab.key, left: moves ? path + search : null, readers: readersOf(client), crashed: crashed.current.has(tab.key) }]);
+    // Asked of the address itself: on a slow device what is drawn is behind it, and a search of a moment ago would stay.
+    const now = isHere(tab) ? currentSearch(nav.href(tab.path)) : null;
+    const active = now !== null && tabId(tab.path, now) === idOf(tab);
+    const next = searchOf(active ? now : tab.search);
+    const moves = active && next !== now;
+    setRenewing((all) => [...all, { key: tab.key, left: moves ? tab.path + now : null, readers: readersOf(client), crashed: crashed.current.has(tab.key) }]);
     set(tabs.map((other) => (other === tab ? { ...tab, search: next } : other)));
     if (moves) nav.replace(tab.path + next);
   }
