@@ -257,7 +257,7 @@ is decoration. Logos and drawings are in `src/common/art`.
 
 ## What an option of the company changes
 
-[ADR 0038](decisions/0038-options-act-everywhere.md), proposed; the demo in `src/modules/trial/order` is the example.
+[ADR 0038](decisions/0038-options-act-everywhere.md); the demo in `src/modules/trial/order` is the example.
 
 1. Write the sheet of the module, `opts.ts`: option, choice, and what that hides, requires, renames, asks or does after saving.
 2. Put `<OptScreen sheet={…} chosen={record?.choices}>` around the screen, and `choicesQuery` into the `queries` of its `index.ts`.

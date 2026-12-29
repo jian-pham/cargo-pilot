@@ -1,8 +1,9 @@
 # 0038. An option can act anywhere: on screens, before a save and after it
 
 - **Date:** 2026-12-29
-- **Status:** Proposed. The owner asked that options be flexible, "in the frontend, the backend, before an action, after an action, on a form, on a grid, on any shared component", found
-  [ADR 0036](0036-logic-options.md) too hard, agreed to defaults by country, and asked for a demo of it. How it is built below is waiting for the owner, after trying the demo.
+- **Status:** Accepted, 2026-12-29. The owner asked that options be flexible, "in the frontend, the backend, before an action, after an action, on a form, on a grid, on any shared component", found
+  [ADR 0036](0036-logic-options.md) too hard, agreed to defaults by country, and asked for a demo of it.
+  They approved this decision and its [design](../option-effects.md) the same day, after the demo was built.
 - **Changes:** points 2 and 5 of ADR 0036. The others stay: named choices, set by the system administrator, kept by the record, never silently the default.
 
 ## Context

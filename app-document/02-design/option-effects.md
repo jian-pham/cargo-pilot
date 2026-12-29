@@ -1,6 +1,6 @@
 # What options do: design
 
-- **Status:** Draft
+- **Status:** Approved (2026-12-29, by the owner), and built with the demo
 - **Decision:** [ADR 0038](decisions/0038-options-act-everywhere.md), after [ADR 0036](decisions/0036-logic-options.md)
 - **Builds on:** [Logic options of a company](logic-options.md): who sets them, where they are stored, how they are shown
 - **Module:** `common/logic`, `common/saving`; `src/common/logic`; `trial` shows them
@@ -62,9 +62,12 @@ The percentages and the tax rules are made up.
 
 ## Open, for the owner
 
-1. Is this the way for real screens? Then the bills of ADR 0036 could move to it, and later options start with it.
-2. Which options does the first real customer need? The demo proves the places, not the list.
-3. While a company [sets up a screen](screen-setup.md) itself, a field can be renamed by it and by an option. Now the option wins. Should the company?
+1. Which options does the first real customer need? The demo proves the places, not the list.
+2. While a company [sets up a screen](screen-setup.md) itself, a field can be renamed by it and by an option. Now the option wins. Should the company?
+
+## Decided
+
+- This is the way for real screens (2026-12-29): every new option starts with it. The bills of ADR 0036 still work the older way and can move to it.
 
 ## Not in this version
 
