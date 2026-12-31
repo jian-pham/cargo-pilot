@@ -16,6 +16,8 @@ public interface DemoOrderService {
 
     DemoOrderResponse update(long id, DemoOrderRequest body);
 
+    void delete(long id, int version);
+
     /** Everything or nothing. */
     List<DemoOrderResponse> save(DemoOrderChanges body);
 

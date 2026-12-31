@@ -52,6 +52,7 @@ or names another access than the `access-rules` files.
 | POST | `/api/demo-orders` | `demo-form:write`, `demo-lines:write` | `{number, customer, city, port, taxNumber, currency, rate, note, lines, tried, version}`, amounts as text. `tried` takes the place of what the company chose, only here | 201 `DemoOrder` | 400 `validation`, 409 `warnings` |
 | POST | `/api/demo-orders/changes` | `demo-grid:write` | `{changed: [{id, …}]}`, all or nothing | 200 `[DemoOrder]` | The same, and 409 `staleVersion` |
 | PUT | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | As a new one | 200 `DemoOrder`, saved with the choices it was made with | The same, and 404 `notFound` |
+| DELETE | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | `?version=0` | 204, its tasks go too | 400 `validation`, 404 `notFound`, 409 `staleVersion` |
 | PUT | `/api/options/{place}/{name}` | `option:write` | `{value, locked}`. `place` is `block:list`, or the code of a screen that differs. `name` can be `columns` or `label.{field}` too. `locked` only for `columns`; missing means false | 204, in force from the next request | 400 `validation` at `value`, `value[1].name`, `.width`, `.hidden` or `locked`, 403 `subscriptionReadOnly`, 404 `notFound` |
 | DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again. With `columns` the lock goes too | 403 `subscriptionReadOnly`, 404 `notFound` |
 | GET | `/api/options/file` | `option:read` | | 200 `OptionFile` | |

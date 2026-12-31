@@ -4,12 +4,14 @@ import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.mapping.TextCleaner;
 import cargopilot.backend.common.saving.SaveSteps;
+import cargopilot.backend.common.saving.Saving;
 import cargopilot.backend.common.security.PackageCheck;
 import cargopilot.backend.common.web.RequestContext;
 import cargopilot.backend.platform.api.MenuControl;
 import cargopilot.backend.platform.api.ProgramButton;
 import cargopilot.backend.platform.application.dto.role.NewRole;
 import cargopilot.backend.platform.application.port.in.RightsService;
+import cargopilot.backend.platform.application.port.out.AppUserStore;
 import cargopilot.backend.platform.application.port.out.RoleStore;
 import cargopilot.backend.platform.domain.error.PlatformError;
 import cargopilot.backend.platform.domain.model.Role;
@@ -24,14 +26,16 @@ class RoleSave implements SaveSteps<NewRole, RoleSave.Change, Role> {
     record Change(String name, Set<String> controls) {}
 
     private final RoleStore roles;
+    private final AppUserStore users;
     private final RightsService rights;
     private final PackageCheck packages;
     private final Map<String, MenuControl> controls;
     private final RequestContext caller;
 
     /** @param controls every one that there is, by its code */
-    RoleSave(RoleStore roles, RightsService rights, PackageCheck packages, Map<String, MenuControl> controls, RequestContext caller) {
+    RoleSave(RoleStore roles, AppUserStore users, RightsService rights, PackageCheck packages, Map<String, MenuControl> controls, RequestContext caller) {
         this.roles = roles;
+        this.users = users;
         this.rights = rights;
         this.packages = packages;
         this.controls = controls;
@@ -72,6 +76,15 @@ class RoleSave implements SaveSteps<NewRole, RoleSave.Change, Role> {
         }
         if (body.controls() != null) {
             give(role, body.controls());
+        }
+    }
+
+    /** A user who gets the role in the meantime makes the database refuse it. */
+    @Override
+    public void checkDelete(Saving<Role> saving) {
+        var role = saving.record();
+        if (users.existsByRolesId(role.getId())) {
+            throw Problem.of(PlatformError.ROLE_IN_USE, "users have the role " + role.getCode());
         }
     }
 

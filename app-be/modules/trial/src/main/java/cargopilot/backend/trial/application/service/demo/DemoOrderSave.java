@@ -17,12 +17,12 @@ class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequest, De
     private final DemoChoices choices;
     private final List<OptStep<DemoOrder, ?>> options;
 
-    DemoOrderSave(DemoOrderStore orders, DemoOrderMapper mapper, DemoChoices choices, NumberStep number, PlaceStep place, CurrencyStep currency, TaxStep tax, LimitStep limit, NotifyStep notify) {
+    DemoOrderSave(DemoOrderStore orders, DemoOrderMapper mapper, DemoChoices choices, NumberStep number, PlaceStep place, CurrencyStep currency, TaxStep tax, LimitStep limit, NotifyStep notify, DeleteStep delete) {
         this.orders = orders;
         this.mapper = mapper;
         this.choices = choices;
         // The tax needs the currency, and the limit the total with its tax.
-        this.options = List.of(number, place, currency, tax, limit, notify);
+        this.options = List.of(number, place, currency, tax, limit, notify, delete);
     }
 
     @Override

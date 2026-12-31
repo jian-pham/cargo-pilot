@@ -8,6 +8,7 @@ import cargopilot.backend.common.choices.Choices;
 import cargopilot.backend.common.error.CommonError;
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.error.Problem;
+import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.logic.port.CompanyLogic;
 import cargopilot.backend.common.rules.Comparison;
 import cargopilot.backend.common.rules.Condition;
@@ -62,6 +63,12 @@ class SaveTableTest extends RunningApplication {
         final List<String> ran = new ArrayList<>();
         Consumer<Saving<TradePartner>> after = saving -> {};
         RecordFields<TradePartner> fields = RecordFields.none();
+        List<OptStep<TradePartner, ?>> options = List.of();
+
+        @Override
+        public List<OptStep<TradePartner, ?>> options() {
+            return options;
+        }
 
         @Override
         public String name() {
@@ -196,6 +203,37 @@ class SaveTableTest extends RunningApplication {
                 "added[1].name invalid, added[2].code inUse, added[3].code inUse, changed[0].name invalid, changed[0].taxId NotNull, changed[1].id invalid, "
                         + "changed[2].id invalid, changed[3].code lastAdministrator, deleted[0].code choiceInUse, deleted[1].code invalid, deleted[2].code invalid");
         assertThat(kept("TBL-B")).containsExactly("TBL-B1 One", "TBL-B2 Two", "TBL-B3 kept");
+    }
+
+    private enum Choice { USUAL }
+
+    @Test
+    void anOptionHasItsSayAboutADeletedRow() {
+        var row = stored("TBL-F1", "One");
+        var steps = new Steps();
+        var asking = new OptStep<TradePartner, Choice>() {
+            boolean refuses = true;
+
+            @Override
+            public LogicOption<Choice> option() {
+                return LogicOption.choice("test.delete", Choice.USUAL);
+            }
+
+            @Override
+            public void checkDelete(Choice choice, Saving<TradePartner> saving) {
+                if (refuses) {
+                    saving.wrong("name", FieldError.INVALID);
+                } else {
+                    saving.warn("name", FieldError.INVALID);
+                }
+            }
+        };
+        steps.options = List.of(asking);
+        var sent = new TableChanges<String, Row>(List.of(), List.of(), List.of(row));
+        refused(steps, sent, "deleted[0].name invalid");
+        asking.refuses = false;
+        refused(steps, sent, "1 warnings were not accepted");
+        assertThat(kept("TBL-F")).containsExactly("TBL-F1 One");
     }
 
     @Test

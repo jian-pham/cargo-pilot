@@ -13,3 +13,4 @@ rules:
   - { method: POST, path: "/api/demo-orders", access: ["demo-form:write", "demo-lines:write"], program: none }
   - { method: POST, path: "/api/demo-orders/changes", access: ["demo-grid:write"], program: ACC_OPR_DGR }
   - { method: PUT, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }
+  - { method: DELETE, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }

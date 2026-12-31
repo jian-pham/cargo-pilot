@@ -16,7 +16,7 @@ two places only.
 
 ## Decision
 
-1. **One option, at most two places.** What it does when a record is saved: one class in the backend, an `OptStep`, with `before`, `check` and `after`. What it changes on the screens: its lines in the sheet of the module, `opts.ts`.
+1. **One option, at most two places.** What it does when a record is saved: one class in the backend, an `OptStep`, with `before`, `check` and `after`, and `checkDelete` and `afterDelete` for deleting (added 2026-12-31). What it changes on the screens: its lines in the sheet of the module, `opts.ts`.
 2. **Screens do not ask for an option.** A form draws every field that any company has, a table every column. The shared parts read the sheet: they hide, rename and require by the name of the field.
 3. **The browser helps, the backend decides.** What a sheet requires is checked again by the `OptStep`. A direct call or an import cannot go around an option.
 4. **An option that changes only the screen is allowed**, marked with `onScreen()`. It has no class, and no record keeps it.

@@ -159,7 +159,7 @@ class ModuleBoundariesTest {
     void aBusinessRecordIsSavedOnlyThroughSaves() {
         var writers = classes.stream().filter(type -> partOf(type).length() > 0 && !partOf(type).equals("common"))
                 .filter(type -> type.getMethodCallsFromSelf().stream().anyMatch(call -> call.getTargetOwner().isAssignableTo(RecordStore.class)
-                        && Set.of("save", "saveAll", "saveAndFlush", "saveAllAndFlush", "flush").contains(call.getTarget().getName())))
+                        && Set.of("save", "saveAll", "saveAndFlush", "saveAllAndFlush", "flush", "delete", "deleteAll").contains(call.getTarget().getName())))
                 .map(JavaClass::getSimpleName).collect(Collectors.toCollection(TreeSet::new));
         assertThat(writers).containsExactlyInAnyOrder(
                 // Does not fit the frame: its rows are found by a code that the same save may change, and may be of a program that is not stored yet.

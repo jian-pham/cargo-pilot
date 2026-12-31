@@ -67,4 +67,10 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
      * The record itself has been checked and must stay as it is.
      */
     default void after(Saving<E> saving) {}
+
+    /** Before: says what is wrong with deleting the record, or asks about it, as {@link #check} does for a save. Changes nothing. */
+    default void checkDelete(Saving<E> saving) {}
+
+    /** After: tells others that the record is gone, in the same transaction. */
+    default void afterDelete(Saving<E> saving) {}
 }

@@ -30,6 +30,8 @@
   "one": "Demo order {number}",
   "saved": "{number} was saved.",
   "keepsChoices": "This order keeps the choices that it was made with. Others count for the next new order.",
+  "deleteTitle": "Delete {number}?",
+  "deleteText": "The order and its tasks for the accountant are deleted for good.",
   "ask": "Have you looked at the amounts? They cannot be taken back once the customer has them.",
   "gridText": "New orders come from the two forms. A cell of an order can be edited when the order was made with that field.",
   "empty": "No demo orders yet.",

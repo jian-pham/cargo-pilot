@@ -121,7 +121,7 @@ Only when no other home fits: the table in [ADR 0036](decisions/0036-logic-optio
 4. Texts under `logic.{name}`, `logic.{name}.help` and `logic.{name}.{CHOICE}` in every language. The help says for which records it counts.
 5. A test of each choice in that class.
 
-**For a record that is saved through `Saves`** ([ADR 0038](decisions/0038-options-act-everywhere.md)) the class of 2 is an `OptStep` with `before`, `check` and `after`, listed in `options()` of the `{Record}Save`, and the
+**For a record that is saved through `Saves`** ([ADR 0038](decisions/0038-options-act-everywhere.md)) the class of 2 is an `OptStep` with `before`, `check` and `after` (and `checkDelete` and `afterDelete` for deleting), listed in `options()` of the `{Record}Save`, and the
 record of 3 is `KeepsChoices`. What the option changes on the screens is in the sheet of the frontend module, `opts.ts`; one that changes nothing else is made `.onScreen()` and has no class. `.in("MX", …)` gives a country another default.
 `PlaceStep` of the module `trial` is the example.
 

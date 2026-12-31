@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import cargopilot.backend.RunningApplication;
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.error.Problem;
+import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.persistence.RecordStore;
 import cargopilot.backend.common.tenancy.TenantContext;
 import cargopilot.backend.master.application.port.out.TradePartnerStore;
@@ -35,10 +36,35 @@ class SavesTest extends RunningApplication {
     PlatformTransactionManager transactions;
 
     /** The body is the name; a new record gets it as its code too. */
+    /** Says what it did, with the choice of the company. */
+    private static class Option implements OptStep<TradePartner, Choice> {
+        final List<String> ran = new ArrayList<>();
+        Consumer<Saving<TradePartner>> check = saving -> {};
+
+        @Override
+        public LogicOption<Choice> option() {
+            return LogicOption.choice("test.delete", Choice.USUAL);
+        }
+
+        @Override
+        public void checkDelete(Choice choice, Saving<TradePartner> saving) {
+            ran.add("option check delete " + choice);
+            check.accept(saving);
+        }
+
+        @Override
+        public void afterDelete(Choice choice, Saving<TradePartner> saving) {
+            ran.add("option after delete " + choice);
+        }
+    }
+
+    private enum Choice { USUAL }
+
     private class Steps implements SaveSteps<String, String, TradePartner> {
         final List<String> ran = new ArrayList<>();
         Consumer<Saving<TradePartner>> check = saving -> {};
         Consumer<Saving<TradePartner>> after = saving -> {};
+        final Option option = new Option();
 
         @Override
         public String name() {
@@ -86,6 +112,29 @@ class SavesTest extends RunningApplication {
             ran.add("after");
             after.accept(saving);
         }
+
+        @Override
+        public List<OptStep<TradePartner, ?>> options() {
+            return List.of(option);
+        }
+
+        @Override
+        public void checkDelete(Saving<TradePartner> saving) {
+            option.ran.add("check delete");
+        }
+
+        @Override
+        public void afterDelete(Saving<TradePartner> saving) {
+            option.ran.add("after delete, left " + names(saving.record().getCode()).size());
+            after.accept(saving);
+        }
+    }
+
+    private void delete(Steps steps, TradePartner partner, int version) {
+        inTransaction(() -> {
+            saves.delete(steps, partner.getId(), version);
+            return null;
+        });
     }
 
     private <T> T inTransaction(Supplier<T> work) {
@@ -144,6 +193,36 @@ class SavesTest extends RunningApplication {
         steps.ran.clear();
         assertThatThrownBy(() -> inTransaction(() -> saves.change(steps, made.getId(), 7, "Late"))).isInstanceOf(Problem.class);
         assertThat(steps.ran).isEmpty();
+    }
+
+    @Test
+    void oneRecordIsDeletedWithItsStepsAndItsOptions() {
+        var steps = new Steps();
+        var made = inTransaction(() -> saves.create(steps, "SAVE-GONE"));
+        steps.ran.clear();
+        delete(steps, made, 0);
+        assertThat(steps.option.ran).containsExactly("check delete", "option check delete USUAL", "after delete, left 0", "option after delete USUAL");
+        assertThat(steps.ran).isEmpty();
+        assertThat(names("SAVE-GONE")).isEmpty();
+        assertThatThrownBy(() -> delete(steps, made, 0)).isInstanceOf(Problem.class);
+    }
+
+    @Test
+    void anOptionOrAnOldVersionKeepsARecordFromBeingDeleted() {
+        var steps = new Steps();
+        var made = inTransaction(() -> saves.create(steps, "SAVE-STAYS"));
+        assertThatThrownBy(() -> delete(steps, made, 7)).isInstanceOf(Problem.class);
+        assertThat(steps.option.ran).isEmpty();
+        steps.option.check = saving -> saving.wrong("name", FieldError.IN_USE);
+        assertThatThrownBy(() -> delete(steps, made, 0)).isInstanceOf(Problem.class).hasMessage("name inUse");
+        steps.option.check = saving -> saving.warn("name", FieldError.IN_USE);
+        assertThatThrownBy(() -> delete(steps, made, 0)).hasMessageContaining("1 warnings");
+        steps.option.check = saving -> {};
+        steps.after = saving -> {
+            throw new IllegalStateException("on purpose");
+        };
+        assertThatThrownBy(() -> delete(steps, made, 0)).hasMessage("on purpose");
+        assertThat(names("SAVE-STAYS")).hasSize(1);
     }
 
     @Test

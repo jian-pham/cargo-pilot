@@ -21,6 +21,14 @@ export function useSaveOrder(id: number | null) {
   });
 }
 
+export function useDeleteOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, version }: Order) => api.delete(`/demo-orders/${id}?version=${version}`),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['demo-orders', 'list'] }); },
+  });
+}
+
 export function useSaveOrders() {
   const client = useQueryClient();
   const key = useTableSaveKey();

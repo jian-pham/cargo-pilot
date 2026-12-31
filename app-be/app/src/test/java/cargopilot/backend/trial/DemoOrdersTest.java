@@ -129,6 +129,22 @@ class DemoOrdersTest extends CompanyTest {
     }
 
     @Test
+    void ac9AnOptionKeepsAnOrderFromBeingDeleted() throws Exception {
+        choose("acme", "\"demo.tax\":\"VAT\",\"demo.delete\":\"UNTAXED\"");
+        String taxed = ORDERS + "/" + done("POST", ORDERS, acme, order("\"taxNumber\":\"T1\"")).path("id").asLong();
+        assertThat(said(call("DELETE", taxed + "?version=0", acme, null))).isEqualTo("400 [tax taxedOrder]");
+        choose("acme", "\"demo.delete\":\"UNTAXED\",\"demo.notify\":\"ON\"");
+        // It keeps the choice that it was made with, and one without tax goes with its task.
+        String untaxed = ORDERS + "/" + done("POST", ORDERS, acme, order("")).path("id").asLong();
+        refused(409, "staleVersion", "DELETE", untaxed + "?version=7", acme, null);
+        refused(403, "forbidden", "DELETE", untaxed + "?version=0", userWith("acme", "demo-keeper", "UTC", "demo-form:read", "demo-grid:write"), null);
+        assertThat(call("DELETE", untaxed + "?version=0", acme, null).status()).isEqualTo(204);
+        refused(404, "notFound", "DELETE", untaxed + "?version=0", acme, null);
+        choose("acme", "");
+        assertThat(call("DELETE", taxed + "?version=0", acme, null).status()).isEqualTo(400);
+    }
+
+    @Test
     void theDemoAloneTriesOtherChoicesThanTheCompany() throws Exception {
         var tried = done("POST", ORDERS, acme, order("\"taxNumber\":\"T1\",\"tried\":{\"demo.tax\":\"IVA\",\"demo.next\":\"NEW\"}"));
         assertThat(amounts(tried)).isEqualTo("1000.00+100.00-40.00=1060.00");

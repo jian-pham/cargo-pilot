@@ -91,6 +91,28 @@ test('option-demo AC-4, AC-5, AC-8 before and after saving', async ({ page }) =>
   await expect(shown(page).getByRole('gridcell', { name: customer }).first()).toBeVisible();
 });
 
+test('option-demo AC-9 an option keeps an order from being deleted', async ({ page }) => {
+  await start(page, 'globex', 'ACC_OPR_DFM');
+  await choose(page, 'demo.delete', 'Only one without tax');
+  const number = uniqueNumber();
+  const remove = async () => { await shown(page).getByTestId('action-delete').click(); await page.getByRole('alertdialog').getByTestId('action-confirm').click(); };
+  await fill(page, { number, customer: number, taxNumber: 'AAA010101AAA', 'lines[0].description': 'Freight', 'lines[0].amount': '10', 'lines[0].vatPercent': '16' });
+  await save(page);
+  await confirmSave(page);
+  await expect(shown(page).getByText(`Demo order ${number}`)).toBeVisible();
+  await remove();
+  await expect(shown(page).getByText('An order with tax cannot be deleted.')).toBeVisible();
+
+  await shown(page).getByTestId('action-new').click();
+  await choose(page, 'demo.tax', 'No tax');
+  await fill(page, { number: `${number}N`, customer: number, 'lines[0].description': 'Freight', 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await expect(shown(page).getByText(`Demo order ${number}N`)).toBeVisible();
+  await remove();
+  await expect(shown(page).getByText('New demo order')).toBeVisible();
+});
+
 test('option-demo AC-6, AC-7 a form with a table: the column goes and comes, and an order keeps its choices', async ({ page }) => {
   await start(page, 'acme', 'ACC_OPR_DFG');
   await expect(header(page, 'amount')).toBeVisible();

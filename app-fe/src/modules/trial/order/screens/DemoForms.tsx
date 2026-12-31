@@ -3,14 +3,17 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { NewButton } from '@/common/components/record/NewButton';
 import { Notice } from '@/common/components/feedback/Notice';
+import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { Section } from '@/common/components/record/Section';
 import { useOpts } from '@/common/logic/opts';
 import { tabName } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
+import { DeleteOrder } from '../components/DeleteOrder';
 import { DemoPage } from '../components/DemoPage';
 import { OrderForm } from '../components/OrderForm';
 import { OrderSums } from '../components/OrderSums';
+import { useDeleteOrder } from '../hooks';
 import type { Order } from '../types';
 
 type Props = { lines: boolean; canWrite: boolean };
@@ -29,6 +32,7 @@ function ShownOrder({ order, show, lines, canWrite }: Props & { order: Order | n
   const t = useTranslations('demoOrder');
   const nav = useNavigate();
   const { after } = useOpts();
+  const remove = useDeleteOrder();
   function saved(next: Order) {
     void import('@/common/ui/sonner').then(({ toast }) => toast.success(t('saved', { number: next.number ?? '' })));
     show(after === undefined ? next : null);
@@ -36,7 +40,13 @@ function ShownOrder({ order, show, lines, canWrite }: Props & { order: Order | n
   }
   return (
     <>
-      <Section title={order ? t('one', { number: order.number ?? '' }) : t('newTitle')} action={order && canWrite && <NewButton onClick={() => show(null)} />}>
+      <Section title={order ? t('one', { number: order.number ?? '' }) : t('newTitle')} action={order && canWrite && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <DeleteOrder number={order.number ?? ''} deleting={remove.isPending} onDelete={() => remove.mutate(order, { onSuccess: () => show(null) })} />
+          <NewButton onClick={() => show(null)} />
+        </div>
+      )}>
+        {remove.isError && <SaveFailure error={remove.error} notDrawn={[{ name: 'tax', label: t('tax') }]} />}
         {order && <Notice tone="info">{t('keepsChoices')}</Notice>}
         <OrderForm order={order} lines={lines} canWrite={canWrite} onSaved={saved} />
       </Section>

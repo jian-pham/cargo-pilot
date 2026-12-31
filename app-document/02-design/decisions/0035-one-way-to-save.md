@@ -80,9 +80,10 @@ public PartnerResponse update(long id, PartnerRequest body) {
 ```
 
 - `Saving` holds the record and what is wrong so far. It also has the declared fields **as they were before**, for the rules, and what the steps themselves `remember` of the stored record, for their check and their after.
-- A whole table: `saves.saveTable(steps, new TableChanges<>(added, changed, deleted))`, with `TableSteps`. That adds `checkTable` for what only the rows together show, and `checkDelete` and `afterDelete`.
+- A whole table: `saves.saveTable(steps, new TableChanges<>(added, changed, deleted))`, with `TableSteps`. That adds `checkTable` for what only the rows together show.
   What a step refuses is said at its row, also when it is thrown, and the other rows are still checked. A row that is not there or is sent twice is `changed[3].id` or `deleted[3].code` with `invalid`.
   An old version is only said when nothing is wrong, for all rows at once.
+- Deleting one record: `saves.delete(steps, id, version)`. Alone or in a table, it runs `checkDelete` and `afterDelete` of the steps and of their options. Rules have no say: they are about what a record becomes.
 - Steps are a component. Those that must know something of the call, such as who asks or which list it is, are made by the service for that call: `UserSave` and `ChoiceSave`.
 - The service still opens the transaction, because the catalog has another database than the companies. The frame refuses to run without one.
 - History stays with Hibernate ([ADR 0019](0019-history-of-changes.md)), and `Idempotency-Key` ([ADR 0023](0023-saving-twice.md)) is checked before step 1, around the service.
@@ -108,8 +109,8 @@ The frame for a whole table, with its deleting: customers, and [choices](../choi
 Suspending and activating a customer is a save of its state; its companies are suspended by the service, not yet by a save of their own. Users and offices of a company: the link of a new user is made in step 4, and the sessions of one who becomes inactive end in step 5.
 The frame itself checks that a record gets only a choice which its list offers.
 
-**Not built:** a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it.
-Administrators, packages and roles, since 2026-12-28. The link of a new administrator is made in step 4, as that of a user. A role is deleted by its service, because the frame deletes only in a table.
+**Not built:** a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it. The browser cannot accept a warning about deleting yet, so an option there refuses.
+Administrators, packages and roles, since 2026-12-28. The link of a new administrator is made in step 4, as that of a user. A role is deleted through the frame since 2026-12-31; its call names no version, so it goes as it is then.
 **Not moved: programs.** The frame finds a row by its id and version. A row of that table is found by its code, which the same save may change, two programs may change codes with each other, and a
 row may be of a program that is only reserved and not stored yet. Bending the frame for this one table would make it harder for all others.
 **Still saved the older way:** what the list in `ModuleBoundariesTest` calls undecided.

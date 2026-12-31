@@ -18,7 +18,6 @@ import cargopilot.backend.platform.application.port.in.RightsService;
 import cargopilot.backend.platform.application.port.in.RoleService;
 import cargopilot.backend.platform.application.port.out.AppUserStore;
 import cargopilot.backend.platform.application.port.out.RoleStore;
-import cargopilot.backend.platform.domain.error.PlatformError;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
@@ -77,12 +76,9 @@ class RoleServiceImpl implements RoleService {
     @Transactional
     public void delete(long id, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        var role = steps(caller).find(id);
-        if (users.existsByRolesId(id)) {
-            throw Problem.of(PlatformError.ROLE_IN_USE, "users have the role " + role.getCode());
-        }
-        // A user who got the role in the meantime refuses it at the end of this call.
-        roles.delete(role);
+        var steps = steps(caller);
+        // The call names no version: a role goes as it is now.
+        saves.delete(steps, id, steps.find(id).getVersion());
     }
 
     @Override
@@ -98,6 +94,6 @@ class RoleServiceImpl implements RoleService {
     }
 
     private RoleSave steps(RequestContext caller) {
-        return new RoleSave(roles, rights, packages, controls.all().stream().collect(Collectors.toMap(MenuControl::code, Function.identity())), caller);
+        return new RoleSave(roles, users, rights, packages, controls.all().stream().collect(Collectors.toMap(MenuControl::code, Function.identity())), caller);
     }
 }

@@ -14,12 +14,6 @@ public interface TableSteps<N, C extends StoredRow, E extends BaseEntity> extend
         return repository().findAllById(ids);
     }
 
-    /** Before: says what is wrong with a record that is to be deleted. */
-    default void checkDelete(Saving<E> saving) {}
-
     /** Before: says what only the rows together show, such as a code that two of them have. After the checks of every row. */
     default void checkTable(SavingTable<N, C, E> table) {}
-
-    /** After: tells others that the record is gone, in the same transaction. */
-    default void afterDelete(Saving<E> saving) {}
 }

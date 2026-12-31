@@ -22,13 +22,15 @@ public final class DemoLogic {
     public static final LogicOption<BigDecimal> LIMIT_AMOUNT = LogicOption.number("demo.limit-amount", "1000", "0", "999999999999", SCREENS);
     /** NotifyStep */
     public static final LogicOption<DemoSwitch> NOTIFY = LogicOption.choice("demo.notify", DemoSwitch.OFF, SCREENS);
+    /** DeleteStep */
+    public static final LogicOption<DemoDelete> DELETE = LogicOption.choice("demo.delete", DemoDelete.ANY, SCREENS);
 
     public static final LogicOption<DemoSwitch> ASK = LogicOption.choice("demo.ask", DemoSwitch.OFF, SCREENS).onScreen();
     public static final LogicOption<DemoNext> NEXT = LogicOption.choice("demo.next", DemoNext.STAY, SCREENS).onScreen();
     public static final LogicOption<DemoColumns> COLUMNS = LogicOption.choice("demo.columns", DemoColumns.ALL, SCREENS).onScreen();
     public static final LogicOption<DemoSwitch> SUMMARY = LogicOption.choice("demo.summary", DemoSwitch.ON, SCREENS).onScreen();
 
-    public static final List<LogicOption<?>> ALL = List.of(TAX, CURRENCY, PLACE, NUMBER, LIMIT, LIMIT_AMOUNT, NOTIFY, ASK, NEXT, COLUMNS, SUMMARY);
+    public static final List<LogicOption<?>> ALL = List.of(TAX, CURRENCY, PLACE, NUMBER, LIMIT, LIMIT_AMOUNT, NOTIFY, DELETE, ASK, NEXT, COLUMNS, SUMMARY);
 
     private DemoLogic() {}
 }

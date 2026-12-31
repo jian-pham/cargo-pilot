@@ -69,6 +69,12 @@ class DemoOrderServiceImpl implements DemoOrderService {
 
     @Override
     @Transactional
+    public void delete(long id, int version) {
+        saves.delete(steps, id, version);
+    }
+
+    @Override
+    @Transactional
     public List<DemoOrderResponse> save(DemoOrderChanges body) {
         return answers(saves.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
     }

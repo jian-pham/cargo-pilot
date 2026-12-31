@@ -12,12 +12,14 @@ import cargopilot.backend.trial.application.port.in.DemoOrderService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -57,5 +59,12 @@ class DemoOrderController {
     @PutMapping("/{id}")
     public Envelope<DemoOrderResponse> update(@PathVariable long id, @Valid @RequestBody DemoOrderRequest body) {
         return Envelope.of(orders.update(id, body));
+    }
+
+    /** @param version that the user saw */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id, @RequestParam int version) {
+        orders.delete(id, version);
     }
 }

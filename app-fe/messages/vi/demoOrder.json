@@ -30,6 +30,8 @@
   "one": "Phiếu demo {number}",
   "saved": "Đã lưu {number}.",
   "keepsChoices": "Phiếu này giữ các lựa chọn lúc tạo ra nó. Lựa chọn khác sẽ tính cho phiếu mới tiếp theo.",
+  "deleteTitle": "Xóa {number}?",
+  "deleteText": "Phiếu và việc cho kế toán của nó sẽ bị xóa hẳn.",
   "ask": "Bạn đã xem lại số tiền chưa? Khi khách đã nhận thì không rút lại được.",
   "gridText": "Phiếu mới tạo từ hai form. Ô nào chỉ sửa được khi phiếu được tạo có trường đó.",
   "empty": "Chưa có phiếu demo nào.",

@@ -15,7 +15,13 @@ POST                  OptStep.before   fill in, work out
                       INSERT / UPDATE
                       OptStep.after    a second record, in the same transaction
 the answer comes      sheet: after
+
+DELETE                OptStep.checkDelete   refuse, or ask first
+                      DELETE
+                      OptStep.afterDelete   in the same transaction
 ```
+
+A record deleted in a table goes through the same two steps.
 
 Which choice counts: that of the record, when it was saved before; else that of the company; else that of its country; else that of the product.
 
@@ -42,6 +48,7 @@ demo has that. A saved order keeps the choices it was made with, and its form fo
 | `demo.number`: typed, given | Hides the box in the form | Gives the next number | |
 | `demo.limit`: saved, asks, refused; `demo.limit-amount` | | Looks at the total | |
 | `demo.notify` | | | Backend: a task, a second record |
+| `demo.delete`: any, only without tax | | Before deleting: refuses an order with tax | |
 | `demo.ask`, screen only | | Screen: another question | |
 | `demo.next`, screen only | | | Screen: stays, starts another, goes to the list |
 | `demo.columns`, screen only | Grid: all or few columns | | |
@@ -59,6 +66,7 @@ The percentages and the tax rules are made up.
 - **AC-6** Given a saved record, when the choice changes, then form and table save it with the choices it was made with.
 - **AC-7** Given a sheet, then fields, columns and facts are hidden, renamed and required by it, and any other part is hidden, without the screen asking for the option.
 - **AC-8** Given an option of the screen, then the question before saving and what follows after it are other ones.
+- **AC-9** Given an option that checks a deletion, then the record stays, alone and in a table, and the user is told why.
 
 ## Open, for the owner
 
