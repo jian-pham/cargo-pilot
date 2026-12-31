@@ -13,7 +13,7 @@ flowchart LR
     file["choice-lists/master.yml<br/>which lists, which fields"] --> platform["platform<br/>table choice, screen, calls"]
     migration["migration of platform<br/>the choices of the product"] --> platform
     platform -- "names, with the settings of the screen" --> form["Form and list of partners"]
-    saves["Saves"] -- "may the record get this code?" --> platform
+    crud["Crud"] -- "may the record get this code?" --> platform
     platform -- "is this code used?" --> master["master"]
 ```
 
@@ -24,7 +24,7 @@ flowchart LR
 `master` depends only on `common` today, and that stays. Two interfaces in `common/choices` connect them, as `CompanySettings` does for options. They hold no business rule:
 
 ```java
-/** Answered by platform, asked by Saves. */
+/** Answered by platform, asked by Crud. */
 public interface Choices {
     /** The fields of this program that take a choice, each with the code of its list. */
     Map<String, String> fieldsOf(String program);
@@ -51,7 +51,7 @@ lists:
 ```
 
 - `platform.domain.model.ChoiceListDeclarations` is a plain record, as `SettingDeclarations` is. `ChoiceListFiles` in `adapter.out.yaml` reads all files into it. The start stops for an unknown kind, a list without a field, or a field with two lists.
-- `ChoiceListServiceImpl` takes all `ChoiceUse` and stops the start for an open list without one. The declarations know none: `Saves` reaches them through `Choices`, so a use that needs `Saves` would close a circle of beans.
+- `ChoiceListServiceImpl` takes all `ChoiceUse` and stops the start for an open list without one. The declarations know none: `Crud` reaches them through `Choices`, so a use that needs `Crud` would close a circle of beans.
 - The name of a list stands in `messages/{language}/master.properties`, as `choice-list.partner-group`.
 - A screen with such a field needs a place in `settings/<module>.yml`, because the choices come with its settings. A test checks this, and that `RecordFields` of the program has the field, for the files of `modules/*/src/main/resources`.
 
@@ -93,7 +93,7 @@ These numbers are free today. When other work takes one first, the later one mov
 
 ## Saving a record with a choice
 
-`Saves` checks it, so no module can forget it. After the source, the rules and the required fields, for each field of `choices.fieldsOf(program)`:
+`Crud` checks it, so no module can forget it. After the source, the rules and the required fields, for each field of `choices.fieldsOf(program)`:
 
 | The code in the record | Answer |
 | --- | --- |
@@ -104,7 +104,7 @@ These numbers are free today. When other work takes one first, the later one mov
 
 - `master` adds `partnerGroup` to its request (`@Size(max = 20)`), response, entity and `RecordFields`, and a small component `PartnerGroupUse` in `application.service`, with only `TradePartnerRepository`, that implements `ChoiceUse`.
 - `offers` reads the row `for share`. Deleting takes the rows of the list `for update` and asks for uses after that. So a choice cannot disappear while a partner is being saved with it.
-- What implements `Choices` is a component of its own, with only the declarations and the repository: the service of the screen uses `Saves`, and `Saves` uses `Choices`.
+- What implements `Choices` is a component of its own, with only the declarations and the repository: the service of the screen uses `Crud`, and `Crud` uses `Choices`.
 
 ## Saving a list
 
@@ -112,7 +112,7 @@ Through the frame for whole tables ([ADR 0035](decisions/0035-one-way-to-save.md
 
 1. Lock the rows of the list, then **read the list again**. Only the second query sees what another administrator added while this one waited.
 2. Check every row against that, and answer all that is wrong, with the row in the name.
-3. `saves.saveTable` writes the added and changed rows, then deletes. `ChoiceSave` has no `RecordFields`, so choices take no rules.
+3. `crud.saveTable` writes the added and changed rows, then deletes. `ChoiceSave` has no `RecordFields`, so choices take no rules.
 
 A list without any row has nothing to lock. When two administrators add the same first code at once, the unique key refuses the second with the general 409 `conflict`.
 
@@ -284,7 +284,7 @@ A partner's own history shows the code of the group, not its name.
 - Also: 404 for a list whose program is not in the package (rule 9), a delete at the same time as a save of a partner, filter and paging of partners, and required and hidden as in `OptionsTest`, with the filter gone when hidden.
 - Two administrators who add the same code at once: the second gets `inUse` at its row.
 - The fixed list of the tests is `test-fixed` in `app/src/test/resources/choice-lists/test.yml`, a new directory, with its rows inserted by the test. Every backend test reads that file, so its field is the invented `testChoice` of `MDM_LOC_LCN`:
-  no location has it, so `Saves` never asks for it. Their settings then have `choices.testChoice` in tests. Its name stands in test messages for `en`, `vi` and `ja`, because every language needs the same keys.
+  no location has it, so `Crud` never asks for it. Their settings then have `choices.testChoice` in tests. Its name stands in test messages for `en`, `vi` and `ja`, because every language needs the same keys.
 - Existing tests that change: `SettingsTest` (order of the columns), `RolesTest` (the list of buttons, and 16 become 18), `RulesTest.aProgramSaysWhichFieldsItsRecordOffers`, and `settings.spec.ts` (headings).
 - Storybook: the screen, the partner form with an inactive group, and a list with old settings after a partner was saved with a new choice.
 
@@ -299,7 +299,7 @@ With the commit of the documents, because the hook already fails without it:
 Backend:
 
 - [x] 1. Declarations, table, `ChoiceSave`, the three calls, program, menu, rights, `api.md`, `schema.md`, and in ADR 0035, "State", that choices are deleted outside the frame (AC-1, 3, 6, 8, 9, 10)
-- [x] 2. `common/choices`, the check in `Saves`, `choices` in the settings (AC-2, 6)
+- [x] 2. `common/choices`, the check in `Crud`, `choices` in the settings (AC-2, 6)
 - [x] 3. `partnerGroup` in `master`: column, body, filter, option, `RecordFields`, `PartnerGroupUse`, and the label `fields.partnerGroup` in `programButtons.json` of the frontend in both languages, which the hook asks for (AC-2, 4, 5, 7)
 
 Frontend:

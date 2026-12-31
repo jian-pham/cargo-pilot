@@ -269,7 +269,7 @@ fields: { taxId: { optional: true }, country: { offers: country } }
 | `offers`: a kind of value | `field.country.initial` | A country or a time zone, or empty for none |
 
 - **One setting for required and hidden,** not two as first drafted: together they would make a form that nobody can save.
-- **Required is checked in `Saves`,** after the rules of the system administrator filled in. So it needs a record that declares its `RecordFields`. It counts at
+- **Required is checked in `Crud`,** after the rules of the system administrator filled in. So it needs a record that declares its `RecordFields`. It counts at
   every save, also of an older record. Users and offices are saved that way and declare none ([Logic](logic.md#not-in-this-version)), so nothing of theirs can be required.
 - **The form asks for a required field before it sends anything,** as for those of the product. So a rule that fills in helps only calls that do not come from the form.
 - **Hidden is only about the form and the details.** What a record holds is kept. The column of the list stays; each user hides it there.

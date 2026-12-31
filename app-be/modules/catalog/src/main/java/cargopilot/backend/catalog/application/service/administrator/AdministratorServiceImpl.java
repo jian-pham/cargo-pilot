@@ -19,7 +19,7 @@ import cargopilot.backend.catalog.domain.model.SystemRefreshToken;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.saving.TableChanges;
 import cargopilot.backend.common.signin.PasswordLinks;
 import cargopilot.backend.common.signin.SignIn;
@@ -41,16 +41,16 @@ class AdministratorServiceImpl implements AdministratorService {
     private final PasswordLinks links;
     private final AuditTrail audit;
     private final AdministratorMapper mapper;
-    private final Saves saves;
+    private final Crud crud;
 
     AdministratorServiceImpl(SystemAccountStore accounts, SignIn<SystemAccount, SystemRefreshToken> signIn, PasswordLinks links,
-            AuditTrail audit, AdministratorMapper mapper, Saves saves) {
+            AuditTrail audit, AdministratorMapper mapper, Crud crud) {
         this.accounts = accounts;
         this.signIn = signIn;
         this.links = links;
         this.audit = audit;
         this.mapper = mapper;
-        this.saves = saves;
+        this.crud = crud;
     }
 
     @Override
@@ -67,13 +67,13 @@ class AdministratorServiceImpl implements AdministratorService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public AdministratorCreated create(NewAdministrator request, String caller) {
         var steps = steps(caller, true);
-        return created(saves.create(steps, request), steps.links().getFirst());
+        return created(crud.create(steps, request), steps.links().getFirst());
     }
 
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public AdministratorResponse change(long id, AdministratorChange request, String caller) {
-        return mapper.toResponse(saves.change(steps(caller, true), id, request.version(),
+        return mapper.toResponse(crud.update(steps(caller, true), id, request.version(),
                 new ChangedAdministrator(id, request.displayName(), request.active(), request.version())));
     }
 
@@ -81,7 +81,7 @@ class AdministratorServiceImpl implements AdministratorService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public AdministratorsSaved save(AdministratorChanges body, String caller) {
         var steps = steps(caller, false);
-        var saved = saves.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
+        var saved = crud.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
         int added = body.added().size();
         return new AdministratorsSaved(IntStream.range(0, added).mapToObj(i -> created(saved.get(i), steps.links().get(i))).toList(),
                 saved.stream().skip(added).map(mapper::toResponse).toList());
@@ -118,7 +118,7 @@ class AdministratorServiceImpl implements AdministratorService {
         if (steps.hasActive()) {
             throw new IllegalStateException("an active administrator exists, and only they can add " + loginId);
         }
-        saves.create(steps, new NewAdministrator(loginId, loginId));
+        crud.create(steps, new NewAdministrator(loginId, loginId));
         return steps.links().getFirst();
     }
 

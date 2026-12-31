@@ -4,7 +4,7 @@ import cargopilot.backend.common.history.ChangeResponse;
 import cargopilot.backend.common.history.History;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.settings.CompanySettings;
 import cargopilot.backend.master.api.PartnerLookup;
 import cargopilot.backend.master.api.PartnerRef;
@@ -34,16 +34,16 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     private final TradePartnerMapper mapper;
     private final History history;
     private final CompanySettings settings;
-    private final Saves saves;
+    private final Crud crud;
     private final TradePartnerSave steps;
 
-    TradePartnerServiceImpl(TradePartnerStore partners, TradePartnerMapper mapper, History history, CompanySettings settings, Saves saves,
+    TradePartnerServiceImpl(TradePartnerStore partners, TradePartnerMapper mapper, History history, CompanySettings settings, Crud crud,
             TradePartnerSave steps) {
         this.partners = partners;
         this.mapper = mapper;
         this.history = history;
         this.settings = settings;
-        this.saves = saves;
+        this.crud = crud;
         this.steps = steps;
     }
 
@@ -66,13 +66,13 @@ class TradePartnerServiceImpl implements TradePartnerService, PartnerLookup {
     @Override
     @Transactional
     public PartnerResponse create(PartnerRequest body) {
-        return mapper.toResponse(saves.create(steps, body));
+        return mapper.toResponse(crud.create(steps, body));
     }
 
     @Override
     @Transactional
     public PartnerResponse update(long id, PartnerRequest body) {
-        return mapper.toResponse(saves.change(steps, id, body.version(), body));
+        return mapper.toResponse(crud.update(steps, id, body.version(), body));
     }
 
     @Override

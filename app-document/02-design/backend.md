@@ -61,8 +61,8 @@ flowchart LR
 | What the company set | `CompanySettings`, by the code of the screen and the name of the [setting](settings.md) | A constant, or a query |
 | Limits of a list | `PageLimits` | Numbers |
 | A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
-| Saving a business record | `Saves`, with a `{Record}Save` of the module that says what is special: see below | `repository.save` in a service |
-| Two people editing | `Saves` checks it. In a service that is not moved yet: `Problem.checkVersion(sent, stored)` | |
+| Saving a business record | `Crud`, with a `{Record}Save` of the module that says what is special: see below | `repository.save` in a service |
+| Two people editing | `Crud` checks it. In a service that is not moved yet: `Problem.checkVersion(sent, stored)` | |
 | Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language. A system administrator has no tenant, office or permissions | Reading them from the body |
 | A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
 | A time in a request | `Instant` in the DTO; it arrives as epoch milliseconds | Text |
@@ -86,7 +86,7 @@ flowchart LR
 
 ## Save a record
 
-Every business record goes through `Saves` ([ADR 0035](decisions/0035-one-way-to-save.md)). `LocationSave` is the example.
+Every business record goes through `Crud` ([ADR 0035](decisions/0035-one-way-to-save.md)). `LocationSave` is the example.
 
 1. A class `{Record}Save` in `application.service`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
 2. `create` and `change` copy and fill in, and refuse nothing. `calculate` works out what follows from that, after the rules filled in; it leaves alone what is still wrong. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
@@ -121,7 +121,7 @@ Only when no other home fits: the table in [ADR 0036](decisions/0036-logic-optio
 4. Texts under `logic.{name}`, `logic.{name}.help` and `logic.{name}.{CHOICE}` in every language. The help says for which records it counts.
 5. A test of each choice in that class.
 
-**For a record that is saved through `Saves`** ([ADR 0038](decisions/0038-options-act-everywhere.md)) the class of 2 is an `OptStep` with `before`, `check` and `after` (and `checkDelete` and `afterDelete` for deleting), listed in `options()` of the `{Record}Save`, and the
+**For a record that is saved through `Crud`** ([ADR 0038](decisions/0038-options-act-everywhere.md)) the class of 2 is an `OptStep` with `before`, `check` and `after` (and `checkDelete` and `afterDelete` for deleting), listed in `options()` of the `{Record}Save`, and the
 record of 3 is `KeepsChoices`. What the option changes on the screens is in the sheet of the frontend module, `opts.ts`; one that changes nothing else is made `.onScreen()` and has no class. `.in("MX", …)` gives a country another default.
 `PlaceStep` of the module `trial` is the example.
 

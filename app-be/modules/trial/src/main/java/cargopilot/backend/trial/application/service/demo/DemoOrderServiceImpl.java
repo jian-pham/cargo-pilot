@@ -4,7 +4,7 @@ import cargopilot.backend.common.logic.LogicOptionView;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
 import cargopilot.backend.common.persistence.BaseEntity;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.saving.TableChanges;
 import cargopilot.backend.common.tenancy.TenantContext;
 import cargopilot.backend.common.tenancy.port.TenantRegistry;
@@ -34,16 +34,17 @@ class DemoOrderServiceImpl implements DemoOrderService {
     private final DemoTaskStore tasks;
     private final DemoOrderMapper mapper;
     private final TenantRegistry companies;
-    private final Saves saves;
+
+    private final Crud crud;
     private final DemoOrderSave steps;
     private final DemoChoices choices;
 
-    DemoOrderServiceImpl(DemoOrderStore orders, DemoTaskStore tasks, DemoOrderMapper mapper, TenantRegistry companies, Saves saves, DemoOrderSave steps, DemoChoices choices) {
+    DemoOrderServiceImpl(DemoOrderStore orders, DemoTaskStore tasks, DemoOrderMapper mapper, TenantRegistry companies, Crud crud, DemoOrderSave steps, DemoChoices choices) {
         this.orders = orders;
         this.tasks = tasks;
         this.mapper = mapper;
         this.companies = companies;
-        this.saves = saves;
+        this.crud = crud;
         this.steps = steps;
         this.choices = choices;
     }
@@ -58,25 +59,25 @@ class DemoOrderServiceImpl implements DemoOrderService {
     @Override
     @Transactional
     public DemoOrderResponse create(DemoOrderRequest body) {
-        return answers(List.of(saves.create(steps, body))).getFirst();
+        return answers(List.of(crud.create(steps, body))).getFirst();
     }
 
     @Override
     @Transactional
     public DemoOrderResponse update(long id, DemoOrderRequest body) {
-        return answers(List.of(saves.change(steps, id, body.version(), body))).getFirst();
+        return answers(List.of(crud.update(steps, id, body.version(), body))).getFirst();
     }
 
     @Override
     @Transactional
     public void delete(long id, int version) {
-        saves.delete(steps, id, version);
+        crud.delete(steps, id, version);
     }
 
     @Override
     @Transactional
     public List<DemoOrderResponse> save(DemoOrderChanges body) {
-        return answers(saves.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
+        return answers(crud.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
     }
 
     @Override

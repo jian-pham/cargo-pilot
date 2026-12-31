@@ -3,7 +3,7 @@ package cargopilot.backend.platform.application.service.role;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.security.PackageCheck;
 import cargopilot.backend.common.settings.CompanySettings;
 import cargopilot.backend.common.web.RequestContext;
@@ -37,10 +37,10 @@ class RoleServiceImpl implements RoleService {
     private final PackageCheck packages;
     private final RoleMapper mapper;
     private final CompanySettings settings;
-    private final Saves saves;
+    private final Crud crud;
 
     RoleServiceImpl(RoleStore roles, AppUserStore users, Controls controls, RoleTable table, RightsService rights,
-            PackageCheck packages, RoleMapper mapper, CompanySettings settings, Saves saves) {
+            PackageCheck packages, RoleMapper mapper, CompanySettings settings, Crud crud) {
         this.roles = roles;
         this.users = users;
         this.controls = controls;
@@ -49,7 +49,7 @@ class RoleServiceImpl implements RoleService {
         this.packages = packages;
         this.mapper = mapper;
         this.settings = settings;
-        this.saves = saves;
+        this.crud = crud;
     }
 
     @Override
@@ -62,14 +62,14 @@ class RoleServiceImpl implements RoleService {
     @Transactional
     public RoleControlsResponse create(NewRole body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        return table.of(saves.create(steps(caller), body), caller);
+        return table.of(crud.create(steps(caller), body), caller);
     }
 
     @Override
     @Transactional
     public RoleResponse rename(long id, RoleChange body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        return mapper.toResponse(saves.change(steps(caller), id, body.version(), new RoleSave.Change(body.name(), null)));
+        return mapper.toResponse(crud.update(steps(caller), id, body.version(), new RoleSave.Change(body.name(), null)));
     }
 
     @Override
@@ -78,7 +78,7 @@ class RoleServiceImpl implements RoleService {
         packages.requireSaving(caller.tenant());
         var steps = steps(caller);
         // The call names no version: a role goes as it is now.
-        saves.delete(steps, id, steps.find(id).getVersion());
+        crud.delete(steps, id, steps.find(id).getVersion());
     }
 
     @Override
@@ -90,7 +90,7 @@ class RoleServiceImpl implements RoleService {
     @Transactional
     public RoleControlsResponse changeControls(long id, RoleControlsChange body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        return table.of(saves.change(steps(caller), id, body.version(), new RoleSave.Change(null, body.controls())), caller);
+        return table.of(crud.update(steps(caller), id, body.version(), new RoleSave.Change(null, body.controls())), caller);
     }
 
     private RoleSave steps(RequestContext caller) {

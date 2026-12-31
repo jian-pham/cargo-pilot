@@ -2,7 +2,7 @@ package cargopilot.backend.trial.application.service.demo;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.saving.OptStep;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.saving.Saving;
 import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
@@ -12,11 +12,11 @@ import org.springframework.stereotype.Component;
 /** demo.notify: a new order makes a task for the accountant, a second record in the same transaction. */
 @Component
 class NotifyStep implements OptStep<DemoOrder, DemoSwitch> {
-    private final Saves saves;
+    private final Crud crud;
     private final DemoTaskSave steps;
 
-    NotifyStep(Saves saves, DemoTaskSave steps) {
-        this.saves = saves;
+    NotifyStep(Crud crud, DemoTaskSave steps) {
+        this.crud = crud;
         this.steps = steps;
     }
 
@@ -28,7 +28,7 @@ class NotifyStep implements OptStep<DemoOrder, DemoSwitch> {
     @Override
     public void after(DemoSwitch choice, Saving<DemoOrder> saving) {
         if (choice == DemoSwitch.ON && saving.added()) {
-            saves.create(steps, saving.record());
+            crud.create(steps, saving.record());
         }
     }
 }

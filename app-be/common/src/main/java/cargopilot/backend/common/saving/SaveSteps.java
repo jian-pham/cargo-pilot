@@ -7,7 +7,7 @@ import cargopilot.backend.common.rules.RecordFields;
 import java.util.List;
 
 /**
- * What is special about saving one kind of record. {@link Saves} calls the steps, always in this order (ADR 0035).
+ * What is special about saving one kind of record. {@link Crud} calls the steps, always in this order (ADR 0035).
  *
  * @param <N> what is sent for a new record
  * @param <C> what is sent to change one

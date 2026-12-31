@@ -5,7 +5,7 @@ import cargopilot.backend.common.history.ChangeResponse;
 import cargopilot.backend.common.history.History;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.security.PackageCheck;
 import cargopilot.backend.common.settings.CompanySettings;
 import cargopilot.backend.common.signin.SignIn;
@@ -51,11 +51,11 @@ class UserServiceImpl implements UserService {
     private final UserMapper mapper;
     private final History history;
     private final CompanySettings settings;
-    private final Saves saves;
+    private final Crud crud;
 
     UserServiceImpl(AppUserStore users, RoleStore roles, OfficeStore offices, SignIn<AppUser, RefreshToken> signIn, UserLinks links,
             RightsService rights, PackageCheck packages, TenantPackages subscriptions, UserMapper mapper, History history,
-            CompanySettings settings, Saves saves) {
+            CompanySettings settings, Crud crud) {
         this.users = users;
         this.roles = roles;
         this.offices = offices;
@@ -67,7 +67,7 @@ class UserServiceImpl implements UserService {
         this.mapper = mapper;
         this.history = history;
         this.settings = settings;
-        this.saves = saves;
+        this.crud = crud;
     }
 
     @Override
@@ -98,7 +98,7 @@ class UserServiceImpl implements UserService {
         packages.requireSaving(caller.tenant());
         oneAtATime();
         var steps = steps(caller);
-        var user = saves.create(steps, body);
+        var user = crud.create(steps, body);
         return new UserCreated(answer(user), steps.link().link(), steps.link().expiresAt());
     }
 
@@ -112,7 +112,7 @@ class UserServiceImpl implements UserService {
         if (!stops) {
             packages.requireSaving(caller.tenant());
         }
-        return answer(saves.change(steps(caller), id, body.version(), body));
+        return answer(crud.update(steps(caller), id, body.version(), body));
     }
 
     /** Asks nothing about the subscription: a password can be changed also after its end. */

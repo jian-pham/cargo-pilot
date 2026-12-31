@@ -17,11 +17,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * leave a step out. The rules of the system administrator fill in and check after the source, and never write. The service opens the transaction, because the catalog has another database than the companies.
  */
 @Component
-public class Saves {
+public class Crud {
     private final SaveChecks checks;
     private final OptSteps options;
 
-    Saves(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic) {
+    Crud(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic) {
         this.options = new OptSteps(logic);
         this.checks = new SaveChecks(source, settings, choices, accepted, options);
     }
@@ -32,7 +32,7 @@ public class Saves {
     }
 
     /** @param version of the record that the user saw */
-    public <C, E extends BaseEntity> E change(SaveSteps<?, C, E> steps, long id, int version, C body) {
+    public <C, E extends BaseEntity> E update(SaveSteps<?, C, E> steps, long id, int version, C body) {
         requireTransaction(steps);
         E record = steps.find(id);
         Problem.checkVersion(version, record.getVersion());

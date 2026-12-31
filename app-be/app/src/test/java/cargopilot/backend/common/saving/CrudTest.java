@@ -22,9 +22,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The frame of every save (ADR 0035), with steps of its own on a real table. */
-class SavesTest extends RunningApplication {
+class CrudTest extends RunningApplication {
     @Autowired
-    Saves saves;
+    Crud crud;
 
     @Autowired
     TradePartnerStore partners;
@@ -132,7 +132,7 @@ class SavesTest extends RunningApplication {
 
     private void delete(Steps steps, TradePartner partner, int version) {
         inTransaction(() -> {
-            saves.delete(steps, partner.getId(), version);
+            crud.delete(steps, partner.getId(), version);
             return null;
         });
     }
@@ -148,10 +148,10 @@ class SavesTest extends RunningApplication {
     @Test
     void theStepsRunInTheirOrder() {
         var steps = new Steps();
-        var made = inTransaction(() -> saves.create(steps, "SAVE-ORDER"));
+        var made = inTransaction(() -> crud.create(steps, "SAVE-ORDER"));
         assertThat(steps.ran).containsExactly("create", "calculate", "check new", "lines, id true", "after");
         steps.ran.clear();
-        var changed = inTransaction(() -> saves.change(steps, made.getId(), 0, "Renamed"));
+        var changed = inTransaction(() -> crud.update(steps, made.getId(), 0, "Renamed"));
         assertThat(steps.ran).containsExactly("change", "calculate", "check stored", "lines, id true", "after");
         assertThat(changed.getVersion()).isEqualTo(1);
         assertThat(names("SAVE-ORDER")).containsExactly("Renamed");
@@ -160,13 +160,13 @@ class SavesTest extends RunningApplication {
     @Test
     void aCheckNamesEverythingThatIsWrongAndNothingIsSaved() {
         var steps = new Steps();
-        var made = inTransaction(() -> saves.create(steps, "SAVE-CHECK"));
+        var made = inTransaction(() -> crud.create(steps, "SAVE-CHECK"));
         steps.ran.clear();
         steps.check = saving -> {
             saving.wrong("name", FieldError.INVALID);
             saving.wrong("taxId", FieldError.MISSING);
         };
-        assertThatThrownBy(() -> inTransaction(() -> saves.change(steps, made.getId(), 0, "Wrong"))).isInstanceOf(Problem.class)
+        assertThatThrownBy(() -> inTransaction(() -> crud.update(steps, made.getId(), 0, "Wrong"))).isInstanceOf(Problem.class)
                 .hasMessageContaining("name invalid").hasMessageContaining("taxId NotNull");
         assertThat(steps.ran).containsExactly("change", "calculate", "check stored");
         assertThat(names("SAVE-CHECK")).containsExactly("SAVE-CHECK");
@@ -177,28 +177,28 @@ class SavesTest extends RunningApplication {
     void aWarningOfTheSourceSavesNothingUntilItIsAccepted() {
         var steps = new Steps();
         steps.check = saving -> saving.warn("name", FieldError.INVALID);
-        assertThatThrownBy(() -> inTransaction(() -> saves.create(steps, "SAVE-WARN"))).isInstanceOf(Problem.class).hasMessageContaining("1 warnings");
+        assertThatThrownBy(() -> inTransaction(() -> crud.create(steps, "SAVE-WARN"))).isInstanceOf(Problem.class).hasMessageContaining("1 warnings");
         assertThat(names("SAVE-WARN")).isEmpty();
         steps.check = saving -> {
             saving.warn("name", FieldError.INVALID);
             saving.wrong("taxId", FieldError.MISSING);
         };
-        assertThatThrownBy(() -> inTransaction(() -> saves.create(steps, "SAVE-WARN"))).hasMessageContaining("taxId NotNull");
+        assertThatThrownBy(() -> inTransaction(() -> crud.create(steps, "SAVE-WARN"))).hasMessageContaining("taxId NotNull");
     }
 
     @Test
     void anOldVersionStopsBeforeAnythingIsChanged() {
         var steps = new Steps();
-        var made = inTransaction(() -> saves.create(steps, "SAVE-STALE"));
+        var made = inTransaction(() -> crud.create(steps, "SAVE-STALE"));
         steps.ran.clear();
-        assertThatThrownBy(() -> inTransaction(() -> saves.change(steps, made.getId(), 7, "Late"))).isInstanceOf(Problem.class);
+        assertThatThrownBy(() -> inTransaction(() -> crud.update(steps, made.getId(), 7, "Late"))).isInstanceOf(Problem.class);
         assertThat(steps.ran).isEmpty();
     }
 
     @Test
     void oneRecordIsDeletedWithItsStepsAndItsOptions() {
         var steps = new Steps();
-        var made = inTransaction(() -> saves.create(steps, "SAVE-GONE"));
+        var made = inTransaction(() -> crud.create(steps, "SAVE-GONE"));
         steps.ran.clear();
         delete(steps, made, 0);
         assertThat(steps.option.ran).containsExactly("check delete", "option check delete USUAL", "after delete, left 0", "option after delete USUAL");
@@ -210,7 +210,7 @@ class SavesTest extends RunningApplication {
     @Test
     void anOptionOrAnOldVersionKeepsARecordFromBeingDeleted() {
         var steps = new Steps();
-        var made = inTransaction(() -> saves.create(steps, "SAVE-STAYS"));
+        var made = inTransaction(() -> crud.create(steps, "SAVE-STAYS"));
         assertThatThrownBy(() -> delete(steps, made, 7)).isInstanceOf(Problem.class);
         assertThat(steps.option.ran).isEmpty();
         steps.option.check = saving -> saving.wrong("name", FieldError.IN_USE);
@@ -231,7 +231,7 @@ class SavesTest extends RunningApplication {
         steps.after = saving -> {
             throw new IllegalStateException("on purpose");
         };
-        assertThatThrownBy(() -> inTransaction(() -> saves.create(steps, "SAVE-AFTER"))).hasMessage("on purpose");
+        assertThatThrownBy(() -> inTransaction(() -> crud.create(steps, "SAVE-AFTER"))).hasMessage("on purpose");
         assertThat(names("SAVE-AFTER")).isEmpty();
     }
 
@@ -239,17 +239,17 @@ class SavesTest extends RunningApplication {
     void theRecordCannotBeChangedAfterItWasChecked() {
         var steps = new Steps();
         steps.after = saving -> saving.record().setName("Unchecked");
-        assertThatThrownBy(() -> inTransaction(() -> saves.create(steps, "SAVE-AGAIN"))).hasMessageContaining("after it was checked");
+        assertThatThrownBy(() -> inTransaction(() -> crud.create(steps, "SAVE-AGAIN"))).hasMessageContaining("after it was checked");
         assertThat(names("SAVE-AGAIN")).isEmpty();
     }
 
     @Test
     void aSaveNeedsATransactionThatWrites() {
         var steps = new Steps();
-        assertThatThrownBy(() -> TenantContext.call("acme", () -> saves.create(steps, "SAVE-NONE"))).hasMessageContaining("@Transactional");
+        assertThatThrownBy(() -> TenantContext.call("acme", () -> crud.create(steps, "SAVE-NONE"))).hasMessageContaining("@Transactional");
         var reading = new TransactionTemplate(transactions);
         reading.setReadOnly(true);
-        assertThatThrownBy(() -> TenantContext.call("acme", () -> reading.execute(status -> saves.create(steps, "SAVE-NONE"))))
+        assertThatThrownBy(() -> TenantContext.call("acme", () -> reading.execute(status -> crud.create(steps, "SAVE-NONE"))))
                 .hasMessageContaining("@Transactional");
         assertThat(steps.ran).isEmpty();
     }

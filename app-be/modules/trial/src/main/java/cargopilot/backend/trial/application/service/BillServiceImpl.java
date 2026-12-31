@@ -4,7 +4,7 @@ import cargopilot.backend.common.history.ChangeResponse;
 import cargopilot.backend.common.history.History;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.master.api.PartnerLookup;
 import cargopilot.backend.trial.application.dto.BillRequest;
 import cargopilot.backend.trial.application.dto.BillResponse;
@@ -25,15 +25,15 @@ class BillServiceImpl implements BillService {
     private final BillStore bills;
     private final PartnerLookup partners;
     private final History history;
-    private final Saves saves;
+    private final Crud crud;
     private final BillSave steps;
     private final BillAnswers answers;
 
-    BillServiceImpl(BillStore bills, PartnerLookup partners, History history, Saves saves, BillSave steps, BillAnswers answers) {
+    BillServiceImpl(BillStore bills, PartnerLookup partners, History history, Crud crud, BillSave steps, BillAnswers answers) {
         this.bills = bills;
         this.partners = partners;
         this.history = history;
-        this.saves = saves;
+        this.crud = crud;
         this.steps = steps;
         this.answers = answers;
     }
@@ -68,12 +68,12 @@ class BillServiceImpl implements BillService {
     @Override
     @Transactional
     public BillResponse create(BillRequest body) {
-        return answers.one(saves.create(steps, body));
+        return answers.one(crud.create(steps, body));
     }
 
     @Override
     @Transactional
     public BillResponse update(long id, BillRequest body) {
-        return answers.one(saves.change(steps, id, body.version(), body));
+        return answers.one(crud.update(steps, id, body.version(), body));
     }
 }

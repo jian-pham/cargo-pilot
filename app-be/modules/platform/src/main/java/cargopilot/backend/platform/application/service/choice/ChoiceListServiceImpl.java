@@ -3,7 +3,7 @@ package cargopilot.backend.platform.application.service.choice;
 import cargopilot.backend.common.choices.ChoiceUse;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.i18n.Languages;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.saving.TableChanges;
 import cargopilot.backend.common.security.PackageCheck;
 import cargopilot.backend.common.web.RequestContext;
@@ -34,19 +34,19 @@ class ChoiceListServiceImpl implements ChoiceListService {
     private final ChoiceListDeclarations declared;
     private final ChoiceStore choices;
     private final Languages languages;
-    private final Saves saves;
+    private final Crud crud;
     private final Map<String, List<ChoiceUse>> uses;
     private final PackageCheck packages;
     private final CompanyMenu menu;
     private final MessageSource texts;
     private final ChoiceMapper mapper;
 
-    ChoiceListServiceImpl(ChoiceListDeclarations declared, ChoiceStore choices, Languages languages, Saves saves, List<ChoiceUse> uses,
+    ChoiceListServiceImpl(ChoiceListDeclarations declared, ChoiceStore choices, Languages languages, Crud crud, List<ChoiceUse> uses,
             PackageCheck packages, CompanyMenu menu, MessageSource texts, ChoiceMapper mapper) {
         this.declared = declared;
         this.choices = choices;
         this.languages = languages;
-        this.saves = saves;
+        this.crud = crud;
         this.uses = uses.stream().collect(Collectors.groupingBy(ChoiceUse::list));
         this.packages = packages;
         this.menu = menu;
@@ -84,7 +84,7 @@ class ChoiceListServiceImpl implements ChoiceListService {
         choices.lock(list);
         // Asked again, because only now is there what another administrator added while this one waited.
         var steps = new ChoiceSave(choices, languages, uses.getOrDefault(list, List.of()), list, kind, choices.findInOrder(List.of(list)));
-        return saves.saveTable(steps, new TableChanges<>(body.added(), body.changed(), body.deleted())).stream().map(mapper::toResponse).toList();
+        return crud.saveTable(steps, new TableChanges<>(body.added(), body.changed(), body.deleted())).stream().map(mapper::toResponse).toList();
     }
 
     /** Rule 9: one screen that the company can use is enough. */

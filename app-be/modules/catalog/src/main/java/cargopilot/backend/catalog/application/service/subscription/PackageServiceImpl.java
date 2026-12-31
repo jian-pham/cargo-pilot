@@ -17,7 +17,7 @@ import cargopilot.backend.catalog.domain.model.SubscriptionPackage;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Saves;
+import cargopilot.backend.common.saving.Crud;
 import cargopilot.backend.common.saving.TableChanges;
 import java.util.List;
 import java.util.Set;
@@ -39,17 +39,17 @@ class PackageServiceImpl implements PackageService {
     private final AuditTrail audit;
     private final PackageMapper mapper;
     private final CatalogReload reload;
-    private final Saves saves;
+    private final Crud crud;
 
     PackageServiceImpl(SubscriptionPackageStore packages, SoldProgramStore programs, SubscriptionsToday today, AuditTrail audit,
-            PackageMapper mapper, CatalogReload reload, Saves saves) {
+            PackageMapper mapper, CatalogReload reload, Crud crud) {
         this.packages = packages;
         this.programs = programs;
         this.today = today;
         this.audit = audit;
         this.mapper = mapper;
         this.reload = reload;
-        this.saves = saves;
+        this.crud = crud;
     }
 
     @Override
@@ -67,13 +67,13 @@ class PackageServiceImpl implements PackageService {
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public PackageResponse create(NewPackage body) {
-        return answer(saves.create(steps(Stream.of(body.programs())), body));
+        return answer(crud.create(steps(Stream.of(body.programs())), body));
     }
 
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public PackageResponse update(long id, PackageChange body) {
-        var changed = saves.change(steps(Stream.of(body.programs())), id, body.version(),
+        var changed = crud.update(steps(Stream.of(body.programs())), id, body.version(),
                 new ChangedPackage(id, body.name(), body.maxUsers(), body.programs(), body.version()));
         reload.loadAfterCommit();
         return answer(changed);
@@ -83,7 +83,7 @@ class PackageServiceImpl implements PackageService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public List<PackageResponse> save(PackageChanges body) {
         var steps = steps(Stream.concat(body.added().stream().map(NewPackage::programs), body.changed().stream().map(ChangedPackage::programs)));
-        var saved = saves.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
+        var saved = crud.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
         // Once for all rows. A new package is in no subscription yet.
         if (!body.changed().isEmpty()) {
             reload.loadAfterCommit();

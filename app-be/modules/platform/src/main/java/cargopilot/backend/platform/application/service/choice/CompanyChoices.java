@@ -6,7 +6,7 @@ import cargopilot.backend.platform.domain.model.ChoiceListDeclarations;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Apart from the service of the screen: that one saves with Saves, and Saves asks here. */
+/** Apart from the service of the screen: that one saves with Crud, and Crud asks here. */
 @Component
 class CompanyChoices implements Choices {
     private final ChoiceListDeclarations declared;

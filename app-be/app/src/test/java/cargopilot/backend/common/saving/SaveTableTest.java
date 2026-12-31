@@ -42,7 +42,7 @@ class SaveTableTest extends RunningApplication {
     CompanyLogic logic;
 
     @Autowired
-    Saves saves;
+    Crud crud;
 
     @Autowired
     AcceptedWarnings accepted;
@@ -159,7 +159,7 @@ class SaveTableTest extends RunningApplication {
     }
 
     private Row stored(String code, String name) {
-        long id = inTransaction(() -> saves.create(new Steps(), code)).getId();
+        long id = inTransaction(() -> crud.create(new Steps(), code)).getId();
         TenantContext.call("acme", () -> jdbc.sql("update master.trade_partner set name = ? where id = ?").params(name, id).update());
         return new Row(id, name, 0);
     }
@@ -170,7 +170,7 @@ class SaveTableTest extends RunningApplication {
     }
 
     private void refused(Steps steps, TableChanges<String, Row> sent, String message) {
-        assertThatThrownBy(() -> inTransaction(() -> saves.saveTable(steps, sent))).isInstanceOf(Problem.class).hasMessage(message);
+        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(steps, sent))).isInstanceOf(Problem.class).hasMessage(message);
         assertThat(steps.ran).noneMatch(step -> step.startsWith("lines") || step.startsWith("after"));
     }
 
@@ -183,7 +183,7 @@ class SaveTableTest extends RunningApplication {
         var changed = stored("TBL-A1", "One");
         var deleted = stored("TBL-A2", "Two");
         var steps = new Steps();
-        var saved = inTransaction(() -> saves.saveTable(steps, new TableChanges<>(List.of("TBL-A3", "TBL-A4"), List.of(to(changed, "Other")), List.of(deleted))));
+        var saved = inTransaction(() -> crud.saveTable(steps, new TableChanges<>(List.of("TBL-A3", "TBL-A4"), List.of(to(changed, "Other")), List.of(deleted))));
         assertThat(steps.ran).containsExactly("create TBL-A3", "create TBL-A4", "change TBL-A1", "check TBL-A3", "check TBL-A4", "check TBL-A1", "check delete TBL-A2",
                 "check table", "lines TBL-A3", "lines TBL-A4", "lines TBL-A1", "after TBL-A3, was null", "after TBL-A4, was null", "after TBL-A1, was One",
                 "after delete TBL-A2");
@@ -242,7 +242,7 @@ class SaveTableTest extends RunningApplication {
         var two = stored("TBL-C2", "Two");
         var late = new Row(one.id(), "Late", 7);
         var gone = new Row(two.id(), "x", 7);
-        assertThatThrownBy(() -> inTransaction(() -> saves.saveTable(new Steps(), new TableChanges<>(List.of("TBL-C3"), List.of(late), List.of(gone)))))
+        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(new Steps(), new TableChanges<>(List.of("TBL-C3"), List.of(late), List.of(gone)))))
                 .isInstanceOf(Problem.class).hasMessage("2 of the records were changed by someone else");
         refused(new Steps(), new TableChanges<>(List.of("TAKEN"), List.of(late), List.of(gone)), "added[0].code inUse");
         assertThat(kept("TBL-C")).containsExactly("TBL-C1 One", "TBL-C2 Two");
@@ -254,14 +254,14 @@ class SaveTableTest extends RunningApplication {
         var steps = new Steps();
         // Not even by the step of another row.
         steps.after = saving -> partners.findById(first.id()).orElseThrow().setName("Unchecked");
-        assertThatThrownBy(() -> inTransaction(() -> saves.saveTable(steps, new TableChanges<>(List.of("TBL-D2"), List.of(to(first, "Fine"))))))
+        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(steps, new TableChanges<>(List.of("TBL-D2"), List.of(to(first, "Fine"))))))
                 .hasMessageContaining("after it was checked");
         assertThat(kept("TBL-D")).containsExactly("TBL-D1 One");
     }
 
     @Test
     void anEmptyTableSavesNothing() {
-        assertThat(inTransaction(() -> saves.saveTable(new Steps(), new TableChanges<>(List.of(), List.of())))).isEmpty();
+        assertThat(inTransaction(() -> crud.saveTable(new Steps(), new TableChanges<>(List.of(), List.of())))).isEmpty();
     }
 
     /** No table has fields for rules yet. */
@@ -294,7 +294,7 @@ class SaveTableTest extends RunningApplication {
         return new Rule(id, "x", RuleState.ON, null, List.of(new Condition("name", Comparison.IS, List.of(name))), action, field, value, "x", null);
     }
 
-    private Saves with(List<Rule> rules, String required) {
+    private Crud with(List<Rule> rules, String required) {
         var settings = new CompanySettings() {
             @Override
             public int number(String screen, String name) {
@@ -317,6 +317,6 @@ class SaveTableTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        return new Saves(program -> rules, settings, choices, accepted, logic);
+        return new Crud(program -> rules, settings, choices, accepted, logic);
     }
 }
