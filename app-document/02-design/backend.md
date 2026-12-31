@@ -11,7 +11,7 @@ Where things are in a module, and how to add to one. Reasons are in the [decisio
 
 ```text
 modules/master/src/main/
-  java/dev/cargopilot/master/
+  java/cargopilot/backend/master/
     api/                  what other modules may use: PartnerLookup, PartnerRef
     domain/
       model/              JPA entities, each extends BaseEntity, and enums and constants

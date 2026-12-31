@@ -1,8 +1,0 @@
-package dev.cargopilot.common.saving;
-
-/** A row of {@link TableChanges} that changes or deletes a record. {@code version} is the one that the user saw. */
-public interface StoredRow {
-    Long id();
-
-    int version();
-}

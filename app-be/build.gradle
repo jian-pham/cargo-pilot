@@ -5,7 +5,7 @@ plugins {
 subprojects {
     apply plugin: 'java-library'
 
-    group = 'dev.cargopilot'
+    group = 'cargopilot.backend'
     version = '0.1.0'
 
     java {

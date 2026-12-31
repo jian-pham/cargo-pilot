@@ -1,1 +1,1 @@
-org.springframework.boot.diagnostics.FailureAnalyzer=dev.cargopilot.catalog.adapter.out.persistence.CatalogFailureAnalyzer
+org.springframework.boot.diagnostics.FailureAnalyzer=cargopilot.backend.catalog.adapter.out.persistence.CatalogFailureAnalyzer
