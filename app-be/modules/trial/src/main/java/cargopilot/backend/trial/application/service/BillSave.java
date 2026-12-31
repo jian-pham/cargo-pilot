@@ -1,6 +1,7 @@
 package cargopilot.backend.trial.application.service;
 
 import cargopilot.backend.common.rules.RecordFields;
+import cargopilot.backend.common.saving.OptStep;
 import cargopilot.backend.common.saving.SaveSteps;
 import cargopilot.backend.common.saving.Saving;
 import cargopilot.backend.common.tenancy.TenantContext;
@@ -11,6 +12,7 @@ import cargopilot.backend.trial.application.port.out.BillStore;
 import cargopilot.backend.trial.domain.model.Amounts;
 import cargopilot.backend.trial.domain.model.Bill;
 import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,14 +27,16 @@ class BillSave implements SaveSteps<BillRequest, BillRequest, Bill> {
     private final VatCalculation vat;
     private final RateDate rateDate;
     private final BillCheck check;
+    private final List<OptStep<Bill, ?>> options;
 
-    BillSave(BillStore repository, BillMapper mapper, TenantRegistry companies, VatCalculation vat, RateDate rateDate, BillCheck check) {
+    BillSave(BillStore repository, BillMapper mapper, TenantRegistry companies, VatCalculation vat, RateDate rateDate, BillCheck check, BillCreditStep credit) {
         this.repository = repository;
         this.mapper = mapper;
         this.companies = companies;
         this.vat = vat;
         this.rateDate = rateDate;
         this.check = check;
+        this.options = List.of(credit);
     }
 
     @Override
@@ -52,7 +56,7 @@ class BillSave implements SaveSteps<BillRequest, BillRequest, Bill> {
 
     @Override
     public Object remember(Bill bill) {
-        return CreditCheck.Owed.of(bill);
+        return BillCreditStep.Owed.of(bill);
     }
 
     /** It keeps the choices of today, also when the company chooses otherwise later. */
@@ -85,5 +89,10 @@ class BillSave implements SaveSteps<BillRequest, BillRequest, Bill> {
     @Override
     public void check(Saving<Bill> saving) {
         check.check(saving);
+    }
+
+    @Override
+    public List<OptStep<Bill, ?>> options() {
+        return options;
     }
 }

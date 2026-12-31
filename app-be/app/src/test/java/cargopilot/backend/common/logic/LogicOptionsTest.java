@@ -83,6 +83,20 @@ class LogicOptionsTest extends RunningApplication {
         }
     }
 
+    private enum Way { SLOW, FAST }
+
+    @Test
+    void anOptionIsKeptUnlessItFollowsTodayOrOnlyChangesScreens() {
+        var option = LogicOption.choice("x", Way.SLOW, "ACC_OPR_TRL");
+        assertThat(option.isKept()).isTrue();
+        assertThat(option.onScreen().isKept()).isFalse();
+        var today = option.asOfToday().in("MX", Way.FAST);
+        assertThat(today.isKept()).isFalse();
+        assertThat(today.isScreenOnly()).isFalse();
+        assertThat(today.initialIn("MX")).isEqualTo(Way.FAST);
+        assertThat(today.programs()).isEqualTo(option.programs());
+    }
+
     @Test
     void twoOptionsCannotHaveOneName() {
         var one = new ModuleLogic(List.of(LogicOption.number("same", "0", "0", "1")));

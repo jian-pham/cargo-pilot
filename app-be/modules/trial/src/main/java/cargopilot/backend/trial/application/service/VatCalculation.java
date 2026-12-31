@@ -1,5 +1,6 @@
 package cargopilot.backend.trial.application.service;
 
+import cargopilot.backend.common.logic.OptionLogic;
 import cargopilot.backend.common.logic.port.CompanyLogic;
 import cargopilot.backend.trial.domain.model.Amounts;
 import cargopilot.backend.trial.domain.model.BillLine;
@@ -11,10 +12,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
-import org.springframework.stereotype.Component;
 
 /** How VAT gets into a bill. The only class that knows the choices of a company about it. */
-@Component
+@OptionLogic
 class VatCalculation {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 

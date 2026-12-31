@@ -47,12 +47,15 @@ or names another access than the `access-rules` files.
 | GET | `/api/trial-bills/{id}/history` | `trial-bill:read` | `?page=0` | 200, one page of `Change` | 404 `notFound` |
 | POST | `/api/trial-bills` | `trial-bill:write` | `{number, customerId, billDate, departureDate, currency, rate, vat, lines, version}`, amounts as text | 201 `TrialBill` | 400 `validation`, 409 `conflict`, `warningsToAccept` |
 | PUT | `/api/trial-bills/{id}` | `trial-bill:write` | The same | 200 `TrialBill`, calculated the way it was made | The same, and 404 `notFound`, 409 `staleVersion` |
-| GET | `/api/demo-orders` | `demo-grid:read` | `?q=&page=0&size=50` | 200, one page of `DemoOrder`, the newest first. [Only to try options](option-effects.md#the-demo) | |
+| GET | `/api/demo-orders` | `demo-grid:read` | `?q=&page=0&size=50` | 200, one page of `DemoOrder`, the newest first, each with its `state` and `invoiceNumber`. [Only to try options](option-effects.md#the-demo) | |
 | GET | `/api/demo-orders/options` | `demo-form:read`, `demo-lines:read`, `demo-grid:read` | | 200 `[LogicOption]`, those of the demo | |
-| POST | `/api/demo-orders` | `demo-form:write`, `demo-lines:write` | `{number, customer, city, port, taxNumber, currency, rate, note, lines, tried, version}`, amounts as text. `tried` takes the place of what the company chose, only here | 201 `DemoOrder` | 400 `validation`, 409 `warnings` |
+| POST | `/api/demo-orders` | `demo-form:write`, `demo-lines:write` | `{number, customer, city, port, taxNumber, currency, rate, note, lines, tried, version}`, amounts as text. `tried` takes the place of what the company chose, only here | 201 `DemoOrder` | 400 `validation`, 409 `warningsToAccept` |
 | POST | `/api/demo-orders/changes` | `demo-grid:write` | `{changed: [{id, …}]}`, all or nothing | 200 `[DemoOrder]` | The same, and 409 `staleVersion` |
-| PUT | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | As a new one | 200 `DemoOrder`, saved with the choices it was made with | The same, and 404 `notFound` |
-| DELETE | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | `?version=0` | 204, its tasks go too | 400 `validation`, 404 `notFound`, 409 `staleVersion` |
+| PUT | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | As a new one | 200 `DemoOrder`, saved with the choices it was made with | The same, and 404 `notFound`. 400 at `state` (`wrongState`) when it is issued or cancelled, in a table too |
+| POST | `/api/demo-orders/{id}/confirm` | `demo-form:confirm-order`, `demo-lines:confirm-order` | `?version=0`, no body | 200 `DemoOrder`, CONFIRMED, from DRAFT. The credit limit is looked at again | 400 `validation` at `state` (`wrongState`) or above the limit, 409 `warningsToAccept`, `staleVersion`, 404 `notFound` |
+| POST | `/api/demo-orders/{id}/issue` | `demo-form:issue-order`, `demo-lines:issue-order` | `?version=0`, no body | 200 `DemoOrder`, ISSUED, from CONFIRMED, with its `invoiceNumber`. It cannot be changed or deleted any more | 400 `validation` at `state` (`wrongState`), 409 `staleVersion`, 404 `notFound` |
+| POST | `/api/demo-orders/{id}/cancel` | `demo-form:cancel-order`, `demo-lines:cancel-order` | `?version=0`, no body | 200 `DemoOrder`, CANCELLED, from any other state. It stays, and nothing can be done with it | The same |
+| DELETE | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | `?version=0` | 204, its tasks go too | 400 `validation`, also when it is issued or cancelled, 404 `notFound`, 409 `staleVersion` |
 | PUT | `/api/options/{place}/{name}` | `option:write` | `{value, locked}`. `place` is `block:list`, or the code of a screen that differs. `name` can be `columns` or `label.{field}` too. `locked` only for `columns`; missing means false | 204, in force from the next request | 400 `validation` at `value`, `value[1].name`, `.width`, `.hidden` or `locked`, 403 `subscriptionReadOnly`, 404 `notFound` |
 | DELETE | `/api/options/{place}/{name}` | `option:write` | | 204, the place follows the one before it again. With `columns` the lock goes too | 403 `subscriptionReadOnly`, 404 `notFound` |
 | GET | `/api/options/file` | `option:read` | | 200 `OptionFile` | |
@@ -243,7 +246,7 @@ The history of one record always has 50.
 
 ## Saving twice
 
-Every `POST` that creates a record or saves a table needs the header `Idempotency-Key`, a new UUID for each save. The same key with the same body gets the first answer
+Every `POST` that creates a record, saves a table, or confirms, issues or cancels an order needs the header `Idempotency-Key`, a new UUID for each save. The same key with the same body gets the first answer
 again for 24 hours, and nothing runs twice ([ADR 0023](decisions/0023-saving-twice.md)). These calls have `@Once` in their controller.
 
 ## General refusals

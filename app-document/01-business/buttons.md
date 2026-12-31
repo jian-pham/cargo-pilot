@@ -83,7 +83,8 @@ administrator of a company for its own.
 
 - A button always needs a label. The approved text let an icon with a description do instead.
 - In the menu of a row the buttons of a group stand one after the other: that menu has no menu inside it.
-- The one function that a page declares so far is "New password link" of Users. "Open a program" works on Users, Offices, Partners and Locations. Every other
+- The functions that pages declare so far are "New password link" of Users, and "Confirm", "Issue" and "Cancel" on the two forms of the
+  [option demo](../02-design/option-effects.md#actions-of-the-demo). "Open a program" works on Users, Offices, Partners and Locations. Every other
   function comes with a release, and is then chosen here.
 - The screens Roles, Options and Menu have no place for buttons yet, and `/system` has none: its pages are no programs.
 

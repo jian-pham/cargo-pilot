@@ -61,6 +61,25 @@ class DemoOrderController {
         return Envelope.of(orders.update(id, body));
     }
 
+    /** @param version that the user saw. The key of {@link Once} gives back an answer that was lost, where the version would only refuse */
+    @PostMapping("/{id}/confirm")
+    @Once
+    public Envelope<DemoOrderResponse> confirm(@PathVariable long id, @RequestParam int version) {
+        return Envelope.of(orders.confirm(id, version));
+    }
+
+    @PostMapping("/{id}/issue")
+    @Once
+    public Envelope<DemoOrderResponse> issue(@PathVariable long id, @RequestParam int version) {
+        return Envelope.of(orders.issue(id, version));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Once
+    public Envelope<DemoOrderResponse> cancel(@PathVariable long id, @RequestParam int version) {
+        return Envelope.of(orders.cancel(id, version));
+    }
+
     /** @param version that the user saw */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

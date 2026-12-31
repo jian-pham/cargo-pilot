@@ -47,7 +47,10 @@
   "removeRight": "Bỏ quyền này",
   "functions": {
     "open-program": "Mở một màn hình",
-    "password-link": "Tạo liên kết mật khẩu mới"
+    "password-link": "Tạo liên kết mật khẩu mới",
+    "confirm-order": "Xác nhận phiếu",
+    "issue-order": "Phát hành phiếu",
+    "cancel-order": "Hủy phiếu"
   },
   "fields": {
     "code": "Mã",
@@ -62,13 +65,20 @@
     "active": "Hoạt động",
     "loginId": "Tên đăng nhập",
     "number": "Số phiếu",
-    "currency": "Loại tiền"
+    "currency": "Loại tiền",
+    "state": "Trạng thái",
+    "invoiceNumber": "Số hóa đơn",
+    "customer": "Khách hàng"
   },
   "values": {
     "label": "Giá trị",
     "several": "Các giá trị, cách nhau bằng dấu phẩy",
     "true": "Có",
-    "false": "Không"
+    "false": "Không",
+    "DRAFT": "Nháp",
+    "CONFIRMED": "Đã xác nhận",
+    "ISSUED": "Đã phát hành",
+    "CANCELLED": "Đã hủy"
   },
   "places": {
     "LIST": "Phía trên danh sách",

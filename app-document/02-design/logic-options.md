@@ -1,7 +1,7 @@
 # Logic options of a company: design
 
 - **Status:** Approved (2026-12-28, by the owner), and built with the trial bill
-- **Decision:** [ADR 0036](decisions/0036-logic-options.md)
+- **Decision:** [ADR 0036](decisions/0036-logic-options.md), changed by [ADR 0039](decisions/0039-one-readable-crud.md)
 - **Module:** `common/logic` and `common/saving`; `catalog` stores; `platform` shows them to the company; `trial` uses them
 
 ## Screens
@@ -31,6 +31,12 @@ A customer above the credit limit
 `catalog.tenant.logic`, `jsonb`: the chosen values by the name of the option, all of them texts, `{"bill.vat": "PER_RATE", "bill.credit-limit": "50000"}`. An option that is not in it follows the product. The version is that of the tenant.
 
 Each change is a line `CHANGE_LOGIC` in the log of `/system`, before and after. There is no list of versions beside it.
+
+## Which choice counts for a stored record
+
+Since [ADR 0039](decisions/0039-one-readable-crud.md) the option says it. What calculates an amount is kept by the record: `bill.vat` and `bill.rate-date`. What only allows or refuses follows the company of today, `.asOfToday()`: `bill.credit` and `bill.credit-limit`.
+
+The logic of an option that several records use is one class, marked `@OptionLogic`. `VatCalculation`, `RateDate` and `CreditLimit` are marked. `CreditLimit` answers for the bills and for the [demo orders](option-effects.md#the-demo), with an option for each, because what a customer owes in all and what one order may come to are two decisions. `BillCreditStep` and `LimitStep` only say which fields are meant. How to write one: [Backend](backend.md#logic-that-several-records-share).
 
 ## Calls
 

@@ -18,6 +18,15 @@ public interface DemoOrderService {
 
     void delete(long id, int version);
 
+    /** From draft to confirmed, when the limit allows it. */
+    DemoOrderResponse confirm(long id, int version);
+
+    /** From confirmed to issued: it gets the number of an invoice and cannot be changed any more. */
+    DemoOrderResponse issue(long id, int version);
+
+    /** From any state. The order stays, and nothing can be done with it. */
+    DemoOrderResponse cancel(long id, int version);
+
     /** Everything or nothing. */
     List<DemoOrderResponse> save(DemoOrderChanges body);
 

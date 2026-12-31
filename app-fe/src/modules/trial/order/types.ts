@@ -4,8 +4,12 @@ import type { BillLine } from '../bill/types';
 type Typed = {
   number: string | null; customer: string; city: string | null; port: string | null; taxNumber: string | null; currency: string | null; rate: string | null; note: string | null; lines: BillLine[];
 };
+/** Issued and cancelled orders cannot be changed any more. */
+export type OrderState = 'DRAFT' | 'CONFIRMED' | 'ISSUED' | 'CANCELLED';
+/** What can be done with an order besides saving and deleting it, as the backend calls it in the address. */
+export type OrderAction = 'confirm' | 'issue' | 'cancel';
 export type Order = Typed & {
-  id: number; net: string; tax: string; withheld: string; total: string; localTotal: string; localCurrency: string;
+  id: number; state: OrderState; /** Given when it is issued. */ invoiceNumber: string | null; net: string; tax: string; withheld: string; total: string; localTotal: string; localCurrency: string;
   /** How many tasks saving it made. */
   tasks: number;
   /** What it was made with, by the name of the option. */

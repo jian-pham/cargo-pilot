@@ -47,7 +47,10 @@
   "removeRight": "Remove this right",
   "functions": {
     "open-program": "Open a program",
-    "password-link": "New password link"
+    "password-link": "New password link",
+    "confirm-order": "Confirm an order",
+    "issue-order": "Issue an order",
+    "cancel-order": "Cancel an order"
   },
   "fields": {
     "code": "Code",
@@ -62,13 +65,20 @@
     "active": "Active",
     "loginId": "Login ID",
     "number": "Number",
-    "currency": "Currency"
+    "currency": "Currency",
+    "state": "State",
+    "invoiceNumber": "Invoice number",
+    "customer": "Customer"
   },
   "values": {
     "label": "Value",
     "several": "Values, with commas between",
     "true": "Yes",
-    "false": "No"
+    "false": "No",
+    "DRAFT": "Draft",
+    "CONFIRMED": "Confirmed",
+    "ISSUED": "Issued",
+    "CANCELLED": "Cancelled"
   },
   "places": {
     "LIST": "Above the list",

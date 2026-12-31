@@ -2,9 +2,12 @@ package cargopilot.backend.trial.domain.model;
 
 import cargopilot.backend.common.history.RecordCode;
 import cargopilot.backend.common.logic.KeepsChoices;
+import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,6 +22,11 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(updatable = false)
     private Map<String, String> choices;
+
+    @Enumerated(EnumType.STRING)
+    private DemoState state = DemoState.DRAFT;
+    /** Null until it is issued. */
+    private String invoiceNumber;
 
     @RecordCode
     private String number;
@@ -43,6 +51,7 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
 
     protected DemoOrder() {}
 
+    /** @param choices that somebody tries. Crud adds those of the company */
     public DemoOrder(Map<String, String> choices) {
         this.choices = Map.copyOf(choices);
     }
@@ -64,6 +73,33 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
     @Override
     public Map<String, String> getChoices() {
         return choices;
+    }
+
+    @Override
+    public void keepChoices(Map<String, String> choices) {
+        this.choices = Map.copyOf(choices);
+    }
+
+    /** Crud adds none of these, so an order has one only from whoever tried it: then the limit can be tried, and deleting the order later. */
+    @Override
+    public boolean isTried(LogicOption<?> option) {
+        return !option.isKept() && choices.containsKey(option.name());
+    }
+
+    public DemoState getState() {
+        return state;
+    }
+
+    public void setState(DemoState state) {
+        this.state = state;
+    }
+
+    public String getInvoiceNumber() {
+        return invoiceNumber;
+    }
+
+    public void setInvoiceNumber(String invoiceNumber) {
+        this.invoiceNumber = invoiceNumber;
     }
 
     public String getNumber() {

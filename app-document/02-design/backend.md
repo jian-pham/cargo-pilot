@@ -62,6 +62,7 @@ flowchart LR
 | Limits of a list | `PageLimits` | Numbers |
 | A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
 | Saving a business record | `Crud`, with a `{Record}Save` of the module that says what is special: see below | `repository.save` in a service |
+| Something at every save of a company | A `SystemStep`: see below | A call in each service |
 | Two people editing | `Crud` checks it. In a service that is not moved yet: `Problem.checkVersion(sent, stored)` | |
 | Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language. A system administrator has no tenant, office or permissions | Reading them from the body |
 | A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
@@ -86,19 +87,79 @@ flowchart LR
 
 ## Save a record
 
-Every business record goes through `Crud` ([ADR 0035](decisions/0035-one-way-to-save.md)). `LocationSave` is the example.
+Every business record goes through `Crud` ([ADR 0035](decisions/0035-one-way-to-save.md), [ADR 0039](decisions/0039-one-readable-crud.md)), which has `create`, `update`, `delete`, `saveTable`, `run` and `view`.
+Each method shows its order from top to bottom. `LocationSave` is the example.
 
 1. A class `{Record}Save` in `application.service`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
 2. `create` and `change` copy and fill in, and refuse nothing. `calculate` works out what follows from that, after the rules filled in; it leaves alone what is still wrong. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
 3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
 4. `fields()` when the system administrator may set [rules](logic.md) for it: a `RecordFields` with the program, the request and every field that a rule can ask. Give the setter only for a field that a rule may fill in.
    Then the label of each field in `messages/*/system/programButtons.json`, which buttons use too.
-5. The service calls `saves.create` or `saves.change` in a method with `@Transactional`. For the catalog that is `@Transactional(CatalogDatabase.TRANSACTIONS)`.
+5. The service calls `Crud` in a method with `@Transactional`. For the catalog that is `@Transactional(CatalogDatabase.TRANSACTIONS)`.
 6. When `check` or `after` must know what was stored, `remember` answers it and `saving.stored(…)` reads it. By then the record has its new values, and a query for its kind finds them too.
 
+```java
+crud.create(steps, body);
+crud.update(steps, id, body.version(), body);
+crud.delete(steps, id, version);
+```
+
+**A save inside a save.** `Crud` knows which saves are open on the thread. It refuses a record that is being saved already, and more than five saves inside each other. Both are mistakes in the program, an `IllegalStateException` that names the chain:
+`demo order 42 is being saved already: demo order 42 -> demo task 7 -> demo order 42`.
+
 **A whole table** ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)): `CustomerSave` is the example, `ChoiceSave` the one with deleting. The class implements `TableSteps`, the DTO of a changed or deleted row `StoredRow`,
-and the service calls `saves.saveTable(steps, new TableChanges<>(added, changed, deleted))`. `checkTable` says what only the rows together show; `table.requireFree` finds a code that is taken or sent twice.
+and the service calls `crud.saveTable(steps, new TableChanges<>(added, changed, deleted))`. `checkTable` says what only the rows together show; `table.requireFree` finds a code that is taken or sent twice.
 The names of the rows, unknown ones and old versions are the work of the frame.
+
+## Add an action
+
+Confirm, issue or cancel change the state of a stored record. They take the way of every save, `crud.run(action, id, version)`, in a method with `@Transactional`.
+
+```java
+@Component
+class IssueOrder implements RecordAction<DemoOrder> {
+    public String name() { return "issue"; }                    // a verb, for the log
+    public DemoOrderSave steps() { return steps; }              // of the record
+    public void change(Saving<DemoOrder> saving) {
+        var order = saving.record();
+        if (!order.getState().canBecome(DemoState.ISSUED)) {
+            throw Problem.field("state", "wrongState");         // before anything is changed
+        }
+        order.setInvoiceNumber(…);
+        order.setState(DemoState.ISSUED);
+    }
+}
+```
+
+The three of the demo order share the class `OrderAction`; this is one of them written out.
+
+- The order is version, `change`, `before` of the options, checks, write, after. `check` runs **after** `change`: what it must know of the old state it gets from `remember`, with `saving.stored(…)`.
+- An action has its own `check`, `after` and `options()`. Those of the record's save do not run.
+- Rules, required fields and choice lists count only for what the action itself brings about. So an old record that breaks a newer rule can still be cancelled, and an action is no way around a rule. A rule never fills in here.
+- A kept option that only an action uses is named in `keeps()` of the `{Record}Save`, as `step.option()`. Otherwise the action is refused, because no new record would have the choice.
+- What a state forbids for the form and the table is checked in `check` and `checkDelete` of the `{Record}Save`, as in `DemoOrderSave`.
+- The call has a `version` **and** `@Once`. The version refuses an action on an order that changed meanwhile. The key gives back an answer that was lost: the form then shows the new state, and not a stale one.
+  The hook calls `api.create` with a `useSaveKey()` for each action.
+- Its button is data: [Add a function for buttons](#add-a-function-for-buttons).
+
+## Add a step for the whole system
+
+A component in `common` that implements `SystemStep` runs at every create, update, delete and action of a company's records, and at each row of a table. No module lists it.
+
+```java
+@Component
+class SaveCount implements SystemStep {
+    public void after(SystemSaving saving) { … }    // saving.verb(), name(), id(), at(), user(), office(), options()
+}
+```
+
+- `check` may refuse with `wrong` or ask with `warn`. `id()` is still null there for a new record.
+- It gets no way to the record, cannot use `Crud`, and must be quick. What the catalog saves for `/system` does not come here.
+- `SaveLog` is the first one: one line for each saved record after the commit, in the logger `cargopilot.save`. It holds no value of the record, and an option that is a number is named without its number. An option whose `when` was false is `skipped`:
+
+```text
+update demo order 42: …, demo.currency=ANY ran, demo.foreign=EXPLAINED skipped, demo.tax=VAT ran, demo.limit=OFF ran, …
+```
 
 ## Add a function for buttons
 
@@ -115,17 +176,86 @@ A button of a screen calls a function that the page declares ([Buttons](buttons.
 
 Only when no other home fits: the table in [ADR 0036](decisions/0036-logic-options.md#decision).
 
-1. A constant in `domain.model.{Subject}Logic` of the module, by `LogicOption.choice` or `LogicOption.number`, and in the list of its `ModuleLogic` bean. The choices are an enum that names ways to work, never `YES` and `NO`.
-2. **One** class in `application.service` for the decision, the only one that reads it, with `CompanyLogic.get`. Everything that needs the decision calls that class. A `switch` over the choices, without `default`.
-3. The record stores the choice it was made with, and a change of the record uses that one.
+1. A constant in `domain.model.{Subject}Logic` of the module, by `LogicOption.choice` or `LogicOption.number`, and in the list of its `ModuleLogic` bean. The choices are an enum that names ways to work, never `YES` and `NO`. `.in("MX", …)` gives a country another default.
+2. Which choice counts for a stored record? What calculates an amount is **kept**: the record stays with the choice it was made with. That is so without a word. What only allows or refuses follows the company of **today**: `.asOfToday()`.
+3. **One** class reads the constant: an `OptStep`, or a class of [shared logic](#logic-that-several-records-share). A `switch` over the choices, without `default`.
 4. Texts under `logic.{name}`, `logic.{name}.help` and `logic.{name}.{CHOICE}` in every language. The help says for which records it counts.
 5. A test of each choice in that class.
 
-**For a record that is saved through `Crud`** ([ADR 0038](decisions/0038-options-act-everywhere.md)) the class of 2 is an `OptStep` with `before`, `check` and `after` (and `checkDelete` and `afterDelete` for deleting), listed in `options()` of the `{Record}Save`, and the
-record of 3 is `KeepsChoices`. What the option changes on the screens is in the sheet of the frontend module, `opts.ts`; one that changes nothing else is made `.onScreen()` and has no class. `.in("MX", …)` gives a country another default.
-`PlaceStep` of the module `trial` is the example.
+`LogicOptionsTest` fails when 3 or 4 is missing. Removing a choice needs a migration of `catalog.tenant.logic`.
 
-`LogicOptionsTest` fails when 2 or 4 is missing. Removing a choice needs a migration of `catalog.tenant.logic`.
+What the option changes on the screens is in the sheet of the frontend module, `opts.ts`. One that changes nothing else is made `.onScreen()` and has no class.
+
+### A step of a save
+
+An `OptStep` with `before`, `check` and `after`, and `checkDelete` and `afterDelete` for deleting ([ADR 0038](decisions/0038-options-act-everywhere.md)), listed in `options()` of the `{Record}Save`. `PlaceStep` of the module `trial` is the example.
+
+A record that keeps choices implements `KeepsChoices`. `Crud` fills in every kept option that `options()` and `keeps()` name, before the first step runs; the module does nothing for it. An option that the record was given already stays.
+A record that lets somebody try an option of today answers `isTried`, as `DemoOrder` does. The choice then comes from the record, for the steps and for `SaveLog` alike; a step never looks for it itself.
+
+**Only for some records?** Then the step says `when`:
+
+```java
+/** An order in another currency than that of the company. From ForeignStep. */
+@Override
+public boolean when(Saving<DemoOrder> saving) {
+    String currency = saving.record().getCurrency();
+    return Amounts.isCurrency(currency) && !currency.equals(companies.currencyOf(TenantContext.current()));
+}
+```
+
+- It asks the **record** for a fact, never the user, the name of a company or the code of a branch. It makes no query and changes nothing, and a field may still be missing.
+- It is asked once, right before `before` or `checkDelete`, so it sees what earlier steps filled in. When it is false, nothing of the step runs in this save.
+- The logic for one company is an option that is off and is switched on for it. The logic for a country is `.in(…)`.
+
+### Logic that several records share
+
+Logic that one record uses stays in its step. When a second one needs it, it becomes a class of its own that knows no record, no screen and no save. It takes facts and gives an answer:
+
+```java
+@OptionLogic                                        // makes it a component too
+public class CreditLimit {
+    public LogicOption<CreditAction> optionOfCustomers() { return BillLogic.CREDIT; }
+    public Answer ofCustomer(CreditAction choice, long customer, long bill, BigDecimal total) { … }
+}
+
+@Component
+class BillCreditStep implements OptStep<Bill, CreditAction> {
+    public LogicOption<CreditAction> option() { return credit.optionOfCustomers(); }     // not the constant: one class reads it
+    public void check(CreditAction choice, Saving<Bill> saving) { … }                    // says which fields are meant, and where the answer is shown
+}
+```
+
+- A button, an import or a print calls the same class directly.
+- **Calls go one way:** service of a record, then `Crud` and the steps, then the logic, then data. The logic never uses `Crud`, a `Saving`, a step, a service or the logic of another option. A step that needs what another one worked out reads it from the record.
+- Several modules use it? Then it stands in the `api` of the module that owns the decision. Data of a module that uses it comes through an interface that this `api` declares and the other module implements.
+- What acts differently on two screens is two options.
+
+`LogicDirectionTest` fails when a call goes the other way, and when a class that reads an option is neither `@OptionLogic` nor an `OptStep`. It lets an `api` interface through, so a service hidden behind one is not found.
+
+### A step that changes what is read
+
+The same class implements `ViewStep` too. It makes another answer, for one record and for each row of a list:
+
+```java
+class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrder, DemoOrderResponse, DemoNote> {
+    public DemoOrderResponse view(DemoNote choice, DemoOrder order, DemoOrderResponse answer) {
+        return switch (choice) {
+            case SHOWN -> answer;
+            case HIDDEN -> mapper.withoutNote(answer);
+        };
+    }
+}
+
+crud.view(steps, order, answer);                                               // one
+crud.view(steps, page.getContent(), order -> answer(order, counted));          // the rows of a list, for PageResult.of(query, page, rows)
+```
+
+- The service calls `crud.view` wherever it answers with the record, also after a save. `Crud` does not do it by itself.
+- It never changes the record and makes no query: the service loads what it needs once for the whole list.
+- `when` is asked here too. `saving.stored(…)` is null then.
+- **A field that is hidden comes back empty from the form.** The `before` of the same step must put the stored value back, or saving deletes it. Test that. Such an option is kept, not `.asOfToday()`: a form that was opened before the company chose otherwise would delete the value.
+- Hiding is no protection: the history still shows the value.
 
 ## Add a module
 

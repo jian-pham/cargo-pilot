@@ -3,6 +3,8 @@
 - **Date:** 2026-12-28
 - **Status:** Accepted, 2026-12-28. The owner agreed that the system administrator sets these options and a company only sees them, chose the three of the trial, and asked for the code at once.
   [ADR 0038](0038-options-act-everywhere.md) changes points 2 and 5: an option may also act on screens and after a save.
+  [ADR 0039](0039-one-readable-crud.md) changes points 2 and 6: logic that several records share is a class of its own, marked `@OptionLogic`, and the option says whether a record keeps its choice.
+  What calculates an amount is kept, what only allows or refuses follows the company of today. `Saves` below is now called `Crud`.
   The owner approved its [design](../logic-options.md) the same day, after it was built.
 
 ## Context

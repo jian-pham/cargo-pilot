@@ -1,44 +1,41 @@
 package cargopilot.backend.trial.application.service.demo;
 
 import cargopilot.backend.common.logic.LogicOption;
-import cargopilot.backend.common.logic.port.CompanyLogic;
 import cargopilot.backend.common.saving.OptStep;
 import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.trial.application.service.CreditLimit;
 import cargopilot.backend.trial.domain.model.CreditAction;
-import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import org.springframework.stereotype.Component;
 
-/** demo.limit: an order above the limit of the company passes, asks first, or is refused. */
+/** demo.limit: only says which fields of an order {@link CreditLimit} needs. When an order is saved, and again when it is confirmed. */
 @Component
 class LimitStep implements OptStep<DemoOrder, CreditAction> {
+    private static final String FIELD = "customer";
     private static final String ABOVE_LIMIT = "orderLimit";
 
-    private final CompanyLogic logic;
+    private final CreditLimit credit;
 
-    LimitStep(CompanyLogic logic) {
-        this.logic = logic;
+    LimitStep(CreditLimit credit) {
+        this.credit = credit;
     }
 
     @Override
     public LogicOption<CreditAction> option() {
-        return DemoLogic.LIMIT;
+        return credit.optionOfOrders();
     }
 
     @Override
     public void check(CreditAction choice, Saving<DemoOrder> saving) {
-        if (choice == CreditAction.OFF || saving.isRefused()) {
+        if (saving.isRefused()) {
             return;
         }
-        var limit = logic.get(DemoLogic.LIMIT_AMOUNT);
-        var total = saving.record().getLocalTotal();
-        if (total.compareTo(limit) <= 0) {
-            return;
-        }
-        if (choice == CreditAction.WARN) {
-            saving.warn("customer", ABOVE_LIMIT, total, limit);
-        } else {
-            saving.wrong("customer", ABOVE_LIMIT, total, limit);
+        var order = saving.record();
+        var answer = credit.ofOrder(choice, order.getLocalTotal());
+        switch (answer.verdict()) {
+            case ASK -> saving.warn(FIELD, ABOVE_LIMIT, answer.amount(), answer.limit());
+            case REFUSE -> saving.wrong(FIELD, ABOVE_LIMIT, answer.amount(), answer.limit());
+            case WITHIN -> { }
         }
     }
 }

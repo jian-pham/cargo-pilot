@@ -2,19 +2,26 @@ package cargopilot.backend.trial;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import cargopilot.backend.common.tenancy.TenantContext;
 import cargopilot.backend.platform.CompanyTest;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 /** What options do before and after a save, on the orders of the demo. AC numbers: app-document/02-design/option-effects.md. */
 class DemoOrdersTest extends CompanyTest {
     private static final String ORDERS = "/api/demo-orders";
     private static final AtomicInteger NEXT = new AtomicInteger();
+
+    @Autowired
+    JdbcClient jdbc;
 
     private String system;
     private String acme;
@@ -134,14 +141,121 @@ class DemoOrdersTest extends CompanyTest {
         String taxed = ORDERS + "/" + done("POST", ORDERS, acme, order("\"taxNumber\":\"T1\"")).path("id").asLong();
         assertThat(said(call("DELETE", taxed + "?version=0", acme, null))).isEqualTo("400 [tax taxedOrder]");
         choose("acme", "\"demo.delete\":\"UNTAXED\",\"demo.notify\":\"ON\"");
-        // It keeps the choice that it was made with, and one without tax goes with its task.
+        // One without tax goes with its task.
         String untaxed = ORDERS + "/" + done("POST", ORDERS, acme, order("")).path("id").asLong();
         refused(409, "staleVersion", "DELETE", untaxed + "?version=7", acme, null);
         refused(403, "forbidden", "DELETE", untaxed + "?version=0", userWith("acme", "demo-keeper", "UTC", "demo-form:read", "demo-grid:write"), null);
         assertThat(call("DELETE", untaxed + "?version=0", acme, null).status()).isEqualTo(204);
         refused(404, "notFound", "DELETE", untaxed + "?version=0", acme, null);
+        // What only allows or refuses follows today, for an order from before too (ADR 0039, point 8).
+        choose("acme", "\"demo.tax\":\"VAT\"");
+        String older = ORDERS + "/" + done("POST", ORDERS, acme, order("\"taxNumber\":\"T1\"")).path("id").asLong();
+        assertThat(call("DELETE", taxed + "?version=0", acme, null).status()).isEqualTo(204);
+        choose("acme", "\"demo.delete\":\"UNTAXED\"");
+        assertThat(said(call("DELETE", older + "?version=0", acme, null))).isEqualTo("400 [tax taxedOrder]");
+    }
+
+    @Test
+    void theLimitOfTodayCountsForAStoredOrder() throws Exception {
+        choose("acme", "\"demo.limit-amount\":\"900\"");
+        String body = order("");
+        String path = ORDERS + "/" + done("POST", ORDERS, acme, body).path("id").asLong();
+        choose("acme", "\"demo.limit\":\"REFUSE\",\"demo.limit-amount\":\"900\"");
+        assertThat(said(call("PUT", path, acme, body))).isEqualTo("400 [customer orderLimit]");
+        choose("acme", "\"demo.limit-amount\":\"900\"");
+        assertThat(call("PUT", path, acme, body).status()).isEqualTo(200);
+    }
+
+    /** Beside the table of options a user tries them for one order, also those that follow today. */
+    @Test
+    void whatWasTriedCountsForThatOrderOnly() throws Exception {
+        assertThat(said(call("POST", ORDERS, acme, order("\"tried\":{\"demo.limit\":\"REFUSE\"}").replace("1000.00", "1000.01")))).isEqualTo("400 [customer orderLimit]");
+        assertThat(call("POST", ORDERS, acme, order("").replace("1000.00", "1000.01")).status()).isEqualTo(201);
+        var tried = done("POST", ORDERS, acme, order("\"taxNumber\":\"T1\",\"tried\":{\"demo.tax\":\"VAT\",\"demo.delete\":\"UNTAXED\"}"));
+        assertThat(said(call("DELETE", ORDERS + "/" + tried.path("id").asLong() + "?version=0", acme, null))).isEqualTo("400 [tax taxedOrder]");
+        // The log names the choice that counted, not that of the company.
+        var free = done("POST", ORDERS, acme, order("\"tried\":{\"demo.limit\":\"WARN\",\"demo.delete\":\"UNTAXED\"}"));
+        assertThat(call("DELETE", ORDERS + "/" + free.path("id").asLong() + "?version=0", acme, null).status()).isEqualTo(204);
+        assertThat(saveLine("create", free)).contains("demo.limit=WARN ran");
+        assertThat(saveLine("delete", free)).contains("demo.delete=UNTAXED ran");
+        // What the company chose for these is not kept.
+        assertThat(done("POST", ORDERS, acme, order("")).path("choices").has("demo.delete")).isFalse();
+    }
+
+    private static String saveLine(String verb, JsonNode order) throws Exception {
+        try (var lines = Files.lines(LOG)) {
+            return lines.filter(line -> line.contains(verb + " demo order " + order.path("id").asLong() + ":")).findFirst().orElse("");
+        }
+    }
+
+    /** ADR 0039, point 3: the step asks the order whether it is its case. */
+    @Test
+    void anOrderInAnotherCurrencyNeedsANoteWhereTheCompanySaysSo() throws Exception {
+        String usd = "\"currency\":\"USD\",\"rate\":\"1.35\"";
+        choose("acme", "\"demo.currency\":\"ANY\"");
+        assertThat(call("POST", ORDERS, acme, order(usd)).status()).isEqualTo(201);
+        choose("acme", "\"demo.currency\":\"ANY\",\"demo.foreign\":\"EXPLAINED\"");
+        assertThat(said(call("POST", ORDERS, acme, order(usd)))).isEqualTo("400 [note NotNull]");
+        assertThat(call("POST", ORDERS, acme, order(usd + ",\"note\":\"Paid in New York\"")).status()).isEqualTo(201);
+        assertThat(call("POST", ORDERS, acme, order("\"currency\":\"CAD\"")).status()).isEqualTo(201);
+        // The currency of the company comes from the step before, which has filled it in by then.
+        choose("acme", "\"demo.foreign\":\"EXPLAINED\"");
+        assertThat(call("POST", ORDERS, acme, order(usd)).status()).isEqualTo(201);
+    }
+
+    private String storedNote(JsonNode order) {
+        return TenantContext.call("acme", () -> jdbc.sql("select coalesce(note, '-') from trial.demo_order where id = ?").param(order.path("id").asLong()).query(String.class).single());
+    }
+
+    private JsonNode listed(JsonNode order) throws Exception {
+        return done("GET", ORDERS + "?q=" + order.path("number").asString(), acme, null).get(0);
+    }
+
+    /** ADR 0039, point 4: hidden when it is read, and not lost when the form sends the empty field back. */
+    @Test
+    void aHiddenNoteSurvivesASaveThatSendsItBackEmpty() throws Exception {
+        String body = order("\"note\":\"secret\"");
+        choose("acme", "\"demo.note\":\"HIDDEN\"");
+        var made = done("POST", ORDERS, acme, body);
+        assertThat(made.path("note").isNull() + " " + listed(made).path("note").isNull() + " " + storedNote(made)).isEqualTo("true true secret");
+        // All else is answered as it is.
+        assertThat(made.path("customer").asString() + amounts(made) + made.path("lines").size()).isEqualTo("Delta1000.00+0.00-0.00=1000.001");
+
+        String path = ORDERS + "/" + made.path("id").asLong();
+        String empty = body.replace("\"secret\"", "null").replace("Delta", "Echo");
+        var changed = done("PUT", path, acme, empty);
+        assertThat(changed.path("customer").asString() + changed.path("note").isNull() + storedNote(made)).isEqualTo("Echotruesecret");
+        String row = empty.replace("Echo", "Golf").replace("\"version\":0", "\"version\":1").replaceFirst("\\{", "{\"id\":" + made.path("id").asLong() + ",");
+        assertThat(done("POST", ORDERS + "/changes", acme, "{\"changed\":[" + row + "]}").get(0).path("note").isNull() + storedNote(made)).isEqualTo("truesecret");
+        done("POST", path + "/confirm?version=2", acme, null);
+        assertThat(storedNote(made)).isEqualTo("secret");
+
+        // A new one takes its place.
+        assertThat(done("PUT", path, acme, body.replace("secret", "other").replace("\"version\":0", "\"version\":3")).path("note").isNull() + storedNote(made)).isEqualTo("trueother");
+        // The order keeps the choice. Otherwise a form that was opened before the company chose again would delete the note.
         choose("acme", "");
-        assertThat(call("DELETE", taxed + "?version=0", acme, null).status()).isEqualTo(400);
+        assertThat(listed(made).path("note").isNull()).isTrue();
+        done("PUT", path, acme, empty.replace("\"version\":0", "\"version\":4"));
+        assertThat(storedNote(made)).isEqualTo("other");
+    }
+
+    @Test
+    void aNoteThatIsShownCanBeEmptied() throws Exception {
+        String body = order("\"note\":\"open\"");
+        var made = done("POST", ORDERS, acme, body);
+        choose("acme", "\"demo.note\":\"HIDDEN\"");
+        assertThat(listed(made).path("note").asString()).isEqualTo("open");
+        done("PUT", ORDERS + "/" + made.path("id").asLong(), acme, body.replace("\"open\"", "null"));
+        assertThat(storedNote(made)).isEqualTo("-");
+    }
+
+    /** The hidden note is put back before the next step asks for one. */
+    @Test
+    void aHiddenNoteStillExplainsAnotherCurrency() throws Exception {
+        choose("acme", "\"demo.currency\":\"ANY\",\"demo.foreign\":\"EXPLAINED\",\"demo.note\":\"HIDDEN\"");
+        String body = order("\"currency\":\"USD\",\"rate\":\"1.35\",\"note\":\"secret\"");
+        var made = done("POST", ORDERS, acme, body);
+        assertThat(call("PUT", ORDERS + "/" + made.path("id").asLong(), acme, body.replace("\"secret\"", "null")).status()).isEqualTo(200);
     }
 
     @Test

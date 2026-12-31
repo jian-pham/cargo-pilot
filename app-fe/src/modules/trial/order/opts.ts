@@ -12,6 +12,6 @@ export const DEMO_OPTS: OptSheet = {
   'demo.number': { TYPED: { require: ['number'] }, GIVEN: { hide: ['form.number'] } },
   'demo.ask': { ON: { ask: 'demoOrder.ask' } },
   'demo.next': { NEW: { after: 'new' }, LIST: { after: 'list' } },
-  'demo.columns': { SHORT: { hide: ['grid.taxNumber', 'grid.note', 'grid.net', 'grid.tax', 'grid.withheld', 'grid.tasks'] } },
+  'demo.columns': { SHORT: { hide: ['grid.invoiceNumber', 'grid.taxNumber', 'grid.note', 'grid.net', 'grid.tax', 'grid.withheld', 'grid.tasks'] } },
   'demo.summary': { OFF: { hide: ['summary'] } },
 };

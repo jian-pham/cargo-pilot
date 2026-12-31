@@ -1,0 +1,26 @@
+# What the pages of this module have for buttons. The form is explained in page-buttons/platform.yml.
+pages:
+  - code: ACC_OPR_DFM
+    places: [PANEL]
+    fields:
+      - { name: state, values: [DRAFT, CONFIRMED, ISSUED, CANCELLED] }
+    functions:
+      - { name: confirm-order, rights: ["demo-form:confirm-order"], places: [PANEL] }
+      - { name: issue-order, rights: ["demo-form:issue-order"], places: [PANEL] }
+      - { name: cancel-order, rights: ["demo-form:cancel-order"], places: [PANEL] }
+    buttons:
+      - { id: confirm-order, function: confirm-order, place: PANEL, icon: check, conditions: [{ field: state, comparison: IS, values: [DRAFT] }] }
+      - { id: issue-order, function: issue-order, place: PANEL, icon: file, conditions: [{ field: state, comparison: IS, values: [CONFIRMED] }] }
+      - { id: cancel-order, function: cancel-order, place: PANEL, icon: cancel, conditions: [{ field: state, comparison: IS_NOT, values: [CANCELLED] }] }
+  - code: ACC_OPR_DFG
+    places: [PANEL]
+    fields:
+      - { name: state, values: [DRAFT, CONFIRMED, ISSUED, CANCELLED] }
+    functions:
+      - { name: confirm-order, rights: ["demo-lines:confirm-order"], places: [PANEL] }
+      - { name: issue-order, rights: ["demo-lines:issue-order"], places: [PANEL] }
+      - { name: cancel-order, rights: ["demo-lines:cancel-order"], places: [PANEL] }
+    buttons:
+      - { id: confirm-order, function: confirm-order, place: PANEL, icon: check, conditions: [{ field: state, comparison: IS, values: [DRAFT] }] }
+      - { id: issue-order, function: issue-order, place: PANEL, icon: file, conditions: [{ field: state, comparison: IS, values: [CONFIRMED] }] }
+      - { id: cancel-order, function: cancel-order, place: PANEL, icon: cancel, conditions: [{ field: state, comparison: IS_NOT, values: [CANCELLED] }] }

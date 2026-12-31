@@ -12,5 +12,9 @@ rules:
   - { method: GET, path: "/api/demo-orders/options", access: ["demo-form:read", "demo-lines:read", "demo-grid:read"], program: none }
   - { method: POST, path: "/api/demo-orders", access: ["demo-form:write", "demo-lines:write"], program: none }
   - { method: POST, path: "/api/demo-orders/changes", access: ["demo-grid:write"], program: ACC_OPR_DGR }
+  # Each action is a button with a right of its own, on both forms.
+  - { method: POST, path: "/api/demo-orders/{id}/confirm", access: ["demo-form:confirm-order", "demo-lines:confirm-order"], program: none }
+  - { method: POST, path: "/api/demo-orders/{id}/issue", access: ["demo-form:issue-order", "demo-lines:issue-order"], program: none }
+  - { method: POST, path: "/api/demo-orders/{id}/cancel", access: ["demo-form:cancel-order", "demo-lines:cancel-order"], program: none }
   - { method: PUT, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }
   - { method: DELETE, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }

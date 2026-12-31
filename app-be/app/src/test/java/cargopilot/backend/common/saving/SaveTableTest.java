@@ -236,6 +236,29 @@ class SaveTableTest extends RunningApplication {
         assertThat(kept("TBL-F")).containsExactly("TBL-F1 One");
     }
 
+    /** A row that comes back is refused too, whatever its place in the table. */
+    @Test
+    void theSystemSeesEveryRowAndNoRowComesBack() {
+        var changed = stored("TBL-G1", "One");
+        var deleted = stored("TBL-G2", "Two");
+        var seen = new ArrayList<String>();
+        var watching = new SystemStep() {
+            @Override
+            public void after(SystemSaving saving) {
+                seen.add(saving.verb() + " " + saving.name() + " " + (saving.id() != null));
+            }
+        };
+        var watched = with(List.of(), "name", watching);
+        var steps = new Steps();
+        inTransaction(() -> watched.saveTable(steps, new TableChanges<>(List.of("TBL-G3"), List.of(to(changed, "Other")), List.of(deleted))));
+        assertThat(seen).containsExactly("create test partner true", "update test partner true", "delete test partner true");
+        steps.after = saving -> crud.update(new Steps(), changed.id(), 1, to(changed, "back"));
+        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(steps, new TableChanges<>(List.of("TBL-G4"), List.of(new Row(changed.id(), "Again", 1))))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("test partner %d is being saved already: 2 rows of test partner -> test partner %d".formatted(changed.id(), changed.id()));
+        assertThat(kept("TBL-G")).containsExactly("TBL-G1 Other", "TBL-G3 TBL-G3");
+    }
+
     @Test
     void oldVersionsAreSaidTogetherAndAfterWhatIsWrong() {
         var one = stored("TBL-C1", "One");
@@ -294,7 +317,7 @@ class SaveTableTest extends RunningApplication {
         return new Rule(id, "x", RuleState.ON, null, List.of(new Condition("name", Comparison.IS, List.of(name))), action, field, value, "x", null);
     }
 
-    private Crud with(List<Rule> rules, String required) {
+    private Crud with(List<Rule> rules, String required, SystemStep... system) {
         var settings = new CompanySettings() {
             @Override
             public int number(String screen, String name) {
@@ -317,6 +340,6 @@ class SaveTableTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        return new Crud(program -> rules, settings, choices, accepted, logic);
+        return new Crud(program -> rules, settings, choices, accepted, logic, List.of(system));
     }
 }

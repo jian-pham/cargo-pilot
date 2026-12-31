@@ -33,7 +33,39 @@
   "deleteTitle": "Xóa {number}?",
   "deleteText": "Phiếu và việc cho kế toán của nó sẽ bị xóa hẳn.",
   "ask": "Bạn đã xem lại số tiền chưa? Khi khách đã nhận thì không rút lại được.",
-  "gridText": "Phiếu mới tạo từ hai form. Ô nào chỉ sửa được khi phiếu được tạo có trường đó.",
+  "gridText": "Phiếu mới tạo từ hai form. Ô nào chỉ sửa được khi phiếu được tạo có trường đó. Phiếu đã phát hành hoặc đã hủy chỉ xem được.",
   "empty": "Chưa có phiếu demo nào.",
-  "noMatch": "Không có phiếu demo nào khớp “{q}”."
+  "noMatch": "Không có phiếu demo nào khớp “{q}”.",
+  "state": "Trạng thái",
+  "invoiceNumber": "Số hóa đơn",
+  "states": {
+    "DRAFT": "Nháp",
+    "CONFIRMED": "Đã xác nhận",
+    "ISSUED": "Đã phát hành",
+    "CANCELLED": "Đã hủy"
+  },
+  "issuedText": "Phiếu đã phát hành, chỉ còn xem hoặc hủy được.",
+  "cancelledText": "Phiếu đã hủy, chỉ còn xem được.",
+  "saveFirst": "Hãy lưu thay đổi trước khi xác nhận, phát hành hoặc hủy.",
+  "notNow": "Để sau",
+  "actions": {
+    "confirm": {
+      "title": "Xác nhận {number}?",
+      "text": "Hạn mức công nợ sẽ được kiểm tra. Bạn vẫn sửa được phiếu sau đó.",
+      "do": "Xác nhận",
+      "done": "Đã xác nhận {number}."
+    },
+    "issue": {
+      "title": "Phát hành {number}?",
+      "text": "Phiếu sẽ có số hóa đơn và không sửa hay xóa được nữa.",
+      "do": "Phát hành",
+      "done": "Đã phát hành {number}, số hóa đơn {invoice}."
+    },
+    "cancel": {
+      "title": "Hủy {number}?",
+      "text": "Phiếu vẫn nằm trong danh sách nhưng không làm gì được với nó nữa.",
+      "do": "Hủy phiếu",
+      "done": "Đã hủy {number}."
+    }
+  }
 }

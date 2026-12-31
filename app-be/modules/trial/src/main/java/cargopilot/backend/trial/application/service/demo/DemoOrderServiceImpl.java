@@ -37,23 +37,29 @@ class DemoOrderServiceImpl implements DemoOrderService {
 
     private final Crud crud;
     private final DemoOrderSave steps;
+    private final ConfirmOrder confirm;
+    private final IssueOrder issue;
+    private final CancelOrder cancel;
     private final DemoChoices choices;
 
-    DemoOrderServiceImpl(DemoOrderStore orders, DemoTaskStore tasks, DemoOrderMapper mapper, TenantRegistry companies, Crud crud, DemoOrderSave steps, DemoChoices choices) {
+    DemoOrderServiceImpl(DemoOrderStore orders, DemoTaskStore tasks, DemoOrderMapper mapper, TenantRegistry companies, Crud crud, DemoOrderSave steps,
+            ConfirmOrder confirm, IssueOrder issue, CancelOrder cancel, DemoChoices choices) {
         this.orders = orders;
         this.tasks = tasks;
         this.mapper = mapper;
         this.companies = companies;
         this.crud = crud;
         this.steps = steps;
+        this.confirm = confirm;
+        this.issue = issue;
+        this.cancel = cancel;
         this.choices = choices;
     }
 
     @Override
     public PageResult<DemoOrderResponse> list(PageQuery query) {
         var page = orders.search(query.like(), query.toPageable(NEWEST_FIRST));
-        var counted = tasksOf(page.getContent());
-        return PageResult.of(query, page, order -> answer(order, counted));
+        return PageResult.of(query, page, answers(page.getContent()));
     }
 
     @Override
@@ -76,6 +82,24 @@ class DemoOrderServiceImpl implements DemoOrderService {
 
     @Override
     @Transactional
+    public DemoOrderResponse confirm(long id, int version) {
+        return run(confirm, id, version);
+    }
+
+    @Override
+    @Transactional
+    public DemoOrderResponse issue(long id, int version) {
+        return run(issue, id, version);
+    }
+
+    @Override
+    @Transactional
+    public DemoOrderResponse cancel(long id, int version) {
+        return run(cancel, id, version);
+    }
+
+    @Override
+    @Transactional
     public List<DemoOrderResponse> save(DemoOrderChanges body) {
         return answers(crud.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
     }
@@ -85,9 +109,14 @@ class DemoOrderServiceImpl implements DemoOrderService {
         return choices.toTry(locale);
     }
 
-    private List<DemoOrderResponse> answers(List<DemoOrder> saved) {
-        var counted = tasksOf(saved);
-        return saved.stream().map(order -> answer(order, counted)).toList();
+    private DemoOrderResponse run(OrderAction action, long id, int version) {
+        return answers(List.of(crud.run(action, id, version))).getFirst();
+    }
+
+    /** With what the options hide taken out. */
+    private List<DemoOrderResponse> answers(List<DemoOrder> orders) {
+        var counted = tasksOf(orders);
+        return crud.view(steps, orders, order -> answer(order, counted));
     }
 
     private DemoOrderResponse answer(DemoOrder order, Map<Long, Long> tasks) {

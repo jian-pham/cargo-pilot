@@ -27,6 +27,9 @@ public interface DemoOrderMapper {
     @Mapping(target = "localTotal", expression = "java(money(order.getLocalTotal(), localCurrency))")
     DemoOrderResponse toResponse(DemoOrder order, String localCurrency, long tasks, @Context String currency);
 
+    @Mapping(target = "note", ignore = true)
+    DemoOrderResponse withoutNote(DemoOrderResponse answer);
+
     default List<BillResponse.Line> lines(DemoOrder order, String currency) {
         return order.getLines().stream().map(line -> new BillResponse.Line(line.description(), money(line.amount(), currency), plain(line.vatPercent()))).toList();
     }

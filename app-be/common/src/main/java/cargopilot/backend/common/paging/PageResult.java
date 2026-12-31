@@ -10,4 +10,9 @@ public record PageResult<T>(List<T> items, int page, int size, long total) {
     public static <E, T> PageResult<T> of(PageQuery query, Page<E> found, Function<E, T> mapper) {
         return new PageResult<>(found.map(mapper).getContent(), query.page(), query.size(), found.getTotalElements());
     }
+
+    /** @param items made of {@code found} already, one for each */
+    public static <T> PageResult<T> of(PageQuery query, Page<?> found, List<T> items) {
+        return new PageResult<>(items, query.page(), query.size(), found.getTotalElements());
+    }
 }

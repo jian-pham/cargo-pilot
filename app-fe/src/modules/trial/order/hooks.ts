@@ -1,11 +1,11 @@
 'use client';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/common/api/client';
-import { useSaveKey, useTableSaveKey } from '@/common/api/saveKey';
+import { type SaveKey, useSaveKey, useTableSaveKey } from '@/common/api/saveKey';
 import type { TableChanges } from '@/common/grid/tableEditing';
 import type { ListSearch } from '@/common/navigation/address';
 import { demoOptionsQuery, orderListQuery } from './queries';
-import type { Order, OrderInput } from './types';
+import type { Order, OrderAction, OrderInput } from './types';
 import { inputOf } from './values';
 
 export const useOrders = (search: ListSearch) => useQuery({ ...orderListQuery(api.get, search), placeholderData: keepPreviousData });
@@ -25,6 +25,16 @@ export function useDeleteOrder() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, version }: Order) => api.delete(`/demo-orders/${id}?version=${version}`),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['demo-orders', 'list'] }); },
+  });
+}
+
+/** Confirms, issues or cancels an order as it was saved. The same press again after a lost answer gets that answer (ADR 0023), so each action has a key of its own. */
+export function useOrderAction() {
+  const client = useQueryClient();
+  const keys: Record<OrderAction, SaveKey> = { confirm: useSaveKey(), issue: useSaveKey(), cancel: useSaveKey() };
+  return useMutation({
+    mutationFn: ({ order: { id, version }, action }: { order: Order; action: OrderAction }) => api.create<Order>(`/demo-orders/${id}/${action}?version=${version}`, {}, keys[action]),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ['demo-orders', 'list'] }); },
   });
 }

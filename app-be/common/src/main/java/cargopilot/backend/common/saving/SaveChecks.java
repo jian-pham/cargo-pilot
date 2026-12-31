@@ -15,20 +15,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/** Decides whether what is filled in may be saved: by the source, by the rules of the system administrator, and by what the company requires. */
+/** What the system administrator and the company set for a record, and whether it may be saved after everybody had their say. */
 class SaveChecks {
     private final RuleSource source;
     private final CompanySettings settings;
     private final Choices choices;
     private final AcceptedWarnings accepted;
-    private final OptSteps options;
 
-    SaveChecks(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, OptSteps options) {
+    SaveChecks(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted) {
         this.source = source;
         this.settings = settings;
         this.choices = choices;
         this.accepted = accepted;
-        this.options = options;
     }
 
     Demands demandsOf(SaveSteps<?, ?, ?> steps) {
@@ -38,13 +36,12 @@ class SaveChecks {
                 settings.requiredFields(program), choices.fieldsOf(program));
     }
 
-    /** What the rules fill in, what the source and the logic options work out from it, then every check, that of the source first. */
-    <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
+    <E extends BaseEntity> void fillIn(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
         demands.rules(RuleAction.FILL).filter(rule -> isMet(rule, steps, saving)).forEach(rule -> steps.fields().fill(saving.record(), rule.field(), rule.value()));
-        steps.calculate(saving);
-        options.before(steps, saving);
-        steps.check(saving);
-        options.check(steps, saving);
+    }
+
+    /** What the company requires, the choice lists, then the rules that refuse. After the source and the logic options, which have said what is wrong already. */
+    <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
         var now = steps.fields().valuesOf(saving.record());
         checkRequired(now, saving, demands);
         checkChoices(now, saving, demands);
@@ -71,14 +68,13 @@ class SaveChecks {
         });
     }
 
-    /** The rules say nothing here: they are about what a record becomes. */
-    <E extends BaseEntity> void checkDelete(SaveSteps<?, ?, E> steps, Saving<E> saving) {
-        steps.checkDelete(saving);
-        options.checkDelete(steps, saving);
-    }
-
-    /** Warnings are only looked at when nothing is refused. */
-    <E extends BaseEntity> void refuse(SaveSteps<?, ?, E> steps, List<Saving<E>> rows, List<Saving<E>> deleted, List<FieldError> wrong, List<FieldError> stale, Demands demands) {
+    /**
+     * Saves nothing when anything is wrong. Warnings are only looked at when nothing is refused.
+     *
+     * @param stale rows that somebody else changed first
+     */
+    <E extends BaseEntity> void refuse(SaveSteps<?, ?, E> steps, List<Saving<E>> rows, List<Saving<E>> deleted, List<FieldError> stale, Demands demands) {
+        var wrong = Stream.concat(rows.stream(), deleted.stream()).flatMap(row -> row.allWrong().stream()).toList();
         if (!wrong.isEmpty()) {
             throw Problem.fields(wrong);
         }

@@ -228,7 +228,7 @@ class ButtonsTest extends CompanyTest {
     @Test
     void whatThePagesDeclareFitsTheControls() {
         var controls = TenantContext.call("acme", () -> jdbc.sql("select program_code || ' ' || code from platform.program_control where program_code is not null").query(String.class).list());
-        for (String code : List.of("ADM_ORG_USR", "ADM_ORG_OFC", "MDM_CMP_PTN", "MDM_LOC_LCN")) {
+        for (String code : List.of("ADM_ORG_USR", "ADM_ORG_OFC", "MDM_CMP_PTN", "MDM_LOC_LCN", "ACC_OPR_DFM", "ACC_OPR_DFG")) {
             var page = pages.of(code);
             assertThat(page.places()).as(code).isNotEmpty();
             page.functions().forEach(function -> assertThat(controls).containsAll(function.rights().stream().map(right -> code + " " + right).toList()));

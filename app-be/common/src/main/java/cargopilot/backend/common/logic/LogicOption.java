@@ -29,9 +29,10 @@ public final class LogicOption<T> {
     /** The default where another one is usual, by the code of the country. */
     private final Map<String, T> countries;
     private final boolean screenOnly;
+    private final boolean ofToday;
 
     private LogicOption(String name, T initial, List<String> choices, BigDecimal min, BigDecimal max, Set<String> programs, Function<String, Optional<T>> reader,
-            Map<String, T> countries, boolean screenOnly) {
+            Map<String, T> countries, boolean screenOnly, boolean ofToday) {
         this.name = name;
         this.initial = initial;
         this.choices = choices;
@@ -41,6 +42,7 @@ public final class LogicOption<T> {
         this.reader = reader;
         this.countries = countries;
         this.screenOnly = screenOnly;
+        this.ofToday = ofToday;
     }
 
     /**
@@ -50,24 +52,32 @@ public final class LogicOption<T> {
     public static <E extends Enum<E>> LogicOption<E> choice(String name, E initial, String... programs) {
         var all = initial.getDeclaringClass().getEnumConstants();
         return new LogicOption<>(name, initial, Arrays.stream(all).map(Enum::name).toList(), null, null, Set.of(programs),
-                text -> Arrays.stream(all).filter(one -> one.name().equals(text)).findFirst(), Map.of(), false);
+                text -> Arrays.stream(all).filter(one -> one.name().equals(text)).findFirst(), Map.of(), false, false);
     }
 
     public static LogicOption<BigDecimal> number(String name, String initial, String min, String max, String... programs) {
         var least = new BigDecimal(min);
         var most = new BigDecimal(max);
-        return new LogicOption<>(name, new BigDecimal(initial), List.of(), least, most, Set.of(programs), text -> number(text, least, most), Map.of(), false);
+        return new LogicOption<>(name, new BigDecimal(initial), List.of(), least, most, Set.of(programs), text -> number(text, least, most), Map.of(), false, false);
     }
 
     /** Companies of this country start with another choice than the product. */
     public LogicOption<T> in(String country, T usual) {
         var all = Stream.concat(countries.entrySet().stream(), Stream.of(Map.entry(country, usual))).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        return new LogicOption<>(name, initial, choices, min, max, programs, reader, all, screenOnly);
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, all, screenOnly, ofToday);
     }
 
     /** It only changes what the screens show, ask, or do next (ADR 0038). No class of the backend reads it, and no record keeps it. */
     public LogicOption<T> onScreen() {
-        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, true);
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, true, ofToday);
+    }
+
+    /**
+     * A stored record follows what the company chooses today, instead of the choice that it was made with (ADR 0039). For what only allows or refuses, such as whether
+     * a customer above the limit is refused. What calculates an amount is kept, which is the rule without this.
+     */
+    public LogicOption<T> asOfToday() {
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, screenOnly, true);
     }
 
     private static Optional<BigDecimal> number(String text, BigDecimal min, BigDecimal max) {
@@ -95,6 +105,11 @@ public final class LogicOption<T> {
 
     public boolean isScreenOnly() {
         return screenOnly;
+    }
+
+    /** Whether a record that {@link KeepsChoices} is made with its choice and stays with it. */
+    public boolean isKept() {
+        return !ofToday && !screenOnly;
     }
 
     /** @throws IllegalStateException when the record keeps a choice that this version does not know: it never counts as another one */

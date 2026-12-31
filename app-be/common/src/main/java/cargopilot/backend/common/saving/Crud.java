@@ -8,56 +8,72 @@ import cargopilot.backend.common.rules.port.RuleSource;
 import cargopilot.backend.common.saving.port.AcceptedWarnings;
 import cargopilot.backend.common.settings.CompanySettings;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Set;
+import java.util.function.Function;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * The one way to save or delete a business record (ADR 0035): open, fill in, calculate, check, write, after. A module gives its {@link SaveSteps} and cannot
- * leave a step out. The rules of the system administrator fill in and check after the source, and never write. The service opens the transaction, because the catalog has another database than the companies.
+ * The one way to create, update, delete and view a business record, and to run an action on it (ADR 0035, 0039). Each method shows its order from top to
+ * bottom: open, before, check, write, after. A module gives its {@link SaveSteps} and cannot leave a step out. The rules of the system administrator fill in
+ * and check after the source, and never write. The service opens the transaction, because the catalog has another database than the companies.
+ * A save inside another one is refused when it comes back to a record that is being saved, or goes too deep: {@link OpenSave}.
  */
 @Component
 public class Crud {
     private final SaveChecks checks;
     private final OptSteps options;
+    private final SystemSteps system;
 
-    Crud(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic) {
+    Crud(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic, List<SystemStep> system) {
+        this.checks = new SaveChecks(source, settings, choices, accepted);
         this.options = new OptSteps(logic);
-        this.checks = new SaveChecks(source, settings, choices, accepted, options);
+        this.system = new SystemSteps(system);
     }
 
     public <N, E extends BaseEntity> E create(SaveSteps<N, ?, E> steps, N body) {
         requireTransaction(steps);
-        return finish(steps, new Saving<>(null, steps.create(body), null, null));
+        try (var open = OpenSave.enter(steps, Set.of())) {
+            var saving = Saving.added(null, steps.create(body));
+            open.makes(List.of(saving));
+            var demands = checks.demandsOf(steps);
+            before(steps, saving, demands);
+            check(steps, saving, demands);
+            checks.refuse(steps, List.of(saving), List.of(), List.of(), demands);
+            SaveWriter.write(steps, List.of(saving), List.of());
+            after(steps, List.of(saving), List.of());
+            return saving.record();
+        }
     }
 
     /** @param version of the record that the user saw */
     public <C, E extends BaseEntity> E update(SaveSteps<?, C, E> steps, long id, int version, C body) {
         requireTransaction(steps);
-        E record = steps.find(id);
-        Problem.checkVersion(version, record.getVersion());
-        var saving = Saving.opened(null, record, steps);
-        steps.change(record, body);
-        return finish(steps, saving);
-    }
-
-    private <E extends BaseEntity> E finish(SaveSteps<?, ?, E> steps, Saving<E> saving) {
-        var demands = checks.demandsOf(steps);
-        checks.check(steps, saving, demands);
-        checks.refuse(steps, List.of(saving), List.of(), saving.allWrong(), List.of(), demands);
-        SaveWriter.write(steps, List.of(saving), List.of(), options);
-        return saving.record();
+        try (var open = OpenSave.enter(steps, Set.of(id))) {
+            E record = find(steps, id, version);
+            var saving = Saving.opened(null, Saving.UPDATE, record, steps.fields(), steps.remember(record));
+            steps.change(record, body);
+            var demands = checks.demandsOf(steps);
+            before(steps, saving, demands);
+            check(steps, saving, demands);
+            checks.refuse(steps, List.of(saving), List.of(), List.of(), demands);
+            SaveWriter.write(steps, List.of(saving), List.of());
+            after(steps, List.of(saving), List.of());
+            return record;
+        }
     }
 
     /** @param version of the record that the user saw */
     public <E extends BaseEntity> void delete(SaveSteps<?, ?, E> steps, long id, int version) {
         requireTransaction(steps);
-        E record = steps.find(id);
-        Problem.checkVersion(version, record.getVersion());
-        var deleted = List.of(Saving.opened(null, record, steps));
-        deleted.forEach(saving -> checks.checkDelete(steps, saving));
-        checks.refuse(steps, List.of(), deleted, deleted.getFirst().allWrong(), List.of(), Demands.NONE);
-        SaveWriter.write(steps, List.of(), deleted, options);
+        try (var open = OpenSave.enter(steps, Set.of(id))) {
+            E record = find(steps, id, version);
+            var saving = Saving.opened(null, Saving.DELETE, record, steps.fields(), steps.remember(record));
+            checkDelete(steps, saving);
+            checks.refuse(steps, List.of(), List.of(saving), List.of(), Demands.NONE);
+            SaveWriter.write(steps, List.of(), List.of(saving));
+            after(steps, List.of(), List.of(saving));
+        }
     }
 
     /**
@@ -68,18 +84,113 @@ public class Crud {
      */
     public <N, C extends StoredRow, E extends BaseEntity> List<E> saveTable(TableSteps<N, C, E> steps, TableChanges<N, C> sent) {
         requireTransaction(steps);
-        var rows = new TableRows<>(steps, sent);
-        var saved = rows.saved();
-        var deleted = rows.deleted();
-        var demands = checks.demandsOf(steps);
-        // What could not be filled in is half a record, and its checks would say what is not so.
-        saved.stream().filter(saving -> saving.allWrong().isEmpty()).forEach(saving -> TableRows.unlessRefused(saving, one -> checks.check(steps, one, demands)));
-        deleted.stream().filter(saving -> saving.record() != null).forEach(saving -> TableRows.unlessRefused(saving, one -> checks.checkDelete(steps, one)));
-        steps.checkTable(rows.table());
-        var wrong = Stream.concat(saved.stream(), deleted.stream()).flatMap(saving -> saving.allWrong().stream()).toList();
-        checks.refuse(steps, saved, deleted, wrong, rows.stale(), demands);
-        SaveWriter.write(steps, saved, deleted, options);
-        return saved.stream().map(Saving::record).toList();
+        try (var open = OpenSave.enter(steps, sent.storedIds())) {
+            var rows = new TableRows<>(steps, sent);
+            var saved = rows.saved();
+            var deleted = rows.deleted();
+            open.makes(saved);
+            var demands = checks.demandsOf(steps);
+            // What could not be filled in is half a record, and its checks would say what is not so.
+            saved.stream().filter(saving -> !saving.isRefused()).forEach(saving -> TableRows.unlessRefused(saving, one -> {
+                before(steps, one, demands);
+                check(steps, one, demands);
+            }));
+            deleted.stream().filter(saving -> saving.record() != null).forEach(saving -> TableRows.unlessRefused(saving, one -> checkDelete(steps, one)));
+            steps.checkTable(rows.table());
+            checks.refuse(steps, saved, deleted, rows.stale(), demands);
+            SaveWriter.write(steps, saved, deleted);
+            after(steps, saved, deleted);
+            return saved.stream().map(Saving::record).toList();
+        }
+    }
+
+    /**
+     * Runs an action, such as confirm, in the order of every save. It has checks and options of its own; those of the record's save do not run.
+     * What the system administrator and the company set counts for what the action itself brings about, see {@link RecordAction}.
+     *
+     * @param version of the record that the user saw
+     */
+    public <E extends BaseEntity> E run(RecordAction<E> action, long id, int version) {
+        var steps = action.steps();
+        requireTransaction(steps);
+        try (var open = OpenSave.enter(steps, Set.of(id))) {
+            E record = find(steps, id, version);
+            options.requireKept(action, record);
+            var saving = Saving.opened(null, action.name(), record, steps.fields(), action.remember(record));
+            action.change(saving);
+            options.before(action.options(), saving);
+            action.check(saving);
+            options.check(saving);
+            var demands = checks.demandsOf(steps).broughtAbout(saving.before());
+            checks.check(steps, saving, demands);
+            system.check(steps, saving);
+            checks.refuse(steps, List.of(saving), List.of(), List.of(), demands);
+            SaveWriter.write(steps.repository(), saving);
+            action.after(saving);
+            options.after(saving);
+            system.after(steps, saving);
+            SaveWriter.requireUnchanged(steps, List.of(saving));
+            return record;
+        }
+    }
+
+    /**
+     * What the {@link ViewStep}s of the options make of an answer, for one record. The service has loaded the record and made the answer. Reads nothing.
+     *
+     * @param <R> one type for each kind of record, that of its view steps
+     */
+    public <E extends BaseEntity, R> R view(SaveSteps<?, ?, E> steps, E record, R answer) {
+        return options.view(steps, record, answer);
+    }
+
+    /**
+     * The same for each row of a list, in its order.
+     *
+     * @param answer makes one, from what was loaded once for the whole list
+     */
+    public <E extends BaseEntity, R> List<R> view(SaveSteps<?, ?, E> steps, List<E> records, Function<? super E, ? extends R> answer) {
+        return records.stream().<R>map(record -> options.view(steps, record, answer.apply(record))).toList();
+    }
+
+    private static <E extends BaseEntity> E find(SaveSteps<?, ?, E> steps, long id, int version) {
+        E record = steps.find(id);
+        Problem.checkVersion(version, record.getVersion());
+        return record;
+    }
+
+    private <E extends BaseEntity> void before(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
+        options.keepChoices(steps, saving);
+        checks.fillIn(steps, saving, demands);
+        steps.calculate(saving);
+        options.before(steps.options(), saving);
+    }
+
+    private <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
+        steps.check(saving);
+        options.check(saving);
+        checks.check(steps, saving, demands);
+        system.check(steps, saving);
+    }
+
+    /** The rules say nothing here: they are about what a record becomes. */
+    private <E extends BaseEntity> void checkDelete(SaveSteps<?, ?, E> steps, Saving<E> saving) {
+        steps.checkDelete(saving);
+        options.checkDelete(steps.options(), saving);
+        system.check(steps, saving);
+    }
+
+    private <E extends BaseEntity> void after(SaveSteps<?, ?, E> steps, List<Saving<E>> saved, List<Saving<E>> deleted) {
+        saved.forEach(saving -> {
+            steps.after(saving);
+            options.after(saving);
+            system.after(steps, saving);
+        });
+        deleted.forEach(saving -> {
+            steps.afterDelete(saving);
+            options.afterDelete(saving);
+            system.after(steps, saving);
+        });
+        SaveWriter.requireUnchanged(steps, saved);
     }
 
     /** Without one, a step that fails would leave the steps before it saved. */

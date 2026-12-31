@@ -33,7 +33,39 @@
   "deleteTitle": "Delete {number}?",
   "deleteText": "The order and its tasks for the accountant are deleted for good.",
   "ask": "Have you looked at the amounts? They cannot be taken back once the customer has them.",
-  "gridText": "New orders come from the two forms. A cell of an order can be edited when the order was made with that field.",
+  "gridText": "New orders come from the two forms. A cell of an order can be edited when the order was made with that field. An issued or cancelled order can only be read.",
   "empty": "No demo orders yet.",
-  "noMatch": "No demo order matches “{q}”."
+  "noMatch": "No demo order matches “{q}”.",
+  "state": "State",
+  "invoiceNumber": "Invoice number",
+  "states": {
+    "DRAFT": "Draft",
+    "CONFIRMED": "Confirmed",
+    "ISSUED": "Issued",
+    "CANCELLED": "Cancelled"
+  },
+  "issuedText": "This order is issued. It can only be read or cancelled.",
+  "cancelledText": "This order is cancelled. It can only be read.",
+  "saveFirst": "Save your changes before you confirm, issue or cancel.",
+  "notNow": "Not now",
+  "actions": {
+    "confirm": {
+      "title": "Confirm {number}?",
+      "text": "The credit limit is checked. You can still change the order.",
+      "do": "Confirm",
+      "done": "{number} was confirmed."
+    },
+    "issue": {
+      "title": "Issue {number}?",
+      "text": "The order gets an invoice number and can no longer be changed or deleted.",
+      "do": "Issue",
+      "done": "{number} was issued as {invoice}."
+    },
+    "cancel": {
+      "title": "Cancel {number}?",
+      "text": "The order stays in the list, but nothing can be done with it any more.",
+      "do": "Cancel the order",
+      "done": "{number} was cancelled."
+    }
+  }
 }

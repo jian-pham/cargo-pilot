@@ -15,4 +15,8 @@ interface DemoOrderRepository extends JpaRepository<DemoOrder, Long>, DemoOrderS
     @Override
     @Query(value = "select nextval('trial.demo_order_number')", nativeQuery = true)
     long nextNumber();
+
+    @Override
+    @Query(value = "select nextval('trial.demo_invoice_number')", nativeQuery = true)
+    long nextInvoiceNumber();
 }

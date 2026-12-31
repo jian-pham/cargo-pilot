@@ -2,6 +2,8 @@
 
 - **Date:** 2026-12-27
 - **Status:** Accepted, 2026-12-27. The owner asked for one base for every save, with logic before and after it, and approved this with the recommended answers.
+- **Changed by [ADR 0039](0039-one-readable-crud.md), 2027-01-01:** the class is called `Crud` and `saves.change` is `crud.update`; the text below has the old names. A save that comes back to a record that is being saved is refused before that record is read, and so are more than five
+  saves inside each other. A step may have a condition, steps of the whole system run at every save, and actions take the same way with `crud.run`. The order, the one transaction, the rules and the warnings stay.
 
 ## Context
 

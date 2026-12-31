@@ -11,4 +11,7 @@ public interface DemoOrderStore extends RecordStore<DemoOrder, Long> {
 
     /** Another one each time. A save that is refused leaves a gap. */
     long nextNumber();
+
+    /** The same for the number of an invoice. */
+    long nextInvoiceNumber();
 }

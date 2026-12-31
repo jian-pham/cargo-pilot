@@ -5,6 +5,8 @@
   [ADR 0036](0036-logic-options.md) too hard, agreed to defaults by country, and asked for a demo of it.
   They approved this decision and its [design](../option-effects.md) the same day, after the demo was built.
 - **Changes:** points 2 and 5 of ADR 0036. The others stay: named choices, set by the system administrator, kept by the record, never silently the default.
+- **Changed by [ADR 0039](0039-one-readable-crud.md), 2027-01-01:** an option also acts on what is read (`ViewStep`) and in an action such as confirm, and its step may have a condition (`when`). Of point 1: several records may share an option. Its logic is then one class, and each record has
+  a thin step. Of point 4: an option of the backend may also follow the choice of today instead of being kept.
 
 ## Context
 

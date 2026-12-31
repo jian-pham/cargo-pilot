@@ -25,7 +25,7 @@ final class TableRows<N, C extends StoredRow, E extends BaseEntity> {
 
     TableRows(TableSteps<N, C, E> steps, TableChanges<N, C> sent) {
         this.steps = steps;
-        var ids = Stream.concat(sent.changed().stream(), sent.deleted().stream()).map(StoredRow::id).collect(Collectors.toSet());
+        var ids = sent.storedIds();
         this.known = ids.isEmpty() ? Map.of() : steps.findAll(ids).stream().collect(Collectors.toMap(BaseEntity::getId, Function.identity()));
         sent.added().forEach(this::add);
         sent.changed().forEach(this::change);
@@ -55,7 +55,7 @@ final class TableRows<N, C extends StoredRow, E extends BaseEntity> {
     }
 
     private void change(C body) {
-        var saving = opened("changed[" + table.changed().size() + "]", body);
+        var saving = opened("changed[" + table.changed().size() + "]", Saving.UPDATE, body);
         table.changed().add(new Row<>(body, saving));
         if (saving.record() == null) {
             saving.wrong("id", FieldError.INVALID);
@@ -66,7 +66,7 @@ final class TableRows<N, C extends StoredRow, E extends BaseEntity> {
     }
 
     private void delete(StoredRow body) {
-        var saving = opened("deleted[" + table.deleted().size() + "]", body);
+        var saving = opened("deleted[" + table.deleted().size() + "]", Saving.DELETE, body);
         table.deleted().add(new Row<>(body, saving));
         if (saving.record() == null) {
             saving.wrong(Saving.FIRST_FIELD, FieldError.INVALID);
@@ -77,17 +77,17 @@ final class TableRows<N, C extends StoredRow, E extends BaseEntity> {
 
     private Saving<E> made(String row, N body) {
         try {
-            return new Saving<>(row, steps.create(body), null, null);
+            return Saving.added(row, steps.create(body));
         } catch (Problem refusal) {
-            var saving = new Saving<E>(row, null, null, null);
+            var saving = Saving.<E>added(row, null);
             saving.wrong(refusal);
             return saving;
         }
     }
 
-    private Saving<E> opened(String row, StoredRow body) {
+    private Saving<E> opened(String row, String verb, StoredRow body) {
         E record = seen.add(body.id()) ? known.get(body.id()) : null;
-        return record == null ? new Saving<>(row, null, Map.of(), null) : Saving.opened(row, record, steps);
+        return record == null ? Saving.missing(row, verb) : Saving.opened(row, verb, record, steps.fields(), steps.remember(record));
     }
 
     private void checkVersion(StoredRow sent, Saving<E> saving) {

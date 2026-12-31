@@ -45,4 +45,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0036](0036-logic-options.md) | An option that changes logic belongs to one decision, in one class | Yes | Yes, with a trial bill |
 | [0037](0037-ports-and-adapters.md) | The backend is built of ports and adapters | Yes | Yes |
 | [0038](0038-options-act-everywhere.md) | An option can act anywhere: on screens, before a save and after it | Yes | Yes, with a demo |
-| [0039](0039-one-readable-crud.md) | One readable class for create, update, delete and view, and steps with a condition | Yes | In progress |
+| [0039](0039-one-readable-crud.md) | One readable class for create, update, delete and view, and steps with a condition | Yes | Yes, with the demo orders and the credit limit of the trial bill |

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { expectToFit } from '../narrow';
 import { confirmSave, openScreen, signIn } from './session';
 
 /** The three screens that show what an option can change (02-design/option-effects.md). Choices are tried on the screen, so no company is changed. */
@@ -175,4 +176,44 @@ test('option-demo AC-6, AC-7, AC-8 a table: columns follow the options, cells th
   await confirmSave(page);
   await expect(shown(page).getByTestId('action-table-save')).toHaveText('Save');
   await expect(cell(port, 'port')).toHaveText('Montreal');
+});
+
+test('an order is confirmed, issued and cancelled, and can then only be read', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFM');
+  const number = uniqueNumber();
+  const actions = shown(page).getByTestId('order-actions');
+  const act = async (action: string, state: string) => {
+    await shown(page).getByTestId(`action-${action}-order`).click();
+    await page.getByRole('alertdialog').getByTestId('action-confirm').click();
+    await expect(actions).toContainText(state);
+  };
+  await fill(page, { number, customer: number, 'lines[0].description': 'Freight', 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await expect(actions).toContainText('Draft');
+
+  // An action takes the order as it was saved, so it waits for what is typed.
+  await fill(page, { note: 'Call first' });
+  await expect(shown(page).getByTestId('action-confirm-order')).toBeDisabled();
+  await save(page);
+  await confirmSave(page);
+  await act('confirm', 'Confirmed');
+  await expect(field(page, 'customer')).toBeEnabled();
+  // The message slides in from beside a narrow window.
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
+  await expectToFit(page, 'a confirmed order');
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await act('issue', 'Issued');
+  await expect(shown(page).getByTestId('invoice-number')).toHaveText(/^Invoice number: \S+$/);
+  await expect(field(page, 'customer')).toBeDisabled();
+  await expect(shown(page).getByTestId('action-submit')).toHaveCount(0);
+  await expect(shown(page).getByTestId('action-delete')).toHaveCount(0);
+  await act('cancel', 'Cancelled');
+
+  await openScreen(page, 'ACC_OPR_DGR', 'ACC');
+  const row = shown(page).getByRole('row').filter({ hasText: number });
+  await expect(row).toContainText('Cancelled');
+  await row.locator('[role=gridcell][data-col-id="customer"]').dblclick();
+  await expect(shown(page).getByRole('grid').locator('input')).toHaveCount(0);
 });

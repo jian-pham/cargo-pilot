@@ -1,13 +1,13 @@
 package cargopilot.backend.trial.application.service;
 
+import cargopilot.backend.common.logic.OptionLogic;
 import cargopilot.backend.common.logic.port.CompanyLogic;
 import cargopilot.backend.trial.domain.model.BillLogic;
 import cargopilot.backend.trial.domain.model.RateDateFrom;
 import java.time.LocalDate;
-import org.springframework.stereotype.Component;
 
 /** Which day's exchange rate counts. The only class that knows the choice of a company about it. */
-@Component
+@OptionLogic
 class RateDate {
     private final CompanyLogic logic;
 

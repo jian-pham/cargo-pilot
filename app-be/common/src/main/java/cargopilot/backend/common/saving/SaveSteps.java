@@ -1,6 +1,7 @@
 package cargopilot.backend.common.saving;
 
 import cargopilot.backend.common.error.Problem;
+import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.persistence.BaseEntity;
 import cargopilot.backend.common.persistence.RecordStore;
 import cargopilot.backend.common.rules.RecordFields;
@@ -56,6 +57,14 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
 
     /** What companies do differently here, each in a class of its own, in the order in which they run: each sees what those before it filled in. */
     default List<OptStep<E, ?>> options() {
+        return List.of();
+    }
+
+    /**
+     * Options that a new record keeps although no step of its save asks for them, such as those of its {@link RecordAction}s. Those of {@link #options} are kept without this.
+     * Take them from the step, {@code confirmStep.option()}, so that one class only knows the constant.
+     */
+    default List<LogicOption<?>> keeps() {
         return List.of();
     }
 

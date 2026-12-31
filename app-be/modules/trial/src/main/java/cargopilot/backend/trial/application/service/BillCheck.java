@@ -10,18 +10,16 @@ import cargopilot.backend.trial.domain.model.VatWay;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
-/** Everything that can be wrong with a bill. */
+/** Everything that can be wrong with a bill, whatever its company chose. */
 @Component
 class BillCheck {
     /** More does not fit the column. */
     private static final BigDecimal MOST = new BigDecimal("999999999999999");
 
     private final PartnerLookup partners;
-    private final CreditCheck credit;
 
-    BillCheck(PartnerLookup partners, CreditCheck credit) {
+    BillCheck(PartnerLookup partners) {
         this.partners = partners;
-        this.credit = credit;
     }
 
     void check(Saving<Bill> saving) {
@@ -34,15 +32,12 @@ class BillCheck {
         if (!saving.isRefused() && saving.record().getLocalTotal().compareTo(MOST) > 0) {
             saving.wrong("rate", FieldError.INVALID);
         }
-        if (!saving.isRefused()) {
-            credit.check(saving);
-        }
     }
 
     private void checkCustomer(Saving<Bill> saving) {
         Long customer = saving.record().getCustomerId();
         // The stored customer may have become inactive meanwhile.
-        boolean same = !saving.added() && saving.stored(CreditCheck.Owed.class).customerId().equals(customer);
+        boolean same = !saving.added() && saving.stored(BillCreditStep.Owed.class).customerId().equals(customer);
         if (!same && partners.find(customer).filter(PartnerRef::active).isEmpty()) {
             saving.wrong("customerId", FieldError.INVALID);
         }
