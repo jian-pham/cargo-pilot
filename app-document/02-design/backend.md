@@ -66,7 +66,7 @@ flowchart LR
 
 | Package | What is there | A module |
 | --- | --- | --- |
-| `saving` | `RecordGate` | calls it |
+| `saving` | `RecordGate`, and the calls that its `with` answers | calls it |
 | `saving.step` | `SaveSteps`, `OptStep`, `ViewStep`, `RecordAction`, `SystemStep`, `Answers`, and `Saving`, which they are given | implements them |
 | `saving.table` | The same for a whole table: `TableSteps`, `TableChanges` | implements and sends them |
 | `saving.internal` | How `RecordGate` works | never uses it; `HexagonalTest` looks |
@@ -125,6 +125,29 @@ gate.create(steps, body, mapper::toResponse);
 gate.update(steps, id, body.version(), body, mapper::toResponse);
 gate.delete(steps, id, version);
 ```
+
+**Logic of one method** ([ADR 0042](decisions/0042-logic-of-one-call.md)). A method of a service that does more than the others adds it with `gate.with`, in the middle of the save. `DemoOrderServiceImpl.create` is the example, without the `after`:
+
+```java
+return gate.with(steps.save())
+        .before(DemoOrderServiceImpl::leaveOutEmptyLines)    // fills in and works out
+        .check(DemoOrderServiceImpl::requireAnAmount)        // saving.wrong, saving.warn
+        .after(saving -> gate.create(taskSteps, saving.record()))    // another record, in the same transaction
+        .create(body, answers);                              // or update, delete, saveTable
+```
+
+- Each can be written several times, and they run in that order: after the same step of the `{Record}Save`, before the options. So an amount that an option works out is not there yet in `before`; `check` sees it.
+- Deleting has `checkDelete` and `afterDelete`. `before`, `check` and `after` do not run for a deleted record, also not for a deleted row of a table.
+- An action takes the same: `gate.with(action).check(…).run(id, version, answers)`. `before` runs when the action has changed the record.
+- Two methods need the same logic? One private method answers `gate.with(steps).before(…)`, and both end it. Nothing added changes a call that exists, so it can be kept.
+
+| The logic is for | Where |
+| --- | --- |
+| Every save of the record, also from the table, an import or another record | The `{Record}Save` |
+| One method, or a few | `gate.with` in the service |
+| Some companies | An [option](#add-a-logic-option), never an `if` in the service |
+
+Steps that grow beyond a few private methods get a class in `save`, and the service only names its methods.
 
 **A save inside a save.** `RecordGate` knows which saves are open on the thread. It refuses a record that is being saved already, and more than five saves inside each other. Both are mistakes in the program, an `IllegalStateException` that names the chain:
 `demo order 42 is being saved already: demo order 42 -> demo task 7 -> demo order 42`.

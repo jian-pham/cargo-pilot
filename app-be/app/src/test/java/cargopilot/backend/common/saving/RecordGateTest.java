@@ -256,4 +256,79 @@ class RecordGateTest extends RunningApplication {
                 .hasMessageContaining("@Transactional");
         assertThat(steps.ran).isEmpty();
     }
+
+    /** ADR 0042. */
+    @Test
+    void aCallerAddsLogicInTheMiddleOfASave() {
+        var steps = new Steps();
+        var call = gate.with(steps).before(saving -> {
+            steps.ran.add("added before");
+            saving.record().setName("Filled in");
+        }).before(saving -> steps.ran.add("added before, " + saving.record().getName())).check(saving -> steps.ran.add("added check"))
+                .after(saving -> steps.ran.add("added after, id " + (saving.record().getId() != null)));
+        var made = inTransaction(() -> call.create("WITH-ORDER"));
+        assertThat(steps.ran).containsExactly("create", "calculate", "added before", "added before, Filled in", "check new", "added check", "lines, id true", "after", "added after, id true");
+        assertThat(names("WITH-ORDER")).containsExactly("Filled in");
+        steps.ran.clear();
+        inTransaction(() -> gate.with(steps).after(saving -> steps.ran.add("added after")).update(made.getId(), 0, "Renamed"));
+        assertThat(steps.ran).containsExactly("change", "calculate", "check stored", "lines, id true", "after", "added after");
+        assertThat(names("WITH-ORDER")).containsExactly("Renamed");
+    }
+
+    @Test
+    void whatACallerRefusesIsToldWithAllElseAndNothingIsSaved() {
+        var steps = new Steps();
+        steps.check = saving -> saving.wrong("name", FieldError.INVALID);
+        var call = gate.with(steps).check(saving -> saving.wrong("taxId", FieldError.MISSING)).check(saving -> saving.wrong("phone", FieldError.MISSING));
+        assertThatThrownBy(() -> inTransaction(() -> call.create("WITH-CHECK"))).isInstanceOf(Problem.class)
+                .hasMessage("name invalid, taxId NotNull, phone NotNull");
+        var asking = gate.with(new Steps()).check(saving -> saving.warn("name", FieldError.INVALID));
+        assertThatThrownBy(() -> inTransaction(() -> asking.create("WITH-CHECK"))).hasMessageContaining("1 warnings");
+        assertThat(names("WITH-CHECK")).isEmpty();
+    }
+
+    @Test
+    void aCallerSavesASecondRecordOrNone() {
+        var call = gate.with(new Steps()).after(saving -> gate.create(new Steps(), saving.record().getCode() + "-B"));
+        inTransaction(() -> call.create("WITH-TWO"));
+        assertThat(names("WITH-TWO")).hasSize(1);
+        assertThat(names("WITH-TWO-B")).hasSize(1);
+        var failing = call.after(saving -> {
+            throw new IllegalStateException("on purpose");
+        });
+        assertThatThrownBy(() -> inTransaction(() -> failing.create("WITH-NONE"))).hasMessage("on purpose");
+        assertThat(names("WITH-NONE")).isEmpty();
+        assertThat(names("WITH-NONE-B")).isEmpty();
+        // The call that it was made from did not get its logic.
+        inTransaction(() -> call.create("WITH-AGAIN"));
+        assertThat(names("WITH-AGAIN-B")).hasSize(1);
+    }
+
+    @Test
+    void aCallerCannotChangeWhatWasChecked() {
+        var call = gate.with(new Steps()).after(saving -> saving.record().setName("Unchecked"));
+        assertThatThrownBy(() -> inTransaction(() -> call.create("WITH-LATE"))).hasMessageContaining("after it was checked");
+        assertThat(names("WITH-LATE")).isEmpty();
+    }
+
+    @Test
+    void logicForDeletingIsItsOwn() {
+        var steps = new Steps();
+        var made = inTransaction(() -> gate.create(steps, "WITH-GONE"));
+        var ran = steps.option.ran;
+        var call = gate.with(steps).before(saving -> ran.add("before")).check(saving -> ran.add("check")).after(saving -> ran.add("after"))
+                .checkDelete(saving -> ran.add("added check delete")).afterDelete(saving -> ran.add("added after delete"));
+        var refusing = call.checkDelete(saving -> saving.wrong("name", FieldError.IN_USE));
+        assertThatThrownBy(() -> inTransaction(() -> {
+            refusing.delete(made.getId(), 0);
+            return null;
+        })).hasMessage("name inUse");
+        ran.clear();
+        inTransaction(() -> {
+            call.delete(made.getId(), 0);
+            return null;
+        });
+        assertThat(ran).containsExactly("check delete", "added check delete", "option check delete USUAL", "after delete, left 0", "added after delete", "option after delete USUAL");
+        assertThat(names("WITH-GONE")).isEmpty();
+    }
 }

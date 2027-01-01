@@ -461,4 +461,34 @@ class RecordGateOptionsTest extends RunningApplication {
         });
         assertThat(last.getVersion()).isEqualTo(2);
     }
+
+    /** ADR 0042: the options still run, after it, and the order of the company and the kept choices count as without it. */
+    @Test
+    void whatACallerAddsRunsBeforeTheOptions() {
+        steps.options.addAll(List.of(tax, limit));
+        chosen.order = List.of("test.limit", "test.tax");
+        var call = gate.with(steps).before(saving -> ran.add("added before")).check(saving -> ran.add("added check")).after(saving -> ran.add("added after"));
+        String answer = inTransaction(() -> call.create("T-" + NEXT.incrementAndGet(), order -> order.getChoices().toString()));
+        assertThat(ran).startsWith("added before", "test.limit when", "test.limit before SLOW", "test.tax when", "test.tax before SLOW", "added check", "test.limit check SLOW", "test.tax check SLOW",
+                "added after", "test.limit after SLOW", "test.tax after SLOW");
+        assertThat(answer).isEqualTo("{test.tax=SLOW}+SLOW+SLOW");
+        assertThat(seen).first().isEqualTo("check create new");
+    }
+
+    @Test
+    void aCallerAddsLogicToAnAction() {
+        var order = made();
+        seen.clear();
+        var action = RecordAction.of("finish", steps, saving -> {
+            ran.add("change");
+            saving.record().setNote("done");
+        }, limit);
+        ran.clear();
+        var call = gate.with(action).before(saving -> ran.add("added before, " + saving.record().getNote())).check(saving -> ran.add("added check")).after(saving -> ran.add("added after"));
+        assertThat(inTransaction(() -> call.run(order.getId(), 0)).getNote()).isEqualTo("done");
+        assertThat(ran).containsExactly("change", "added before, done", "test.limit when", "test.limit before SLOW", "added check", "test.limit check SLOW", "added after", "test.limit after SLOW");
+        assertThat(seen).last().asString().startsWith("after finish test order");
+        var refusing = call.check(saving -> saving.wrong("note", "invalid"));
+        assertThatThrownBy(() -> inTransaction(() -> refusing.run(order.getId(), 1))).hasMessage("note invalid");
+    }
 }

@@ -92,6 +92,19 @@ test('option-demo AC-4, AC-5, AC-8 before and after saving', async ({ page }) =>
   await expect(shown(page).getByRole('gridcell', { name: customer }).first()).toBeVisible();
 });
 
+test('option-demo a new order needs an amount, and the backend says so at the line', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFM');
+  const number = uniqueNumber();
+  await fill(page, { number, customer: number, 'lines[0].description': 'Freight', 'lines[0].amount': '0' });
+  await save(page);
+  await confirmSave(page);
+  await expect(field(page, 'lines[0].amount')).toHaveAccessibleDescription('Must be greater than zero.');
+  await fill(page, { 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await expect(shown(page).getByText(`Demo order ${number}`)).toBeVisible();
+});
+
 test('option-demo AC-9 an option keeps an order from being deleted', async ({ page }) => {
   await start(page, 'globex', 'ACC_OPR_DFM');
   await choose(page, 'demo.delete', 'Only one without tax');

@@ -350,4 +350,22 @@ class SaveTableTest extends RunningApplication {
         };
         return new RecordGate(program -> rules, settings, choices, accepted, logic, List.of(system));
     }
+
+    /** ADR 0042. */
+    @Test
+    void whatACallerAddsRunsForEachRow() {
+        var changed = stored("TBL-W1", "One");
+        var deleted = stored("TBL-W2", "Two");
+        var steps = new Steps();
+        var call = gate.with(steps).before(saving -> saving.record().setName(saving.record().getName() + "!")).check(saving -> steps.ran.add("added check " + saving.record().getCode()))
+                .after(saving -> steps.ran.add("added after " + saving.record().getCode())).afterDelete(saving -> steps.ran.add("added after delete " + saving.record().getCode()));
+        var sent = new TableChanges<>(List.of("TBL-W3"), List.of(to(changed, "Other")), List.of(deleted));
+        var refusing = call.check(saving -> saving.wrong("name", FieldError.INVALID));
+        assertThatThrownBy(() -> inTransaction(() -> refusing.saveTable(sent))).hasMessage("added[0].name invalid, changed[0].name invalid");
+        steps.ran.clear();
+        inTransaction(() -> call.saveTable(sent));
+        assertThat(steps.ran).containsExactly("create TBL-W3", "change TBL-W1", "check TBL-W3", "added check TBL-W3", "check TBL-W1", "added check TBL-W1", "check delete TBL-W2", "check table",
+                "lines TBL-W3", "lines TBL-W1", "after TBL-W3, was null", "added after TBL-W3", "after TBL-W1, was One", "added after TBL-W1", "after delete TBL-W2", "added after delete TBL-W2");
+        assertThat(kept("TBL-W")).containsExactly("TBL-W1 Other!", "TBL-W3 TBL-W3!");
+    }
 }

@@ -5,6 +5,7 @@ import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.logic.port.CompanyLogic;
 import cargopilot.backend.common.persistence.BaseEntity;
 import cargopilot.backend.common.rules.port.RuleSource;
+import cargopilot.backend.common.saving.internal.Additions;
 import cargopilot.backend.common.saving.internal.Demands;
 import cargopilot.backend.common.saving.internal.OpenSave;
 import cargopilot.backend.common.saving.internal.OptSteps;
@@ -44,6 +45,22 @@ public class RecordGate {
         this.checks = new SaveChecks(source, settings, choices, accepted);
         this.options = new OptSteps(logic);
         this.system = new SystemSteps(system);
+    }
+
+    /**
+     * Logic that only one method of a service needs, in the middle of the save (ADR 0042): {@code gate.with(steps).before(…).check(…).after(…).create(body, answers)}.
+     * What every save of the record needs belongs in its {@link SaveSteps}, and what companies do differently in an option.
+     */
+    public <N, C, E extends BaseEntity> SaveCall<N, C, E> with(SaveSteps<N, C, E> steps) {
+        return new SaveCall<>(this, steps, Additions.none());
+    }
+
+    public <N, C extends StoredRow, E extends BaseEntity> TableCall<N, C, E> with(TableSteps<N, C, E> steps) {
+        return new TableCall<>(this, steps, Additions.none());
+    }
+
+    public <E extends BaseEntity> ActionCall<E> with(RecordAction<E> action) {
+        return new ActionCall<>(this, action, Additions.none());
     }
 
     public <N, E extends BaseEntity> E create(SaveSteps<N, ?, E> steps, N body) {

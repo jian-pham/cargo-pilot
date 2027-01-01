@@ -329,4 +329,19 @@ class DemoOrdersTest extends CompanyTest {
         assertThat(options.get(0).path("name").asString() + options.get(0).path("initial").asString()).isEqualTo("demo.taxIVA");
         refused(403, "forbidden", "POST", ORDERS, userWith("acme", "demo-reader", "UTC", "demo-form:read", "demo-grid:write"), order(""));
     }
+
+    /** ADR 0042: only creating has this logic. */
+    @Test
+    void aNewOrderLeavesOutLinesWithoutAnAmountAndNeedsOneWithAnAmount() throws Exception {
+        String free = "{\"description\":\"Documents\",\"amount\":\"0\",\"vatPercent\":\"0\"}";
+        String body = order("").replace("\"lines\":[", "\"lines\":[" + free + ",");
+        var made = done("POST", ORDERS, acme, body);
+        assertThat(made.path("lines").size() + made.path("lines").get(0).path("description").asString() + amounts(made)).isEqualTo("1Freight1000.00+0.00-0.00=1000.00");
+        String nothing = order("").replace("1000.00", "0");
+        assertThat(said(call("POST", ORDERS, acme, nothing))).isEqualTo("400 [lines[0].amount Positive]");
+        // With what the options say, in one answer.
+        assertThat(said(call("POST", ORDERS, acme, nothing.replaceFirst("\"D-\\d+\"", "null")))).isEqualTo("400 [lines[0].amount Positive, number NotNull]");
+        var changed = done("PUT", ORDERS + "/" + made.path("id").asLong(), acme, body.replace("1000.00", "0"));
+        assertThat(changed.path("lines").size() + amounts(changed)).isEqualTo("20.00+0.00-0.00=0.00");
+    }
 }
