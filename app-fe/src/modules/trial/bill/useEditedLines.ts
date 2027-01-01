@@ -12,7 +12,9 @@ export function useEditedLines(grid: RefObject<GridApi<EditedLine> | null>) {
   const [rows] = useState(() => lines.map((line) => ({ ...line })));
   /** Also after each undo and redo, which can take a whole line away or bring it back. */
   const tell = () => {
-    const now = (grid.current?.getRowData() ?? []).map(({ id, description, amount, vatPercent }) => (
+    // While the table is still loading it has no rows to tell of, and the field would lose its lines.
+    if (!grid.current) return;
+    const now = grid.current.getRowData().map(({ id, description, amount, vatPercent }) => (
       { id, description: String(description ?? ''), amount: String(amount ?? ''), vatPercent: String(vatPercent ?? '') }));
     if (JSON.stringify(now) !== JSON.stringify(field.state.value)) field.handleChange(now);
   };

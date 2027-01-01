@@ -154,6 +154,17 @@ test('option-demo AC-6, AC-7 a form with a table: the column goes and comes, and
   await expect(field(page, 'taxNumber')).toHaveCount(0);
 });
 
+test('a press on "Add line" while the table is still loading takes no line away', async ({ page }) => {
+  await page.goto('/login');
+  await signIn(page, 'acme', 'admin');
+  await page.route('**/_next/static/**', async (route) => { await new Promise((done) => setTimeout(done, 1500)); await route.continue(); });
+  await openScreen(page, 'ACC_OPR_DFG', 'ACC');
+  await shown(page).getByTestId('action-add-line').click();
+  await expect(header(page, 'amount'), 'the table came after the press').toHaveCount(0);
+  await expect(header(page, 'amount')).toBeVisible();
+  await expect(shown(page).getByTestId('action-remove-line')).toBeEnabled();
+});
+
 test('option-demo AC-6, AC-7, AC-8 a table: columns follow the options, cells the choices of their order', async ({ page }) => {
   await start(page, 'acme', 'ACC_OPR_DFM');
   const [city, port] = [uniqueNumber(), uniqueNumber()];
