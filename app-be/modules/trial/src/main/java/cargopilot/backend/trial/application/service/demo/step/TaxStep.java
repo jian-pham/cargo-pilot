@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.logic.LogicOption;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.tax: no tax, one that is added, or one that is added while a part is kept back. The percentages are made up. */
 @Component
-class TaxStep implements OptStep<DemoOrder, DemoTax> {
+public class TaxStep implements OptStep<DemoOrder, DemoTax> {
     private static final BigDecimal KEPT_BACK = new BigDecimal("0.04");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 

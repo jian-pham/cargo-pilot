@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.logic.LogicOption;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.foreign: an order in another currency than that of the company needs a note, or not. Any other order is no case for it. */
 @Component
-class ForeignStep implements OptStep<DemoOrder, DemoForeign> {
+public class ForeignStep implements OptStep<DemoOrder, DemoForeign> {
     private final TenantRegistry companies;
 
     ForeignStep(TenantRegistry companies) {

@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service;
+package cargopilot.backend.trial.application.service.logic;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service;
+package cargopilot.backend.trial.application.service.logic;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.logic.OptionLogic;

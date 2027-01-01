@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.util;
 
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.error.Problem;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 /** The choices that somebody tries on the screen for a new order. They win over those of the company, which Crud fills in. */
 @Component
-class DemoChoices {
+public class DemoChoices {
     private static final Set<String> OURS = DemoLogic.ALL.stream().map(LogicOption::name).collect(Collectors.toSet());
     /** What a screen alone does needs no order, and a number cannot be tried. */
     private static final Set<String> TRIED = DemoLogic.ALL.stream().filter(option -> !option.isScreenOnly() && !option.choices().isEmpty()).map(LogicOption::name).collect(Collectors.toSet());
@@ -31,7 +31,7 @@ class DemoChoices {
     }
 
     /** @param tried by the caller, or null */
-    Map<String, String> of(Map<String, String> tried) {
+    public Map<String, String> of(Map<String, String> tried) {
         if (tried == null) {
             return Map.of();
         }
@@ -42,7 +42,7 @@ class DemoChoices {
         return tried.entrySet().stream().filter(one -> TRIED.contains(one.getKey())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    List<LogicOptionView> toTry(Locale locale) {
+    public List<LogicOptionView> toTry(Locale locale) {
         String company = TenantContext.current();
         var screens = DemoLogic.ALL.getFirst().programs().stream().collect(Collectors.toMap(code -> code, code -> code));
         return options.show(logic.chosen(company), logic.countryOf(company), screens, locale).stream().filter(option -> OURS.contains(option.name())).toList();

@@ -45,6 +45,19 @@ flowchart LR
 ```
 
 - In a large module `dto` and `service` have a package for each topic, such as `service.tenant`.
+- A topic with options or actions has packages by what a class is for. `trial` is the example:
+
+  ```text
+  service/
+    demo/             only DemoOrderServiceImpl: what the controller calls, through its port
+      save/           DemoOrderSave: how a record is made, changed and checked, and which steps run
+      step/           one class for each option, and what only a step saves, such as DemoTaskSave
+      action/         confirm, issue and cancel
+      util/           helpers that decide nothing for a save, such as DemoChoices
+    logic/            logic of options that several records or steps share: CreditLimit
+  ```
+
+  The first part may use all others, `action` and `save` use `step`, and `step` uses `logic`. A topic without options stays flat.
 - Another adapter is named after what it speaks to: `adapter.out.redis`, `adapter.in.startup`.
 - A new repository: the port `{Record}Store` in `port.out` extends `RecordStore` with the questions of the application, and `{Record}Repository` extends `JpaRepository` and the port, with the queries.
 - A file has one job. A class of more than about 200 lines, or a method that does not fit on a screen, is split by what its parts do.

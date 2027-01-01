@@ -28,7 +28,7 @@ class HexagonalTest {
     private static final Set<String> NOT_A_MODULE = Set.of("common", "docs", "");
     /** A topic is a package more in "dto" and "service" only, and an adapter is named after what it speaks to. */
     private static final Pattern PACKAGES = Pattern.compile(
-            "api|config|domain\\.(model|error)|application\\.(port\\.(in|out)|mapper|dto(\\.[a-z]+)?|service(\\.[a-z]+)?)|adapter\\.(in|out)\\.[a-z]+");
+            "api|config|domain\\.(model|error)|application\\.(port\\.(in|out)|mapper|dto(\\.[a-z]+)?|service(\\.[a-z]+(\\.(save|step|action|util))?)?)|adapter\\.(in|out)\\.[a-z]+");
     /** What an adapter is there to hide. */
     private static final String[] TECHNOLOGY = {"java.sql..", "javax.sql..", "com.zaxxer..", "org.hibernate..", "org.flywaydb..", "io.lettuce..", "com.nimbusds..",
             "org.springframework.jdbc..", "org.springframework.orm..", "org.springframework.data.jpa..", "org.springframework.data.redis..", "org.springframework.amqp..",

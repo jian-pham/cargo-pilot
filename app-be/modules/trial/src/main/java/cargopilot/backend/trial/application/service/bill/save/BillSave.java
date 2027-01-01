@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service;
+package cargopilot.backend.trial.application.service.bill.save;
 
 import cargopilot.backend.common.rules.RecordFields;
 import cargopilot.backend.common.saving.OptStep;
@@ -9,6 +9,9 @@ import cargopilot.backend.common.tenancy.port.TenantRegistry;
 import cargopilot.backend.trial.application.dto.BillRequest;
 import cargopilot.backend.trial.application.mapper.BillMapper;
 import cargopilot.backend.trial.application.port.out.BillStore;
+import cargopilot.backend.trial.application.service.bill.step.BillCreditStep;
+import cargopilot.backend.trial.application.service.logic.RateDate;
+import cargopilot.backend.trial.application.service.logic.VatCalculation;
 import cargopilot.backend.trial.domain.model.Amounts;
 import cargopilot.backend.trial.domain.model.Bill;
 import java.math.BigDecimal;
@@ -16,7 +19,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
-class BillSave implements SaveSteps<BillRequest, BillRequest, Bill> {
+public class BillSave implements SaveSteps<BillRequest, BillRequest, Bill> {
     private static final RecordFields<Bill> FIELDS = RecordFields.<Bill>of("ACC_OPR_TRL", BillRequest.class)
             .text("number", Bill::getNumber)
             .text("currency", Bill::getCurrency, Bill::setCurrency);

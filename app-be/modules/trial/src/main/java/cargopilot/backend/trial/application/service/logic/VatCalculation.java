@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service;
+package cargopilot.backend.trial.application.service.logic;
 
 import cargopilot.backend.common.logic.OptionLogic;
 import cargopilot.backend.common.logic.port.CompanyLogic;
@@ -15,7 +15,7 @@ import java.util.TreeMap;
 
 /** How VAT gets into a bill. The only class that knows the choices of a company about it. */
 @OptionLogic
-class VatCalculation {
+public class VatCalculation {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final CompanyLogic logic;
@@ -25,12 +25,12 @@ class VatCalculation {
     }
 
     /** For a new bill. A stored one has its own. */
-    VatWay today() {
+    public VatWay today() {
         return logic.get(BillLogic.VAT);
     }
 
     /** @param typed by the user. Only counts by hand, and is null while it is missing */
-    List<VatLine> linesOf(VatWay way, String currency, List<BillLine> lines, BigDecimal typed) {
+    public List<VatLine> linesOf(VatWay way, String currency, List<BillLine> lines, BigDecimal typed) {
         return switch (way) {
             case BY_HAND -> List.of(new VatLine(null, Amounts.sum(lines, BillLine::amount), typed == null ? BigDecimal.ZERO : typed));
             case ONE_LINE -> List.of(lineOf(null, currency, lines));

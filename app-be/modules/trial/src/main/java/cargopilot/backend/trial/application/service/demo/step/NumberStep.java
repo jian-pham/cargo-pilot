@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.logic.LogicOption;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.number: the user types the number, or the system gives the next one. */
 @Component
-class NumberStep implements OptStep<DemoOrder, DemoNumber> {
+public class NumberStep implements OptStep<DemoOrder, DemoNumber> {
     private final DemoOrderStore orders;
 
     NumberStep(DemoOrderStore orders) {

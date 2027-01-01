@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.saving.SaveSteps;
 import cargopilot.backend.trial.application.port.out.DemoTaskStore;

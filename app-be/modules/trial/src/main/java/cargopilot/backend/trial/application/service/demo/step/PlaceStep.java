@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.logic.LogicOption;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.place: one field stands in the place of another. The one that is not used stays empty. */
 @Component
-class PlaceStep implements OptStep<DemoOrder, DemoPlace> {
+public class PlaceStep implements OptStep<DemoOrder, DemoPlace> {
     @Override
     public LogicOption<DemoPlace> option() {
         return DemoLogic.PLACE;

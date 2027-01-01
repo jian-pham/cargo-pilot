@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.save;
 
 import cargopilot.backend.common.saving.OptStep;
 import cargopilot.backend.common.saving.Saving;
@@ -6,15 +6,25 @@ import cargopilot.backend.common.saving.TableSteps;
 import cargopilot.backend.trial.application.dto.DemoOrderRequest;
 import cargopilot.backend.trial.application.mapper.DemoOrderMapper;
 import cargopilot.backend.trial.application.port.out.DemoOrderStore;
+import cargopilot.backend.trial.application.service.demo.step.CurrencyStep;
+import cargopilot.backend.trial.application.service.demo.step.DeleteStep;
+import cargopilot.backend.trial.application.service.demo.step.ForeignStep;
+import cargopilot.backend.trial.application.service.demo.step.LimitStep;
+import cargopilot.backend.trial.application.service.demo.step.NoteStep;
+import cargopilot.backend.trial.application.service.demo.step.NotifyStep;
+import cargopilot.backend.trial.application.service.demo.step.NumberStep;
+import cargopilot.backend.trial.application.service.demo.step.PlaceStep;
+import cargopilot.backend.trial.application.service.demo.step.TaxStep;
+import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** Saves an order from a form or from the table. What companies do differently is all in {@link #options}. */
 @Component
-class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequest, DemoOrder> {
-    static final String STATE = "state";
-    static final String WRONG_STATE = "wrongState";
+public class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequest, DemoOrder> {
+    public static final String STATE = "state";
+    public static final String WRONG_STATE = "wrongState";
 
     private final DemoOrderStore orders;
     private final DemoOrderMapper mapper;

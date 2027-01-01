@@ -1,16 +1,16 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.saving.OptStep;
 import cargopilot.backend.common.saving.Saving;
-import cargopilot.backend.trial.application.service.CreditLimit;
+import cargopilot.backend.trial.application.service.logic.CreditLimit;
 import cargopilot.backend.trial.domain.model.CreditAction;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import org.springframework.stereotype.Component;
 
 /** demo.limit: only says which fields of an order {@link CreditLimit} needs. When an order is saved, and again when it is confirmed. */
 @Component
-class LimitStep implements OptStep<DemoOrder, CreditAction> {
+public class LimitStep implements OptStep<DemoOrder, CreditAction> {
     private static final String FIELD = "customer";
     private static final String ABOVE_LIMIT = "orderLimit";
 

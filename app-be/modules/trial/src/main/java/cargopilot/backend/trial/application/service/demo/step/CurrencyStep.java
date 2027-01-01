@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.error.FieldError;
 import cargopilot.backend.common.logic.LogicOption;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.currency: only the currency of the company, or any with its rate. */
 @Component
-class CurrencyStep implements OptStep<DemoOrder, DemoCurrencies> {
+public class CurrencyStep implements OptStep<DemoOrder, DemoCurrencies> {
     private final TenantRegistry companies;
 
     CurrencyStep(TenantRegistry companies) {

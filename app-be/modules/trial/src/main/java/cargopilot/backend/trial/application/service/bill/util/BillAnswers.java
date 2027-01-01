@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service;
+package cargopilot.backend.trial.application.service.bill.util;
 
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
@@ -9,13 +9,15 @@ import cargopilot.backend.master.api.PartnerRef;
 import cargopilot.backend.trial.application.dto.BillResponse;
 import cargopilot.backend.trial.application.dto.BillStart;
 import cargopilot.backend.trial.application.mapper.BillMapper;
+import cargopilot.backend.trial.application.service.logic.RateDate;
+import cargopilot.backend.trial.application.service.logic.VatCalculation;
 import cargopilot.backend.trial.domain.model.Bill;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 /** What is told about bills: with the names of their customers, and in the currency of the company. */
 @Component
-class BillAnswers {
+public class BillAnswers {
     private final BillMapper mapper;
     private final PartnerLookup partners;
     private final TenantRegistry companies;
@@ -30,16 +32,16 @@ class BillAnswers {
         this.rateDate = rateDate;
     }
 
-    BillStart start() {
+    public BillStart start() {
         return new BillStart(vat.today(), rateDate.today(), localCurrency());
     }
 
-    PageResult<BillResponse> page(PageQuery query, Page<Bill> page) {
+    public PageResult<BillResponse> page(PageQuery query, Page<Bill> page) {
         var customers = partners.findAll(page.map(Bill::getCustomerId).toSet());
         return PageResult.of(query, page, bill -> answer(bill, customers.get(bill.getCustomerId())));
     }
 
-    BillResponse one(Bill bill) {
+    public BillResponse one(Bill bill) {
         return answer(bill, partners.find(bill.getCustomerId()).orElse(null));
     }
 

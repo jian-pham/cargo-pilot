@@ -1,13 +1,14 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.action;
 
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.saving.RecordAction;
 import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.trial.application.service.demo.save.DemoOrderSave;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import cargopilot.backend.trial.domain.model.DemoState;
 
 /** Takes an order to its next state, when the state that it has allows that (ADR 0039, point 9). */
-abstract class OrderAction implements RecordAction<DemoOrder> {
+public abstract class OrderAction implements RecordAction<DemoOrder> {
     private final String name;
     private final DemoState next;
     private final DemoOrderSave steps;

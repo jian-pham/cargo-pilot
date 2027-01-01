@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.saving.OptStep;
@@ -13,9 +13,9 @@ import org.springframework.stereotype.Component;
 
 /** demo.note: whether the note is told when an order is read. */
 @Component
-class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrder, DemoOrderResponse, DemoNote> {
+public class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrder, DemoOrderResponse, DemoNote> {
     /** The note as it is stored. */
-    record Stored(String note) {}
+    public record Stored(String note) {}
 
     private final DemoOrderMapper mapper;
 

@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.saving.OptStep;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.notify: a new order makes a task for the accountant, a second record in the same transaction. */
 @Component
-class NotifyStep implements OptStep<DemoOrder, DemoSwitch> {
+public class NotifyStep implements OptStep<DemoOrder, DemoSwitch> {
     private final Crud crud;
     private final DemoTaskSave steps;
 

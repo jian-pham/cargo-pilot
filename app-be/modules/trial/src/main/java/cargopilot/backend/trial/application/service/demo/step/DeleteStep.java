@@ -1,4 +1,4 @@
-package cargopilot.backend.trial.application.service.demo;
+package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.saving.OptStep;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /** demo.delete: any order can be deleted, or only one without tax. */
 @Component
-class DeleteStep implements OptStep<DemoOrder, DemoDelete> {
+public class DeleteStep implements OptStep<DemoOrder, DemoDelete> {
     @Override
     public LogicOption<DemoDelete> option() {
         return DemoLogic.DELETE;

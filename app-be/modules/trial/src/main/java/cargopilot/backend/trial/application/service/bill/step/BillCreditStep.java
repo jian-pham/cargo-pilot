@@ -1,8 +1,9 @@
-package cargopilot.backend.trial.application.service;
+package cargopilot.backend.trial.application.service.bill.step;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.saving.OptStep;
 import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.trial.application.service.logic.CreditLimit;
 import cargopilot.backend.trial.domain.model.Bill;
 import cargopilot.backend.trial.domain.model.CreditAction;
 import java.math.BigDecimal;
@@ -10,13 +11,13 @@ import org.springframework.stereotype.Component;
 
 /** bill.credit: only says which fields of a bill {@link CreditLimit} needs, and where its answer is shown. */
 @Component
-class BillCreditStep implements OptStep<Bill, CreditAction> {
+public class BillCreditStep implements OptStep<Bill, CreditAction> {
     private static final String FIELD = "customerId";
     private static final String ABOVE_LIMIT = "creditLimit";
 
     /** What the customer of a stored bill owed by it. */
-    record Owed(Long customerId, BigDecimal amount) {
-        static Owed of(Bill bill) {
+    public record Owed(Long customerId, BigDecimal amount) {
+        public static Owed of(Bill bill) {
             return new Owed(bill.getCustomerId(), bill.getLocalTotal());
         }
 
