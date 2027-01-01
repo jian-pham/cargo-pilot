@@ -86,7 +86,7 @@ Three actions on an order, **to try actions, not a design of invoices** ([ADR 00
 - An order answers with its `state` (`DRAFT`, `CONFIRMED`, `ISSUED`, `CANCELLED`) and its `invoiceNumber`, null until it is issued.
 - An action from another state is refused at `state` with `wrongState`. An issued or cancelled order cannot be changed or deleted, by the form or the table.
 - The buttons are data: the functions `confirm-order`, `issue-order` and `cancel-order` on `ACC_OPR_DFM` and `ACC_OPR_DFG`. Calls: [API](api.md).
-- `ConfirmOrder`, `IssueOrder` and `CancelOrder` are the example of [an action](backend.md#add-an-action).
+- `DemoOrderSteps` is the example of [an action](backend.md#add-an-action).
 
 ## Acceptance criteria
 

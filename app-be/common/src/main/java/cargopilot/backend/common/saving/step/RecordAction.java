@@ -2,10 +2,11 @@ package cargopilot.backend.common.saving.step;
 
 import cargopilot.backend.common.persistence.BaseEntity;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
- * An action that changes the state of a stored record, such as confirm, issue or cancel (ADR 0039). {@link RecordGate#run} calls it in the order of every save:
- * version, change, options, checks, write, after. A component, as {@link SaveSteps} are.
+ * An action that changes the state of a stored record, such as confirm, issue or cancel (ADR 0039). {@link cargopilot.backend.common.saving.RecordGate#run} calls it in the order of every save:
+ * version, change, options, checks, write, after. {@link #of} makes one from a lambda; one with checks of its own is a class and a component, as {@link SaveSteps} are.
  *
  * <p>The steps of the record's save do not run: neither calculate, check, after nor its options. What the action changes, it checks itself.
  *
@@ -18,6 +19,18 @@ import java.util.List;
  * </ul>
  */
 public interface RecordAction<E extends BaseEntity> {
+    /**
+     * An action that only changes the record.
+     *
+     * @param name a verb for the log
+     * @param change as {@link #change}
+     * @param options as {@link #options}, in the order in which they run
+     */
+    @SafeVarargs
+    static <E extends BaseEntity> RecordAction<E> of(String name, SaveSteps<?, ?, E> steps, Consumer<Saving<E>> change, OptStep<E, ?>... options) {
+        return new ChangeAction<>(name, steps, change, List.of(options));
+    }
+
     /** A verb for the log, such as "confirm". */
     String name();
 

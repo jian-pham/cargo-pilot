@@ -49,10 +49,10 @@ flowchart LR
 
   ```text
   service/
-    demo/             only DemoOrderServiceImpl: what the controller calls, through its port
+    demo/             DemoOrderServiceImpl, which the controller calls through its port, and DemoOrderSteps: all that the gate can do with an order
       save/           DemoOrderSave: how a record is made, changed and checked, and which steps run
       step/           one class for each option, and what only a step saves, such as DemoTaskSave
-      action/         confirm, issue and cancel
+      action/         an action that is too large for a lambda; the demo has none
       util/           helpers that decide nothing for a save, such as DemoOrderAnswers
     logic/            logic of options that several records or steps share: CreditLimit
   ```
@@ -138,22 +138,13 @@ The names of the rows, unknown ones and old versions are the work of the frame.
 Confirm, issue or cancel change the state of a stored record. They take the way of every save, `gate.run(action, id, version)`, in a method with `@Transactional`.
 
 ```java
-@Component
-class IssueOrder implements RecordAction<DemoOrder> {
-    public String name() { return "issue"; }                    // a verb, for the log
-    public DemoOrderSave steps() { return steps; }              // of the record
-    public void change(Saving<DemoOrder> saving) {
-        var order = saving.record();
-        if (!order.getState().canBecome(DemoState.ISSUED)) {
-            throw Problem.field("state", "wrongState");         // before anything is changed
-        }
-        order.setInvoiceNumber(…);
-        order.setState(DemoState.ISSUED);
-    }
-}
+this.issue = RecordAction.of("issue", save, to(DemoState.ISSUED, order -> order.setInvoiceNumber(…)));
+this.confirm = RecordAction.of("confirm", save, to(DemoState.CONFIRMED, order -> {}), limit);    // with an option
 ```
 
-The three of the demo order share the class `OrderAction`; this is one of them written out.
+The name is a verb for the log, `save` the `{Record}Save`, and the lambda is `change`: it refuses a wrong state before it changes anything. An action with a `check` or an `after` of its own is a class that implements `RecordAction`.
+
+**A record with actions** has one class that names all that can be done with it, as `DemoOrderSteps`. A new action is one line there, and a method in the service and the controller. The constructor of the service stays.
 
 - The order is version, `change`, `before` of the options, checks, write, after. `check` runs **after** `change`: what it must know of the old state it gets from `remember`, with `saving.stored(…)`.
 - An action has its own `check`, `after` and `options()`. Those of the record's save do not run.

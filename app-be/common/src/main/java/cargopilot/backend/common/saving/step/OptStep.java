@@ -4,7 +4,7 @@ import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.persistence.BaseEntity;
 
 /**
- * Everything that one logic option does in the backend when a record is saved or deleted, in one class (ADR 0038). {@link RecordGate} calls it with the choice that
+ * Everything that one logic option does in the backend when a record is saved or deleted, in one class (ADR 0038). {@link cargopilot.backend.common.saving.RecordGate} calls it with the choice that
  * counts: what the record keeps when it is {@link cargopilot.backend.common.logic.KeepsChoices} and the option is kept, or was tried for it, else what the company chose.
  * List it in {@link SaveSteps#options}, or in {@link RecordAction#options} for an action. One that also changes what is read is a {@link ViewStep} too.
  *
