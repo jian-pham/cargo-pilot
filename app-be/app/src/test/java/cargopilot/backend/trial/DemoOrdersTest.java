@@ -161,9 +161,24 @@ class DemoOrdersTest extends CompanyTest {
         String body = order("");
         String path = ORDERS + "/" + done("POST", ORDERS, acme, body).path("id").asLong();
         choose("acme", "\"demo.limit\":\"REFUSE\",\"demo.limit-amount\":\"900\"");
-        assertThat(said(call("PUT", path, acme, body))).isEqualTo("400 [customer orderLimit]");
+        String raised = body.replace("1000.00", "1000.01");
+        assertThat(said(call("PUT", path, acme, raised))).isEqualTo("400 [customer orderLimit]");
         choose("acme", "\"demo.limit-amount\":\"900\"");
-        assertThat(call("PUT", path, acme, body).status()).isEqualTo(200);
+        assertThat(call("PUT", path, acme, raised).status()).isEqualTo(200);
+    }
+
+    /** It may be older than the limit. */
+    @Test
+    void anOrderAboveTheLimitCanStillBeCorrectedButNotRaised() throws Exception {
+        String body = order("");
+        String path = ORDERS + "/" + done("POST", ORDERS, acme, body).path("id").asLong();
+        choose("acme", "\"demo.limit\":\"REFUSE\",\"demo.limit-amount\":\"900\"");
+        String corrected = body.replace("Delta", "Echo");
+        assertThat(done("PUT", path, acme, corrected).path("customer").asString()).isEqualTo("Echo");
+        String lowered = corrected.replace("1000.00", "950.00").replace("\"version\":0", "\"version\":1");
+        assertThat(done("PUT", path, acme, lowered).path("total").asString()).isEqualTo("950.00");
+        assertThat(said(call("PUT", path, acme, lowered.replace("950.00", "950.01").replace("\"version\":1", "\"version\":2")))).isEqualTo("400 [customer orderLimit]");
+        assertThat(said(call("POST", path + "/confirm?version=2", acme, null))).isEqualTo("400 [customer orderLimit]");
     }
 
     /** Beside the table of options a user tries them for one order, also those that follow today. */

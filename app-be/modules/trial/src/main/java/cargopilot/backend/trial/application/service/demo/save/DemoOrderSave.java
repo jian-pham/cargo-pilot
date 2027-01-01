@@ -14,6 +14,7 @@ import cargopilot.backend.trial.application.service.demo.step.NoteStep;
 import cargopilot.backend.trial.application.service.demo.step.NotifyStep;
 import cargopilot.backend.trial.application.service.demo.step.NumberStep;
 import cargopilot.backend.trial.application.service.demo.step.PlaceStep;
+import cargopilot.backend.trial.application.service.demo.step.StoredOrder;
 import cargopilot.backend.trial.application.service.demo.step.TaxStep;
 import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
 import cargopilot.backend.trial.domain.model.DemoOrder;
@@ -52,7 +53,7 @@ public class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequ
 
     @Override
     public Object remember(DemoOrder order) {
-        return new NoteStep.Stored(order.getNote());
+        return StoredOrder.of(order);
     }
 
     @Override

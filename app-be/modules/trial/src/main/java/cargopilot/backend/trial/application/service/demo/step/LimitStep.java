@@ -25,9 +25,15 @@ public class LimitStep implements OptStep<DemoOrder, CreditAction> {
         return credit.optionOfOrders();
     }
 
+    /** The limit may be newer than the order. Correcting an old one, or its total down, must always work. A new order and an action are always looked at. */
+    private static boolean isRaised(Saving<DemoOrder> saving) {
+        var stored = saving.stored(StoredOrder.class);
+        return stored == null || saving.record().getLocalTotal().compareTo(stored.localTotal()) > 0;
+    }
+
     @Override
     public void check(CreditAction choice, Saving<DemoOrder> saving) {
-        if (saving.isRefused()) {
+        if (saving.isRefused() || !isRaised(saving)) {
             return;
         }
         var order = saving.record();

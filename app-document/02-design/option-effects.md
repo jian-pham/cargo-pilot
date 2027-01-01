@@ -63,7 +63,7 @@ demo has that. What was tried counts for that order until it is deleted, also of
 | `demo.number`: typed, given | Hides the box in the form | Gives the next number | |
 | `demo.foreign`: free, explained. Follows today | | Only for an order in another currency than the company's (`when`): requires a note | |
 | `demo.note`: shown, hidden | The note comes back empty when an order is read | Puts the stored note back when none is sent | |
-| `demo.limit`: saved, asks, refused; `demo.limit-amount`. Follow today | | Looks at the total, and again when the order is confirmed | |
+| `demo.limit`: saved, asks, refused; `demo.limit-amount`. Follow today | | Looks at the total of a new order, or one that was raised, and again when the order is confirmed | |
 | `demo.notify` | | | Backend: a task, a second record |
 | `demo.delete`: any, only without tax. Follows today | | Before deleting: refuses an order with tax | |
 | `demo.ask`, screen only | | Screen: another question | |

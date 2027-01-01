@@ -14,9 +14,6 @@ import org.springframework.stereotype.Component;
 /** demo.note: whether the note is told when an order is read. */
 @Component
 public class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrder, DemoOrderResponse, DemoNote> {
-    /** The note as it is stored. */
-    public record Stored(String note) {}
-
     private final DemoOrderMapper mapper;
 
     NoteStep(DemoOrderMapper mapper) {
@@ -40,7 +37,7 @@ public class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrde
     @Override
     public void before(DemoNote choice, Saving<DemoOrder> saving) {
         if (choice == DemoNote.HIDDEN && !saving.added() && saving.record().getNote() == null) {
-            saving.record().setNote(saving.stored(Stored.class).note());
+            saving.record().setNote(saving.stored(StoredOrder.class).note());
         }
     }
 }
