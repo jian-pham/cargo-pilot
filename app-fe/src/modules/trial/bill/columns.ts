@@ -4,7 +4,7 @@ import { showDate } from '@/common/form/date';
 import type { ColumnDef } from '@/common/grid/CargoDataGrid';
 import type { ListColumn } from '@/common/grid/CargoListGrid';
 import { cargoColumns } from '@/common/grid/columns';
-import { readAmount, showAmount } from './amount';
+import { readAmount, showAmount } from '@/common/form/amount';
 import type { EditedLine } from './lines';
 import type { Bill, BillLine, VatLine } from './types';
 

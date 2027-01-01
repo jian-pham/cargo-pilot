@@ -8,7 +8,7 @@
 ## One save, and where an option can act
 
 ```text
-the screen opens      sheet: hide, label
+the screen opens      sheet: hide, label. In a ScreenGate also lock, start, offer and the steps of the form (ADR 0040)
 the user presses Save sheet: require, ask
 POST                  OptStep.when     is this a case for the step? If not, none of the next three
                       OptStep.before   fill in, work out
@@ -40,7 +40,7 @@ A record deleted in a table goes through the same steps as one that is deleted a
 "That of the company" is its own choice, else what is usual in its country, else the product. What calculates an amount is kept, what only allows or refuses follows today (the owner, 2027-01-01).
 An option that hides a field is kept as well: a form that was opened before the company chose otherwise would send the field back empty. So AC-6 below is about kept options.
 
-`GET /api/options/choices` gives a signed-in user the choice that counts of every option with named choices, because the screens of every user need them. Numbers, such as a credit limit, are not among them.
+`GET /api/options/choices` gives a signed-in user the choice that counts of every option with named choices, because the screens of every user need them. Numbers, such as a credit limit, are not among them, unless the option is `.shown()` because a field must know its limit. `?program=` leaves only the options of one program.
 
 ## The demo
 

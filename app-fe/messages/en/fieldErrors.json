@@ -11,6 +11,7 @@
   "buttonId": "Small letters and -, starting with a letter, such as print-label.", "oneMain": "Another button in this place is already the main one.",
   "locationCode": "Two letters of the country and three more, such as VNHPH, or X- and 2 to 8 letters or digits.",
   "tenantCode": "Start with a letter a-z, then only a-z, 0-9 and -.", "endBeforeStart": "The end is before the start.",
+  "atMost": "Must be at most {limit}.", "atLeast": "Must be at least {limit}.",
   "Positive": "Must be greater than zero.", "passwordLength": "At least 12 characters.",
   "passwordMismatch": "The two passwords are not the same."
 }

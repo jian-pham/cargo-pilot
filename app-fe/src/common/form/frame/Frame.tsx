@@ -2,7 +2,7 @@
 import { type ComponentProps, createContext, type ReactNode, useContext, useId, useState } from 'react';
 import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 import { type Question, type SaveQuestion, useSaveQuestion } from '@/common/components/feedback/saveQuestion';
-import { useMissing } from '@/common/logic/useMissing';
+import { useOptChecks } from '@/common/logic/useOptChecks';
 import { useReportUnsaved } from '@/common/navigation/unsaved';
 import { useShortcuts } from '@/common/shortcuts';
 import { Button } from '@/common/ui/button';
@@ -29,22 +29,23 @@ function SubmitShortcut({ send }: { send: () => void }) {
  * It asks before every save, once the fields are in order. `confirm` changes that question: a message, more of it, or a function that looks at
  * what is saved and gives one of these, or nothing for the usual question. False for a form that saves no record, such as signing in.
  */
-export function Frame({ refusal, confirm, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit'> & {
-  refusal?: unknown; confirm?: false | SaveQuestion | (() => SaveQuestion | undefined); children: ReactNode;
+export function Frame({ refusal, confirm, prepare, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit'> & {
+  refusal?: unknown; confirm?: false | SaveQuestion | (() => SaveQuestion | undefined); /** Changes what was typed before it is checked and asked about. */ prepare?: () => void; children: ReactNode;
 }) {
   const form = useFormContext();
   const id = useId();
   const complete = useSaveQuestion();
-  const findMissing = useMissing(form);
+  const findWrong = useOptChecks(form);
   /** It stays for the text while its window closes. */
   const [asked, setAsked] = useState<Question & { open: boolean } | null>(null);
   const close = () => setAsked((now) => now && { ...now, open: false });
   async function send() {
     if (form.state.isSubmitting || asked?.open) return;
+    prepare?.();
     if (confirm !== false) {
       await form.validateAllFields('submit');
       // Both, so that all that is wrong is said at once.
-      if (!findMissing() && form.state.isFieldsValid) return setAsked({ ...complete(typeof confirm === 'function' ? confirm() : confirm), open: true });
+      if (!findWrong() && form.state.isFieldsValid) return setAsked({ ...complete(typeof confirm === 'function' ? confirm() : confirm), open: true });
       // Not `handleSubmit`: it checks again from the second time on, without the options, and would save.
       return form.options.onSubmitInvalid?.({ value: form.state.values, formApi: form, meta: undefined as never });
     }

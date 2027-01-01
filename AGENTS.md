@@ -26,6 +26,8 @@ and state of each feature.
 - Calls go one way (ADR 0039): service of a record, `RecordGate` and the steps, logic of an option, data. Never back, and never from the logic of one option to another.
 - An option that calculates an amount is kept by the record; one that only allows or refuses is made `.asOfToday()`. `RecordGate` fills in the kept choices of a new record.
 - An option may also act on screens, after a save (ADR 0038) and on what is read (`ViewStep`, shown with `gate.view`): one step in the backend for each kind of record, and its lines in the sheet `opts.ts` of the frontend module. A screen never asks for an option.
+- The screen of one record that options change stands in a `ScreenGate` (ADR 0040, point 7), described by `screenGate({…})` in its `gate.ts`: without the settings there is no form. What can be said in data is in `opts.ts`,
+  what depends on other values is a `screenStep` in `steps/`, one file for each option, which takes values and gives back values. The older screens (orders, partners, locations) are moved only when the owner asks.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
   and its text in `messages/en` and `messages/vi`.
 - A `POST` that creates or saves has `@Once`, and its hook calls `api.create` with `useSaveKey()`, or `useTableSaveKey()` for a table (ADR 0023).

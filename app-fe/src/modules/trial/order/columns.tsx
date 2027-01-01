@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { usePlaces } from '@/common/form/places';
 import type { ListColumn } from '@/common/grid/CargoListGrid';
 import { cargoColumns } from '@/common/grid/columns';
-import { amount, showAmount } from '../bill/amount';
+import { amount, showAmount } from '@/common/form/amount';
 import { OrderStateLabel } from './components/OrderStateLabel';
 import { isOpen } from './state';
 import type { Order } from './types';

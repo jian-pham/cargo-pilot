@@ -45,14 +45,18 @@ type Props = {
   notDrawn?: { name: string; label: string }[];
   /** Starts over from what the backend holds now. Left out for what has no older version, such as a new record. */
   onReload?: () => void;
+  /** Draws the form by the settings that count now, and keeps what was typed. Only a `ScreenGate` has one. */
+  onSettings?: () => void;
 };
 
 /** Why a save was refused. When somebody else was faster, it offers their version, and asks first: what was typed goes. */
-export function SaveFailure({ error, text, notDrawn = [], onReload }: Props) {
+export function SaveFailure({ error, text, notDrawn = [], onReload, onSettings }: Props) {
   const t = useTranslations('common');
   const errorText = useErrorText();
   const [asking, setAsking] = useState(false);
-  const stale = onReload && error instanceof ApiFailure && error.error.code === 'staleVersion';
+  const code = error instanceof ApiFailure ? error.error.code : null;
+  const action = onReload && code === 'staleVersion' ? <Button variant="outline" size="xs" data-testid="action-reload" onClick={() => setAsking(true)}>{t('loadNewVersion')}</Button>
+    : onSettings && code === 'settingsChanged' ? <Button variant="outline" size="xs" data-testid="action-load-settings" onClick={onSettings}>{t('loadNewSettings')}</Button> : undefined;
   const refused = notDrawn.map((field) => ({ ...field, why: errorText.field(error, field.name) })).filter(({ why }) => why);
   // Whoever saves a long form with the keyboard may be far from its end. A table goes to the cell that was refused.
   const inForm = useContext(RefusalContext) != null;
@@ -61,7 +65,7 @@ export function SaveFailure({ error, text, notDrawn = [], onReload }: Props) {
   return (
     <>
       <div ref={box}>
-        <FailureNotice error={error} action={stale && <Button variant="outline" size="xs" data-testid="action-reload" onClick={() => setAsking(true)}>{t('loadNewVersion')}</Button>}>
+        <FailureNotice error={error} action={action}>
           {refused.map(({ name, label, why }) => <span key={name} className="block">{label}: {why}</span>)}
         </FailureNotice>
       </div>

@@ -11,6 +11,7 @@
   "buttonId": "Chữ thường và dấu -, bắt đầu bằng chữ, như print-label.", "oneMain": "Vị trí này đã có một nút chính khác.",
   "locationCode": "Hai chữ của quốc gia và ba ký tự nữa, như VNHPH, hoặc X- rồi 2 đến 8 chữ hay số.",
   "tenantCode": "Bắt đầu bằng chữ a-z, sau đó chỉ gồm a-z, 0-9 và -.", "endBeforeStart": "Ngày kết thúc trước ngày bắt đầu.",
+  "atMost": "Nhiều nhất là {limit}.", "atLeast": "Ít nhất là {limit}.",
   "Positive": "Phải lớn hơn 0.", "passwordLength": "Ít nhất 12 ký tự.",
   "passwordMismatch": "Hai mật khẩu không giống nhau."
 }

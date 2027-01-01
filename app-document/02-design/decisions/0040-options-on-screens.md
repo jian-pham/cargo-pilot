@@ -1,7 +1,7 @@
 # 0040. The screens follow what the backend decides about an option
 
 - **Date:** 2027-01-01
-- **Status:** Proposed. Nothing of it is built. Point 7 was added on 2027-01-02 from what the owner asked for that day.
+- **Status:** Proposed. On 2027-01-02 the owner agreed to point 7, answered questions 4 to 6, and asked for it on the bill of lading of the demo first. That is built, with what it needs of points 1 and 4. The rest is not.
 - **Would change:** [ADR 0038](0038-options-act-everywhere.md): how a sheet is typed, what it reaches in a table, and that an action has lines in it too. Its points stay: a screen never asks for an option, the browser helps and the backend decides.
 - **Follows:** [ADR 0039](0039-one-readable-crud.md), which left the frontend to a decision of its own.
 
@@ -133,6 +133,8 @@ A typing mistake or a renamed field no longer compiles. A field that exists but 
 
 ### 7. One gate around the whole screen: `ScreenGate`
 
+Built on 2027-01-02 for the bill of lading. How to use it: [Frontend](../frontend.md#a-gate-around-the-screen-of-a-record).
+
 It is to a screen what `RecordGate` is to a save: the one way in. Form, tables, buttons, tabs and any other part ask it by their name, and no part fetches settings itself.
 
 **Without settings there is no screen.** They decide what is saved, so a form that was drawn without them lets somebody fill in the wrong thing. Today that is half so: `OptScreen` shows a page with "Try again", while
@@ -140,7 +142,7 @@ It is to a screen what `RecordGate` is to a save: the one way in. Form, tables, 
 
 ```text
 open      beforeLoad    rights, settings, record: one answer. Failed -> page with "Try again", nothing to fill in or press
-          afterLoad     new record: first values. Stored record: the choices it keeps, locks by its state
+          afterLoad     new record: first values. Stored record: the choices that count for it
 type      change        one field fills another
 save      beforeSubmit  what is missing, the question. By button and by shortcut alike
           -> RecordGate before, check, write, after
@@ -151,19 +153,23 @@ One factory makes the gate of one kind of record, as `{Record}Save` does in the 
 
 ```ts
 // bl/gate.ts
-export const blGate = screenGate<Bl, BlValues>({ program: 'ACC_OPR_DBL', load: blQuery, save: useSaveBl, values: valuesOf, steps: [partiesStep, totalsStep] });
+export const blGate = screenGate<Bl, BlValues, BlInput>({
+  program: 'ACC_OPR_DBL', write: 'demo-bl:write', path: '/demo-bls', texts: 'demoBl', sheet: BL_OPTS, steps: [partiesStep], titleOf, valuesOf, inputOf, lines, parts,
+});
 
 // bl/steps/parties.ts
-export const partiesStep = screenStep<BlValues>('bl.parties', { FILLED: { change: { customer: (bl) => ({ shipper: bl.shipper || bl.customer }) } } });
+export const partiesStep = screenStep<BlValues>('bl.parties', { SAME: { afterLoad: same, change: { customer: same } } });
 ```
 
 ```tsx
-<ScreenGate of={blGate} id={id}>
-  <form.AppField name="packages">…</form.AppField>      {/* hide, require, label, min, max, first value, list: by its name */}
-  <LineTable name="containers" />                       {/* the same for its columns */}
-  <GateButton name="print">…</GateButton>               {/* hide, lock, question */}
-  <Opt name="marksTab">…</Opt>
-</ScreenGate>
+<ScreenGate of={blGate} screen={screen}>
+  {({ form }, rests) => (
+    <GateTabs>{{                                                       /* marksTab hides a tab */
+      booking: <form.AppField name="packages">…</form.AppField>,       /* hide, lock, require, label, most, least, start, offer: by its name */
+      containers: <LineTable name="containers" disabled={rests} />,    /* hides its columns */
+    }}</GateTabs>
+  )}
+</ScreenGate>                                                          /* New, Delete and Save: hide, lock, question */
 ```
 
 | Rule | Why |
@@ -171,10 +177,14 @@ export const partiesStep = screenStep<BlValues>('bl.parties', { FILLED: { change
 | The sheet stays for what can be said in data. A callback is only for what cannot | Data can be checked by the compiler and read at a glance |
 | A callback gets the values and gives back the ones that change. It calls nothing and draws nothing | It can be tested without a screen, and cannot end in a circle |
 | A callback calculates no amount or tax | There would be two results |
-| The settings are frozen while the form is open, and their version is sent with the save. `RecordGate` refuses an older one that changes what is saved, and the form offers to load again | Otherwise somebody sees one thing and another is saved |
+| The settings are frozen while the form is open, and the choices by which it was drawn are sent with the save (`Seen-Choices`). `RecordGate` refuses it when another one counts by now, of an option that its steps read, and the form offers to load the new ones. What was typed stays | Otherwise somebody sees one thing and another is saved |
 | The backend checks everything again | The browser can be left out |
 
-`ScreenGate` takes the place of `OptScreen` and `FormSettings`, so there is one call and one answer instead of two with different habits.
+The choices are sent and not a version of the settings, because a version also changes with what this record does not read. They are compared for the record that the user saves, not for those that a step saves beside it.
+
+**What is hidden** keeps its stored value and sends it back; what was typed there before it was hidden is dropped. So it is with a hidden column, line by line.
+
+`ScreenGate` takes the place of `OptScreen` and `FormSettings`, so there is one call and one answer instead of two with different habits. Until the other screens are moved, both stay.
 
 ### Where the code goes
 
@@ -214,10 +224,12 @@ Each step is finished and tested before the next one, on the three demo screens.
 5. Questions and what follows for actions (E).
 6. `gate.preview` in the backend, with a test that no record, number or log line is left.
 7. `usePreview` on both forms of the demo (C, D), with E2E: sums while typing, and the note asked for before the question.
-8. `ScreenGate` with its factory (point 7), first on the [bill of lading of the demo](../demo-bill-of-lading.md), then on the orders, partners and locations. `OptScreen` and `FormSettings` go.
+8. `ScreenGate` with its factory (point 7), first on the [bill of lading of the demo](../demo-bill-of-lading.md) (**done on 2027-01-02**, before the steps above, as the owner asked), then on the orders, partners and locations. `OptScreen` and `FormSettings` go.
 9. The guides in `frontend.md` and `backend.md`, `option-effects.md` and `AGENTS.md`.
 
 ## Open, for the owner
+
+4 to 6 were answered on 2027-01-02: as proposed. Partners and locations still open with the usual fields, until they are moved.
 
 1. Are the sums shown **while typing**, or only after a button "Calculate"? Proposed: while typing.
 2. Does a preview also show a **warning**, such as the credit limit, before Save is pressed? Proposed: no, it is asked at Save as now.

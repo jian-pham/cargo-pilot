@@ -4,15 +4,15 @@ import { DetailList } from '@/common/components/record/DetailList';
 import { Section } from '@/common/components/record/Section';
 import { date, required } from '@/common/form/validators';
 import { Opt } from '@/common/logic/opts';
-import { amount, showAmount } from '../../bill/amount';
-import type { BlFormApi } from '../form';
-import type { Bl, BlKind, BlTerm } from '../types';
+import { amount, showAmount } from '@/common/form/amount';
+import type { OpenBl } from '../gate';
+import type { BlKind, BlTerm } from '../types';
 
 const KINDS: BlKind[] = ['ORIGINAL', 'SURRENDERED', 'SEAWAY'];
 const TERMS: BlTerm[] = ['PREPAID', 'COLLECT'];
 
 /** Who, which way, and what: three columns side by side where there is room. */
-export function BlBooking({ form, saved, disabled }: { form: BlFormApi; saved: Bl | null; disabled: boolean }) {
+export function BlBooking({ open: { form, saved }, disabled }: { open: OpenBl; disabled: boolean }) {
   const t = useTranslations('demoBl');
   return (
     <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">

@@ -1,4 +1,4 @@
-import { readAmount } from '../bill/amount';
+import { readAmount } from '@/common/form/amount';
 import type { EditedLine } from '../bill/lines';
 import type { Order, OrderInput, SentLine } from './types';
 

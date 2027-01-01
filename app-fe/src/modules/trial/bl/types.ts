@@ -14,8 +14,8 @@ type Typed = Record<BlText, string | null> & { customer: string; packages: numbe
 /** A bill of lading to try options on. It is no design of a shipment. */
 export type Bl = Typed & {
   id: number; containers: Container[]; charges: Charge[]; costs: Cost[]; receivable: string; tax: string; payable: string; profit: string; currency: string;
-  /** What it was made with, by the name of the option. */
+  /** Those that count for it, by the name of the option. */
   choices: Record<string, string>;
   version: number;
 };
-export type BlInput = Typed & { containers: Container[]; charges: Charge[]; costs: Cost[]; tried?: Record<string, string>; version: number };
+export type BlInput = Typed & { containers: Container[]; charges: Charge[]; costs: Cost[] };

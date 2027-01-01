@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useAppForm } from '@/common/form';
 import { fromDay } from '@/common/form/date';
-import { readAmount } from './amount';
+import { readAmount } from '@/common/form/amount';
 import { useSaveBill } from './hooks';
 import { type EditedLine, linesOf } from './lines';
 import type { Bill, BillInput, BillStart } from './types';

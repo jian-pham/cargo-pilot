@@ -33,6 +33,7 @@
   "saveFirst": "Hãy lưu hoặc bỏ các thay đổi trước.", "tableHint": "Bấm vào ô rồi gõ để sửa. Chỉ lưu khi bạn bấm Lưu. Bấm chuột phải vào dòng để xem thêm.",
   "loadNewVersionRows": "Những gì bạn đã nhập ở các dòng đó sẽ bị thay thế. Các thay đổi khác vẫn giữ nguyên.",
   "loadNewVersion": "Tải bản mới",
+  "loadNewSettings": "Tải cài đặt mới",
   "loadNewVersionTitle": "Tải bản mới?",
   "loadNewVersionText": "Những gì bạn đã nhập mà chưa lưu sẽ bị thay thế.",
   "menu": "Menu", "collapseMenu": "Thu gọn menu", "expandMenu": "Mở rộng menu",

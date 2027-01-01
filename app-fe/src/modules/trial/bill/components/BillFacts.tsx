@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { DetailList } from '@/common/components/record/DetailList';
 import { showDate } from '@/common/form/date';
 import { CargoListGrid } from '@/common/grid/CargoListGrid';
-import { showAmount } from '../amount';
+import { showAmount } from '@/common/form/amount';
 import { useLineColumns, useVatLineColumns } from '../columns';
 import type { Bill } from '../types';
 

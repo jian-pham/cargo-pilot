@@ -7,7 +7,7 @@ import { usePlaces } from '@/common/form/places';
 import { required } from '@/common/form/validators';
 import type { GridApi } from '@/common/grid/CargoDataGrid';
 import { useOpts } from '@/common/logic/opts';
-import { amount, requiredAmount } from '../../bill/amount';
+import { amount, requiredAmount } from '@/common/form/amount';
 import { BillLines } from '../../bill/components/BillLines';
 import { type EditedLine, MOST_LINES, wrongLines } from '../../bill/lines';
 import { isOpen } from '../state';

@@ -33,6 +33,7 @@
   "saveFirst": "Save or discard your changes first.", "tableHint": "Click a cell and type to change it. Nothing is saved before you press Save. Right-click a row for more.",
   "loadNewVersionRows": "What you typed in those rows will be replaced. Your other changes stay.",
   "loadNewVersion": "Load the new version",
+  "loadNewSettings": "Load the new settings",
   "loadNewVersionTitle": "Load the new version?",
   "loadNewVersionText": "What you typed and did not save will be replaced.",
   "menu": "Menu", "collapseMenu": "Collapse the menu", "expandMenu": "Widen the menu",

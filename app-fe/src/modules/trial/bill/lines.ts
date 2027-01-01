@@ -1,5 +1,5 @@
 import { ApiFailure } from '@/common/api/http';
-import { isAmount, requiredAmount } from './amount';
+import { isAmount, requiredAmount } from '@/common/form/amount';
 import type { BillLine } from './types';
 
 /** `id` is only for the table, which needs a key for each row, also a new one. `stored` is the id that the backend gave, where lines have one: always there, or the form takes a line for changed. */

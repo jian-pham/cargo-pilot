@@ -39,6 +39,9 @@ const prepare = (session: Session) => async (config: InternalAxiosRequestConfig)
   return config;
 };
 
+/** By which choices of the company the screen was drawn. The backend refuses a save for which others count by now (ADR 0040). */
+const seenHeader = (seen?: Record<string, string>) => (seen ? { 'Seen-Choices': Object.entries(seen).map(([name, choice]) => `${name}=${choice}`).join(',') } : {});
+
 /** Sends a refused call again where that helps: with a new token, or with the warnings that the user passes over. Otherwise it throws. */
 const recovery = (http: AxiosInstance, session: Session) => async (error: unknown) => {
   // No answer at all: a network failure, which the query may try again.
@@ -79,9 +82,9 @@ export function createApi(baseURL: string, session: Session) {
     get: async <T>(path: string, query?: PageQuery) => (await http.get<Envelope<T>>(path, { params: query })).data,
     post: async <T>(path: string, body: object = {}) => (await http.post<Envelope<T>>(path, body)).data,
     /** For a call that creates a record or saves several. The backend refuses it without the key. */
-    create: async <T>(path: string, body: object, key: SaveKey) => {
+    create: async <T>(path: string, body: object, key: SaveKey, seen?: Record<string, string>) => {
       try {
-        const { data } = await http.post<Envelope<T>>(path, body, { headers: { 'Idempotency-Key': key.value } });
+        const { data } = await http.post<Envelope<T>>(path, body, { headers: { 'Idempotency-Key': key.value, ...seenHeader(seen) } });
         key.saved();
         return data;
       } catch (error) {
@@ -89,7 +92,7 @@ export function createApi(baseURL: string, session: Session) {
         throw error;
       }
     },
-    put: async <T>(path: string, body: object) => (await http.put<Envelope<T>>(path, body)).data,
+    put: async <T>(path: string, body: object, seen?: Record<string, string>) => (await http.put<Envelope<T>>(path, body, { headers: seenHeader(seen) })).data,
     /** Answers nothing. */
     delete: async (path: string) => { await http.delete(path); },
   };

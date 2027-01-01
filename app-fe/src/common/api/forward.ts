@@ -11,7 +11,7 @@ export const problem = (status: number, code: string, detail: string, headers?: 
 export async function forward(request: Request, body?: string): Promise<Response> {
   const { pathname, search } = new URL(request.url);
   const headers = new Headers();
-  for (const name of ['authorization', 'content-type', 'accept-language', 'x-screen', 'accepted-warnings', 'idempotency-key']) {
+  for (const name of ['authorization', 'content-type', 'accept-language', 'x-screen', 'accepted-warnings', 'seen-choices', 'idempotency-key']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

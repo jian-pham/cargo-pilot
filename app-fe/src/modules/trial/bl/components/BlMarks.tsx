@@ -1,10 +1,10 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent } from '@/common/ui/card';
-import type { BlFormApi } from '../form';
+import type { OpenBl } from '../gate';
 
 /** The two long texts as they would be printed. */
-export function BlMarks({ form }: { form: BlFormApi }) {
+export function BlMarks({ open: { form } }: { open: OpenBl }) {
   const t = useTranslations('demoBl');
   return (
     <Card>

@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { type RefObject, useContext, useEffect, useMemo, useState } from 'react';
 import { RefusalContext, useFieldContext } from '@/common/form/context';
 import type { GridApi } from '@/common/grid/CargoDataGrid';
-import { emptyLine, type Line, type LineColumn, type LineTableName, MOST_LINES, refusedLines, textOf, wrongLines } from './lines';
+import { emptyLine, type Line, type LineColumn, MOST_LINES, refusedLines, textOf, wrongLines } from './lines';
 
 type Grid = RefObject<GridApi<Line> | null>;
 
@@ -40,8 +40,8 @@ export function useLines(grid: Grid, columns: LineColumn[]) {
 }
 
 /** Which cells are wrong, also marked in the table. `own`: found by the form itself, before anything was sent. */
-export function useWrongLines(grid: Grid, name: LineTableName, columns: LineColumn[], lines: Line[], own: boolean) {
-  const t = useTranslations('demoBl');
+export function useWrongLines(grid: Grid, name: string, columns: LineColumn[], lines: Line[], own: boolean) {
+  const t = useTranslations('gate');
   const fieldErrors = useTranslations('fieldErrors');
   const refusal = useContext(RefusalContext);
   // The backend counts the lines as they were sent. What was removed or corrected since is not wrong any more.

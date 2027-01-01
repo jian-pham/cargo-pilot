@@ -33,7 +33,7 @@ of this itself: `ReadFailure` for a list or a screen, `RecordFailure` for a reco
 | --- | --- | --- |
 | 401 | Warning | At the top of the sign-in page, only when this browser has accounts. Signing in leads back to the screen |
 | 403 | Warning | `StatePage`: ask the administrator of the company |
-| 409 | Warning | `SaveFailure`, one line at the form. For `staleVersion` "Load the new version", which asks first because typed text goes |
+| 409 | Warning | `SaveFailure`, one line at the form. For `staleVersion` "Load the new version", which asks first because typed text goes. For `settingsChanged` "Load the new settings": what was typed stays |
 | 404, and every other status | Error | `StatePage` after reading, one line at the form after a save, both with the trace id of a 5xx |
 | None: no answer | Error | The same, without a status |
 | None: a screen that is not built | A hammer, in grey | `StatePage` in its tab. Nothing went wrong, so there is no status |

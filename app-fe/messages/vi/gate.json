@@ -1,0 +1,11 @@
+{
+  "saved": "Đã lưu {title}.",
+  "deleteTitle": "Xóa {title}?",
+  "settingsLoaded": "Đã tải cài đặt mới của công ty, những gì bạn nhập vẫn còn. Hãy xem lại rồi lưu.",
+  "hasErrors": "Có chỗ cần sửa ở đây",
+  "addLine": "Thêm dòng",
+  "removeLine": "Xóa dòng",
+  "noLines": "Chưa có dòng nào.",
+  "tooMany": "Tối đa {most} dòng.",
+  "wrongCell": "Dòng {line}, {field}: {message}"
+}

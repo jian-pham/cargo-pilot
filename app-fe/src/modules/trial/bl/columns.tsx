@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { showDate } from '@/common/form/date';
 import type { ListColumn } from '@/common/grid/CargoListGrid';
 import { cargoColumns } from '@/common/grid/columns';
-import { showAmount } from '../bill/amount';
+import { showAmount } from '@/common/form/amount';
 import type { Bl } from './types';
 
 export function useBlColumns(): ListColumn<Bl>[] {

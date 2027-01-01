@@ -7,9 +7,11 @@ import { useOpts } from '@/common/logic/opts';
 import { pressed, useKeys } from '@/common/shortcuts/registry';
 import { Button } from '@/common/ui/button';
 import { FieldError } from '@/common/ui/field';
-import { readAmount, showAmount } from '../../bill/amount';
-import { type Line, LINE_COLUMNS, type LineTableName, MOST_LINES, textOf } from '../lines';
-import { useLines, useWrongLines } from '../useLines';
+import { readAmount, showAmount } from '@/common/form/amount';
+import { useGate } from './context';
+import { type Line, MOST_LINES, textOf, wrongLines } from './lines';
+import { useGateText } from './useGateText';
+import { useLines, useWrongLines } from './useLines';
 
 const ROW = 36;
 const MOST_IN_SIGHT = 10;
@@ -20,23 +22,34 @@ const rowId = (line: Line) => line.id;
 /** A press leaves the keyboard in the table, which then knows the line that is meant. */
 const keepFocus = { onMouseDown: (e: MouseEvent) => e.preventDefault() };
 
-/** The editors keep their keys from the page, so the shortcut that saves is caught on its way in. */
+/** The editors keep their keys from the page, so the shortcut that saves is caught on its way in. It does what Save does: nothing while that is not there or rests. */
 function saveByShortcut(e: KeyboardEvent<HTMLDivElement>) {
   if (pressed(e.nativeEvent) !== useKeys.getState()['form.save']) return;
   e.preventDefault();
   e.stopPropagation();
-  e.currentTarget.closest('form')?.requestSubmit();
+  const save = e.currentTarget.closest('form')?.querySelector<HTMLButtonElement>('button[type=submit]:enabled');
+  save?.form?.requestSubmit(save);
 }
 
 /** The columns of a table that the options of the company leave. */
-export function useLineColumns(name: LineTableName) {
+function useLineColumns(name: string) {
   const opts = useOpts();
-  return useMemo(() => LINE_COLUMNS[name].filter(({ field }) => opts.shows(field, 'grid')), [name, opts]);
+  const { lines } = useGate();
+  return useMemo(() => lines[name]!.filter(({ field }) => opts.shows(field, 'grid')), [lines, name, opts]);
 }
 
-/** One table of lines as a field of the form: they are saved with the bill of lading, not by themselves. */
-export function LineTable({ name, disabled }: { name: LineTableName; disabled: boolean }) {
-  const t = useTranslations('demoBl');
+/** The `validators` of a field that is a `LineTable`. */
+export function useLineCheck(name: string) {
+  const columns = useLineColumns(name);
+  return { onSubmit: ({ value }: { value: Line[] }) => (value.length > MOST_LINES || wrongLines(value, columns).length ? 'invalid' : undefined) };
+}
+
+/** One table of lines as a field of the form: they are saved with the record, not by themselves. Its columns are in `lines` of the gate. */
+export function LineTable({ name, disabled }: { name: string; disabled: boolean }) {
+  const t = useTranslations('gate');
+  const { lines: tables, texts } = useGate();
+  const all = tables[name]!;
+  const text = useGateText(texts);
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<GridApi<Line>>(null);
@@ -44,12 +57,12 @@ export function LineTable({ name, disabled }: { name: LineTableName; disabled: b
   const [ready, setReady] = useState(false);
   const take = useCallback((api: GridApi<Line> | null) => { grid.current = api; setReady(api !== null); }, []);
   const shown = useLineColumns(name);
-  const { rows, lines, invalid, tell, add, remove } = useLines(grid, LINE_COLUMNS[name]);
+  const { rows, lines, invalid, tell, add, remove } = useLines(grid, all);
   const { wrong, count } = useWrongLines(grid, name, shown, lines, invalid);
   // Always the same array, because the table closes an open cell when it gets another.
-  const columns = useMemo<ColumnDef<Line>[]>(() => LINE_COLUMNS[name].map(({ field, kind, most, width }) => ({
-    field, header: t(field as 'number'), ...(width ? { width } : { flex: 1, minWidth: 140 }), ...(kind !== 'text' && NUMBER), ...(most && { rules: [{ type: 'maxLength', value: most }] }),
-  })), [name, t]);
+  const columns = useMemo<ColumnDef<Line>[]>(() => all.map(({ field, kind, most, width }) => ({
+    field, header: text(field), ...(width ? { width } : { flex: 1, minWidth: 140 }), ...(kind !== 'text' && NUMBER), ...(most && { rules: [{ type: 'maxLength', value: most }] }),
+  })), [all, text]);
   // What stands in an open cell is part of what is saved.
   useEffect(() => {
     const form = box.current?.closest('form');
@@ -62,7 +75,7 @@ export function LineTable({ name, disabled }: { name: LineTableName; disabled: b
       grid min-w-0 gap-2
     " data-testid={`field-${name}`} onKeyDownCapture={saveByShortcut}>
       <div className="flex flex-wrap items-center gap-2">
-        <span id={`${id}-label`} className="mr-auto font-medium">{t(name)}</span>
+        <span id={`${id}-label`} className="mr-auto font-medium">{text(name)}</span>
         <Button size="sm" variant="outline" data-testid={`action-add-${name}`} disabled={disabled || !ready || lines.length >= MOST_LINES} onClick={() => add(1, true)}><PlusIcon aria-hidden />{t('addLine')}</Button>
         <Button size="sm" variant="outline" data-testid={`action-remove-${name}`} disabled={disabled || lines.length === 0} {...keepFocus} onClick={remove}><Trash2Icon aria-hidden />{t('removeLine')}</Button>
       </div>
@@ -73,7 +86,7 @@ export function LineTable({ name, disabled }: { name: LineTableName; disabled: b
       {(wrong.length > 0 || count) && (
         <FieldError id={`${id}-error`}>
           {count && <span className="block">{count}</span>}
-          {wrong.map(({ id: key, line, field, message }) => <span key={`${key} ${field}`} className="block">{t('wrongCell', { line: line + 1, field: t(field as 'number'), message })}</span>)}
+          {wrong.map(({ id: key, line, field, message }) => <span key={`${key} ${field}`} className="block">{t('wrongCell', { line: line + 1, field: text(field), message })}</span>)}
         </FieldError>
       )}
     </div>

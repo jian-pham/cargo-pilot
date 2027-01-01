@@ -1,17 +1,13 @@
 'use client';
+import { LineTable, useLineCheck } from '@/common/gate/LineTable';
 import { Card, CardContent } from '@/common/ui/card';
-import type { BlFormApi } from '../form';
-import { MOST_LINES, wrongLines } from '../lines';
-import { LineTable, useLineColumns } from './LineTable';
+import type { OpenBl } from '../gate';
 
-export function BlContainers({ form, disabled }: { form: BlFormApi; disabled: boolean }) {
-  const columns = useLineColumns('containers');
+export function BlContainers({ open: { form }, disabled }: { open: OpenBl; disabled: boolean }) {
   return (
     <Card>
       <CardContent>
-        <form.AppField name="containers" validators={{ onSubmit: ({ value }) => (value.length > MOST_LINES || wrongLines(value, columns).length ? 'invalid' : undefined) }}>
-          {() => <LineTable name="containers" disabled={disabled} />}
-        </form.AppField>
+        <form.AppField name="containers" validators={useLineCheck('containers')}>{() => <LineTable name="containers" disabled={disabled} />}</form.AppField>
       </CardContent>
     </Card>
   );

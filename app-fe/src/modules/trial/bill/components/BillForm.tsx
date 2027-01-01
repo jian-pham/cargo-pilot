@@ -6,7 +6,7 @@ import { FailureNotice, SaveFailure } from '@/common/components/feedback/SaveFai
 import { usePlaces } from '@/common/form/places';
 import { date, required, requiredDate } from '@/common/form/validators';
 import type { GridApi } from '@/common/grid/CargoDataGrid';
-import { amount, requiredAmount } from '../amount';
+import { amount, requiredAmount } from '@/common/form/amount';
 import { useCustomers } from '../hooks';
 import { type EditedLine, MOST_LINES, wrongLines } from '../lines';
 import type { Bill, BillStart } from '../types';

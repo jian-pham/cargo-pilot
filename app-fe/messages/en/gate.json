@@ -1,0 +1,11 @@
+{
+  "saved": "{title} was saved.",
+  "deleteTitle": "Delete {title}?",
+  "settingsLoaded": "The new settings of your company are loaded, and what you typed is still here. Look at it again, then save.",
+  "hasErrors": "Something here must be corrected",
+  "addLine": "Add line",
+  "removeLine": "Remove line",
+  "noLines": "No lines yet.",
+  "tooMany": "At most {most} lines.",
+  "wrongCell": "Line {line}, {field}: {message}"
+}

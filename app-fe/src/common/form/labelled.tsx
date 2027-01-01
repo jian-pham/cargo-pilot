@@ -10,10 +10,16 @@ import { fieldContext, RefusalContext, useFieldContext } from './context';
 export type Option = { value: string; label: string };
 export type Common = { label: string; className?: string; disabled?: boolean };
 
+/** What an option found wrong: a key of `fieldErrors`, and what its text needs. */
+export type FoundWrong = { code: 'atMost' | 'atLeast'; limit: string };
+const isFound = (error: unknown): error is FoundWrong => typeof error === 'object' && error !== null && 'limit' in error;
+
 /** Our own check first, then the backend's answer. A validator returns a key of `fieldErrors`. */
 function useFieldError(name: string, errors: unknown[]): string | undefined {
   const t = useTranslations('fieldErrors');
   const refused = useErrorText().field(useContext(RefusalContext), name);
+  const found = errors.find(isFound);
+  if (found) return t(found.code, { limit: found.limit });
   const own = errors.find((error) => typeof error === 'string') as 'invalid' | undefined;
   return own ? t(t.has(own) ? own : 'invalid') : refused;
 }

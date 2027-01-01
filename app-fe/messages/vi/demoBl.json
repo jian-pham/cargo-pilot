@@ -1,9 +1,8 @@
 {
   "tryOptions": "Thử các opt trên màn này",
   "newTitle": "Vận đơn mới",
-  "saved": "Đã lưu {number}.",
-  "deleteTitle": "Xóa {number}?",
   "deleteText": "Vận đơn sẽ bị xóa hẳn, cùng container và cước phí của nó.",
+  "deleteWarning": "Hãng tàu có thể đã nhận vận đơn này. Xóa rồi thì không lấy lại được.",
   "empty": "Chưa có vận đơn nào.",
   "noMatch": "Không có vận đơn nào khớp “{q}”.",
   "parts": {
@@ -12,7 +11,6 @@
     "marks": "Ký mã hiệu & mô tả",
     "freight": "Cước phí"
   },
-  "hasErrors": "Có chỗ cần sửa ở đây",
   "number": "Số vận đơn",
   "masterNumber": "Vận đơn chủ",
   "bookingNumber": "Số booking",
@@ -62,11 +60,6 @@
   "description": "Nội dung",
   "amount": "Số tiền",
   "vatPercent": "% VAT",
-  "addLine": "Thêm dòng",
-  "removeLine": "Xóa dòng",
-  "noLines": "Chưa có dòng nào.",
-  "tooMany": "Tối đa {most} dòng.",
-  "wrongCell": "Dòng {line}, {field}: {message}",
   "sums": "Các khoản cộng",
   "sumsText": "Được tính khi bạn lưu.",
   "receivable": "Phải thu",

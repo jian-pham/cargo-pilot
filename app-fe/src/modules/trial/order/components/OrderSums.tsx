@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { DetailList } from '@/common/components/record/DetailList';
 import { Section } from '@/common/components/record/Section';
 import { Opt } from '@/common/logic/opts';
-import { showAmount } from '../../bill/amount';
+import { showAmount } from '@/common/form/amount';
 import type { Order } from '../types';
 
 /** What the backend worked out for a saved order. */

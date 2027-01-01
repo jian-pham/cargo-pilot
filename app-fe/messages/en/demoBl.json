@@ -1,9 +1,8 @@
 {
   "tryOptions": "Try options on this screen",
   "newTitle": "New bill of lading",
-  "saved": "{number} was saved.",
-  "deleteTitle": "Delete {number}?",
   "deleteText": "It is deleted for good, with its containers and charges.",
+  "deleteWarning": "The carrier may have it already. Nothing brings it back.",
   "empty": "No bills of lading yet.",
   "noMatch": "No bill of lading matches “{q}”.",
   "parts": {
@@ -12,7 +11,6 @@
     "marks": "Marks & description",
     "freight": "Freight"
   },
-  "hasErrors": "Something here must be corrected",
   "number": "Number",
   "masterNumber": "Master B/L",
   "bookingNumber": "Booking",
@@ -62,11 +60,6 @@
   "description": "Text",
   "amount": "Amount",
   "vatPercent": "VAT %",
-  "addLine": "Add line",
-  "removeLine": "Remove line",
-  "noLines": "No lines yet.",
-  "tooMany": "At most {most} lines.",
-  "wrongCell": "Line {line}, {field}: {message}",
   "sums": "Sums",
   "sumsText": "Worked out when you save.",
   "receivable": "Charged",
