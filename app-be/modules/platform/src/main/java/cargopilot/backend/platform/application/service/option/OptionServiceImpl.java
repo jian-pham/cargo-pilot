@@ -66,8 +66,8 @@ class OptionServiceImpl implements OptionService {
     }
 
     @Override
-    public Map<String, String> choices(RequestContext caller) {
-        return logicOptions.counting(companyLogic.chosen(caller.tenant()), companyLogic.countryOf(caller.tenant()));
+    public Map<String, String> choices(String program, RequestContext caller) {
+        return logicOptions.counting(companyLogic.chosen(caller.tenant()), companyLogic.countryOf(caller.tenant()), program);
     }
 
     @Override

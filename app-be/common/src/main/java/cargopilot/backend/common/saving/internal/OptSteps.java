@@ -1,5 +1,7 @@
 package cargopilot.backend.common.saving.internal;
 
+import cargopilot.backend.common.error.CommonError;
+import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.logic.KeepsChoices;
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.logic.port.CompanyLogic;
@@ -11,6 +13,7 @@ import cargopilot.backend.common.saving.step.ViewStep;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -31,6 +34,32 @@ public class OptSteps {
             }
             keptBy(steps).forEach(option -> choices.computeIfAbsent(option.name(), name -> today(option)));
             record.keepChoices(Map.copyOf(choices));
+        }
+    }
+
+    /**
+     * The choice that counts for the record, of every option that its save reads, by the name of the option. One that it keeps is told as it is kept, also when this version does not know it:
+     * only a save stops there.
+     */
+    public <E extends BaseEntity> Map<String, String> choicesOf(SaveSteps<?, ?, E> steps, E record) {
+        var choices = new TreeMap<String, String>();
+        Stream.concat(steps.options().stream().<LogicOption<?>>map(OptStep::option), steps.keeps().stream()).forEach(option -> choices.put(option.name(), written(option, record)));
+        return choices;
+    }
+
+    /**
+     * Refuses a save whose screen was drawn with another choice than the one that counts.
+     *
+     * @param seen by the user. An option that is not in it is not asked about
+     */
+    public <E extends BaseEntity> void requireSeen(SaveSteps<?, ?, E> steps, E record, Map<String, String> seen) {
+        if (seen.isEmpty()) {
+            return;
+        }
+        var changed = choicesOf(steps, record).entrySet().stream().filter(one -> seen.containsKey(one.getKey()) && !one.getValue().equals(seen.get(one.getKey())))
+                .map(one -> one.getKey() + " was " + seen.get(one.getKey()) + " and is " + one.getValue()).toList();
+        if (!changed.isEmpty()) {
+            throw Problem.of(CommonError.SETTINGS_CHANGED, String.join(", ", changed));
         }
     }
 
@@ -116,6 +145,15 @@ public class OptSteps {
 
     private <E extends BaseEntity, T> T choice(OptStep<E, T> step, E record) {
         var option = step.option();
-        return record instanceof KeepsChoices kept && (option.isKept() || kept.isTried(option)) ? option.keptBy(kept) : logic.get(option);
+        return countsFor(option, record) instanceof KeepsChoices kept ? option.keptBy(kept) : logic.get(option);
+    }
+
+    private <E extends BaseEntity, T> String written(LogicOption<T> option, E record) {
+        return countsFor(option, record) instanceof KeepsChoices kept ? kept.getChoices().getOrDefault(option.name(), option.write(option.initial())) : today(option);
+    }
+
+    /** The record, when it says which choice counts, or null when that is the one of today. */
+    private static KeepsChoices countsFor(LogicOption<?> option, BaseEntity record) {
+        return record instanceof KeepsChoices kept && (option.isKept() || kept.isTried(option)) ? kept : null;
     }
 }

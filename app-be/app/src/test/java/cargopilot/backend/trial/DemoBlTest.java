@@ -87,6 +87,53 @@ class DemoBlTest extends CompanyTest {
     }
 
     @Test
+    void theShipperCanBeTheCustomerWhateverWasTyped() throws Exception {
+        var made = done("POST", BLS, acme, bl("\"shipper\":\"Foxtrot\",\"consignee\":\"Echo\"," + tried("\"bl.parties\":\"SAME\"")));
+        assertThat(made.path("shipper").asString()).isEqualTo("Delta");
+        assertThat(made.path("notifyParty").isNull()).isTrue();
+    }
+
+    @Test
+    void anOriginalIsRefusedWhereNoneIsOfferedUnlessItWasOneBefore() throws Exception {
+        String none = tried("\"bl.kind\":\"NO_ORIGINAL\"");
+        assertThat(said(call("POST", BLS, acme, bl("\"kind\":\"ORIGINAL\"," + none)))).isEqualTo("400 [kind notOffered]");
+        var made = done("POST", BLS, acme, bl("\"kind\":\"SEAWAY\"," + none));
+        assertThat(said(call("PUT", BLS + "/" + made.path("id").asLong(), acme, bl("\"kind\":\"ORIGINAL\"")))).isEqualTo("400 [kind notOffered]");
+    }
+
+    @Test
+    void tooManyPackagesAreRefusedAlsoWhenTheyAreAddedUp() throws Exception {
+        assertThat(call("POST", BLS, acme, bl("").replace("\"packages\":3", "\"packages\":1000")).status()).isEqualTo(201);
+        assertThat(said(call("POST", BLS, acme, bl("").replace("\"packages\":3", "\"packages\":1001")))).isEqualTo("400 [packages Max]");
+        assertThat(said(call("POST", BLS, acme, bl(tried("\"bl.totals\":\"CONTAINERS\"")).replace("\"packages\":10", "\"packages\":996")))).isEqualTo("400 [packages Max]");
+    }
+
+    @Test
+    void oneIsNeverDeletedWhereTheCompanySaysSo() throws Exception {
+        String path = BLS + "/" + done("POST", BLS, acme, bl(tried("\"bl.delete\":\"NEVER\""))).path("id").asLong();
+        assertThat(said(call("DELETE", path + "?version=0", acme, null))).isEqualTo("400 [number neverDeleted]");
+        assertThat(call("GET", path, acme, null).status()).isEqualTo(200);
+    }
+
+    /** ADR 0040, point 7: the screen says by which choices it was drawn. */
+    @Test
+    void aSaveThatSawOtherSettingsIsRefused() throws Exception {
+        assertThat(callAt(port, "POST", BLS, acme, bl(""), Map.of("Seen-Choices", "bl.tax=VAT")).body().path("code").asString()).isEqualTo("settingsChanged");
+        var seen = Map.of("Seen-Choices", "bl.tax=VAT,bl.totals=TYPED,bl.parts=SHORT,bl.days=7,bl.most-packages=1000");
+        assertThat(callAt(port, "POST", BLS, acme, bl(tried("\"bl.tax\":\"VAT\"")), seen).status()).isEqualTo(201);
+        assertThat(callAt(port, "POST", BLS, acme, bl(tried("\"bl.tax\":\"VAT\"")), Map.of("Seen-Choices", "bl.most-packages=900")).status()).isEqualTo(409);
+    }
+
+    @Test
+    void aBillTellsEveryChoiceThatCountsAndTheProgramOnlyItsOwn() throws Exception {
+        var told = done("POST", BLS, acme, bl("")).path("choices");
+        assertThat(told.path("bl.customs").asString() + " " + told.path("bl.most-packages").asString() + " " + told.has("bl.parts")).isEqualTo("FREE 1000 false");
+        var ofProgram = done("GET", "/api/options/choices?program=ACC_OPR_DBL", acme, null);
+        assertThat(ofProgram.propertyNames()).contains("bl.tax", "bl.most-packages", "bl.parts").doesNotContain("bl.days").allMatch(name -> name.startsWith("bl."));
+        assertThat(done("GET", "/api/options/choices?program=NO_SUCH_ONE", acme, null)).isEmpty();
+    }
+
+    @Test
     void theContainersAreAddedUpAndTaxIsWorkedOut() throws Exception {
         var made = done("POST", BLS, acme, bl(tried("\"bl.totals\":\"CONTAINERS\",\"bl.tax\":\"VAT\"")));
         assertThat(cargo(made)).isEqualTo("15 150.25 3.125");

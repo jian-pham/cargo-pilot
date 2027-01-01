@@ -30,9 +30,10 @@ public final class LogicOption<T> {
     private final Map<String, T> countries;
     private final boolean screenOnly;
     private final boolean ofToday;
+    private final boolean shown;
 
     private LogicOption(String name, T initial, List<String> choices, BigDecimal min, BigDecimal max, Set<String> programs, Function<String, Optional<T>> reader,
-            Map<String, T> countries, boolean screenOnly, boolean ofToday) {
+            Map<String, T> countries, boolean screenOnly, boolean ofToday, boolean shown) {
         this.name = name;
         this.initial = initial;
         this.choices = choices;
@@ -43,6 +44,7 @@ public final class LogicOption<T> {
         this.countries = countries;
         this.screenOnly = screenOnly;
         this.ofToday = ofToday;
+        this.shown = shown;
     }
 
     /**
@@ -52,24 +54,24 @@ public final class LogicOption<T> {
     public static <E extends Enum<E>> LogicOption<E> choice(String name, E initial, String... programs) {
         var all = initial.getDeclaringClass().getEnumConstants();
         return new LogicOption<>(name, initial, Arrays.stream(all).map(Enum::name).toList(), null, null, Set.of(programs),
-                text -> Arrays.stream(all).filter(one -> one.name().equals(text)).findFirst(), Map.of(), false, false);
+                text -> Arrays.stream(all).filter(one -> one.name().equals(text)).findFirst(), Map.of(), false, false, false);
     }
 
     public static LogicOption<BigDecimal> number(String name, String initial, String min, String max, String... programs) {
         var least = new BigDecimal(min);
         var most = new BigDecimal(max);
-        return new LogicOption<>(name, new BigDecimal(initial), List.of(), least, most, Set.of(programs), text -> number(text, least, most), Map.of(), false, false);
+        return new LogicOption<>(name, new BigDecimal(initial), List.of(), least, most, Set.of(programs), text -> number(text, least, most), Map.of(), false, false, false);
     }
 
     /** Companies of this country start with another choice than the product. */
     public LogicOption<T> in(String country, T usual) {
         var all = Stream.concat(countries.entrySet().stream(), Stream.of(Map.entry(country, usual))).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        return new LogicOption<>(name, initial, choices, min, max, programs, reader, all, screenOnly, ofToday);
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, all, screenOnly, ofToday, shown);
     }
 
     /** It only changes what the screens show, ask, or do next (ADR 0038). No class of the backend reads it, and no record keeps it. */
     public LogicOption<T> onScreen() {
-        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, true, ofToday);
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, true, ofToday, shown);
     }
 
     /**
@@ -77,7 +79,12 @@ public final class LogicOption<T> {
      * a customer above the limit is refused. What calculates an amount is kept, which is the rule without this.
      */
     public LogicOption<T> asOfToday() {
-        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, screenOnly, true);
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, screenOnly, true, shown);
+    }
+
+    /** The screens are told this number, to follow it as a limit (ADR 0040). Without this it is for the backend alone. */
+    public LogicOption<T> shown() {
+        return new LogicOption<>(name, initial, choices, min, max, programs, reader, countries, screenOnly, ofToday, true);
     }
 
     private static Optional<BigDecimal> number(String text, BigDecimal min, BigDecimal max) {
@@ -105,6 +112,11 @@ public final class LogicOption<T> {
 
     public boolean isScreenOnly() {
         return screenOnly;
+    }
+
+    /** Whether the screens are told what counts. Of a number only when it says so. */
+    boolean isTold() {
+        return shown || !choices.isEmpty();
     }
 
     /** Whether a record that {@link KeepsChoices} is made with its choice and stays with it. */

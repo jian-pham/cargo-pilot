@@ -1,4 +1,4 @@
 package cargopilot.backend.trial.domain.model;
 
-/** What happens to a shipper and a notify party that were left empty. */
-public enum DemoBlParties { TYPED, FILLED }
+/** Who is the shipper, and the notify party where nobody was typed. */
+public enum DemoBlParties { TYPED, FILLED, SAME }

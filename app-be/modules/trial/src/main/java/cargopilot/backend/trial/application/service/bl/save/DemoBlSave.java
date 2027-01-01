@@ -8,7 +8,10 @@ import cargopilot.backend.trial.application.mapper.DemoBlMapper;
 import cargopilot.backend.trial.application.port.out.DemoBlStore;
 import cargopilot.backend.trial.application.service.bl.step.BlCustomsStep;
 import cargopilot.backend.trial.application.service.bl.step.BlDatesStep;
+import cargopilot.backend.trial.application.service.bl.step.BlDeleteStep;
+import cargopilot.backend.trial.application.service.bl.step.BlKindStep;
 import cargopilot.backend.trial.application.service.bl.step.BlNumberStep;
+import cargopilot.backend.trial.application.service.bl.step.BlPackagesStep;
 import cargopilot.backend.trial.application.service.bl.step.BlPartiesStep;
 import cargopilot.backend.trial.application.service.bl.step.BlTaxStep;
 import cargopilot.backend.trial.application.service.bl.step.BlTotalsStep;
@@ -27,11 +30,12 @@ public class DemoBlSave implements SaveSteps<DemoBlRequest, DemoBlRequest, DemoB
     private final DemoChoices choices;
     private final List<OptStep<DemoBl, ?>> options;
 
-    DemoBlSave(DemoBlStore bls, DemoBlMapper mapper, DemoChoices choices, BlNumberStep number, BlPartiesStep parties, BlCustomsStep customs, BlDatesStep dates, BlTotalsStep totals, BlTaxStep tax) {
+    DemoBlSave(DemoBlStore bls, DemoBlMapper mapper, DemoChoices choices, BlNumberStep number, BlPartiesStep parties, BlCustomsStep customs, BlDatesStep dates, BlTotalsStep totals,
+            BlPackagesStep packages, BlTaxStep tax, BlKindStep kind, BlDeleteStep delete) {
         this.bls = bls;
         this.mapper = mapper;
         this.choices = choices;
-        this.options = List.of(number, parties, customs, dates, totals, tax);
+        this.options = List.of(number, parties, customs, dates, totals, packages, tax, kind, delete);
     }
 
     @Override

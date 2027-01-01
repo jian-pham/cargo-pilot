@@ -53,6 +53,11 @@ public final class OpenSave implements AutoCloseable {
         return save;
     }
 
+    /** What the caller sent is about this one. A save inside it belongs to a step, and no screen shows it. */
+    public boolean isOutermost() {
+        return OPEN.get().peekFirst() == this;
+    }
+
     /** New records have no id until they are written, and are asked for it when a save inside this one begins. */
     public void makes(List<? extends SavingRecord<?>> savings) {
         made = savings.stream().filter(SavingRecord::added).<BaseEntity>map(SavingRecord::record).filter(Objects::nonNull).toList();

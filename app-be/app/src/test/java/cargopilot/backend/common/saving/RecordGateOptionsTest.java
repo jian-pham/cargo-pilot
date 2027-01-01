@@ -75,6 +75,7 @@ class RecordGateOptionsTest extends RunningApplication {
     private final Step<Way> limit = new Step<>(LIMIT, ran);
     private List<Rule> rules = List.of();
     private Set<String> required = Set.of();
+    private Map<String, String> sent = Map.of();
     private Consumer<SystemSaving> refusing = saving -> {};
     private DemoOrderSteps steps;
     private RecordGate gate;
@@ -119,7 +120,7 @@ class RecordGateOptionsTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        gate = new RecordGate(program -> rules, settings, choices, accepted, chosen, List.of(watching));
+        gate = new RecordGate(program -> rules, settings, choices, accepted, () -> sent, chosen, List.of(watching));
     }
 
     private <T> T inTransaction(Supplier<T> work) {
@@ -207,6 +208,62 @@ class RecordGateOptionsTest extends RunningApplication {
         chosen.put("test.tax", "SOMEHOW");
         assertThat(choicesOf(made())).isEqualTo("{\"test.tax\": \"FAST\", \"test.action\": \"FAST\", \"test.number\": \"1.5\"}");
         assertThat(ran).contains("test.tax before FAST");
+    }
+
+    private Map<String, String> told(DemoOrder order) {
+        return TenantContext.call("acme", () -> gate.choicesOf(steps, order));
+    }
+
+    /** An order from before the option follows the product, as its save does, and not the company. */
+    @Test
+    void theChoicesThatAreToldAreThoseOfTheSave() {
+        var old = made();
+        steps.options.addAll(List.of(tax, limit));
+        steps.keeps.add(LogicOption.number("test.number", "1.50", "0", "9"));
+        chosen.put("test.tax", "FAST");
+        chosen.put("test.limit", "FAST");
+        assertThat(told(old)).isEqualTo(Map.of("test.tax", "SLOW", "test.limit", "FAST", "test.number", "1.5"));
+        assertThat(told(made())).isEqualTo(Map.of("test.tax", "FAST", "test.limit", "FAST", "test.number", "1.5"));
+        steps.given = Map.of("test.tax", "FAST", "test.limit", "SLOW");
+        assertThat(told(made())).containsEntry("test.limit", "SLOW");
+    }
+
+    @Test
+    void aSaveIsRefusedWhenTheUserSawAnotherChoice() {
+        steps.options.addAll(List.of(tax, limit));
+        sent = Map.of("test.tax", "FAST", "test.limit", "SLOW", "test.screen", "ON");
+        assertThatThrownBy(this::made).isInstanceOf(Problem.class).hasMessage("test.tax was FAST and is SLOW");
+        assertThat(ran).isEmpty();
+        sent = Map.of("test.tax", "SLOW", "test.limit", "SLOW", "test.screen", "ON");
+        var order = made();
+
+        // It keeps the one, and follows the company in the other.
+        chosen.put("test.tax", "FAST");
+        var changed = change(order, "one");
+        chosen.put("test.limit", "FAST");
+        assertThatThrownBy(() -> change(changed, "two")).isInstanceOf(Problem.class).hasMessage("test.limit was SLOW and is FAST");
+        sent = Map.of("test.limit", "");
+        assertThatThrownBy(() -> change(changed, "two")).isInstanceOf(Problem.class).hasMessageContaining("test.limit was  and is FAST");
+        sent = Map.of();
+        change(changed, "two");
+    }
+
+    /** What a step saves beside it is on no screen, and its record may have been made with other choices. */
+    @Test
+    void aSaveInsideAnotherOneIsNotAskedWhatTheUserSaw() {
+        steps.options.add(tax);
+        var inner = made();
+        chosen.put("test.tax", "FAST");
+        var outer = made();
+        steps.after = saving -> {
+            if (saving.record().getId().equals(outer.getId())) {
+                gate.update(steps, inner.getId(), inner.getVersion(), "inside");
+            }
+        };
+        sent = Map.of("test.tax", "FAST");
+        change(outer, "outside");
+        assertThat(ran).contains("test.tax after SLOW");
+        assertThatThrownBy(() -> change(inner, "alone")).isInstanceOf(Problem.class);
     }
 
     private String shown(DemoOrder order) {

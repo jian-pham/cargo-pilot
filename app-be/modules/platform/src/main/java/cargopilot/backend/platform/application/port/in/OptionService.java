@@ -16,7 +16,7 @@ public interface OptionService {
     List<LogicOptionView> logic(RequestContext caller);
 
     /** The choice of every option that counts for the company, by its name. */
-    Map<String, String> choices(RequestContext caller);
+    Map<String, String> choices(String program, RequestContext caller);
 
     /**
      * Who saves last wins: it is one value that stands on the page, and the history has both.

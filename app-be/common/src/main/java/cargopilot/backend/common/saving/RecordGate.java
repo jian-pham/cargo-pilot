@@ -15,6 +15,7 @@ import cargopilot.backend.common.saving.internal.SavingRecord;
 import cargopilot.backend.common.saving.internal.SystemSteps;
 import cargopilot.backend.common.saving.internal.TableRows;
 import cargopilot.backend.common.saving.port.AcceptedWarnings;
+import cargopilot.backend.common.saving.port.SeenChoices;
 import cargopilot.backend.common.saving.step.Answers;
 import cargopilot.backend.common.saving.step.RecordAction;
 import cargopilot.backend.common.saving.step.SaveSteps;
@@ -25,6 +26,7 @@ import cargopilot.backend.common.saving.table.TableChanges;
 import cargopilot.backend.common.saving.table.TableSteps;
 import cargopilot.backend.common.settings.CompanySettings;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -40,11 +42,13 @@ public class RecordGate {
     private final SaveChecks checks;
     private final OptSteps options;
     private final SystemSteps system;
+    private final SeenChoices seen;
 
-    RecordGate(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic, List<SystemStep> system) {
+    RecordGate(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, SeenChoices seen, CompanyLogic logic, List<SystemStep> system) {
         this.checks = new SaveChecks(source, settings, choices, accepted);
         this.options = new OptSteps(logic);
         this.system = new SystemSteps(system);
+        this.seen = seen;
     }
 
     /**
@@ -68,6 +72,8 @@ public class RecordGate {
         try (var open = OpenSave.enter(steps, Set.of())) {
             var saving = SavingRecord.added(null, steps.create(body));
             open.makes(List.of(saving));
+            options.keepChoices(steps, saving);
+            requireSeen(open, steps, saving);
             var demands = checks.demandsOf(steps);
             before(steps, saving, demands);
             check(steps, saving, demands);
@@ -84,6 +90,7 @@ public class RecordGate {
         try (var open = OpenSave.enter(steps, Set.of(id))) {
             E record = find(steps, id, version);
             var saving = SavingRecord.opened(null, SavingRecord.UPDATE, record, steps.fields(), steps.remember(record));
+            requireSeen(open, steps, saving);
             steps.change(record, body);
             var demands = checks.demandsOf(steps);
             before(steps, saving, demands);
@@ -124,6 +131,7 @@ public class RecordGate {
             var demands = checks.demandsOf(steps);
             // What could not be filled in is half a record, and its checks would say what is not so.
             saved.stream().filter(saving -> !saving.isRefused()).forEach(saving -> TableRows.unlessRefused(saving, one -> {
+                options.keepChoices(steps, one);
                 before(steps, one, demands);
                 check(steps, one, demands);
             }));
@@ -193,6 +201,17 @@ public class RecordGate {
         return options.view(steps, records, answers.all(records));
     }
 
+    /** For the answer about one record: the choice that counts for it, of every option that its save reads. Its screen is drawn by these, and sends them back as {@link SeenChoices}. */
+    public <E extends BaseEntity> Map<String, String> choicesOf(SaveSteps<?, ?, E> steps, E record) {
+        return options.choicesOf(steps, record);
+    }
+
+    private <E extends BaseEntity> void requireSeen(OpenSave open, SaveSteps<?, ?, E> steps, SavingRecord<E> saving) {
+        if (open.isOutermost()) {
+            options.requireSeen(steps, saving.record(), seen.ofThisCall());
+        }
+    }
+
     private static <E extends BaseEntity> E find(SaveSteps<?, ?, E> steps, long id, int version) {
         E record = steps.find(id);
         Problem.checkVersion(version, record.getVersion());
@@ -200,7 +219,6 @@ public class RecordGate {
     }
 
     private <E extends BaseEntity> void before(SaveSteps<?, ?, E> steps, SavingRecord<E> saving, Demands demands) {
-        options.keepChoices(steps, saving);
         checks.fillIn(steps, saving, demands);
         steps.calculate(saving);
         options.before(steps, saving);

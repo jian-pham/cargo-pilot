@@ -8,7 +8,7 @@ import cargopilot.backend.trial.domain.model.DemoBlLogic;
 import cargopilot.backend.trial.domain.model.DemoBlParties;
 import org.springframework.stereotype.Component;
 
-/** bl.parties: an empty shipper is the customer, and an empty notify party the consignee. Or both stay as they were typed. */
+/** bl.parties: an empty shipper is the customer, and an empty notify party the consignee. Or both stay as they were typed, or the shipper is the customer whatever was typed. */
 @Component
 public class BlPartiesStep implements OptStep<DemoBl, DemoBlParties> {
     @Override
@@ -22,10 +22,10 @@ public class BlPartiesStep implements OptStep<DemoBl, DemoBlParties> {
         if (choice == DemoBlParties.TYPED) {
             return;
         }
-        if (bl.getShipper() == null) {
+        if (choice == DemoBlParties.SAME || bl.getShipper() == null) {
             bl.setShipper(bl.getCustomer());
         }
-        if (bl.getNotifyParty() == null) {
+        if (choice == DemoBlParties.FILLED && bl.getNotifyParty() == null) {
             bl.setNotifyParty(bl.getConsignee());
         }
     }

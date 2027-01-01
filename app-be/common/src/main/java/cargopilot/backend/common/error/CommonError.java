@@ -21,6 +21,8 @@ public enum CommonError implements ErrorCode {
     METHOD_NOT_ALLOWED(405, "methodNotAllowed"),
     CONFLICT(409, "conflict"),
     STALE_VERSION(409, "staleVersion"),
+    /** The screen was drawn with other choices of the company than those that count now (ADR 0040). */
+    SETTINGS_CHANGED(409, "settingsChanged"),
     /** The same save was done already, with other content (ADR 0023). */
     SAVED_BEFORE(409, "savedBefore"),
     /** A rule of the system administrator warns. The fields say which, and the caller can accept them. */

@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Amounts, weights and volumes are texts, because a number of JavaScript is a double (ADR 0020).
  *
- * @param choices it was made with, by the name of the option
+ * @param choices that count for it, by the name of the option: those it was made with, and those of today
  * @param currency of the company, which all its amounts are in
  */
 public record DemoBlResponse(Long id, String number, String masterNumber, String bookingNumber, String customer, String shipper, String consignee, String notifyParty, String agent, String carrier,

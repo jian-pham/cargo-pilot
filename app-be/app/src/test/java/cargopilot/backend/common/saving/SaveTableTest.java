@@ -348,7 +348,7 @@ class SaveTableTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        return new RecordGate(program -> rules, settings, choices, accepted, logic, List.of(system));
+        return new RecordGate(program -> rules, settings, choices, accepted, Map::of, logic, List.of(system));
     }
 
     /** ADR 0042. */

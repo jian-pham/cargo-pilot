@@ -48,12 +48,13 @@ public class LogicOptions {
     }
 
     /**
-     * The choice that counts for a company, of every option that has named choices. Numbers are left out: they are for the backend alone.
+     * The choice that counts for a company, of every option with named choices and of the numbers that are {@link LogicOption#shown}.
      *
      * @param chosen by the company
+     * @param program only the options that reach it. Null for all
      */
-    public Map<String, String> counting(Map<String, String> chosen, String country) {
-        return byName.values().stream().filter(option -> !option.choices().isEmpty())
+    public Map<String, String> counting(Map<String, String> chosen, String country, String program) {
+        return byName.values().stream().filter(option -> option.isTold() && (program == null || option.programs().contains(program)))
                 .collect(Collectors.toMap(LogicOption::name, option -> chosen.getOrDefault(option.name(), initialOf(option, country))));
     }
 

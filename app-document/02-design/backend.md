@@ -231,7 +231,10 @@ Only when no other home fits: the table in [ADR 0036](decisions/0036-logic-optio
 
 `LogicOptionsTest` fails when 3 or 4 is missing. Removing a choice needs a migration of `catalog.tenant.logic`.
 
-What the option changes on the screens is in the sheet of the frontend module, `opts.ts`. One that changes nothing else is made `.onScreen()` and has no class.
+What the option changes on the screens is in the sheet of the frontend module, `opts.ts`. One that changes nothing else is made `.onScreen()` and has no class. A number that a screen follows as a limit is made `.shown()`; any other number is told to nobody.
+
+The answer about a record whose screen is a `ScreenGate` has `gate.choicesOf(steps, record)` as its `choices`: every choice that counts for it, kept or of today. The screen sends them back with the save, and
+`RecordGate` refuses it with `settingsChanged` when one of them counts no more.
 
 ### A step of a save
 

@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -50,10 +51,10 @@ class OptionController {
         return Envelope.of(options.logic(caller));
     }
 
-    /** What counts for this company, by the name of the option, so that the screens can follow it (ADR 0038). For every signed-in user. */
+    /** What counts for this company, by the name of the option, so that the screens can follow it (ADR 0038). For every signed-in user. {@code program} leaves only those that reach it. */
     @GetMapping("/choices")
-    Envelope<Map<String, String>> choices(RequestContext caller) {
-        return Envelope.of(options.choices(caller));
+    Envelope<Map<String, String>> choices(@RequestParam(required = false) String program, RequestContext caller) {
+        return Envelope.of(options.choices(program, caller));
     }
 
     @PutMapping("/{place}/{name}")

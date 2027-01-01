@@ -39,7 +39,7 @@ or names another access than the `access-rules` files.
 | DELETE | `/api/settings/{place}/own-columns` | signed-in | | 204, the caller has the columns of the company again | 404 `notFound` |
 | GET | `/api/options` | `option:read` | | 200 `[OptionSubject]` | |
 | GET | `/api/options/logic` | `option:read` | | 200 `[LogicOption]`, how the system calculates for this company ([Logic options](logic-options.md#calls)). To read only | |
-| GET | `/api/options/choices` | signed-in | | 200 `{"demo.tax": "VAT"}`: the choice that counts for this company, of every option with named choices ([What options do](option-effects.md)) | |
+| GET | `/api/options/choices` | signed-in | `?program=ACC_OPR_DBL`, or nothing for all | 200 `{"demo.tax": "VAT"}`: the choice that counts for this company, of every option with named choices and of the numbers that screens follow ([What options do](option-effects.md)) | |
 | GET | `/api/trial-bills` | `trial-bill:read` | `?q=&page=0&size=50` | 200, one page of `TrialBill`, the newest first. [Only to try logic options](logic-options.md#the-trial-bill) | |
 | GET | `/api/trial-bills/start` | `trial-bill:write` | | 200 `{vatWay, rateDateFrom, localCurrency}`: what counts for a new one | |
 | GET | `/api/trial-bills/customers` | `trial-bill:write` | `?q=&page=0&size=20` | 200, one page of `{id, code, name}`: the active trade partners | |
@@ -58,7 +58,7 @@ or names another access than the `access-rules` files.
 | GET | `/api/demo-bls` | `demo-bl:read` | `?q=&page=0&size=50` | 200, one page of `DemoBl`, the newest first. [Only to try options on a large screen](demo-bill-of-lading.md) | |
 | GET | `/api/demo-bls/options` | `demo-bl:read` | | 200 `[LogicOption]`, those of this screen | |
 | GET | `/api/demo-bls/{id}` | `demo-bl:read` | | 200 `DemoBl` | 404 `notFound` |
-| POST | `/api/demo-bls` | `demo-bl:write` | `{number, customer, …, containers, charges, costs, tried, version}`, amounts, weights and volumes as text. `tried` takes the place of what the company chose | 201 `DemoBl` | 400 `validation`, 409 `warningsToAccept` |
+| POST | `/api/demo-bls` | `demo-bl:write` | `{number, customer, …, containers, charges, costs, tried, version}`, amounts, weights and volumes as text. `tried` takes the place of what the company chose | 201 `DemoBl` | 400 `validation`, 409 `warningsToAccept`, `settingsChanged` |
 | PUT | `/api/demo-bls/{id}` | `demo-bl:write` | As a new one | 200 `DemoBl`, saved with the choices it was made with | The same, 404 `notFound`, 409 `staleVersion` |
 | DELETE | `/api/demo-bls/{id}` | `demo-bl:write` | `?version=0` | 204 | 404 `notFound`, 409 `staleVersion` |
 | DELETE | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | `?version=0` | 204, its tasks go too | 400 `validation`, also when it is issued or cancelled, 404 `notFound`, 409 `staleVersion` |
@@ -255,6 +255,11 @@ The history of one record always has 50.
 Every `POST` that creates a record, saves a table, or confirms, issues or cancels an order needs the header `Idempotency-Key`, a new UUID for each save. The same key with the same body gets the first answer
 again for 24 hours, and nothing runs twice ([ADR 0023](decisions/0023-saving-twice.md)). These calls have `@Once` in their controller.
 
+## By which settings a form was drawn
+
+A form that follows options sends the choices by which it was drawn, such as `Seen-Choices: bl.tax=VAT,bl.number=TYPED`. When another one counts by now the save is refused with 409 `settingsChanged`. A call without the
+header is not asked, and an option that the save does not read is not compared ([ADR 0040](decisions/0040-options-on-screens.md), point 7).
+
 ## General refusals
 
 | Status | `code` | When |
@@ -267,6 +272,7 @@ again for 24 hours, and nothing runs twice ([ADR 0023](decisions/0023-saving-twi
 | 403 | `subscriptionReadOnly` | The subscription ended at most 14 days ago: reading works, saving does not |
 | 403 | `subscriptionEnded` | The subscription ended longer ago |
 | 403 | `forbidden` | The permission is missing, or the address is not in the list |
+| 409 | `settingsChanged` | The header `Seen-Choices` names another choice of an option than the one that counts for the record. Only creating and changing one record looks at it |
 | 409 | `savedBefore` | The key was used already, with another body: the earlier save went through |
 | 405, 413, 415 | `methodNotAllowed`, `tooLarge`, `unsupportedMediaType` | |
 | 500 | `internal` | A fault of ours. The log has it under the `X-Trace-Id` of the answer |
