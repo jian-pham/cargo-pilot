@@ -4,6 +4,8 @@
 - **Status:** Accepted, 2027-01-01, by the owner, who asked for all of it to be built at once.
 - **Would change:** [ADR 0035](0035-one-way-to-save.md) (the name and shape of the frame), [ADR 0036](0036-logic-options.md) (which choice counts for a stored record) and
   [ADR 0038](0038-options-act-everywhere.md) (where an option can act, and in how many places it is written). Their other points stay.
+- **Renamed since, 2027-01-01, by the owner:** the class is called `RecordGate` and its variable `gate`: every record passes it, and it says what comes first. Not `Gateway`, which is the
+  container in front of the applications. The text below has the name `Crud`.
 
 ## Context
 

@@ -13,7 +13,7 @@ import cargopilot.backend.catalog.domain.model.Tenant;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.i18n.Names;
 import cargopilot.backend.common.logic.LogicOptions;
-import cargopilot.backend.common.saving.Crud;
+import cargopilot.backend.common.saving.RecordGate;
 import java.util.Locale;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -25,15 +25,15 @@ class TenantLogicServiceImpl implements TenantLogicService {
     private final TenantStore tenants;
     private final SoldProgramStore programs;
     private final LogicOptions options;
-    private final Crud crud;
+    private final RecordGate gate;
     private final TenantLogicSave steps;
     private final CatalogReload reload;
 
-    TenantLogicServiceImpl(TenantStore tenants, SoldProgramStore programs, LogicOptions options, Crud crud, TenantLogicSave steps, CatalogReload reload) {
+    TenantLogicServiceImpl(TenantStore tenants, SoldProgramStore programs, LogicOptions options, RecordGate gate, TenantLogicSave steps, CatalogReload reload) {
         this.tenants = tenants;
         this.programs = programs;
         this.options = options;
-        this.crud = crud;
+        this.gate = gate;
         this.steps = steps;
         this.reload = reload;
     }
@@ -46,7 +46,7 @@ class TenantLogicServiceImpl implements TenantLogicService {
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public TenantLogicResponse change(String code, LogicChange body, Locale locale) {
-        var tenant = crud.update(steps, existing(code).getId(), body.version(), body);
+        var tenant = gate.update(steps, existing(code).getId(), body.version(), body);
         reload.loadAfterCommit();
         return answer(tenant, locale);
     }

@@ -47,7 +47,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Conditions, kept choices, steps of the system, views and actions (ADR 0039), with steps of its own on a real table. */
-class CrudOptionsTest extends RunningApplication {
+class RecordGateOptionsTest extends RunningApplication {
     private static final AtomicInteger NEXT = new AtomicInteger();
     private static final LogicOption<Way> TAX = LogicOption.choice("test.tax", Way.SLOW);
     private static final LogicOption<Way> LIMIT = LogicOption.choice("test.limit", Way.SLOW).asOfToday();
@@ -59,7 +59,7 @@ class CrudOptionsTest extends RunningApplication {
     AcceptedWarnings accepted;
 
     @Autowired
-    Crud running;
+    RecordGate running;
 
     @Autowired
     JdbcClient jdbc;
@@ -76,7 +76,7 @@ class CrudOptionsTest extends RunningApplication {
     private Set<String> required = Set.of();
     private Consumer<SystemSaving> refusing = saving -> {};
     private DemoOrderSteps steps;
-    private Crud crud;
+    private RecordGate gate;
 
     private final SystemStep watching = new SystemStep() {
         @Override
@@ -118,7 +118,7 @@ class CrudOptionsTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        crud = new Crud(program -> rules, settings, choices, accepted, chosen, List.of(watching));
+        gate = new RecordGate(program -> rules, settings, choices, accepted, chosen, List.of(watching));
     }
 
     private <T> T inTransaction(Supplier<T> work) {
@@ -126,16 +126,16 @@ class CrudOptionsTest extends RunningApplication {
     }
 
     private DemoOrder made() {
-        return inTransaction(() -> crud.create(steps, "T-" + NEXT.incrementAndGet()));
+        return inTransaction(() -> gate.create(steps, "T-" + NEXT.incrementAndGet()));
     }
 
     private DemoOrder change(DemoOrder order, String note) {
-        return inTransaction(() -> crud.update(steps, order.getId(), order.getVersion(), note));
+        return inTransaction(() -> gate.update(steps, order.getId(), order.getVersion(), note));
     }
 
     private void delete(DemoOrder order) {
         inTransaction(() -> {
-            crud.delete(steps, order.getId(), order.getVersion());
+            gate.delete(steps, order.getId(), order.getVersion());
             return null;
         });
     }
@@ -196,7 +196,7 @@ class CrudOptionsTest extends RunningApplication {
         delete(change(order, "tried"));
         assertThat(ran).contains("test.limit check FAST", "test.limit check delete FAST").noneMatch(step -> step.endsWith("SLOW"));
         assertThat(seen).filteredOn(line -> line.startsWith("after")).hasSize(3).allMatch(line -> line.contains("name=test.limit, choice=FAST, ran=true"));
-        assertThat(crud.view(steps, order, "one")).isEqualTo("one+FAST");
+        assertThat(gate.view(steps, order, "one")).isEqualTo("one+FAST");
     }
 
     @Test
@@ -258,10 +258,10 @@ class CrudOptionsTest extends RunningApplication {
         var second = made();
         chosen.put("test.tax", "SLOW");
         chosen.put("test.limit", "FAST");
-        assertThat(crud.view(steps, first, "one")).isEqualTo("one+FAST+FAST");
+        assertThat(gate.view(steps, first, "one")).isEqualTo("one+FAST+FAST");
         tax.when = saving -> saving.record() == second && !saving.added();
         var found = new PageImpl<>(List.of(first, second));
-        var page = PageResult.of(new PageQuery(null, null, null), found, crud.view(steps, found.getContent(), order -> order == first ? "one" : "two"));
+        var page = PageResult.of(new PageQuery(null, null, null), found, gate.view(steps, found.getContent(), order -> order == first ? "one" : "two"));
         assertThat(page.items()).containsExactly("one+FAST", "two+FAST+FAST");
         assertThat(page.total()).isEqualTo(2);
     }
@@ -314,7 +314,7 @@ class CrudOptionsTest extends RunningApplication {
     }
 
     private DemoOrder finish(Finish finish, DemoOrder order, int version) {
-        return inTransaction(() -> crud.run(finish, order.getId(), version));
+        return inTransaction(() -> gate.run(finish, order.getId(), version));
     }
 
     @Test
@@ -332,7 +332,7 @@ class CrudOptionsTest extends RunningApplication {
         assertThat(seen.getLast()).startsWith("after finish test order [Option[name=test.limit");
         assertThat(done.getCity() + done.getVersion()).isEqualTo("done1");
         assertThatThrownBy(() -> finish(finish, done, 1)).isInstanceOf(Problem.class).hasMessage("city invalid");
-        assertThatThrownBy(() -> TenantContext.call("acme", () -> crud.run(finish, order.getId(), 1))).hasMessageContaining("@Transactional");
+        assertThatThrownBy(() -> TenantContext.call("acme", () -> gate.run(finish, order.getId(), 1))).hasMessageContaining("@Transactional");
     }
 
     @Test
@@ -341,7 +341,7 @@ class CrudOptionsTest extends RunningApplication {
         var finish = new Finish();
         finish.after = saving -> saving.record().setNote("Unchecked");
         assertThatThrownBy(() -> finish(finish, order, 0)).hasMessageContaining("after it was checked");
-        finish.after = saving -> crud.update(steps, order.getId(), 1, "back");
+        finish.after = saving -> gate.update(steps, order.getId(), 1, "back");
         assertThatThrownBy(() -> finish(finish, order, 0)).hasMessageContaining("is being saved already");
     }
 
@@ -384,18 +384,18 @@ class CrudOptionsTest extends RunningApplication {
     @Test
     void aRecordThatComesBackIsRefusedAndTheChainIsNamed() {
         var order = made();
-        steps.after = saving -> crud.update(steps, order.getId(), saving.record().getVersion(), "back");
+        steps.after = saving -> gate.update(steps, order.getId(), saving.record().getVersion(), "back");
         String name = "test order " + order.getId();
         assertThatThrownBy(() -> change(order, "one")).isInstanceOf(IllegalStateException.class).hasMessage(name + " is being saved already: " + name + " -> " + name);
         // A new record has its id by the time its after runs.
-        steps.after = saving -> crud.delete(steps, saving.record().getId(), 0);
+        steps.after = saving -> gate.delete(steps, saving.record().getId(), 0);
         assertThatThrownBy(this::made).isInstanceOf(IllegalStateException.class).hasMessageContaining("is being saved already: test order ");
         // Another one is no circle, and nothing is left of the saves that failed.
         var other = new DemoOrderSteps(orders);
-        steps.after = saving -> crud.update(other, order.getId(), 0, "from another");
+        steps.after = saving -> gate.update(other, order.getId(), 0, "from another");
         made();
         steps.after = saving -> {};
-        assertThat(inTransaction(() -> crud.update(steps, order.getId(), 1, "one")).getVersion()).isEqualTo(2);
+        assertThat(inTransaction(() -> gate.update(steps, order.getId(), 1, "one")).getVersion()).isEqualTo(2);
     }
 
     @Test
@@ -403,7 +403,7 @@ class CrudOptionsTest extends RunningApplication {
         var depth = new AtomicInteger();
         steps.after = saving -> {
             depth.incrementAndGet();
-            crud.create(steps, "T-" + NEXT.incrementAndGet());
+            gate.create(steps, "T-" + NEXT.incrementAndGet());
         };
         for (int i = 0; i < 2; i++) {
             depth.set(0);
@@ -414,7 +414,7 @@ class CrudOptionsTest extends RunningApplication {
         depth.set(0);
         steps.after = saving -> {
             if (depth.incrementAndGet() < 5) {
-                crud.create(steps, "T-" + NEXT.incrementAndGet());
+                gate.create(steps, "T-" + NEXT.incrementAndGet());
             }
         };
         made();
@@ -426,10 +426,10 @@ class CrudOptionsTest extends RunningApplication {
         var last = inTransaction(() -> {
             DemoOrder order = null;
             for (int i = 0; i < 7; i++) {
-                order = crud.create(steps, "T-" + NEXT.incrementAndGet());
+                order = gate.create(steps, "T-" + NEXT.incrementAndGet());
             }
-            crud.update(steps, order.getId(), 0, "one");
-            return crud.update(steps, order.getId(), 1, "two");
+            gate.update(steps, order.getId(), 0, "one");
+            return gate.update(steps, order.getId(), 1, "two");
         });
         assertThat(last.getVersion()).isEqualTo(2);
     }

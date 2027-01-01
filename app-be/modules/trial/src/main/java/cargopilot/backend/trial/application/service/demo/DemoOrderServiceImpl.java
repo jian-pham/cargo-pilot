@@ -3,7 +3,7 @@ package cargopilot.backend.trial.application.service.demo;
 import cargopilot.backend.common.logic.LogicOptionView;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Crud;
+import cargopilot.backend.common.saving.RecordGate;
 import cargopilot.backend.common.saving.table.TableChanges;
 import cargopilot.backend.trial.application.dto.DemoOrderChanges;
 import cargopilot.backend.trial.application.dto.DemoOrderRequest;
@@ -30,18 +30,18 @@ class DemoOrderServiceImpl implements DemoOrderService {
     private final DemoOrderStore orders;
     private final DemoOrderAnswers answers;
 
-    private final Crud crud;
+    private final RecordGate gate;
     private final DemoOrderSave steps;
     private final ConfirmOrder confirm;
     private final IssueOrder issue;
     private final CancelOrder cancel;
     private final DemoChoices choices;
 
-    DemoOrderServiceImpl(DemoOrderStore orders, DemoOrderAnswers answers, Crud crud, DemoOrderSave steps, ConfirmOrder confirm, IssueOrder issue, CancelOrder cancel,
+    DemoOrderServiceImpl(DemoOrderStore orders, DemoOrderAnswers answers, RecordGate gate, DemoOrderSave steps, ConfirmOrder confirm, IssueOrder issue, CancelOrder cancel,
             DemoChoices choices) {
         this.orders = orders;
         this.answers = answers;
-        this.crud = crud;
+        this.gate = gate;
         this.steps = steps;
         this.confirm = confirm;
         this.issue = issue;
@@ -58,19 +58,19 @@ class DemoOrderServiceImpl implements DemoOrderService {
     @Override
     @Transactional
     public DemoOrderResponse create(DemoOrderRequest body) {
-        return answers.one(crud.create(steps, body));
+        return answers.one(gate.create(steps, body));
     }
 
     @Override
     @Transactional
     public DemoOrderResponse update(long id, DemoOrderRequest body) {
-        return answers.one(crud.update(steps, id, body.version(), body));
+        return answers.one(gate.update(steps, id, body.version(), body));
     }
 
     @Override
     @Transactional
     public void delete(long id, int version) {
-        crud.delete(steps, id, version);
+        gate.delete(steps, id, version);
     }
 
     @Override
@@ -94,7 +94,7 @@ class DemoOrderServiceImpl implements DemoOrderService {
     @Override
     @Transactional
     public List<DemoOrderResponse> save(DemoOrderChanges body) {
-        return answers.all(crud.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
+        return answers.all(gate.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
     }
 
     @Override
@@ -103,6 +103,6 @@ class DemoOrderServiceImpl implements DemoOrderService {
     }
 
     private DemoOrderResponse run(OrderAction action, long id, int version) {
-        return answers.one(crud.run(action, id, version));
+        return answers.one(gate.run(action, id, version));
     }
 }

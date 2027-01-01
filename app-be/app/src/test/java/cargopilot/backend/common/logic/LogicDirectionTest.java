@@ -2,7 +2,7 @@ package cargopilot.backend.common.logic;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import cargopilot.backend.common.saving.Crud;
+import cargopilot.backend.common.saving.RecordGate;
 import cargopilot.backend.common.saving.step.OptStep;
 import cargopilot.backend.common.saving.step.SaveSteps;
 import cargopilot.backend.trial.application.port.in.DemoOrderService;
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.stereotype.Service;
 
-/** Calls go one way: service of a record, Crud and its steps, logic of an option, data (ADR 0039, point 7). A new class is checked without editing this. */
+/** Calls go one way: service of a record, RecordGate and its steps, logic of an option, data (ADR 0039, point 7). A new class is checked without editing this. */
 class LogicDirectionTest {
     private static final String ROOT = "cargopilot.backend";
 
@@ -85,8 +85,8 @@ class LogicDirectionTest {
     }
 
     @OptionLogic
-    private static class CallsCrud {
-        Crud crud;
+    private static class CallsGate {
+        RecordGate gate;
     }
 
     private static class Helper {
@@ -115,8 +115,8 @@ class LogicDirectionTest {
 
     @Test
     void eachWrongWayIsFound() {
-        var wrong = wrongWays(new ClassFileImporter().importClasses(Good.class, CallsCrud.class, Helper.class, CallsAStepThroughAHelper.class, CallsSteps.class, CallsAService.class, CallsOtherLogic.class));
-        assertThat(wrong).containsExactlyInAnyOrder("CallsCrud -> Crud", "CallsAStepThroughAHelper -> Helper -> OptStep", "CallsSteps -> SaveSteps", "CallsAService -> DemoOrderService",
+        var wrong = wrongWays(new ClassFileImporter().importClasses(Good.class, CallsGate.class, Helper.class, CallsAStepThroughAHelper.class, CallsSteps.class, CallsAService.class, CallsOtherLogic.class));
+        assertThat(wrong).containsExactlyInAnyOrder("CallsGate -> RecordGate", "CallsAStepThroughAHelper -> Helper -> OptStep", "CallsSteps -> SaveSteps", "CallsAService -> DemoOrderService",
                 "CallsOtherLogic -> Good");
     }
 }

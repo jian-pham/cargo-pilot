@@ -51,7 +51,7 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
 
     protected DemoOrder() {}
 
-    /** @param choices that somebody tries. Crud adds those of the company */
+    /** @param choices that somebody tries. RecordGate adds those of the company */
     public DemoOrder(Map<String, String> choices) {
         this.choices = Map.copyOf(choices);
     }
@@ -80,7 +80,7 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
         this.choices = Map.copyOf(choices);
     }
 
-    /** Crud adds none of these, so an order has one only from whoever tried it: then the limit can be tried, and deleting the order later. */
+    /** RecordGate adds none of these, so an order has one only from whoever tried it: then the limit can be tried, and deleting the order later. */
     @Override
     public boolean isTried(LogicOption<?> option) {
         return !option.isKept() && choices.containsKey(option.name());

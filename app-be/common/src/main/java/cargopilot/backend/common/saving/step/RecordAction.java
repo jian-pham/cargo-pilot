@@ -4,7 +4,7 @@ import cargopilot.backend.common.persistence.BaseEntity;
 import java.util.List;
 
 /**
- * An action that changes the state of a stored record, such as confirm, issue or cancel (ADR 0039). {@link Crud#run} calls it in the order of every save:
+ * An action that changes the state of a stored record, such as confirm, issue or cancel (ADR 0039). {@link RecordGate#run} calls it in the order of every save:
  * version, change, options, checks, write, after. A component, as {@link SaveSteps} are.
  *
  * <p>The steps of the record's save do not run: neither calculate, check, after nor its options. What the action changes, it checks itself.

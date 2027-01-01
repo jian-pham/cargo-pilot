@@ -17,13 +17,13 @@ and state of each feature.
 - Every backend module has the packages in `app-document/02-design/backend.md` and no others. A service is an interface with a
   `ServiceImpl`; JPA first; MapStruct; enums and constants before literals.
 - Ports and adapters (ADR 0037): `domain` and `application` never know an adapter or its technology. A service asks a `{Record}Store` in `application.port.out`; the repository in `adapter.out.persistence` implements it and is not public.
-- A business record is created, updated and deleted only through `Crud` (ADR 0035, 0039), with a `{Record}Save` in `application.service`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
-  customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved. An action such as confirm or cancel is a `RecordAction`, run with `crud.run`.
+- A business record is created, updated and deleted only through `RecordGate` (ADR 0035, 0039), with a `{Record}Save` in `application.service`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
+  customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved. An action such as confirm or cancel is a `RecordAction`, run with `gate.run`.
 - A choice of how the system calculates for one company is a `LogicOption` in the module that uses it (ADR 0036). Exactly one class reads it: its `OptStep`, or a class marked `@OptionLogic` when several records need it.
   That class takes facts and gives an answer; it knows no record and no save. Never `if` on a company; a case such as one currency is `when` of the step, and asks the record for a fact.
-- Calls go one way (ADR 0039): service of a record, `Crud` and the steps, logic of an option, data. Never back, and never from the logic of one option to another.
-- An option that calculates an amount is kept by the record; one that only allows or refuses is made `.asOfToday()`. `Crud` fills in the kept choices of a new record.
-- An option may also act on screens, after a save (ADR 0038) and on what is read (`ViewStep`, shown with `crud.view`): one step in the backend for each kind of record, and its lines in the sheet `opts.ts` of the frontend module. A screen never asks for an option.
+- Calls go one way (ADR 0039): service of a record, `RecordGate` and the steps, logic of an option, data. Never back, and never from the logic of one option to another.
+- An option that calculates an amount is kept by the record; one that only allows or refuses is made `.asOfToday()`. `RecordGate` fills in the kept choices of a new record.
+- An option may also act on screens, after a save (ADR 0038) and on what is read (`ViewStep`, shown with `gate.view`): one step in the backend for each kind of record, and its lines in the sheet `opts.ts` of the frontend module. A screen never asks for an option.
 - A new API: a line in `access-rules/<module>.yml` and a row in `app-document/02-design/api.md`. A new error code: an enum constant
   and its text in `messages/en` and `messages/vi`.
 - A `POST` that creates or saves has `@Once`, and its hook calls `api.create` with `useSaveKey()`, or `useTableSaveKey()` for a table (ADR 0023).

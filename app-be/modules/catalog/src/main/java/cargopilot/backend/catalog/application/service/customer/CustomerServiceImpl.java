@@ -23,7 +23,7 @@ import cargopilot.backend.catalog.domain.model.TenantState;
 import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Crud;
+import cargopilot.backend.common.saving.RecordGate;
 import cargopilot.backend.common.saving.table.TableChanges;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -46,19 +46,19 @@ class CustomerServiceImpl implements CustomerService {
     private final TenantService serving;
     private final AuditTrail audit;
     private final CustomerMapper mapper;
-    private final Crud crud;
+    private final RecordGate gate;
     private final CustomerSave steps;
     private final CustomerStateSave states;
     private final TransactionTemplate tx;
 
     CustomerServiceImpl(CustomerStore customers, TenantStore tenants, TenantService serving, AuditTrail audit, CustomerMapper mapper,
-            Crud crud, CustomerSave steps, CustomerStateSave states, @Qualifier("catalog") PlatformTransactionManager transactions) {
+            RecordGate gate, CustomerSave steps, CustomerStateSave states, @Qualifier("catalog") PlatformTransactionManager transactions) {
         this.customers = customers;
         this.tenants = tenants;
         this.serving = serving;
         this.audit = audit;
         this.mapper = mapper;
-        this.crud = crud;
+        this.gate = gate;
         this.steps = steps;
         this.states = states;
         this.tx = new TransactionTemplate(transactions);
@@ -81,19 +81,19 @@ class CustomerServiceImpl implements CustomerService {
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public CustomerResponse create(NewCustomer body) {
-        return answer(crud.create(steps, body));
+        return answer(gate.create(steps, body));
     }
 
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public CustomerResponse update(long id, CustomerChange body) {
-        return answer(crud.update(steps, id, body.version(), new ChangedCustomer(id, body.name(), body.contact(), body.version())));
+        return answer(gate.update(steps, id, body.version(), new ChangedCustomer(id, body.name(), body.contact(), body.version())));
     }
 
     @Override
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public List<CustomerResponse> save(CustomerChanges body) {
-        var saved = crud.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
+        var saved = gate.saveTable(steps, new TableChanges<>(body.added(), body.changed()));
         var counts = counts(saved.stream().map(Customer::getId).toList());
         return saved.stream().map(customer -> mapper.toResponse(customer, counts.getOrDefault(customer.getId(), 0L))).toList();
     }
@@ -110,7 +110,7 @@ class CustomerServiceImpl implements CustomerService {
                 audit.add(AuditAction.SUSPEND, tenant.getCode(), was, StateFacts.of(tenant));
                 stopped.add(tenant.getCode());
             }
-            return answer(crud.update(states, id, customer.getVersion(), CustomerState.SUSPENDED));
+            return answer(gate.update(states, id, customer.getVersion(), CustomerState.SUSPENDED));
         });
         serving.stopServing(stopped);
         return answer;
@@ -120,7 +120,7 @@ class CustomerServiceImpl implements CustomerService {
     @Transactional(CatalogDatabase.TRANSACTIONS)
     public CustomerResponse activate(long id) {
         var customer = inState(id, false);
-        return answer(crud.update(states, id, customer.getVersion(), CustomerState.ACTIVE));
+        return answer(gate.update(states, id, customer.getVersion(), CustomerState.ACTIVE));
     }
 
     /** Waits for a company of this customer that is just being activated or added. */

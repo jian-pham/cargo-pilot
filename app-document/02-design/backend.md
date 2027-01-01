@@ -66,10 +66,10 @@ flowchart LR
 
 | Package | What is there | A module |
 | --- | --- | --- |
-| `saving` | `Crud` | calls it |
+| `saving` | `RecordGate` | calls it |
 | `saving.step` | `SaveSteps`, `OptStep`, `ViewStep`, `RecordAction`, `SystemStep`, and `Saving`, which they are given | implements them |
 | `saving.table` | The same for a whole table: `TableSteps`, `TableChanges` | implements and sends them |
-| `saving.internal` | How `Crud` works | never uses it; `HexagonalTest` looks |
+| `saving.internal` | How `RecordGate` works | never uses it; `HexagonalTest` looks |
 
 `HexagonalTest` and `ModuleBoundariesTest` fail when a class is in another package, or when an arrow goes another way.
 
@@ -83,9 +83,9 @@ flowchart LR
 | What the company set | `CompanySettings`, by the code of the screen and the name of the [setting](settings.md) | A constant, or a query |
 | Limits of a list | `PageLimits` | Numbers |
 | A refusal | `Problem.of(MasterError.X, "detail for the log")`, `Problem.notFound`, `Problem.field` | `ResponseEntity` with a status |
-| Saving a business record | `Crud`, with a `{Record}Save` of the module that says what is special: see below | `repository.save` in a service |
+| Saving a business record | `RecordGate`, with a `{Record}Save` of the module that says what is special: see below | `repository.save` in a service |
 | Something at every save of a company | A `SystemStep`: see below | A call in each service |
-| Two people editing | `Crud` checks it. In a service that is not moved yet: `Problem.checkVersion(sent, stored)` | |
+| Two people editing | `RecordGate` checks it. In a service that is not moved yet: `Problem.checkVersion(sent, stored)` | |
 | Who is calling | `RequestContext` as a parameter: tenant, user, office, time zone, permissions, language. A system administrator has no tenant, office or permissions | Reading them from the body |
 | A time in an answer | `UserTime` in the DTO, `TimeMapper` in the mapper's `uses` | Formatting a date |
 | A time in a request | `Instant` in the DTO; it arrives as epoch milliseconds | Text |
@@ -109,7 +109,7 @@ flowchart LR
 
 ## Save a record
 
-Every business record goes through `Crud` ([ADR 0035](decisions/0035-one-way-to-save.md), [ADR 0039](decisions/0039-one-readable-crud.md)), which has `create`, `update`, `delete`, `saveTable`, `run` and `view`.
+Every business record goes through `RecordGate` ([ADR 0035](decisions/0035-one-way-to-save.md), [ADR 0039](decisions/0039-one-readable-crud.md)), which has `create`, `update`, `delete`, `saveTable`, `run` and `view`.
 Each method shows its order from top to bottom. `LocationSave` is the example.
 
 1. A class `{Record}Save` in `application.service`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
@@ -117,25 +117,25 @@ Each method shows its order from top to bottom. `LocationSave` is the example.
 3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
 4. `fields()` when the system administrator may set [rules](logic.md) for it: a `RecordFields` with the program, the request and every field that a rule can ask. Give the setter only for a field that a rule may fill in.
    Then the label of each field in `messages/*/system/programButtons.json`, which buttons use too.
-5. The service calls `Crud` in a method with `@Transactional`. For the catalog that is `@Transactional(CatalogDatabase.TRANSACTIONS)`.
+5. The service calls `RecordGate` in a method with `@Transactional`. For the catalog that is `@Transactional(CatalogDatabase.TRANSACTIONS)`.
 6. When `check` or `after` must know what was stored, `remember` answers it and `saving.stored(…)` reads it. By then the record has its new values, and a query for its kind finds them too.
 
 ```java
-crud.create(steps, body);
-crud.update(steps, id, body.version(), body);
-crud.delete(steps, id, version);
+gate.create(steps, body);
+gate.update(steps, id, body.version(), body);
+gate.delete(steps, id, version);
 ```
 
-**A save inside a save.** `Crud` knows which saves are open on the thread. It refuses a record that is being saved already, and more than five saves inside each other. Both are mistakes in the program, an `IllegalStateException` that names the chain:
+**A save inside a save.** `RecordGate` knows which saves are open on the thread. It refuses a record that is being saved already, and more than five saves inside each other. Both are mistakes in the program, an `IllegalStateException` that names the chain:
 `demo order 42 is being saved already: demo order 42 -> demo task 7 -> demo order 42`.
 
 **A whole table** ([ADR 0030](decisions/0030-a-table-is-saved-as-a-whole.md)): `CustomerSave` is the example, `ChoiceSave` the one with deleting. The class implements `TableSteps`, the DTO of a changed or deleted row `StoredRow`,
-and the service calls `crud.saveTable(steps, new TableChanges<>(added, changed, deleted))`. `checkTable` says what only the rows together show; `table.requireFree` finds a code that is taken or sent twice.
+and the service calls `gate.saveTable(steps, new TableChanges<>(added, changed, deleted))`. `checkTable` says what only the rows together show; `table.requireFree` finds a code that is taken or sent twice.
 The names of the rows, unknown ones and old versions are the work of the frame.
 
 ## Add an action
 
-Confirm, issue or cancel change the state of a stored record. They take the way of every save, `crud.run(action, id, version)`, in a method with `@Transactional`.
+Confirm, issue or cancel change the state of a stored record. They take the way of every save, `gate.run(action, id, version)`, in a method with `@Transactional`.
 
 ```java
 @Component
@@ -176,7 +176,7 @@ class SaveCount implements SystemStep {
 ```
 
 - `check` may refuse with `wrong` or ask with `warn`. `id()` is still null there for a new record.
-- It gets no way to the record, cannot use `Crud`, and must be quick. What the catalog saves for `/system` does not come here.
+- It gets no way to the record, cannot use `RecordGate`, and must be quick. What the catalog saves for `/system` does not come here.
 - `SaveLog` is the first one: one line for each saved record after the commit, in the logger `cargopilot.save`. It holds no value of the record, and an option that is a number is named without its number. An option whose `when` was false is `skipped`:
 
 ```text
@@ -212,7 +212,7 @@ What the option changes on the screens is in the sheet of the frontend module, `
 
 An `OptStep` with `before`, `check` and `after`, and `checkDelete` and `afterDelete` for deleting ([ADR 0038](decisions/0038-options-act-everywhere.md)), listed in `options()` of the `{Record}Save`. `PlaceStep` of the module `trial` is the example.
 
-A record that keeps choices implements `KeepsChoices`. `Crud` fills in every kept option that `options()` and `keeps()` name, before the first step runs; the module does nothing for it. An option that the record was given already stays.
+A record that keeps choices implements `KeepsChoices`. `RecordGate` fills in every kept option that `options()` and `keeps()` name, before the first step runs; the module does nothing for it. An option that the record was given already stays.
 A record that lets somebody try an option of today answers `isTried`, as `DemoOrder` does. The choice then comes from the record, for the steps and for `SaveLog` alike; a step never looks for it itself.
 
 **Only for some records?** Then the step says `when`:
@@ -249,7 +249,7 @@ class BillCreditStep implements OptStep<Bill, CreditAction> {
 ```
 
 - A button, an import or a print calls the same class directly.
-- **Calls go one way:** service of a record, then `Crud` and the steps, then the logic, then data. The logic never uses `Crud`, a `Saving`, a step, a service or the logic of another option. A step that needs what another one worked out reads it from the record.
+- **Calls go one way:** service of a record, then `RecordGate` and the steps, then the logic, then data. The logic never uses `RecordGate`, a `Saving`, a step, a service or the logic of another option. A step that needs what another one worked out reads it from the record.
 - Several modules use it? Then it stands in the `api` of the module that owns the decision. Data of a module that uses it comes through an interface that this `api` declares and the other module implements.
 - What acts differently on two screens is two options.
 
@@ -269,11 +269,11 @@ class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrder, Demo
     }
 }
 
-crud.view(steps, order, answer);                                               // one
-crud.view(steps, page.getContent(), order -> answer(order, counted));          // the rows of a list, for PageResult.of(query, page, rows)
+gate.view(steps, order, answer);                                               // one
+gate.view(steps, page.getContent(), order -> answer(order, counted));          // the rows of a list, for PageResult.of(query, page, rows)
 ```
 
-- The service calls `crud.view` wherever it answers with the record, also after a save. `Crud` does not do it by itself.
+- The service calls `gate.view` wherever it answers with the record, also after a save. `RecordGate` does not do it by itself.
 - It never changes the record and makes no query: the service loads what it needs once for the whole list.
 - `when` is asked here too. `saving.stored(…)` is null then.
 - **A field that is hidden comes back empty from the form.** The `before` of the same step must put the stored value back, or saving deletes it. Test that. Such an option is kept, not `.asOfToday()`: a form that was opened before the company chose otherwise would delete the value.

@@ -76,7 +76,7 @@ public RecordFields<TradePartner> fields() { return FIELDS; }
 
    The names are those of the request, whose annotations say what may be filled in. A record without `fields()` takes no rules.
 
-2. `Crud` asks for the rules of this company and program, then: keep the values from before, fill in by the source, fill in by rules, calculate by the source, check by the source, check by rules, write.
+2. `RecordGate` asks for the rules of this company and program, then: keep the values from before, fill in by the source, fill in by rules, calculate by the source, check by the source, check by rules, write.
 3. The refusals of the source and those of the rules are answered together. Warnings are only looked at when nothing is refused.
 
 | Comparison | Meaning |
@@ -139,8 +139,8 @@ Rules are set in `/system` only, and count for saves of companies. The records o
 ## Not in this version
 
 - Actions after saving, formulas, "or" between conditions (two rules do that), comparing two fields, numbers and dates. Partners and locations have neither numbers nor dates. Asking whether a location is *also* a seaport would need "contains".
-- Whole tables: `Crud` applies rules to every row, but no table declares its fields. Customers and choices take none.
-- **Users and offices.** They are saved through `Crud` and declare no fields: a rule there could lock out a company, and its own administrator could not undo it.
+- Whole tables: `RecordGate` applies rules to every row, but no table declares its fields. Customers and choices take none.
+- **Users and offices.** They are saved through `RecordGate` and declare no fields: a rule there could lock out a company, and its own administrator could not undo it.
 - Keeping who accepted which warning.
 
 ## Risks
@@ -168,7 +168,7 @@ Rules are set in `/system` only, and count for saves of companies. The records o
 
 ## Tasks
 
-- [x] 1. The fields of a record, the values from before, and rules that fill in and refuse, in `Crud`; one way to compare for buttons and rules (AC-1, 7)
+- [x] 1. The fields of a record, the values from before, and rules that fill in and refuse, in `RecordGate`; one way to compare for buttons and rules (AC-1, 7)
 - [x] 2. The table, the calls to read and save, companies, the log, and the copy in memory (AC-1, 4, 5, 6)
 - [x] 3. Warnings, in the backend and as a question in the frontend (AC-2)
 - [x] 4. The tab "Logic": list, one rule, saving (E2E of AC-1, 2, 5, 6)

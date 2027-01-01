@@ -154,9 +154,9 @@ class ModuleBoundariesTest {
         classes().that().areAssignableTo(Repository.class).and().areNotAnnotatedWith(NoRepositoryBean.class).should().resideInAPackage(ROOT + "*.adapter.out.persistence").check(classes);
     }
 
-    /** ADR 0035. Whoever moves one of these to Crud takes it off the list; a new service is never added to write a business record. */
+    /** ADR 0035. Whoever moves one of these to RecordGate takes it off the list; a new service is never added to write a business record. */
     @Test
-    void aBusinessRecordIsSavedOnlyThroughCrud() {
+    void aBusinessRecordIsSavedOnlyThroughTheGate() {
         var writers = classes.stream().filter(type -> partOf(type).length() > 0 && !partOf(type).equals("common"))
                 .filter(type -> type.getMethodCallsFromSelf().stream().anyMatch(call -> call.getTargetOwner().isAssignableTo(RecordStore.class)
                         && Set.of("save", "saveAll", "saveAndFlush", "saveAllAndFlush", "flush", "delete", "deleteAll").contains(call.getTarget().getName())))

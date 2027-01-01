@@ -34,12 +34,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * A save inside another one is refused when it comes back to a record that is being saved, or goes too deep: {@link OpenSave}.
  */
 @Component
-public class Crud {
+public class RecordGate {
     private final SaveChecks checks;
     private final OptSteps options;
     private final SystemSteps system;
 
-    Crud(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic, List<SystemStep> system) {
+    RecordGate(RuleSource source, CompanySettings settings, Choices choices, AcceptedWarnings accepted, CompanyLogic logic, List<SystemStep> system) {
         this.checks = new SaveChecks(source, settings, choices, accepted);
         this.options = new OptSteps(logic);
         this.system = new SystemSteps(system);

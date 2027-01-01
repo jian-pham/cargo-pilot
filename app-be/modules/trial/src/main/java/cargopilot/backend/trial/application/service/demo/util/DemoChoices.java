@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
-/** The choices that somebody tries on the screen for a new order. They win over those of the company, which Crud fills in. */
+/** The choices that somebody tries on the screen for a new order. They win over those of the company, which RecordGate fills in. */
 @Component
 public class DemoChoices {
     private static final Set<String> OURS = DemoLogic.ALL.stream().map(LogicOption::name).collect(Collectors.toSet());

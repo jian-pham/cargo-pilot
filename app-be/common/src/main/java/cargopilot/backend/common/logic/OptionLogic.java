@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
  * facts and gives an answer, so that a step of a save, a button, an import and a print can all ask it. A step names the option through it,
  * {@code creditLimit.option()}, so that the constant stays with one class.
  *
- * <p>Calls go one way: service of a record, Crud and its steps, this class, data. LogicDirectionTest follows what a marked class uses, also through its helpers, and fails when
- * that reaches {@code Crud}, anything else of {@code common.saving}, a service of its module, or another marked class. It also fails when a class that reads an option is
+ * <p>Calls go one way: service of a record, RecordGate and its steps, this class, data. LogicDirectionTest follows what a marked class uses, also through its helpers, and fails when
+ * that reaches {@code RecordGate}, anything else of {@code common.saving}, a service of its module, or another marked class. It also fails when a class that reads an option is
  * neither marked nor an {@code OptStep}. Data of another module comes through an interface of an {@code api} package.
  */
 @Target(ElementType.TYPE)

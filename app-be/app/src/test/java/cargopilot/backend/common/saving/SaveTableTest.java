@@ -50,7 +50,7 @@ class SaveTableTest extends RunningApplication {
     CompanyLogic logic;
 
     @Autowired
-    Crud crud;
+    RecordGate gate;
 
     @Autowired
     AcceptedWarnings accepted;
@@ -167,7 +167,7 @@ class SaveTableTest extends RunningApplication {
     }
 
     private Row stored(String code, String name) {
-        long id = inTransaction(() -> crud.create(new Steps(), code)).getId();
+        long id = inTransaction(() -> gate.create(new Steps(), code)).getId();
         TenantContext.call("acme", () -> jdbc.sql("update master.trade_partner set name = ? where id = ?").params(name, id).update());
         return new Row(id, name, 0);
     }
@@ -178,7 +178,7 @@ class SaveTableTest extends RunningApplication {
     }
 
     private void refused(Steps steps, TableChanges<String, Row> sent, String message) {
-        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(steps, sent))).isInstanceOf(Problem.class).hasMessage(message);
+        assertThatThrownBy(() -> inTransaction(() -> gate.saveTable(steps, sent))).isInstanceOf(Problem.class).hasMessage(message);
         assertThat(steps.ran).noneMatch(step -> step.startsWith("lines") || step.startsWith("after"));
     }
 
@@ -191,7 +191,7 @@ class SaveTableTest extends RunningApplication {
         var changed = stored("TBL-A1", "One");
         var deleted = stored("TBL-A2", "Two");
         var steps = new Steps();
-        var saved = inTransaction(() -> crud.saveTable(steps, new TableChanges<>(List.of("TBL-A3", "TBL-A4"), List.of(to(changed, "Other")), List.of(deleted))));
+        var saved = inTransaction(() -> gate.saveTable(steps, new TableChanges<>(List.of("TBL-A3", "TBL-A4"), List.of(to(changed, "Other")), List.of(deleted))));
         assertThat(steps.ran).containsExactly("create TBL-A3", "create TBL-A4", "change TBL-A1", "check TBL-A3", "check TBL-A4", "check TBL-A1", "check delete TBL-A2",
                 "check table", "lines TBL-A3", "lines TBL-A4", "lines TBL-A1", "after TBL-A3, was null", "after TBL-A4, was null", "after TBL-A1, was One",
                 "after delete TBL-A2");
@@ -260,8 +260,8 @@ class SaveTableTest extends RunningApplication {
         var steps = new Steps();
         inTransaction(() -> watched.saveTable(steps, new TableChanges<>(List.of("TBL-G3"), List.of(to(changed, "Other")), List.of(deleted))));
         assertThat(seen).containsExactly("create test partner true", "update test partner true", "delete test partner true");
-        steps.after = saving -> crud.update(new Steps(), changed.id(), 1, to(changed, "back"));
-        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(steps, new TableChanges<>(List.of("TBL-G4"), List.of(new Row(changed.id(), "Again", 1))))))
+        steps.after = saving -> gate.update(new Steps(), changed.id(), 1, to(changed, "back"));
+        assertThatThrownBy(() -> inTransaction(() -> gate.saveTable(steps, new TableChanges<>(List.of("TBL-G4"), List.of(new Row(changed.id(), "Again", 1))))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("test partner %d is being saved already: 2 rows of test partner -> test partner %d".formatted(changed.id(), changed.id()));
         assertThat(kept("TBL-G")).containsExactly("TBL-G1 Other", "TBL-G3 TBL-G3");
@@ -273,7 +273,7 @@ class SaveTableTest extends RunningApplication {
         var two = stored("TBL-C2", "Two");
         var late = new Row(one.id(), "Late", 7);
         var gone = new Row(two.id(), "x", 7);
-        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(new Steps(), new TableChanges<>(List.of("TBL-C3"), List.of(late), List.of(gone)))))
+        assertThatThrownBy(() -> inTransaction(() -> gate.saveTable(new Steps(), new TableChanges<>(List.of("TBL-C3"), List.of(late), List.of(gone)))))
                 .isInstanceOf(Problem.class).hasMessage("2 of the records were changed by someone else");
         refused(new Steps(), new TableChanges<>(List.of("TAKEN"), List.of(late), List.of(gone)), "added[0].code inUse");
         assertThat(kept("TBL-C")).containsExactly("TBL-C1 One", "TBL-C2 Two");
@@ -285,14 +285,14 @@ class SaveTableTest extends RunningApplication {
         var steps = new Steps();
         // Not even by the step of another row.
         steps.after = saving -> partners.findById(first.id()).orElseThrow().setName("Unchecked");
-        assertThatThrownBy(() -> inTransaction(() -> crud.saveTable(steps, new TableChanges<>(List.of("TBL-D2"), List.of(to(first, "Fine"))))))
+        assertThatThrownBy(() -> inTransaction(() -> gate.saveTable(steps, new TableChanges<>(List.of("TBL-D2"), List.of(to(first, "Fine"))))))
                 .hasMessageContaining("after it was checked");
         assertThat(kept("TBL-D")).containsExactly("TBL-D1 One");
     }
 
     @Test
     void anEmptyTableSavesNothing() {
-        assertThat(inTransaction(() -> crud.saveTable(new Steps(), new TableChanges<>(List.of(), List.of())))).isEmpty();
+        assertThat(inTransaction(() -> gate.saveTable(new Steps(), new TableChanges<>(List.of(), List.of())))).isEmpty();
     }
 
     /** No table has fields for rules yet. */
@@ -325,7 +325,7 @@ class SaveTableTest extends RunningApplication {
         return new Rule(id, "x", RuleState.ON, null, List.of(new Condition("name", Comparison.IS, List.of(name))), action, field, value, "x", null);
     }
 
-    private Crud with(List<Rule> rules, String required, SystemStep... system) {
+    private RecordGate with(List<Rule> rules, String required, SystemStep... system) {
         var settings = new CompanySettings() {
             @Override
             public int number(String screen, String name) {
@@ -348,6 +348,6 @@ class SaveTableTest extends RunningApplication {
                 throw new UnsupportedOperationException();
             }
         };
-        return new Crud(program -> rules, settings, choices, accepted, logic, List.of(system));
+        return new RecordGate(program -> rules, settings, choices, accepted, logic, List.of(system));
     }
 }

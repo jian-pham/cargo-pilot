@@ -8,7 +8,7 @@ public interface KeepsChoices {
     Map<String, String> getChoices();
 
     /**
-     * Called once, by {@code Crud} and for a new record only, before its first step reads one: the choices of today, of every option that is kept, and those that the record had already.
+     * Called once, by {@code RecordGate} and for a new record only, before its first step reads one: the choices of today, of every option that is kept, and those that the record had already.
      * Whoever makes the record may give it some, as a trial does, and need not give any. The column cannot be updated.
      */
     void keepChoices(Map<String, String> choices);

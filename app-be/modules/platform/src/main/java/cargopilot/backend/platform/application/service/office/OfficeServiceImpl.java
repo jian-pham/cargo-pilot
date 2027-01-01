@@ -5,7 +5,7 @@ import cargopilot.backend.common.history.ChangeResponse;
 import cargopilot.backend.common.history.History;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
-import cargopilot.backend.common.saving.Crud;
+import cargopilot.backend.common.saving.RecordGate;
 import cargopilot.backend.common.security.PackageCheck;
 import cargopilot.backend.common.settings.CompanySettings;
 import cargopilot.backend.common.web.RequestContext;
@@ -34,18 +34,18 @@ class OfficeServiceImpl implements OfficeService {
     private final OfficeMapper mapper;
     private final History history;
     private final CompanySettings settings;
-    private final Crud crud;
+    private final RecordGate gate;
     private final OfficeSave steps;
 
     OfficeServiceImpl(OfficeStore offices, AppUserStore users, PackageCheck packages, OfficeMapper mapper, History history,
-            CompanySettings settings, Crud crud, OfficeSave steps) {
+            CompanySettings settings, RecordGate gate, OfficeSave steps) {
         this.offices = offices;
         this.users = users;
         this.packages = packages;
         this.mapper = mapper;
         this.history = history;
         this.settings = settings;
-        this.crud = crud;
+        this.gate = gate;
         this.steps = steps;
     }
 
@@ -71,14 +71,14 @@ class OfficeServiceImpl implements OfficeService {
     @Transactional
     public OfficeDetailResponse create(NewOffice body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        return answer(crud.create(steps, body));
+        return answer(gate.create(steps, body));
     }
 
     @Override
     @Transactional
     public OfficeDetailResponse change(long id, OfficeChange body, RequestContext caller) {
         packages.requireSaving(caller.tenant());
-        return answer(crud.update(steps, id, body.version(), body));
+        return answer(gate.update(steps, id, body.version(), body));
     }
 
     private OfficeDetailResponse answer(Office office) {

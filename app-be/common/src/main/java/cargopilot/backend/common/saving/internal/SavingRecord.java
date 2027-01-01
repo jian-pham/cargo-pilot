@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** One record in a save, with what only {@link cargopilot.backend.common.saving.Crud} and its parts may know. Steps see a {@link Saving}. */
+/** One record in a save, with what only {@link cargopilot.backend.common.saving.RecordGate} and its parts may know. Steps see a {@link Saving}. */
 public final class SavingRecord<E extends BaseEntity> implements Saving<E> {
     /** Where a refusal without a field stands in a table. A deleted row too, because no cell shows its id. */
     static final String FIRST_FIELD = "code";

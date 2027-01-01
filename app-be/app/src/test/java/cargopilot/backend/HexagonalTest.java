@@ -107,9 +107,9 @@ class HexagonalTest {
                 .should().dependOnClassesThat().resideInAPackage(ROOT + "common..adapter.."));
     }
 
-    /** They are public only because Crud is in the package above. A step that could reach them could leave out a check. */
+    /** They are public only because RecordGate is in the package above. A step that could reach them could leave out a check. */
     @Test
-    void onlyCrudKnowsTheInternalsOfASave() {
+    void onlyTheGateKnowsTheInternalsOfASave() {
         check(noClasses().that().resideOutsideOfPackage(ROOT + "common.saving..").should().dependOnClassesThat().resideInAPackage(ROOT + "common.saving.internal.."));
         check(noClasses().that().resideInAnyPackage(ROOT + "common.saving.step..", ROOT + "common.saving.table..").should().dependOnClassesThat().resideInAPackage(ROOT + "common.saving.internal.."));
     }
