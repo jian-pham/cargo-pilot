@@ -70,8 +70,17 @@ public final class TableRows<N, C extends StoredRow, E extends BaseEntity> {
             saving.wrong("id", FieldError.INVALID);
             return;
         }
-        checkVersion(body, saving);
-        unlessRefused(saving, one -> steps.change(one.record(), body));
+        boolean current = checkVersion(body, saving);
+        try {
+            steps.change(saving.record(), body);
+        } catch (Problem refusal) {
+            if (current) {
+                saving.wrong(refusal);
+            } else {
+                // Somebody else took away what this row still names, such as a line (ADR 0043). That it is old is what the user is told.
+                saved.remove(saving);
+            }
+        }
     }
 
     private void delete(StoredRow body) {
@@ -100,10 +109,12 @@ public final class TableRows<N, C extends StoredRow, E extends BaseEntity> {
         return record == null ? SavingRecord.missing(row, verb) : SavingRecord.opened(row, verb, record, steps.fields(), steps.remember(record));
     }
 
-    private void checkVersion(StoredRow sent, SavingRecord<E> saving) {
-        if (sent.version() != saving.record().getVersion()) {
+    private boolean checkVersion(StoredRow sent, SavingRecord<E> saving) {
+        boolean current = sent.version() == saving.record().getVersion();
+        if (!current) {
             stale.add(saving.inRow(FieldError.of("version", FieldError.STALE)));
         }
+        return current;
     }
 
     public static <E extends BaseEntity> void unlessRefused(SavingRecord<E> saving, Consumer<SavingRecord<E>> step) {

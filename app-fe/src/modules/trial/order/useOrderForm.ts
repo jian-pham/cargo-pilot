@@ -5,7 +5,7 @@ import { linesOf } from '../bill/lines';
 import { useSaveOrder } from './hooks';
 import type { Order } from './types';
 import { useTried } from './useTried';
-import { inputOf, valuesOf } from './values';
+import { inputOf, sentLines, valuesOf } from './values';
 
 /** The form of an order. A new one is made with what is tried, a saved one keeps its own choices. */
 export function useOrderForm(order: Order | null, onSaved: (order: Order) => void) {
@@ -17,7 +17,7 @@ export function useOrderForm(order: Order | null, onSaved: (order: Order) => voi
     onSubmit: async ({ value }) => {
       const made = order ? {} : { tried: useTried.getState().tried };
       try {
-        onSaved((await save.mutateAsync({ ...inputOf(value), ...made, version: order?.version ?? 0 })).data);
+        onSaved((await save.mutateAsync({ ...inputOf({ ...value, lines: sentLines(value.lines) }), ...made, version: order?.version ?? 0 })).data);
       } catch { /* shown below the fields */ }
     },
   });

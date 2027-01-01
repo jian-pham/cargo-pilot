@@ -114,7 +114,7 @@ Each method shows its order from top to bottom. `LocationSave` is the example.
 
 1. A class `{Record}Save` in `application.service`, with `@Component`, that implements `SaveSteps`. A class and no `record`, because Spring makes a subclass of it.
 2. `create` and `change` copy and fill in, and refuse nothing. `calculate` works out what follows from that, after the rules filled in; it leaves alone what is still wrong. `check` names **everything** that is wrong with `saving.wrong(field, code)`, and changes nothing.
-3. `writeLines` for lines of its own. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
+3. [Lines in a table of their own](#lines-of-a-record) are filled in by `create` and `change`, and written with the record. `writeLines` is for what needs the id of a new record, such as the link of a new user. `after` tells others through the `Outbox`, or saves another record through the `api` of its module. It never changes the record again: that is refused.
 4. `fields()` when the system administrator may set [rules](logic.md) for it: a `RecordFields` with the program, the request and every field that a rule can ask. Give the setter only for a field that a rule may fill in.
    Then the label of each field in `messages/*/system/programButtons.json`, which buttons use too.
 5. The service calls `RecordGate` in a method with `@Transactional`. For the catalog that is `@Transactional(CatalogDatabase.TRANSACTIONS)`.
@@ -148,6 +148,17 @@ return gate.with(steps.save())
 | Some companies | An [option](#add-a-logic-option), never an `if` in the service |
 
 Steps that grow beyond a few private methods get a class in `save`, and the service only names its methods.
+
+## Lines of a record
+
+Such as the containers of a bill ([ADR 0043](decisions/0043-lines-of-a-record.md)). They are `jsonb` in the record while nothing else needs one of them. In a table of their own `DemoOrderLine` is the example:
+
+1. The line extends `RecordLine` and points to its record with a lazy `@ManyToOne` that is `@NotInHistory`. Its table has `place`. A number that must be unique among them: say it in `check`, and make the constraint `deferrable initially deferred`.
+2. The record has the list as `DemoOrder.lines` has it: `mappedBy`, `cascade = ALL`, `orphanRemoval`, `@OrderBy("place")`, `@BatchSize`. No setter: to leave a line out, remove it from the list.
+3. In the request a line is a `SentLine` with an id, null for a new one. In the answer it has its id, and the screen sends that back. **Without it the line is deleted and made again.**
+4. The mapper ignores the list, and `create` and `change` call `RecordLines.merge`. The version of the record then rises at every save, so nobody overwrites the line of somebody else.
+5. Must a check or an `after` know what became of the lines? `remember` answers `StoredLines.of(…)`, and `compare` says which were added, changed and removed. Ask again in `after`: only then a new line has its id.
+6. An action that changes a line calls `record.touch()`. **The gate does not notice when it is forgotten**, nor a line that is changed in `after`.
 
 **A save inside a save.** `RecordGate` knows which saves are open on the thread. It refuses a record that is being saved already, and more than five saves inside each other. Both are mistakes in the program, an `IllegalStateException` that names the chain:
 `demo order 42 is being saved already: demo order 42 -> demo task 7 -> demo order 42`.

@@ -11,5 +11,7 @@ import java.util.Map;
  * @param choices the order was made with, by the name of the option
  * @param tasks that saving it made for the accountant
  */
-public record DemoOrderResponse(Long id, String number, DemoState state, String invoiceNumber, String customer, String city, String port, String taxNumber, String currency, String rate, String note, List<BillResponse.Line> lines,
-        String net, String tax, String withheld, String total, String localTotal, String localCurrency, long tasks, Map<String, String> choices, int version) {}
+public record DemoOrderResponse(Long id, String number, DemoState state, String invoiceNumber, String customer, String city, String port, String taxNumber, String currency, String rate, String note, List<Line> lines,
+        String net, String tax, String withheld, String total, String localTotal, String localCurrency, long tasks, Map<String, String> choices, int version) {
+    public record Line(Long id, String description, String amount, String vatPercent) {}
+}

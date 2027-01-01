@@ -1,6 +1,7 @@
 package cargopilot.backend.common.history.adapter.persistence;
 
 import cargopilot.backend.common.history.ChangeAction;
+import cargopilot.backend.common.history.RecordRef;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +45,14 @@ class PendingChanges {
 
     void collection(EntityLayout layout, Object id, String code, String name, List<JsonNode> before, List<JsonNode> after) {
         change(layout, id, code).collection(name, before, after);
+    }
+
+    /** Of a line. Nothing to say when nothing of it is kept. */
+    void belongsTo(EntityLayout layout, Object id, RecordRef owner) {
+        var change = changes.get(Key.of(layout, id));
+        if (change != null) {
+            change.belongsTo(owner);
+        }
     }
 
     private RecordChange change(EntityLayout layout, Object id, String code) {

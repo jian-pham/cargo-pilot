@@ -18,8 +18,8 @@ import tools.jackson.databind.node.ObjectNode;
 class ChangeWriter {
     private static final String INSERT = """
             insert into common.change_log (at, login_id, user_name, office_code, screen, api_method, api_path, trace_id,
-              module, entity, record_id, record_code, action, changes)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)""";
+              module, entity, record_id, record_code, owner_entity, owner_id, action, changes)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)""";
 
     private final JsonMapper json;
 
@@ -40,7 +40,8 @@ class ChangeWriter {
                 any = true;
                 add(insert, at, call, change, differences);
                 if (call != null) {
-                    call.changed(change.record());
+                    // Who adds a line changed the record that it belongs to.
+                    call.changed(change.owner() == null ? change.record() : change.owner());
                 }
             }
             if (any) {
@@ -52,9 +53,10 @@ class ChangeWriter {
     private void add(PreparedStatement insert, OffsetDateTime at, CurrentCall call, RecordChange change, ObjectNode differences) throws SQLException {
         boolean known = call != null && call.loginId() != null;
         var record = change.record();
+        var owner = change.owner();
         Object[] row = {at, known ? call.loginId() : CurrentCall.SYSTEM, known ? call.userName() : null, known ? call.office() : null,
             call == null ? null : call.screen(), call == null ? null : call.method(), call == null ? null : call.path(), MDC.get("traceId"),
-            record.module(), record.entity(), record.id(), record.code(), change.action().name(), json.writeValueAsString(differences)};
+            record.module(), record.entity(), record.id(), record.code(), owner == null ? null : owner.entity(), owner == null ? null : owner.id(), change.action().name(), json.writeValueAsString(differences)};
         for (int i = 0; i < row.length; i++) {
             insert.setObject(i + 1, row[i]);
         }

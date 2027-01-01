@@ -1,5 +1,6 @@
 package cargopilot.backend.trial.application.service.demo.save;
 
+import cargopilot.backend.common.saving.lines.RecordLines;
 import cargopilot.backend.common.saving.step.OptStep;
 import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.common.saving.table.TableSteps;
@@ -19,6 +20,7 @@ import cargopilot.backend.trial.application.service.demo.step.TaxStep;
 import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
 import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
+import cargopilot.backend.trial.domain.model.DemoOrderLine;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -60,13 +62,18 @@ public class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequ
     @Override
     public DemoOrder create(DemoOrderRequest body) {
         var order = new DemoOrder(choices.of(DemoLogic.ALL, body.tried()));
-        mapper.update(order, body);
+        fill(order, body);
         return order;
     }
 
     @Override
     public void change(DemoOrder order, DemoOrderRequest body) {
+        fill(order, body);
+    }
+
+    private void fill(DemoOrder order, DemoOrderRequest body) {
         mapper.update(order, body);
+        RecordLines.merge("lines", order, order.getLines(), body.lines(), DemoOrderLine::new, mapper::updateLine);
     }
 
     /** The state is changed by actions only, so it is the stored one. */

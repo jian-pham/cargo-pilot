@@ -67,7 +67,7 @@ An option is `{name, label, help, programs, choices, min, max, initial, value}`.
 - The bill stores the way of VAT and the choice of the day. Both stay when it is changed.
 - Credit: the totals of the customer's bills in the company's currency, with this one. It is only looked at when this save raises what the customer owes. Two bills that are saved in the same moment do not see each other; a real check would lock the customer.
 - Calls: `GET /api/trial-bills`, `/start`, `/customers`, `/{id}`, `/{id}/history`, `POST`, `PUT /{id}`, with `trial-bill:read` and `trial-bill:write`. `/start` says what counts for a new bill, so that the form knows whether VAT is typed. The browser calculates nothing.
-- Lines are one `jsonb` column of the bill. **A bill with lines in a table of their own is still not proven,** nor is a save that changes a second record ([ADR 0035](decisions/0035-one-way-to-save.md#order-of-work)).
+- Lines are one `jsonb` column of the bill. Lines in a table of their own are shown by the [demo orders](decisions/0043-lines-of-a-record.md). **Still not proven** is a save that changes a second record ([ADR 0035](decisions/0035-one-way-to-save.md#order-of-work)).
 
 ## Acceptance criteria
 

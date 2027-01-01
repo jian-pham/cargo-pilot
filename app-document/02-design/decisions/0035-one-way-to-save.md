@@ -111,7 +111,9 @@ The frame for a whole table, with its deleting: customers, and [choices](../choi
 Suspending and activating a customer is a save of its state; its companies are suspended by the service, not yet by a save of their own. Users and offices of a company: the link of a new user is made in step 4, and the sessions of one who becomes inactive end in step 5.
 The frame itself checks that a record gets only a choice which its list offers.
 
-**Not built:** a record with lines of its own such as containers. No `afterDelete` has anything to do yet: only tests run it. The browser cannot accept a warning about deleting yet, so an option there refuses.
+**Lines in a table of their own**, such as containers: since 2027-01-02, with the demo orders ([ADR 0043](0043-lines-of-a-record.md)).
+
+**Not built:** no `afterDelete` has anything to do yet: only tests run it. The browser cannot accept a warning about deleting yet, so an option there refuses.
 Administrators, packages and roles, since 2026-12-28. The link of a new administrator is made in step 4, as that of a user. A role is deleted through the frame since 2026-12-31; its call names no version, so it goes as it is then.
 **Not moved: programs.** The frame finds a row by its id and version. A row of that table is found by its code, which the same save may change, two programs may change codes with each other, and a
 row may be of a program that is only reserved and not stored yet. Bending the frame for this one table would make it harder for all others.

@@ -48,6 +48,11 @@ public abstract class BaseEntity {
     @NotInHistory
     private Instant updatedAt;
 
+    /** Makes this save write the record, so that its version rises although only something that belongs to it changed (ADR 0043). */
+    public void touch() {
+        updatedAt = Instant.now();
+    }
+
     public Long getId() {
         return id;
     }

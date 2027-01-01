@@ -3,15 +3,21 @@ package cargopilot.backend.trial.domain.model;
 import cargopilot.backend.common.history.RecordCode;
 import cargopilot.backend.common.logic.KeepsChoices;
 import cargopilot.backend.common.logic.LogicOption;
+import cargopilot.backend.common.paging.PageLimits;
 import cargopilot.backend.common.persistence.BaseEntity;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -39,8 +45,10 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
     private BigDecimal rate;
     private String note;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    private List<BillLine> lines;
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("place")
+    @BatchSize(size = PageLimits.MAX_SIZE)
+    private List<DemoOrderLine> lines = new ArrayList<>();
 
     // Worked out at each save.
     private BigDecimal net;
@@ -65,7 +73,7 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
     public void addUp(BigDecimal tax, BigDecimal withheld, String localCurrency) {
         this.tax = tax;
         this.withheld = withheld;
-        net = Amounts.sum(lines, BillLine::amount);
+        net = Amounts.sum(lines, DemoOrderLine::getAmount);
         total = net.add(tax).subtract(withheld);
         localTotal = Amounts.round(total.multiply(rate), localCurrency);
     }
@@ -166,12 +174,9 @@ public class DemoOrder extends BaseEntity implements KeepsChoices {
         this.note = note;
     }
 
-    public List<BillLine> getLines() {
+    /** The list itself: {@link cargopilot.backend.common.saving.lines.RecordLines} brings it to what was sent, and it is never replaced. */
+    public List<DemoOrderLine> getLines() {
         return lines;
-    }
-
-    public void setLines(List<BillLine> lines) {
-        this.lines = lines;
     }
 
     public BigDecimal getNet() {

@@ -1,5 +1,7 @@
 package cargopilot.backend.common.history.adapter.persistence;
 
+import cargopilot.backend.common.persistence.RecordLine;
+import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.event.spi.PostDeleteEvent;
 import org.hibernate.event.spi.PostDeleteEventListener;
 import org.hibernate.event.spi.PostInsertEvent;
@@ -21,6 +23,7 @@ class ChangeListener implements PostInsertEventListener, PostUpdateEventListener
         var layout = EntityLayout.of(event.getPersister());
         if (layout.recorded()) {
             transactions.changesOf(event.getSession()).created(layout, event.getId(), layout.codeOf(event.getState()));
+            nameOwner(layout, event.getId(), event.getEntity(), event.getSession());
         }
     }
 
@@ -42,6 +45,7 @@ class ChangeListener implements PostInsertEventListener, PostUpdateEventListener
                         HistoryValues.of(before[i], types[i], event.getSession()), HistoryValues.of(after[i], types[i], event.getSession()));
             }
         }
+        nameOwner(layout, event.getId(), event.getEntity(), event.getSession());
     }
 
     @Override
@@ -60,6 +64,14 @@ class ChangeListener implements PostInsertEventListener, PostUpdateEventListener
             }
         }
         changes.deleted(layout, event.getId(), layout.codeOf(state));
+        nameOwner(layout, event.getId(), event.getEntity(), event.getSession());
+    }
+
+    /** The history of a record shows what happened to its lines, also after they are gone (ADR 0043). */
+    private void nameOwner(EntityLayout layout, Object id, Object entity, SharedSessionContractImplementor session) {
+        if (entity instanceof RecordLine line) {
+            transactions.changesOf(session).belongsTo(layout, id, OwnerRef.of(line, session));
+        }
     }
 
     @Override

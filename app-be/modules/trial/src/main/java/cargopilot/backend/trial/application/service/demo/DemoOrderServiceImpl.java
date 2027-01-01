@@ -12,9 +12,8 @@ import cargopilot.backend.trial.application.dto.DemoOrderResponse;
 import cargopilot.backend.trial.application.port.in.DemoOrderService;
 import cargopilot.backend.trial.application.port.out.DemoOrderStore;
 import cargopilot.backend.trial.application.service.demo.util.DemoOrderAnswers;
-import cargopilot.backend.trial.domain.model.BillLine;
 import cargopilot.backend.trial.domain.model.DemoOrder;
-import java.util.ArrayList;
+import cargopilot.backend.trial.domain.model.DemoOrderLine;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.Sort;
@@ -56,10 +55,9 @@ class DemoOrderServiceImpl implements DemoOrderService {
 
     /** Only a new order is tidied up. When every line is empty they stay, and {@link #requireAnAmount} refuses them. */
     private static void leaveOutEmptyLines(Saving<DemoOrder> saving) {
-        var order = saving.record();
-        var charged = order.getLines().stream().filter(DemoOrderServiceImpl::isCharged).toList();
-        if (!charged.isEmpty()) {
-            order.setLines(new ArrayList<>(charged));
+        var lines = saving.record().getLines();
+        if (lines.stream().anyMatch(DemoOrderServiceImpl::isCharged)) {
+            lines.removeIf(line -> !isCharged(line));
         }
     }
 
@@ -69,8 +67,8 @@ class DemoOrderServiceImpl implements DemoOrderService {
         }
     }
 
-    private static boolean isCharged(BillLine line) {
-        return line.amount().signum() > 0;
+    private static boolean isCharged(DemoOrderLine line) {
+        return line.getAmount().signum() > 0;
     }
 
     @Override

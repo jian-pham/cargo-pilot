@@ -1,11 +1,11 @@
 package cargopilot.backend.trial.application.mapper;
 
 import cargopilot.backend.common.mapping.TextCleaner;
-import cargopilot.backend.trial.application.dto.BillResponse;
 import cargopilot.backend.trial.application.dto.DemoOrderRequest;
 import cargopilot.backend.trial.application.dto.DemoOrderResponse;
 import cargopilot.backend.trial.domain.model.Amounts;
 import cargopilot.backend.trial.domain.model.DemoOrder;
+import cargopilot.backend.trial.domain.model.DemoOrderLine;
 import java.math.BigDecimal;
 import java.util.List;
 import org.mapstruct.BeanMapping;
@@ -18,9 +18,13 @@ import org.mapstruct.ReportingPolicy;
 
 @Mapper(uses = TextCleaner.class)
 public interface DemoOrderMapper {
-    /** Replaces every field a caller may set. What is worked out is set by the save. */
+    /** Replaces every field a caller may set, but for the lines. What is worked out is set by the save. */
+    @Mapping(target = "lines", ignore = true)
     @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
     void update(@MappingTarget DemoOrder order, DemoOrderRequest request);
+
+    @BeanMapping(unmappedTargetPolicy = ReportingPolicy.IGNORE)
+    void updateLine(@MappingTarget DemoOrderLine line, DemoOrderRequest.Line request);
 
     @Mapping(target = "rate", source = "order.rate", qualifiedByName = "plain")
     @Mapping(target = "lines", expression = "java(lines(order, currency))")
@@ -30,8 +34,8 @@ public interface DemoOrderMapper {
     @Mapping(target = "note", ignore = true)
     DemoOrderResponse withoutNote(DemoOrderResponse answer);
 
-    default List<BillResponse.Line> lines(DemoOrder order, String currency) {
-        return order.getLines().stream().map(line -> new BillResponse.Line(line.description(), money(line.amount(), currency), plain(line.vatPercent()))).toList();
+    default List<DemoOrderResponse.Line> lines(DemoOrder order, String currency) {
+        return order.getLines().stream().map(line -> new DemoOrderResponse.Line(line.getId(), line.getDescription(), money(line.getAmount(), currency), plain(line.getVatPercent()))).toList();
     }
 
     /** With the decimals of the currency: the database has four of each. */

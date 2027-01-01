@@ -20,6 +20,8 @@ class RecordChange {
     private final EntityLayout layout;
     private final long id;
     private String code;
+    /** Of a line: the record that it belongs to. Otherwise null. */
+    private RecordRef owner;
     private ChangeAction action = ChangeAction.UPDATE;
     private final Map<String, Values> fields = new LinkedHashMap<>();
     private final Map<String, Members> collections = new LinkedHashMap<>();
@@ -31,6 +33,14 @@ class RecordChange {
 
     RecordRef record() {
         return new RecordRef(layout.module(), layout.entity(), id, code);
+    }
+
+    RecordRef owner() {
+        return owner;
+    }
+
+    void belongsTo(RecordRef owner) {
+        this.owner = owner;
     }
 
     ChangeAction action() {

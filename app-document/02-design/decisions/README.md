@@ -49,3 +49,4 @@ The file of a decision has its exact status. This table is the overview.
 | [0040](0040-options-on-screens.md) | The screens follow what the backend decides about an option | No | No |
 | [0041](0041-order-of-options.md) | The code declares the steps of options, and their order is set for a company | No | Backend only, at the request of the owner |
 | [0042](0042-logic-of-one-call.md) | A method of a service can add logic to a save | No | Backend only, at the request of the owner |
+| [0043](0043-lines-of-a-record.md) | Lines of a record are saved with one shared helper | No | Yes, with the demo orders, at the request of the owner |

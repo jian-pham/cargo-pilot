@@ -8,8 +8,8 @@ import cargopilot.backend.common.saving.step.OptStep;
 import cargopilot.backend.common.saving.step.SaveSteps;
 import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.common.saving.step.ViewStep;
-import cargopilot.backend.trial.domain.model.BillLine;
 import cargopilot.backend.trial.domain.model.DemoOrder;
+import cargopilot.backend.trial.domain.model.DemoOrderLine;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -57,7 +57,11 @@ class DemoOrderSteps implements SaveSteps<String, String, DemoOrder> {
         order.setCity("Hanoi");
         order.setCurrency("CAD");
         order.setRate(BigDecimal.ONE);
-        order.setLines(List.of(new BillLine("Freight", new BigDecimal("100.00"), BigDecimal.ZERO)));
+        var line = new DemoOrderLine(order);
+        line.setDescription("Freight");
+        line.setAmount(new BigDecimal("100.00"));
+        line.setVatPercent(BigDecimal.ZERO);
+        order.getLines().add(line);
         order.addUp(BigDecimal.ZERO, BigDecimal.ZERO, "CAD");
         return order;
     }

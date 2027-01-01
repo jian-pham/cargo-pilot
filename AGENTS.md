@@ -20,6 +20,7 @@ and state of each feature.
 - A business record is created, updated and deleted only through `RecordGate` (ADR 0035, 0039), with a `{Record}Save` in `application.service`: fill in, check, write, after. Never `repository.save` in a new service, and never a wish of one
   customer as an `if`. Older services are listed in `ModuleBoundariesTest` until they are moved. An action such as confirm or cancel is a `RecordAction`, run with `gate.run`.
   Logic that only one method of a service needs is added there, `gate.with(steps).before(…).check(…).after(…).create(…)` (ADR 0042); what every save of the record needs stays in its `{Record}Save`.
+  Lines in a table of their own, such as containers, go through `RecordLines.merge` (ADR 0043): the screen sends the id of each line back, and an action that changes a line calls `touch()`.
 - A choice of how the system calculates for one company is a `LogicOption` in the module that uses it (ADR 0036). Exactly one class reads it: its `OptStep`, or a class marked `@OptionLogic` when several records need it.
   That class takes facts and gives an answer; it knows no record and no save. Never `if` on a company; a case such as one currency is `when` of the step, and asks the record for a fact.
 - Calls go one way (ADR 0039): service of a record, `RecordGate` and the steps, logic of an option, data. Never back, and never from the logic of one option to another.

@@ -35,7 +35,7 @@ class JdbcHistory implements History {
 
     @Override
     public PageResult<ChangeResponse> changesOf(Class<? extends BaseEntity> type, long id, PageQuery query) {
-        return page("common.change_log where module = :module and entity = :entity and record_id = :id",
+        return page("common.change_log where module = :module and (entity = :entity and record_id = :id or owner_entity = :entity and owner_id = :id)",
                 Map.of("module", RecordRef.moduleOf(type), "entity", type.getSimpleName(), "id", id), query, rows.changes());
     }
 

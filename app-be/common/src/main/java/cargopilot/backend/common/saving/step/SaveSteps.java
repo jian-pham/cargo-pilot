@@ -71,7 +71,7 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
         return List.of();
     }
 
-    /** The lines that belong to the record, such as containers. The record has its id. */
+    /** What needs the id of a new record, such as the link of a new user. Lines such as containers are filled in before, and written with the record (ADR 0043). */
     default void writeLines(Saving<E> saving) {}
 
     /**

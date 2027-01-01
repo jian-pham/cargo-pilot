@@ -7,9 +7,9 @@ import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.common.tenancy.TenantContext;
 import cargopilot.backend.common.tenancy.port.TenantRegistry;
 import cargopilot.backend.trial.domain.model.Amounts;
-import cargopilot.backend.trial.domain.model.BillLine;
 import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
+import cargopilot.backend.trial.domain.model.DemoOrderLine;
 import cargopilot.backend.trial.domain.model.DemoTax;
 import java.math.BigDecimal;
 import java.util.List;
@@ -47,12 +47,12 @@ public class TaxStep implements OptStep<DemoOrder, DemoTax> {
             return;
         }
         var tax = choice == DemoTax.NONE ? BigDecimal.ZERO : Amounts.sum(order.getLines(), line -> taxOf(line, order.getCurrency()));
-        var withheld = choice == DemoTax.IVA ? Amounts.round(Amounts.sum(order.getLines(), BillLine::amount).multiply(KEPT_BACK), order.getCurrency()) : BigDecimal.ZERO;
+        var withheld = choice == DemoTax.IVA ? Amounts.round(Amounts.sum(order.getLines(), DemoOrderLine::getAmount).multiply(KEPT_BACK), order.getCurrency()) : BigDecimal.ZERO;
         order.addUp(tax, withheld, companies.currencyOf(TenantContext.current()));
     }
 
-    private static BigDecimal taxOf(BillLine line, String currency) {
-        return Amounts.round(line.amount().multiply(line.vatPercent()).divide(HUNDRED), currency);
+    private static BigDecimal taxOf(DemoOrderLine line, String currency) {
+        return Amounts.round(line.getAmount().multiply(line.getVatPercent()).divide(HUNDRED), currency);
     }
 
     @Override

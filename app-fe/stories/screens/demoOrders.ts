@@ -16,7 +16,7 @@ const OPTIONS = [
 ];
 const CHOICES = { 'demo.tax': 'IVA', 'demo.currency': 'OWN', 'demo.place': 'CITY', 'demo.number': 'TYPED', 'demo.columns': 'ALL', 'demo.summary': 'ON' };
 const order = (id: number, customer: string, more: Partial<Order> = {}): Order => ({
-  id, number: `DEMO-${id}`, customer, city: 'Monterrey', port: null, taxNumber: 'AAA010101AAA', currency: 'MXN', rate: '1', note: null, lines: [{ description: 'Ocean freight', amount: '1000.00', vatPercent: '16' }],
+  id, number: `DEMO-${id}`, customer, city: 'Monterrey', port: null, taxNumber: 'AAA010101AAA', currency: 'MXN', rate: '1', note: null, lines: [{ id, description: 'Ocean freight', amount: '1000.00', vatPercent: '16' }],
   net: '1000.00', tax: '160.00', withheld: '40.00', total: '1120.00', localTotal: '1120.00', localCurrency: 'MXN', tasks: 0, choices: CHOICES, version: 0, state: 'DRAFT', invoiceNumber: null, ...more,
 });
 const button = (id: string, name: string, more: Partial<ScreenButton>): ScreenButton =>

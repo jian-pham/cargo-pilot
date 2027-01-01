@@ -6,6 +6,7 @@ import cargopilot.backend.common.tenancy.TenantContext;
 import cargopilot.backend.platform.CompanyTest;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
@@ -332,6 +333,57 @@ class DemoOrdersTest extends CompanyTest {
         var options = done("GET", ORDERS + "/options", globex, null);
         assertThat(options.get(0).path("name").asString() + options.get(0).path("initial").asString()).isEqualTo("demo.taxIVA");
         refused(403, "forbidden", "POST", ORDERS, userWith("acme", "demo-reader", "UTC", "demo-form:read", "demo-grid:write"), order(""));
+    }
+
+    /** ADR 0043, criteria 1 and 3, by the calls that the screens make. */
+    @Test
+    void aLineKeepsItsIdAsLongAsItIsSent() throws Exception {
+        String body = order("").replace("}],", "},{\"description\":\"Trucking\",\"amount\":\"50\",\"vatPercent\":\"0\"}],");
+        var made = done("POST", ORDERS, acme, body);
+        long freight = made.path("lines").get(0).path("id").asLong();
+        long trucking = made.path("lines").get(1).path("id").asLong();
+        String path = ORDERS + "/" + made.path("id").asLong();
+        String sent = body.replace("{\"description\":\"Trucking\"", "{\"id\":" + trucking + ",\"description\":\"Trucking\"");
+        // The first line is sent without its id, so it is another one.
+        var changed = done("PUT", path, acme, sent.replace("\"50\"", "\"60\""));
+        assertThat(changed.path("lines").get(0).path("id").asLong()).isNotIn(freight, trucking);
+        assertThat(changed.path("lines").get(1).path("id").asLong()).isEqualTo(trucking);
+        assertThat(amounts(changed) + " " + changed.path("version").asInt()).isEqualTo("1060.00+0.00-0.00=1060.00 1");
+        assertThat(listed(made).path("lines")).isEqualTo(changed.path("lines"));
+        // The same line again in the table, whose row names it.
+        String wrong = "{\"changed\":[" + sent.replace("\"version\":0", "\"version\":1").replace("{\"description\":\"Freight\"", "{\"id\":" + trucking + ",\"description\":\"Freight\"")
+                .replaceFirst("\\{", "{\"id\":" + made.path("id").asLong() + ",") + "]}";
+        assertThat(said(call("POST", ORDERS + "/changes", acme, wrong))).isEqualTo("400 [changed[0].lines[1].id invalid]");
+    }
+
+    /** Somebody else deleted a line that the table still has. That is no wrong id. */
+    @Test
+    void anOldRowWhoseLineIsGoneIsToldThatItIsOld() throws Exception {
+        String line = "{\"description\":\"Freight\",\"amount\":\"1000.00\",\"vatPercent\":\"10\"}";
+        String body = order("");
+        var made = done("POST", ORDERS, acme, body.replace(line, line + "," + line));
+        String lines = "[" + line.replace("{", "{\"id\":" + made.path("lines").get(0).path("id").asLong() + ",") + "," + line.replace("{", "{\"id\":" + made.path("lines").get(1).path("id").asLong() + ",") + "]";
+        done("PUT", ORDERS + "/" + made.path("id").asLong(), acme, body);
+        String row = body.replace("[" + line + "]", lines).replaceFirst("\\{", "{\"id\":" + made.path("id").asLong() + ",");
+        assertThat(said(call("POST", ORDERS + "/changes", acme, "{\"changed\":[" + row + "]}"))).isEqualTo("409 [changed[0].version staleVersion]");
+    }
+
+    /** ADR 0043, criterion 6: adding lines is about their order. The row is written after the answer has left. */
+    @Test
+    void theActivityOfSavingAnOrderWithLinesNamesTheOrder() throws Exception {
+        String body = order("").replace("}],", "},{\"description\":\"Trucking\",\"amount\":\"50\",\"vatPercent\":\"0\"}],");
+        var made = done("POST", ORDERS, acme, body);
+        done("PUT", ORDERS + "/" + made.path("id").asLong(), acme, body);
+        for (int i = 0; i < 60 && activities(made).size() < 2; i++) {
+            Thread.sleep(50);
+        }
+        String number = made.path("number").asString();
+        assertThat(activities(made)).containsExactly("POST DemoOrder " + number, "PUT DemoOrder " + number);
+    }
+
+    private List<String> activities(JsonNode order) {
+        return TenantContext.call("acme", () -> jdbc.sql("select api_method || ' ' || entity || ' ' || record_code from common.activity_log where entity = 'DemoOrder' and record_id = ? order by id")
+                .param(order.path("id").asLong()).query(String.class).list());
     }
 
     /** ADR 0042: only creating has this logic. */

@@ -14,8 +14,8 @@ export function useEditedLines(grid: RefObject<GridApi<EditedLine> | null>) {
   const tell = () => {
     // While the table is still loading it has no rows to tell of, and the field would lose its lines.
     if (!grid.current) return;
-    const now = grid.current.getRowData().map(({ id, description, amount, vatPercent }) => (
-      { id, description: String(description ?? ''), amount: String(amount ?? ''), vatPercent: String(vatPercent ?? '') }));
+    const now = grid.current.getRowData().map(({ id, stored, description, amount, vatPercent }) => (
+      { id, stored, description: String(description ?? ''), amount: String(amount ?? ''), vatPercent: String(vatPercent ?? '') }));
     if (JSON.stringify(now) !== JSON.stringify(field.state.value)) field.handleChange(now);
   };
   const add = (count: number, focus: boolean) => {

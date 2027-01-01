@@ -31,6 +31,7 @@ Both in schema `common`, only ever added to, so they have no `updated_by` or `ve
 | `screen`, `api_method`, `api_path` | yes | yes |
 | `trace_id` | yes | yes |
 | `module`, `entity`, `record_id`, `record_code` | yes | when the call is about one record |
+| `owner_entity`, `owner_id` | of a line: the record that it belongs to | |
 | `action` | `CREATE`, `UPDATE`, `DELETE` | `SIGN_IN`, `SAVE`, `CONFIRM`, `PRINT`, ... |
 | `changes` `jsonb` | `{"phone": ["905 555 0100", "905 555 0199"]}` | |
 | `status`, `error_code`, `duration_ms` | | yes |
@@ -38,7 +39,7 @@ Both in schema `common`, only ever added to, so they have no `updated_by` or `ve
 
 - Who, screen and API are in both on purpose. A change must be complete without a row that is written later.
 - `trace_id` joins the two, and joins both to the logs.
-- Indexes: `change_log (entity, record_id, at)`; `activity_log (at)` and `(login_id, at)`.
+- Indexes: `change_log (entity, record_id, at)` and `(owner_entity, owner_id, at)`; `activity_log (at)` and `(login_id, at)`.
 - Both are divided by month of UTC, so that old actions are dropped a month at a time. A default table takes a row whose month has
   none, so a save never fails for it. Every six hours a job makes the tables of the coming three months, moves out what the default
   table caught, and drops months of actions that ended more than 12 months ago (`cargopilot.history`).
@@ -82,7 +83,8 @@ deployment decides how theirs is passed on. The application believes the header,
    system administrator, without an office. Other calls under `/api/system` are in the log of the catalog only.
 8. The code people know a record by is its field `code`, or the one with `@RecordCode`.
 9. A list must be changed in place, or read before it is replaced. Otherwise nobody knows the old values, and the save fails.
-10. A sign-in to a company that does not exist has no database to be written in. It is in the log only.
+10. The history of a record has the changes of its lines too, also of deleted ones, and the action of saving them names the record ([ADR 0043](decisions/0043-lines-of-a-record.md)).
+11. A sign-in to a company that does not exist has no database to be written in. It is in the log only.
 
 ## Calls
 

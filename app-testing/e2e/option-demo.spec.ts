@@ -154,6 +154,20 @@ test('option-demo AC-6, AC-7 a form with a table: the column goes and comes, and
   await expect(field(page, 'taxNumber')).toHaveCount(0);
 });
 
+test('a line that is added and removed again leaves nothing to save', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFG');
+  const rows = field(page, 'lines').locator('[data-col-id="amount"][role=gridcell]');
+  await expect(rows).toHaveCount(1);
+  await shown(page).getByTestId('action-add-line').click();
+  await expect(rows).toHaveCount(2);
+  await shown(page).getByTestId('action-remove-line').click();
+  await expect(rows).toHaveCount(1);
+  await page.getByTestId('tab-ACC_OPR_DFG').click({ button: 'right' });
+  await page.getByTestId('action-close').click();
+  await expect(page.getByTestId('tab-ACC_OPR_DFG')).toHaveCount(0);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
 test('a press on "Add line" while the table is still loading takes no line away', async ({ page }) => {
   await page.goto('/login');
   await signIn(page, 'acme', 'admin');
@@ -163,6 +177,42 @@ test('a press on "Add line" while the table is still loading takes no line away'
   await expect(header(page, 'amount'), 'the table came after the press').toHaveCount(0);
   await expect(header(page, 'amount')).toBeVisible();
   await expect(shown(page).getByTestId('action-remove-line')).toBeEnabled();
+});
+
+/** ADR 0043: the screens never say what was changed, so a line that loses its id would be deleted and made again. */
+test('a line of an order keeps its id in the form with a table and in the list', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFG');
+  const number = uniqueNumber();
+  const lines = field(page, 'lines');
+  const cell = (row: number, column: string) => lines.locator(`[data-col-id="${column}"][role=gridcell]`).nth(row);
+  const type = async (row: number, column: string, text: string) => { await cell(row, column).click(); await page.keyboard.type(text); await page.keyboard.press('Enter'); };
+  const ids = async (send: () => Promise<unknown>, path: RegExp) => {
+    const answer = page.waitForResponse((response) => path.test(response.url()) && response.request().method() !== 'GET');
+    await send();
+    const { data } = await (await answer).json();
+    return ((Array.isArray(data) ? data[0] : data).lines as { id: number; amount: string }[]);
+  };
+  const submit = async () => { await save(page); await confirmSave(page); };
+  await fill(page, { number, customer: number });
+  await type(0, 'description', 'Freight');
+  await type(0, 'amount', '10');
+  await shown(page).getByTestId('action-add-line').click();
+  await type(1, 'description', 'Trucking');
+  await type(1, 'amount', '20');
+  const made = await ids(submit, /demo-orders$/);
+  expect(made.map(({ amount }) => amount)).toEqual(['10.00', '20.00']);
+
+  await type(1, 'amount', '30');
+  const changed = await ids(submit, /demo-orders\/\d+$/);
+  expect(changed).toEqual([made[0], { ...made[1], amount: '30.00' }]);
+
+  await openScreen(page, 'ACC_OPR_DGR', 'ACC');
+  await shown(page).getByRole('row').filter({ hasText: number }).locator('[role=gridcell][data-col-id="customer"]').dblclick();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('Echo');
+  await page.keyboard.press('Enter');
+  const inTable = await ids(async () => { await shown(page).getByTestId('action-table-save').click(); await confirmSave(page); }, /demo-orders\/changes$/);
+  expect(inTable).toEqual(changed);
 });
 
 test('option-demo AC-6, AC-7, AC-8 a table: columns follow the options, cells the choices of their order', async ({ page }) => {

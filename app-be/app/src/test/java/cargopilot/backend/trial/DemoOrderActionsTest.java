@@ -196,7 +196,7 @@ class DemoOrderActionsTest extends CompanyTest {
 
     /** Orders from before the actions. What they kept of an option that follows today now would look like something that was tried. */
     @Test
-    void anOlderOrderIsADraftAndForgetsWhatFollowsToday() throws Exception {
+    void anOlderOrderIsADraftForgetsWhatFollowsTodayAndKeepsItsLines() throws Exception {
         String name = "demo_orders_upgrade";
         var at = TestDatabases.empty(name);
         var database = new DriverManagerDataSource("jdbc:postgresql://" + at.host() + ":" + at.port() + "/" + name, name, at.password());
@@ -205,8 +205,10 @@ class DemoOrderActionsTest extends CompanyTest {
         var sql = JdbcClient.create(database);
         sql.sql("""
                 insert into trial.demo_order (choices, number, customer, currency, rate, lines, net, tax, withheld, total, local_total, created_by, created_at, updated_by, updated_at)
-                values ('{"demo.tax": "VAT", "demo.limit": "REFUSE", "demo.delete": "UNTAXED"}', 'OLD', 'x', 'CAD', 1, '[]', 0, 0, 0, 0, 0, 'x', now(), 'x', now())""").update();
+                values ('{"demo.tax": "VAT", "demo.limit": "REFUSE", "demo.delete": "UNTAXED"}', 'OLD', 'x', 'CAD', 1,
+                  '[{"description": "B", "amount": 20.5, "vatPercent": 10}, {"description": "A", "amount": 1000, "vatPercent": 0}]', 0, 0, 0, 0, 0, 'x', now(), 'x', now())""").update();
         flyway.target("latest").load().migrate();
         assertThat(sql.sql("select state || ' ' || choices || ' ' || (invoice_number is null) from trial.demo_order").query(String.class).single()).isEqualTo("DRAFT {\"demo.tax\": \"VAT\"} true");
+        assertThat(sql.sql("select place || description || amount || ' ' || vat_percent from trial.demo_order_line order by place").query(String.class).list()).containsExactly("0B20.5000 10.00", "1A1000.0000 0.00");
     }
 }
