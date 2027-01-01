@@ -8,7 +8,7 @@ Each company has a database, and each module but `catalog` a schema in it (ADR 0
 | `common` | `outbox_event`; `change_log` and `activity_log`, one table for each month and `..._other` for the rest ([History](history.md)) |
 | `platform` | `office`, `app_user`, `user_role`, `role`, `role_permission`, `refresh_token`, `menu_area`, `menu_group`, `program`, `program_control`, `menu_setting`, `setting_value`, `option_version`, `option_backup`, `choice` |
 | `master` | `trade_partner`, `location` |
-| `trial` | `bill`, only to try [logic options](logic-options.md#the-trial-bill); `demo_order` and `demo_task`, only to show [what options do](option-effects.md#the-demo) |
+| `trial` | `bill`, only to try [logic options](logic-options.md#the-trial-bill); `demo_order` and `demo_task`, only to show [what options do](option-effects.md#the-demo); `demo_bl`, the same on [a large screen](demo-bill-of-lading.md) |
 
 ```mermaid
 erDiagram

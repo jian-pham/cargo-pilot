@@ -8,6 +8,7 @@ import cargopilot.backend.trial.application.port.out.DemoOrderStore;
 import cargopilot.backend.trial.application.service.demo.save.DemoOrderSave;
 import cargopilot.backend.trial.application.service.demo.step.LimitStep;
 import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
+import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import cargopilot.backend.trial.domain.model.DemoState;
 import java.util.List;
@@ -70,6 +71,6 @@ class DemoOrderSteps {
 
     /** The options that can be tried on the screens of the demo. */
     List<LogicOptionView> optionsToTry(Locale locale) {
-        return choices.toTry(locale);
+        return choices.toTry(DemoLogic.ALL, locale);
     }
 }

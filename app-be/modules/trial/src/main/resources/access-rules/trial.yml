@@ -18,3 +18,10 @@ rules:
   - { method: POST, path: "/api/demo-orders/{id}/cancel", access: ["demo-form:cancel-order", "demo-lines:cancel-order"], program: none }
   - { method: PUT, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }
   - { method: DELETE, path: "/api/demo-orders/{id}", access: ["demo-form:write", "demo-lines:write"], program: none }
+  # A large screen, made like that of a bill of lading.
+  - { method: GET, path: "/api/demo-bls", access: ["demo-bl:read"], program: ACC_OPR_DBL }
+  - { method: GET, path: "/api/demo-bls/options", access: ["demo-bl:read"], program: ACC_OPR_DBL }
+  - { method: GET, path: "/api/demo-bls/{id}", access: ["demo-bl:read"], program: ACC_OPR_DBL }
+  - { method: POST, path: "/api/demo-bls", access: ["demo-bl:write"], program: ACC_OPR_DBL }
+  - { method: PUT, path: "/api/demo-bls/{id}", access: ["demo-bl:write"], program: ACC_OPR_DBL }
+  - { method: DELETE, path: "/api/demo-bls/{id}", access: ["demo-bl:write"], program: ACC_OPR_DBL }

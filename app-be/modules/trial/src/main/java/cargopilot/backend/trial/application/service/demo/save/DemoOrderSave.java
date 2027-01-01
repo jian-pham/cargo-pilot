@@ -17,6 +17,7 @@ import cargopilot.backend.trial.application.service.demo.step.PlaceStep;
 import cargopilot.backend.trial.application.service.demo.step.StoredOrder;
 import cargopilot.backend.trial.application.service.demo.step.TaxStep;
 import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
+import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -58,7 +59,7 @@ public class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequ
 
     @Override
     public DemoOrder create(DemoOrderRequest body) {
-        var order = new DemoOrder(choices.of(body.tried()));
+        var order = new DemoOrder(choices.of(DemoLogic.ALL, body.tried()));
         mapper.update(order, body);
         return order;
     }

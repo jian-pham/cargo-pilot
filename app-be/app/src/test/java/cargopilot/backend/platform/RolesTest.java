@@ -39,15 +39,15 @@ class RolesTest extends CompanyTest {
         String admin = token("acme", "admin");
         var viewer = done("GET", "/api/roles/" + role(admin, "VIEWER") + "/controls", admin, null);
         assertThat(viewer.path("role").path("system").asBoolean()).isFalse();
-        assertThat(viewer.path("controls").get(14).toString())
+        assertThat(viewer.path("controls").get(16).toString())
                 .isEqualTo("{\"code\":\"partner:read\",\"name\":\"Open\",\"programCode\":\"MDM_CMP_PTN\",\"programName\":\"Trade partners\",\"given\":true,\"shared\":false}");
         assertThat(viewer.path("controls").findValuesAsString("code"))
                 .containsExactly("trial-bill:read", "trial-bill:write", "demo-form:read", "demo-form:write", "demo-form:confirm-order", "demo-form:issue-order", "demo-form:cancel-order",
-                        "demo-lines:read", "demo-lines:write", "demo-lines:confirm-order", "demo-lines:issue-order", "demo-lines:cancel-order", "demo-grid:read", "demo-grid:write", "partner:read", "partner:write", "location:read", "location:write", "office:read", "office:write", "user:read", "user:write", "user:password-link", "role:read", "role:write", "menu:read", "menu:write", "option:read", "option:write",
+                        "demo-lines:read", "demo-lines:write", "demo-lines:confirm-order", "demo-lines:issue-order", "demo-lines:cancel-order", "demo-grid:read", "demo-grid:write", "demo-bl:read", "demo-bl:write", "partner:read", "partner:write", "location:read", "location:write", "office:read", "office:write", "user:read", "user:write", "user:password-link", "role:read", "role:write", "menu:read", "menu:write", "option:read", "option:write",
                         "choice-list:read", "choice-list:write", "activity:read");
-        assertThat(viewer.path("controls").get(20).path("programCode").asString()).isEqualTo("ADM_ORG_USR");
+        assertThat(viewer.path("controls").get(22).path("programCode").asString()).isEqualTo("ADM_ORG_USR");
         // Rule 2: every one, without a list.
-        assertThat(given(done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null))).hasSize(32);
+        assertThat(given(done("GET", "/api/roles/" + role(admin, "ADMIN") + "/controls", admin, null))).hasSize(34);
     }
 
     @Test

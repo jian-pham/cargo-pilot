@@ -4,6 +4,7 @@ import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.logic.ModuleLogic;
 import cargopilot.backend.common.tenancy.ModuleSchema;
 import cargopilot.backend.trial.domain.model.BillLogic;
+import cargopilot.backend.trial.domain.model.DemoBlLogic;
 import cargopilot.backend.trial.domain.model.DemoLogic;
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,6 +22,6 @@ class TrialModule {
     @Bean
     ModuleLogic trialLogic() {
         List<LogicOption<?>> bills = List.of(BillLogic.VAT, BillLogic.RATE_DATE, BillLogic.CREDIT, BillLogic.CREDIT_LIMIT);
-        return new ModuleLogic(Stream.concat(bills.stream(), DemoLogic.ALL.stream()).toList());
+        return new ModuleLogic(Stream.of(bills, DemoLogic.ALL, DemoBlLogic.ALL).flatMap(List::stream).toList());
     }
 }

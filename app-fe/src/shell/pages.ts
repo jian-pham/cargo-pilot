@@ -10,6 +10,7 @@ import { options } from '@/modules/platform/options';
 import { role, roles } from '@/modules/platform/roles';
 import { users } from '@/modules/platform/users';
 import { trialBills } from '@/modules/trial/bill';
+import { demoBl, demoBls } from '@/modules/trial/bl';
 import { demoForm, demoGrid, demoLines } from '@/modules/trial/order';
 import { trialPages, trialRecords } from './trial/screens';
 
@@ -33,12 +34,14 @@ export const PAGES: Record<string, Page> = {
   ACC_OPR_DFM: demoForm,
   ACC_OPR_DFG: demoLines,
   ACC_OPR_DGR: demoGrid,
+  ACC_OPR_DBL: demoBls,
 };
 
 /** The pages of one record in a tab of its own, such as ADM_ORG_ROL_5, by the code of the program with its list. Other records open beside their list (ADR 0026). */
 export const RECORD_PAGES: Record<string, Page> = {
   ADM_ORG_ROL: role,
   ADM_MNU_ROL: role,
+  ACC_OPR_DBL: demoBl,
 };
 
 /** Those that are no program, by what stands in the address. The database does not know them. */

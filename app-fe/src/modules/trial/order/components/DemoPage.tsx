@@ -1,6 +1,7 @@
 'use client';
 import { type ReactNode, useMemo } from 'react';
 import { OptScreen } from '@/common/logic/opts';
+import { useDemoOptions } from '../hooks';
 import { DEMO_OPTS } from '../opts';
 import { useTried } from '../useTried';
 import { DemoSwitches } from './DemoSwitches';
@@ -11,7 +12,7 @@ export function DemoPage({ kept, children }: { kept?: Record<string, string>; ch
   const chosen = useMemo(() => ({ ...tried, ...kept }), [tried, kept]);
   return (
     <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[20rem_minmax(0,1fr)]">
-      <DemoSwitches />
+      <DemoSwitches query={useDemoOptions()} />
       <div className="grid min-w-0 grid-cols-1 gap-4"><OptScreen sheet={DEMO_OPTS} chosen={chosen}>{children}</OptScreen></div>
     </div>
   );

@@ -76,6 +76,10 @@ class DemoOrdersTest extends CompanyTest {
     private static String ordersOf(JsonNode logic) {
         var said = new ArrayList<String>();
         logic.path("orders").forEach(order -> {
+            // Another demo has an order of its own.
+            if (!order.path("record").asString().equals("demo order")) {
+                return;
+            }
             var steps = new ArrayList<String>();
             order.path("steps").forEach(step -> steps.add(step.path("option").asString().replace("demo.", "")));
             said.add(order.path("record").asString() + " " + steps);
