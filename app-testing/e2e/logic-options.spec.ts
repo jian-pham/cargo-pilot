@@ -51,6 +51,8 @@ test('options AC-1, AC-2 VAT is worked out as the company chose, and a bill keep
     await set({ 'bill.vat': 'PER_RATE' });
     await start(page);
     const number = await fillBill(page, ['Ocean freight', '1,000.00', '16'], ['Trucking', '200.50', '8']);
+    // What was typed is seen in the table, with its commas.
+    await expect(cell(page, 0, 'amount')).toHaveText('1,000.00');
     await expect(panel(page).getByTestId('field-vat')).toHaveCount(0);
     await submit(page);
     await expect(panel(page).getByRole('heading', { name: number })).toBeVisible();

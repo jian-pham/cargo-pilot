@@ -46,7 +46,7 @@ export function useVatLineColumns(): ListColumn<VatLine & { id: number }>[] {
 export function useEditedLineColumns() {
   const t = useTranslations('trialBill');
   return useMemo<ColumnDef<EditedLine>[]>(() => {
-    const money = { align: 'right', parser: readAmount, formatter: ({ value }: { value: unknown }) => showAmount(String(value ?? '')) } as const;
+    const money = { align: 'right', parser: readAmount, formatter: (value: unknown) => showAmount(String(value ?? '')) } as const;
     return [
       { field: 'description', header: t('description'), flex: 1, minWidth: 140, rules: [{ type: 'maxLength', value: 200 }] },
       { field: 'amount', header: t('amount'), width: 130, ...money },
