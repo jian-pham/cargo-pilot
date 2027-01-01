@@ -49,7 +49,7 @@ flowchart LR
 
   ```text
   service/
-    demo/             only DemoOrderServiceImpl: what the controller calls, through its port
+    demo/             DemoOrderServiceImpl, which the controller calls through its port, and DemoOrderAnswers: what it tells about orders
       save/           DemoOrderSave: how a record is made, changed and checked, and which steps run
       step/           one class for each option, and what only a step saves, such as DemoTaskSave
       action/         confirm, issue and cancel
