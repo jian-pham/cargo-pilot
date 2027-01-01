@@ -22,13 +22,13 @@ export const NothingFilledIn: Story = {
 export const OfAnotherCompany: Story = {
   parameters: { ...at('ACC_OPR_DBL_new'), backend: { ...BACKEND, 'GET /options/choices': chosen({ 'bl.number': 'GIVEN', 'bl.totals': 'CONTAINERS', 'bl.parts': 'SHORT' }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByTestId('cargo-sums')).toBeVisible();
+    await waitFor(() => expect(canvas.getByTestId('cargo-sums')).toBeVisible());
     for (const gone of ['field-number', 'field-packages', 'part-marks']) await expect(canvas.queryByTestId(gone)).toBeNull();
   },
 };
 export const ChoicesNotLoaded: Story = {
   parameters: { ...at('ACC_OPR_DBL_new'), backend: { ...BACKEND, 'GET /options/choices': refusal(500, 'unexpected', 'Something went wrong. Please try again.') } },
-  play: async ({ canvas }) => { await expect(await canvas.findByTestId('read-failed')).toBeVisible(); await expect(canvas.queryByTestId('action-submit')).toBeNull(); },
+  play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByTestId('read-failed')).toBeVisible()); await expect(canvas.queryByTestId('action-submit')).toBeNull(); },
 };
 export const Refused: Story = {
   parameters: { backend: { ...BACKEND, 'PUT /demo-bls/1': refusal(400, 'validation', 'Some fields are not valid.', [{ name: 'containers[0].weightKg', code: 'invalid', message: 'This is too heavy.' }]) } },
