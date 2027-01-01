@@ -5,7 +5,21 @@ import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.logic.port.CompanyLogic;
 import cargopilot.backend.common.persistence.BaseEntity;
 import cargopilot.backend.common.rules.port.RuleSource;
+import cargopilot.backend.common.saving.internal.Demands;
+import cargopilot.backend.common.saving.internal.OpenSave;
+import cargopilot.backend.common.saving.internal.OptSteps;
+import cargopilot.backend.common.saving.internal.SaveChecks;
+import cargopilot.backend.common.saving.internal.SaveWriter;
+import cargopilot.backend.common.saving.internal.SavingRecord;
+import cargopilot.backend.common.saving.internal.SystemSteps;
+import cargopilot.backend.common.saving.internal.TableRows;
 import cargopilot.backend.common.saving.port.AcceptedWarnings;
+import cargopilot.backend.common.saving.step.RecordAction;
+import cargopilot.backend.common.saving.step.SaveSteps;
+import cargopilot.backend.common.saving.step.SystemStep;
+import cargopilot.backend.common.saving.table.StoredRow;
+import cargopilot.backend.common.saving.table.TableChanges;
+import cargopilot.backend.common.saving.table.TableSteps;
 import cargopilot.backend.common.settings.CompanySettings;
 import java.util.List;
 import java.util.Set;
@@ -34,7 +48,7 @@ public class Crud {
     public <N, E extends BaseEntity> E create(SaveSteps<N, ?, E> steps, N body) {
         requireTransaction(steps);
         try (var open = OpenSave.enter(steps, Set.of())) {
-            var saving = Saving.added(null, steps.create(body));
+            var saving = SavingRecord.added(null, steps.create(body));
             open.makes(List.of(saving));
             var demands = checks.demandsOf(steps);
             before(steps, saving, demands);
@@ -51,7 +65,7 @@ public class Crud {
         requireTransaction(steps);
         try (var open = OpenSave.enter(steps, Set.of(id))) {
             E record = find(steps, id, version);
-            var saving = Saving.opened(null, Saving.UPDATE, record, steps.fields(), steps.remember(record));
+            var saving = SavingRecord.opened(null, SavingRecord.UPDATE, record, steps.fields(), steps.remember(record));
             steps.change(record, body);
             var demands = checks.demandsOf(steps);
             before(steps, saving, demands);
@@ -68,7 +82,7 @@ public class Crud {
         requireTransaction(steps);
         try (var open = OpenSave.enter(steps, Set.of(id))) {
             E record = find(steps, id, version);
-            var saving = Saving.opened(null, Saving.DELETE, record, steps.fields(), steps.remember(record));
+            var saving = SavingRecord.opened(null, SavingRecord.DELETE, record, steps.fields(), steps.remember(record));
             checkDelete(steps, saving);
             checks.refuse(steps, List.of(), List.of(saving), List.of(), Demands.NONE);
             SaveWriter.write(steps, List.of(), List.of(saving));
@@ -100,7 +114,7 @@ public class Crud {
             checks.refuse(steps, saved, deleted, rows.stale(), demands);
             SaveWriter.write(steps, saved, deleted);
             after(steps, saved, deleted);
-            return saved.stream().map(Saving::record).toList();
+            return saved.stream().map(SavingRecord::record).toList();
         }
     }
 
@@ -116,7 +130,7 @@ public class Crud {
         try (var open = OpenSave.enter(steps, Set.of(id))) {
             E record = find(steps, id, version);
             options.requireKept(action, record);
-            var saving = Saving.opened(null, action.name(), record, steps.fields(), action.remember(record));
+            var saving = SavingRecord.opened(null, action.name(), record, steps.fields(), action.remember(record));
             action.change(saving);
             options.before(action.options(), saving);
             action.check(saving);
@@ -158,14 +172,14 @@ public class Crud {
         return record;
     }
 
-    private <E extends BaseEntity> void before(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
+    private <E extends BaseEntity> void before(SaveSteps<?, ?, E> steps, SavingRecord<E> saving, Demands demands) {
         options.keepChoices(steps, saving);
         checks.fillIn(steps, saving, demands);
         steps.calculate(saving);
         options.before(steps.options(), saving);
     }
 
-    private <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, Saving<E> saving, Demands demands) {
+    private <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, SavingRecord<E> saving, Demands demands) {
         steps.check(saving);
         options.check(saving);
         checks.check(steps, saving, demands);
@@ -173,13 +187,13 @@ public class Crud {
     }
 
     /** The rules say nothing here: they are about what a record becomes. */
-    private <E extends BaseEntity> void checkDelete(SaveSteps<?, ?, E> steps, Saving<E> saving) {
+    private <E extends BaseEntity> void checkDelete(SaveSteps<?, ?, E> steps, SavingRecord<E> saving) {
         steps.checkDelete(saving);
         options.checkDelete(steps.options(), saving);
         system.check(steps, saving);
     }
 
-    private <E extends BaseEntity> void after(SaveSteps<?, ?, E> steps, List<Saving<E>> saved, List<Saving<E>> deleted) {
+    private <E extends BaseEntity> void after(SaveSteps<?, ?, E> steps, List<SavingRecord<E>> saved, List<SavingRecord<E>> deleted) {
         saved.forEach(saving -> {
             steps.after(saving);
             options.after(saving);

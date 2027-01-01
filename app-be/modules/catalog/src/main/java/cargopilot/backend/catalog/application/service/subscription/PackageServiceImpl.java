@@ -18,7 +18,7 @@ import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
 import cargopilot.backend.common.saving.Crud;
-import cargopilot.backend.common.saving.TableChanges;
+import cargopilot.backend.common.saving.table.TableChanges;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;

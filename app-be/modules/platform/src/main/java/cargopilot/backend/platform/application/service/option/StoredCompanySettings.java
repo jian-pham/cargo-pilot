@@ -2,7 +2,8 @@ package cargopilot.backend.platform.application.service.option;
 
 import cargopilot.backend.common.settings.CompanySettings;
 import cargopilot.backend.platform.application.port.out.SettingValueStore;
-import cargopilot.backend.platform.application.service.option.SettingResolver.Stored;
+import cargopilot.backend.platform.application.service.option.util.SettingResolver.Stored;
+import cargopilot.backend.platform.application.service.option.util.SettingResolver;
 import cargopilot.backend.platform.domain.model.FieldUse;
 import cargopilot.backend.platform.domain.model.SettingDeclarations;
 import java.util.Map;

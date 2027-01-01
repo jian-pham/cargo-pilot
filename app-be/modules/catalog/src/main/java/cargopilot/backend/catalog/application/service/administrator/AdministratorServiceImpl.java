@@ -20,7 +20,7 @@ import cargopilot.backend.common.error.Problem;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
 import cargopilot.backend.common.saving.Crud;
-import cargopilot.backend.common.saving.TableChanges;
+import cargopilot.backend.common.saving.table.TableChanges;
 import cargopilot.backend.common.signin.PasswordLinks;
 import cargopilot.backend.common.signin.SignIn;
 import cargopilot.backend.common.time.TimeMapper;

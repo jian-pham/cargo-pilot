@@ -57,10 +57,19 @@ flowchart LR
     logic/            logic of options that several records or steps share: CreditLimit
   ```
 
-  The first part may use all others, `action` and `save` use `step`, and `step` uses `logic`. A topic without options stays flat.
+  The first part may use all others, `action` and `save` use `step`, and `step` uses `logic`. A topic with few classes stays flat; a large one without options has `save` and `util` only, such as `service.program`.
 - Another adapter is named after what it speaks to: `adapter.out.redis`, `adapter.in.startup`.
 - A new repository: the port `{Record}Store` in `port.out` extends `RecordStore` with the questions of the application, and `{Record}Repository` extends `JpaRepository` and the port, with the queries.
 - A file has one job. A class of more than about 200 lines, or a method that does not fit on a screen, is split by what its parts do.
+
+`common.saving` is sorted in the same way:
+
+| Package | What is there | A module |
+| --- | --- | --- |
+| `saving` | `Crud` | calls it |
+| `saving.step` | `SaveSteps`, `OptStep`, `ViewStep`, `RecordAction`, `SystemStep`, and `Saving`, which they are given | implements them |
+| `saving.table` | The same for a whole table: `TableSteps`, `TableChanges` | implements and sends them |
+| `saving.internal` | How `Crud` works | never uses it; `HexagonalTest` looks |
 
 `HexagonalTest` and `ModuleBoundariesTest` fail when a class is in another package, or when an arrow goes another way.
 

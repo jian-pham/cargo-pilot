@@ -1,8 +1,8 @@
 package cargopilot.backend.trial.application.service.bill.step;
 
 import cargopilot.backend.common.logic.LogicOption;
-import cargopilot.backend.common.saving.OptStep;
-import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.common.saving.step.OptStep;
+import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.trial.application.service.logic.CreditLimit;
 import cargopilot.backend.trial.domain.model.Bill;
 import cargopilot.backend.trial.domain.model.CreditAction;

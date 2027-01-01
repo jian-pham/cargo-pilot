@@ -1,6 +1,6 @@
 package cargopilot.backend.catalog.application.dto.subscription;
 
-import cargopilot.backend.common.saving.StoredRow;
+import cargopilot.backend.common.saving.table.StoredRow;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

@@ -1,7 +1,7 @@
 package cargopilot.backend.trial.application.service.bill.save;
 
 import cargopilot.backend.common.error.FieldError;
-import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.master.api.PartnerLookup;
 import cargopilot.backend.master.api.PartnerRef;
 import cargopilot.backend.trial.application.service.bill.step.BillCreditStep;

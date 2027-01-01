@@ -6,7 +6,7 @@ import cargopilot.backend.catalog.application.port.in.SubscriptionService;
 import cargopilot.backend.catalog.application.port.out.SubscriptionStore;
 import cargopilot.backend.catalog.application.port.out.TenantStore;
 import cargopilot.backend.catalog.application.service.audit.AuditTrail;
-import cargopilot.backend.catalog.application.service.tenant.TenantAnswers;
+import cargopilot.backend.catalog.application.service.tenant.util.TenantAnswers;
 import cargopilot.backend.catalog.config.CatalogDatabase;
 import cargopilot.backend.catalog.domain.error.CatalogError;
 import cargopilot.backend.catalog.domain.model.AuditAction;

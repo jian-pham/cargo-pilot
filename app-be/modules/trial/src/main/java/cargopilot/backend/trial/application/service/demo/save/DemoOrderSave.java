@@ -1,8 +1,8 @@
 package cargopilot.backend.trial.application.service.demo.save;
 
-import cargopilot.backend.common.saving.OptStep;
-import cargopilot.backend.common.saving.Saving;
-import cargopilot.backend.common.saving.TableSteps;
+import cargopilot.backend.common.saving.step.OptStep;
+import cargopilot.backend.common.saving.step.Saving;
+import cargopilot.backend.common.saving.table.TableSteps;
 import cargopilot.backend.trial.application.dto.DemoOrderRequest;
 import cargopilot.backend.trial.application.mapper.DemoOrderMapper;
 import cargopilot.backend.trial.application.port.out.DemoOrderStore;

@@ -1,7 +1,7 @@
 package cargopilot.backend.master.application.service;
 
 import cargopilot.backend.common.rules.RecordFields;
-import cargopilot.backend.common.saving.SaveSteps;
+import cargopilot.backend.common.saving.step.SaveSteps;
 import cargopilot.backend.master.application.dto.PartnerRequest;
 import cargopilot.backend.master.application.mapper.TradePartnerMapper;
 import cargopilot.backend.master.application.port.out.TradePartnerStore;

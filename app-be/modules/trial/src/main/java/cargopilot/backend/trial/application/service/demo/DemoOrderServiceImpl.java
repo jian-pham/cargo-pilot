@@ -5,7 +5,7 @@ import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
 import cargopilot.backend.common.persistence.BaseEntity;
 import cargopilot.backend.common.saving.Crud;
-import cargopilot.backend.common.saving.TableChanges;
+import cargopilot.backend.common.saving.table.TableChanges;
 import cargopilot.backend.common.tenancy.TenantContext;
 import cargopilot.backend.common.tenancy.port.TenantRegistry;
 import cargopilot.backend.trial.application.dto.DemoOrderChanges;

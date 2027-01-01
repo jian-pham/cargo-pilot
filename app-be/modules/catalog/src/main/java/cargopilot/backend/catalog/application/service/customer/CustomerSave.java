@@ -7,9 +7,9 @@ import cargopilot.backend.catalog.application.service.audit.AuditTrail;
 import cargopilot.backend.catalog.domain.model.AuditAction;
 import cargopilot.backend.catalog.domain.model.Customer;
 import cargopilot.backend.common.mapping.TextCleaner;
-import cargopilot.backend.common.saving.Saving;
-import cargopilot.backend.common.saving.SavingTable;
-import cargopilot.backend.common.saving.TableSteps;
+import cargopilot.backend.common.saving.step.Saving;
+import cargopilot.backend.common.saving.table.SavingTable;
+import cargopilot.backend.common.saving.table.TableSteps;
 import org.springframework.stereotype.Component;
 
 @Component

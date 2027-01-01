@@ -1,7 +1,7 @@
 package cargopilot.backend.common.logging;
 
-import cargopilot.backend.common.saving.SystemSaving;
-import cargopilot.backend.common.saving.SystemStep;
+import cargopilot.backend.common.saving.step.SystemSaving;
+import cargopilot.backend.common.saving.step.SystemStep;
 import cargopilot.backend.common.tenancy.TenantContext;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;

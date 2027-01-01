@@ -3,8 +3,8 @@ package cargopilot.backend.common.logic;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cargopilot.backend.common.saving.Crud;
-import cargopilot.backend.common.saving.OptStep;
-import cargopilot.backend.common.saving.SaveSteps;
+import cargopilot.backend.common.saving.step.OptStep;
+import cargopilot.backend.common.saving.step.SaveSteps;
 import cargopilot.backend.trial.application.port.in.DemoOrderService;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;

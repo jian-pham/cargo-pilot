@@ -3,6 +3,7 @@ package cargopilot.backend.platform.application.service.option;
 import cargopilot.backend.common.settings.OwnSettings;
 import cargopilot.backend.platform.application.port.in.OwnSettingService;
 import cargopilot.backend.platform.application.port.out.SettingValueStore;
+import cargopilot.backend.platform.application.service.option.util.SettingResolver;
 import cargopilot.backend.platform.domain.model.SettingValue;
 import java.util.Map;
 import java.util.Optional;

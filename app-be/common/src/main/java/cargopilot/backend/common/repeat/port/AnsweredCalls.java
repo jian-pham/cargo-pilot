@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 /** The calls with {@link cargopilot.backend.common.repeat.Once} that were answered, each kept with the records it saved. */
 public interface AnsweredCalls {
     /** @param module the name of its schema and of its package */
-    OfModule of(String module);
+    public OfModule of(String module);
 
     /** Those of one module. */
     interface OfModule {

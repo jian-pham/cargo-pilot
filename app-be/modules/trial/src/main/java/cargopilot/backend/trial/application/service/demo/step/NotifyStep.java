@@ -1,9 +1,9 @@
 package cargopilot.backend.trial.application.service.demo.step;
 
 import cargopilot.backend.common.logic.LogicOption;
-import cargopilot.backend.common.saving.OptStep;
 import cargopilot.backend.common.saving.Crud;
-import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.common.saving.step.OptStep;
+import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import cargopilot.backend.trial.domain.model.DemoSwitch;

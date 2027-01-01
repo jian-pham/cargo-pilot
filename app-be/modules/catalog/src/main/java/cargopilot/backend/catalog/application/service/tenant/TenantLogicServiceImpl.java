@@ -6,6 +6,7 @@ import cargopilot.backend.catalog.application.port.in.TenantLogicService;
 import cargopilot.backend.catalog.application.port.out.SoldProgramStore;
 import cargopilot.backend.catalog.application.port.out.TenantStore;
 import cargopilot.backend.catalog.application.service.copy.CatalogReload;
+import cargopilot.backend.catalog.application.service.tenant.save.TenantLogicSave;
 import cargopilot.backend.catalog.config.CatalogDatabase;
 import cargopilot.backend.catalog.domain.model.Program;
 import cargopilot.backend.catalog.domain.model.Tenant;

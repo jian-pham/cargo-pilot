@@ -1,6 +1,6 @@
 package cargopilot.backend.trial.application.dto;
 
-import cargopilot.backend.common.saving.StoredRow;
+import cargopilot.backend.common.saving.table.StoredRow;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;

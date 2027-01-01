@@ -5,8 +5,8 @@ import cargopilot.backend.catalog.application.service.audit.AuditTrail;
 import cargopilot.backend.catalog.domain.model.AuditAction;
 import cargopilot.backend.catalog.domain.model.Customer;
 import cargopilot.backend.catalog.domain.model.CustomerState;
-import cargopilot.backend.common.saving.SaveSteps;
-import cargopilot.backend.common.saving.Saving;
+import cargopilot.backend.common.saving.step.SaveSteps;
+import cargopilot.backend.common.saving.step.Saving;
 import org.springframework.stereotype.Component;
 
 /** Suspending and activating a customer. What has to be true for it, the service asks before it touches the companies. */

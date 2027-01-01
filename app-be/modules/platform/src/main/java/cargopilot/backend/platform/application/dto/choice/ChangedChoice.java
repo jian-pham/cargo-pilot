@@ -1,6 +1,6 @@
 package cargopilot.backend.platform.application.dto.choice;
 
-import cargopilot.backend.common.saving.StoredRow;
+import cargopilot.backend.common.saving.table.StoredRow;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
