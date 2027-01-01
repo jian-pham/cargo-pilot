@@ -176,8 +176,8 @@ class DemoOrdersTest extends CompanyTest {
         // The log names the choice that counted, not that of the company.
         var free = done("POST", ORDERS, acme, order("\"tried\":{\"demo.limit\":\"WARN\",\"demo.delete\":\"UNTAXED\"}"));
         assertThat(call("DELETE", ORDERS + "/" + free.path("id").asLong() + "?version=0", acme, null).status()).isEqualTo(204);
-        assertThat(saveLine("create", free)).contains("demo.limit=WARN ran");
-        assertThat(saveLine("delete", free)).contains("demo.delete=UNTAXED ran");
+        assertThat(saveLine("create", free)).contains("demo.limit=WARN").doesNotContain(" ran");
+        assertThat(saveLine("delete", free)).contains("demo.delete=UNTAXED");
         // What the company chose for these is not kept.
         assertThat(done("POST", ORDERS, acme, order("")).path("choices").has("demo.delete")).isFalse();
     }

@@ -237,7 +237,7 @@ class CrudOptionsTest extends RunningApplication {
         tax.when = saving -> false;
         steps.options.add(new Step<>(LogicOption.number("test.number", "5", "0", "9"), ran));
         var order = inTransaction(() -> running.create(steps, "T-" + NEXT.incrementAndGet()));
-        assertThat(Files.readString(LOG)).contains("[acme//] ").containsOnlyOnce("create test order " + order.getId() + ": test.tax=SLOW skipped, test.number ran");
+        assertThat(Files.readString(LOG)).contains("[acme//] ").containsOnlyOnce("create test order " + order.getId() + ": test.tax=SLOW skipped, test.number" + System.lineSeparator());
         TenantContext.call("acme", () -> new TransactionTemplate(transactions).execute(status -> {
             running.update(steps, order.getId(), 0, "lost");
             status.setRollbackOnly();

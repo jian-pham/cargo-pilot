@@ -180,7 +180,7 @@ class SaveCount implements SystemStep {
 - `SaveLog` is the first one: one line for each saved record after the commit, in the logger `cargopilot.save`. It holds no value of the record, and an option that is a number is named without its number. An option whose `when` was false is `skipped`:
 
 ```text
-update demo order 42: …, demo.currency=ANY ran, demo.foreign=EXPLAINED skipped, demo.tax=VAT ran, demo.limit=OFF ran, …
+update demo order 42: …, demo.currency=ANY, demo.foreign=EXPLAINED skipped, demo.tax=VAT, demo.limit=OFF, …
 ```
 
 ## Add a function for buttons

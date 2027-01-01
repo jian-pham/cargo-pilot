@@ -12,7 +12,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * One line for each record that was saved, with the options that had their say (ADR 0039). Written after the commit, because a save that fails at its very end saved nothing.
+ * One line for each record that was saved, with the options that counted for it (ADR 0039). "skipped" means that the record was no case for one; the others may still have had nothing to do. Written after the commit, because a save that fails at its very end saved nothing.
  * It names what the company chose and never a value of the record. The number of an option is left out: it is an amount.
  */
 @Component
@@ -36,7 +36,7 @@ class SaveLog implements SystemStep {
 
     private static String lineOf(SystemSaving saving) {
         String options = saving.options().stream()
-                .map(option -> option.name() + (option.choice() == null ? "" : "=" + option.choice()) + (option.ran() ? " ran" : " skipped")).collect(Collectors.joining(", "));
+                .map(option -> option.name() + (option.choice() == null ? "" : "=" + option.choice()) + (option.ran() ? "" : " skipped")).collect(Collectors.joining(", "));
         return saving.verb() + " " + saving.name() + " " + saving.id() + (options.isEmpty() ? "" : ": " + options);
     }
 
