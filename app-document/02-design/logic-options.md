@@ -30,6 +30,8 @@ A customer above the credit limit
 
 `catalog.tenant.logic`, `jsonb`: the chosen values by the name of the option, all of them texts, `{"bill.vat": "PER_RATE", "bill.credit-limit": "50000"}`. An option that is not in it follows the product. The version is that of the tenant.
 
+`catalog.tenant.step_orders`, `jsonb`: in which order options run, by the name of the record, `{"demo order": ["demo.currency", "demo.tax"]}` ([ADR 0041](decisions/0041-order-of-options.md)). A record that is not in it has the order of the product.
+
 Each change is a line `CHANGE_LOGIC` in the log of `/system`, before and after. There is no list of versions beside it.
 
 ## Which choice counts for a stored record
@@ -42,8 +44,8 @@ The logic of an option that several records use is one class, marked `@OptionLog
 
 | Call | |
 | --- | --- |
-| `GET /api/system/tenants/{code}/logic` | `{code, version, options}` |
-| `PUT`, the same | `{version, values}`, `values` by name, all that are chosen. One left out follows the product. 400 at `values.{name}`, 409 `staleVersion` |
+| `GET /api/system/tenants/{code}/logic` | `{code, version, options, orders}`. `orders` are `{record, steps}`, `steps` are `{option, needs}` in the order in which they run now |
+| `PUT`, the same | `{version, values, orders}`, `values` by name, all that are chosen. One left out follows the product. `orders` by record, the names of its options; without it the orders stay. 400 at `values.{name}` and `orders.{record}`, 409 `staleVersion` |
 | `GET /api/options/logic` | `options` of the caller's company, for the programs that its package shows |
 
 An option is `{name, label, help, programs, choices, min, max, initial, value}`. `programs` are names. `choices` are `{value, label}`, and empty for a number, which has `min` and `max`. `value` is null while the product counts. An option whose name this version does not know is not shown, and stays as it is stored when others are changed.
@@ -81,5 +83,6 @@ An option is `{name, label, help, programs, choices, min, max, initial, value}`.
 ## Not in this version
 
 - Showing the amounts before the first save. The backend could work them out without saving; the form shows them only afterwards.
+- A screen for the order of options: it is set by the call only.
 - Choices of an office, a role or a user.
 - The number of records that a change reaches.

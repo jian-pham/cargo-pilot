@@ -163,6 +163,27 @@ class RecordGateOptionsTest extends RunningApplication {
         assertThat(ran).containsExactly("test.tax when", "test.limit when", "test.limit check delete SLOW", "test.limit after delete SLOW");
     }
 
+    private List<String> ranBefore() {
+        return ran.stream().filter(one -> one.contains(" before ")).map(one -> one.substring(0, one.indexOf(' '))).toList();
+    }
+
+    /** The order of the code is only where nothing was set. */
+    @Test
+    void theOrderThatWasSetCountsForEverySaveAndForADeletion() {
+        steps.options.addAll(List.of(tax, limit));
+        made();
+        assertThat(ranBefore()).containsExactly("test.tax", "test.limit");
+        chosen.order = List.of("test.limit", "test.gone", "test.tax");
+        ran.clear();
+        var order = made();
+        assertThat(ran).containsExactly("test.limit when", "test.limit before SLOW", "test.tax when", "test.tax before SLOW", "test.limit check SLOW", "test.tax check SLOW",
+                "test.limit after SLOW", "test.tax after SLOW");
+        assertThat(shown(order)).isEqualTo("one+SLOW+SLOW");
+        ran.clear();
+        delete(order);
+        assertThat(ran).startsWith("test.limit when", "test.limit check delete SLOW", "test.tax when");
+    }
+
     @Test
     void aNewRecordKeepsTheChoicesOfTodayAndOneOfTodayFollows() {
         steps.options.addAll(List.of(tax, limit));

@@ -11,6 +11,7 @@ import cargopilot.backend.common.saving.step.ViewStep;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /** Runs the steps of the logic options, each with the choice that counts for the record. */
@@ -52,8 +53,18 @@ public class OptSteps {
         });
     }
 
-    public <E extends BaseEntity> void before(List<OptStep<E, ?>> steps, SavingRecord<E> saving) {
-        steps.forEach(step -> begin(step, saving).before(saving));
+    public <E extends BaseEntity> void before(SaveSteps<?, ?, E> steps, SavingRecord<E> saving) {
+        inOrder(steps, steps.options()).forEach(step -> begin(step, saving).before(saving));
+    }
+
+    /** Only those of the action. */
+    public <E extends BaseEntity> void before(RecordAction<E> action, SavingRecord<E> saving) {
+        inOrder(action.steps(), action.options()).forEach(step -> begin(step, saving).before(saving));
+    }
+
+    /** As it was set for the company. The later steps of the save follow it, because they take what ran before. */
+    private <E extends BaseEntity> List<OptStep<E, ?>> inOrder(SaveSteps<?, ?, E> steps, List<OptStep<E, ?>> declared) {
+        return declared.size() < 2 ? declared : StepOrder.of(declared, logic.orderOf(steps.name()));
     }
 
     public <E extends BaseEntity> void check(SavingRecord<E> saving) {
@@ -64,8 +75,8 @@ public class OptSteps {
         saving.options().forEach(option -> option.after(saving));
     }
 
-    public <E extends BaseEntity> void checkDelete(List<OptStep<E, ?>> steps, SavingRecord<E> saving) {
-        steps.forEach(step -> begin(step, saving).checkDelete(saving));
+    public <E extends BaseEntity> void checkDelete(SaveSteps<?, ?, E> steps, SavingRecord<E> saving) {
+        inOrder(steps, steps.options()).forEach(step -> begin(step, saving).checkDelete(saving));
     }
 
     public <E extends BaseEntity> void afterDelete(SavingRecord<E> saving) {
@@ -80,14 +91,18 @@ public class OptSteps {
         return option;
     }
 
-    public <E extends BaseEntity, R> R view(SaveSteps<?, ?, E> steps, E record, R answer) {
+    /** @param answers one for each record, in their order */
+    public <E extends BaseEntity, R> List<R> view(SaveSteps<?, ?, E> steps, List<E> records, List<R> answers) {
+        var views = inOrder(steps, steps.options()).stream().filter(step -> step instanceof ViewStep<?, ?, ?>).toList();
+        return IntStream.range(0, records.size()).<R>mapToObj(i -> view(views, records.get(i), answers.get(i))).toList();
+    }
+
+    private <E extends BaseEntity, R> R view(List<OptStep<E, ?>> views, E record, R answer) {
         // Nothing is remembered: that may ask the database, for each row.
         var viewed = SavingRecord.viewed(record);
         R shown = answer;
-        for (var step : steps.options()) {
-            if (step instanceof ViewStep<?, ?, ?>) {
-                shown = view(step, viewed, shown);
-            }
+        for (var step : views) {
+            shown = view(step, viewed, shown);
         }
         return shown;
     }

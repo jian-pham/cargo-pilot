@@ -25,7 +25,6 @@ import cargopilot.backend.common.saving.table.TableSteps;
 import cargopilot.backend.common.settings.CompanySettings;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -134,7 +133,7 @@ public class RecordGate {
             options.requireKept(action, record);
             var saving = SavingRecord.opened(null, action.name(), record, steps.fields(), action.remember(record));
             action.change(saving);
-            options.before(action.options(), saving);
+            options.before(action, saving);
             action.check(saving);
             options.check(saving);
             var demands = checks.demandsOf(steps).broughtAbout(saving.before());
@@ -174,8 +173,7 @@ public class RecordGate {
 
     /** The same for the rows of a list, in its order. */
     public <E extends BaseEntity, R> List<R> view(SaveSteps<?, ?, E> steps, List<E> records, Answers<E, R> answers) {
-        var made = answers.all(records);
-        return IntStream.range(0, records.size()).<R>mapToObj(i -> options.view(steps, records.get(i), made.get(i))).toList();
+        return options.view(steps, records, answers.all(records));
     }
 
     private static <E extends BaseEntity> E find(SaveSteps<?, ?, E> steps, long id, int version) {
@@ -188,7 +186,7 @@ public class RecordGate {
         options.keepChoices(steps, saving);
         checks.fillIn(steps, saving, demands);
         steps.calculate(saving);
-        options.before(steps.options(), saving);
+        options.before(steps, saving);
     }
 
     private <E extends BaseEntity> void check(SaveSteps<?, ?, E> steps, SavingRecord<E> saving, Demands demands) {
@@ -201,7 +199,7 @@ public class RecordGate {
     /** The rules say nothing here: they are about what a record becomes. */
     private <E extends BaseEntity> void checkDelete(SaveSteps<?, ?, E> steps, SavingRecord<E> saving) {
         steps.checkDelete(saving);
-        options.checkDelete(steps.options(), saving);
+        options.checkDelete(steps, saving);
         system.check(steps, saving);
     }
 

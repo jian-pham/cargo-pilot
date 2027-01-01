@@ -12,6 +12,7 @@ import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
 import cargopilot.backend.trial.domain.model.DemoTax;
 import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** demo.tax: no tax, one that is added, or one that is added while a part is kept back. The percentages are made up. */
@@ -29,6 +30,11 @@ public class TaxStep implements OptStep<DemoOrder, DemoTax> {
     @Override
     public LogicOption<DemoTax> option() {
         return DemoLogic.TAX;
+    }
+
+    @Override
+    public List<Class<? extends OptStep<DemoOrder, ?>>> needs() {
+        return List.of(CurrencyStep.class);
     }
 
     @Override

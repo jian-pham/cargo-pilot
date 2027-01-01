@@ -75,7 +75,7 @@ public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource, Co
     }
 
     private <T> T known(String tenant, Function<Company, T> what) {
-        var company = now.companies().get(tenant);
+        var company = tenant == null ? null : now.companies().get(tenant);
         return company == null ? null : what.apply(company);
     }
 
@@ -86,6 +86,13 @@ public class CatalogCopy implements TenantPackages, StandardMenu, RuleSource, Co
             throw new IllegalStateException("no company " + tenant);
         }
         return logic;
+    }
+
+    /** The catalog saves records of its own, for no company. */
+    @Override
+    public List<String> orderOf(String record) {
+        var orders = known(TenantContext.current(), Company::stepOrders);
+        return orders == null ? List.of() : orders.getOrDefault(record, List.of());
     }
 
     @Override

@@ -133,8 +133,8 @@ or names another access than the `access-rules` files.
 | GET | `/api/system/tenants/{code}` | system | | 200 `Tenant` | 404 `notFound` |
 | POST | `/api/system/tenants` | system | `{code, name, customerCode, country, currency, timeZone, language, connection, packageCode, startsOn, endsOn}` | 201 `Tenant`, `PREPARING` | 409 `conflict`, `customerState` |
 | PUT | `/api/system/tenants/{code}` | system | `{name, language, version}` | 200 `Tenant` | 404 `notFound`, 409 `staleVersion` |
-| GET | `/api/system/tenants/{code}/logic` | system | | 200 `TenantLogic`: `{code, version, options}` ([Logic options](logic-options.md#calls)) | 404 `notFound` |
-| PUT | `/api/system/tenants/{code}/logic` | system | `{version, values}`: all that are chosen, by the name of the option | 200, the same. They count from the next save | 400 `validation` at `values.{name}`, 404 `notFound`, 409 `staleVersion` |
+| GET | `/api/system/tenants/{code}/logic` | system | | 200 `TenantLogic`: `{code, version, options, orders}` ([Logic options](logic-options.md#calls)) | 404 `notFound` |
+| PUT | `/api/system/tenants/{code}/logic` | system | `{version, values, orders}`: all that are chosen, by the name of the option, and in which order they run, by the record | 200, the same. They count from the next save | 400 `validation` at `values.{name}` or `orders.{record}`, 404 `notFound`, 409 `staleVersion` |
 | POST | `/api/system/tenants/connection-test` | system | `Connection` | 204 | 409 `connectionFailed` |
 | PUT | `/api/system/tenants/{code}/connection` | system | `Connection` | 200 `Tenant`. An active one moves only when the new database works | 404 `notFound`, 409 `connectionFailed`, `tenantState`, `conflict` |
 | POST | `/api/system/tenants/{code}/activate` | system | | 200 `Tenant`. When the database cannot be used the state stays, with `stateReason` | 404 `notFound`, 409 `tenantState`, `customerState` |

@@ -37,7 +37,7 @@ public class DemoOrderSave implements TableSteps<DemoOrderRequest, DemoOrderRequ
         this.orders = orders;
         this.mapper = mapper;
         this.choices = choices;
-        // Whether the order is in another currency, and its tax, need the currency, and the limit the total with its tax.
+        // Only which there are. In which order they run is set for each company, and a step says itself what it needs.
         this.options = List.of(note, number, place, currency, foreign, tax, limit, notify, delete);
     }
 

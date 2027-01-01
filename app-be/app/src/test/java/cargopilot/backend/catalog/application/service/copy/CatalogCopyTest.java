@@ -23,7 +23,7 @@ class CatalogCopyTest {
     private static final LocalDate LAST_DAY = LocalDate.of(2026, 3, 31);
 
     private static Company company(Period... periods) {
-        return new Company("x", ZoneOffset.UTC, "CAD", "CA", Map.of(), List.of(periods));
+        return new Company("x", ZoneOffset.UTC, "CAD", "CA", Map.of(), Map.of(), List.of(periods));
     }
 
     private static Period period(LocalDate from, LocalDate to, String... programs) {

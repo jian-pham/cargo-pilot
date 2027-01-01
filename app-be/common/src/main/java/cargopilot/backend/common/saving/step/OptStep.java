@@ -2,6 +2,7 @@ package cargopilot.backend.common.saving.step;
 
 import cargopilot.backend.common.logic.LogicOption;
 import cargopilot.backend.common.persistence.BaseEntity;
+import java.util.List;
 
 /**
  * Everything that one logic option does in the backend when a record is saved or deleted, in one class (ADR 0038). {@link cargopilot.backend.common.saving.RecordGate} calls it with the choice that
@@ -15,6 +16,15 @@ import cargopilot.backend.common.persistence.BaseEntity;
  */
 public interface OptStep<E extends BaseEntity, T> {
     LogicOption<T> option();
+
+    /**
+     * The steps whose results this one reads, in {@link #when} or {@link #before}, such as the currency for a tax. They always run before it, whatever order was set
+     * for a company (ADR 0041). Nothing else sees a missing one. In {@link #check} every step has filled in already, but one that asks
+     * {@link Saving#isRefused} needs those that refuse what it cannot work with.
+     */
+    default List<Class<? extends OptStep<E, ?>>> needs() {
+        return List.of();
+    }
 
     /**
      * Whether this is a case for the step. When it answers false, nothing else of the step runs in this save (ADR 0039). Asked once, right before {@link #before},

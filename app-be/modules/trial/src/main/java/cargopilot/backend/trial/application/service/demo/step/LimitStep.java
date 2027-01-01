@@ -6,6 +6,7 @@ import cargopilot.backend.common.saving.step.Saving;
 import cargopilot.backend.trial.application.service.logic.CreditLimit;
 import cargopilot.backend.trial.domain.model.CreditAction;
 import cargopilot.backend.trial.domain.model.DemoOrder;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** demo.limit: only says which fields of an order {@link CreditLimit} needs. When an order is saved, and again when it is confirmed. */
@@ -23,6 +24,12 @@ public class LimitStep implements OptStep<DemoOrder, CreditAction> {
     @Override
     public LogicOption<CreditAction> option() {
         return credit.optionOfOrders();
+    }
+
+    /** Without a currency or a rate there is no total. Their checks refuse that, and this one then says nothing. */
+    @Override
+    public List<Class<? extends OptStep<DemoOrder, ?>>> needs() {
+        return List.of(CurrencyStep.class, TaxStep.class);
     }
 
     /** The limit may be newer than the order. Correcting an old one, or its total down, must always work. A new order and an action are always looked at. */

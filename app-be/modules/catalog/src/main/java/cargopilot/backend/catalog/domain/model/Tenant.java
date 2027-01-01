@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -42,6 +43,10 @@ public class Tenant extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, String> logic = Map.of();
 
+    /** In which order the options of a record run, by the name of the record (ADR 0041). One that is not in it has the order of the product. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, List<String>> stepOrders = Map.of();
+
     protected Tenant() {}
 
     public Tenant(String code, String name, Customer customer, String country, String currency, String timeZone, String language) {
@@ -65,6 +70,14 @@ public class Tenant extends BaseEntity {
 
     public void setLogic(Map<String, String> logic) {
         this.logic = Map.copyOf(logic);
+    }
+
+    public Map<String, List<String>> getStepOrders() {
+        return stepOrders;
+    }
+
+    public void setStepOrders(Map<String, List<String>> stepOrders) {
+        this.stepOrders = Map.copyOf(stepOrders);
     }
 
     /** The date on the company's own clock. Its subscriptions start and end by it. */

@@ -206,6 +206,18 @@ An `OptStep` with `before`, `check` and `after`, and `checkDelete` and `afterDel
 A record that keeps choices implements `KeepsChoices`. `RecordGate` fills in every kept option that `options()` and `keeps()` name, before the first step runs; the module does nothing for it. An option that the record was given already stays.
 A record that lets somebody try an option of today answers `isTried`, as `DemoOrder` does. The choice then comes from the record, for the steps and for `SaveLog` alike; a step never looks for it itself.
 
+`options()` only **declares** which steps there are. In which order they run is set for each company ([ADR 0041](decisions/0041-order-of-options.md)); the order in the code counts where nothing was set. A step that reads, in `when` or `before`, what another one fills in says so:
+
+```java
+/** From TaxStep: a tax is rounded for the currency. */
+@Override
+public List<Class<? extends OptStep<DemoOrder, ?>>> needs() {
+    return List.of(CurrencyStep.class);
+}
+```
+
+That one then always runs first. **Forgetting it is found by nobody**, so a step that fills in an amount has a test of the amount. In `check` every step has filled in already, but one that asks `saving.isRefused()` needs the steps that refuse what it cannot work with, as `LimitStep` does.
+
 **Only for some records?** Then the step says `when`:
 
 ```java

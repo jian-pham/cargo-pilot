@@ -10,6 +10,7 @@ import cargopilot.backend.trial.domain.model.Amounts;
 import cargopilot.backend.trial.domain.model.DemoForeign;
 import cargopilot.backend.trial.domain.model.DemoLogic;
 import cargopilot.backend.trial.domain.model.DemoOrder;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 /** demo.foreign: an order in another currency than that of the company needs a note, or not. Any other order is no case for it. */
@@ -24,6 +25,11 @@ public class ForeignStep implements OptStep<DemoOrder, DemoForeign> {
     @Override
     public LogicOption<DemoForeign> option() {
         return DemoLogic.FOREIGN;
+    }
+
+    @Override
+    public List<Class<? extends OptStep<DemoOrder, ?>>> needs() {
+        return List.of(CurrencyStep.class);
     }
 
     /** CurrencyStep has filled in the currency by now, and refuses one that does not exist. */

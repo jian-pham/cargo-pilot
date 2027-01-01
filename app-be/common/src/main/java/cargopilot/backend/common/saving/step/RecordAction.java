@@ -24,7 +24,7 @@ public interface RecordAction<E extends BaseEntity> {
      *
      * @param name a verb for the log
      * @param change as {@link #change}
-     * @param options as {@link #options}, in the order in which they run
+     * @param options as {@link #options}
      */
     @SafeVarargs
     static <E extends BaseEntity> RecordAction<E> of(String name, SaveSteps<?, ?, E> steps, Consumer<Saving<E>> change, OptStep<E, ?>... options) {
@@ -49,7 +49,7 @@ public interface RecordAction<E extends BaseEntity> {
     default void check(Saving<E> saving) {}
 
     /**
-     * What companies do differently in this action, in the order in which they run. One that is kept by the record must be named by the steps of its save too,
+     * What companies do differently in this action. They run in the order that was set for the record. One that is kept by the record must be named by the steps of its save too,
      * in {@link SaveSteps#options} or {@link SaveSteps#keeps}, or the action is refused: a new record would not have it.
      */
     default List<OptStep<E, ?>> options() {

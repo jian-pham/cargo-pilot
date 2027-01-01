@@ -36,6 +36,11 @@ class CreditLimitTest {
         }
 
         @Override
+        public List<String> orderOf(String record) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public String countryOf(String tenant) {
             throw new UnsupportedOperationException();
         }

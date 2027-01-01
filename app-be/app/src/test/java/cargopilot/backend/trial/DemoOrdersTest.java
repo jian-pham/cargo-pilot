@@ -73,6 +73,52 @@ class DemoOrdersTest extends CompanyTest {
         assertThat(said(call("POST", ORDERS, acme, order("")))).isEqualTo("400 [taxNumber NotNull]");
     }
 
+    private static String ordersOf(JsonNode logic) {
+        var said = new ArrayList<String>();
+        logic.path("orders").forEach(order -> {
+            var steps = new ArrayList<String>();
+            order.path("steps").forEach(step -> steps.add(step.path("option").asString().replace("demo.", "")));
+            said.add(order.path("record").asString() + " " + steps);
+        });
+        return String.join(" ", said);
+    }
+
+    private Reply setOrders(String orders) throws Exception {
+        String path = "/api/system/tenants/acme/logic";
+        return call("PUT", path, system, "{\"version\":%d,\"values\":{},\"orders\":{%s}}".formatted(done("GET", path, system, null).path("version").asInt(), orders));
+    }
+
+    /** ADR 0041. */
+    @Test
+    void theOrderOfTheOptionsIsSetForACompany() throws Exception {
+        try {
+            var set = setOrders("\"demo order\":[\"demo.notify\",\"demo.currency\",\"demo.tax\"]");
+            assertThat(set.status()).isEqualTo(200);
+            assertThat(ordersOf(set.body().path("data"))).isEqualTo("demo order [notify, currency, tax, note, number, place, foreign, limit, delete]");
+            // Whoever only changes choices does not know of the order, and keeps it.
+            choose("acme", "\"demo.tax\":\"VAT\"");
+            assertThat(ordersOf(done("GET", "/api/system/tenants/acme/logic", system, null))).startsWith("demo order [notify, currency");
+            assertThat(amounts(done("POST", ORDERS, acme, order("\"taxNumber\":\"T1\"")))).isEqualTo("1000.00+100.00-0.00=1100.00");
+            choose("acme", "\"demo.currency\":\"ANY\",\"demo.limit\":\"REFUSE\"");
+            assertThat(said(call("POST", ORDERS, acme, order("\"currency\":\"USD\"")))).isEqualTo("400 [rate NotNull]");
+            assertThat(ordersOf(done("GET", "/api/system/tenants/globex/logic", system, null))).startsWith("demo order [note, number");
+        } finally {
+            assertThat(ordersOf(setOrders("").body().path("data"))).startsWith("demo order [note, number, place, currency, foreign, tax");
+        }
+    }
+
+    @Test
+    void anOrderThatCannotBeIsRefused() throws Exception {
+        assertThat(said(setOrders("\"demo order\":[\"demo.tax\",\"demo.currency\"]"))).isEqualTo("400 [orders.demo order stepTooEarly]");
+        // The one that it needs is not named, and would run later.
+        assertThat(said(setOrders("\"demo order\":[\"demo.tax\"]"))).isEqualTo("400 [orders.demo order stepTooEarly]");
+        // It would look at a total that is not there.
+        assertThat(said(setOrders("\"demo order\":[\"demo.limit\"]"))).isEqualTo("400 [orders.demo order stepTooEarly]");
+        for (String wrong : new String[] {"\"nothing\":[]", "\"demo order\":[\"demo.ask\"]", "\"demo order\":[\"demo.tax\",\"demo.tax\"]", "\"demo order\":[null]", "\"demo order\":null"}) {
+            assertThat(said(setOrders(wrong))).as(wrong).startsWith("400 [orders.").endsWith(" invalid]");
+        }
+    }
+
     /** Numbers are for the backend, and any user may ask what the screens follow. */
     @Test
     void ac2EverySignedInUserReadsTheNamedChoicesOnly() throws Exception {

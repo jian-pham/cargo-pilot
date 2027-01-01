@@ -55,7 +55,10 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
      */
     default void check(Saving<E> saving) {}
 
-    /** What companies do differently here, each in a class of its own, in the order in which they run: each sees what those before it filled in. */
+    /**
+     * What companies do differently here, each in a class of its own. This only declares them. The order is set for each company (ADR 0041), and this one counts where none is.
+     * What must run before a step, the step says itself: {@link OptStep#needs}.
+     */
     default List<OptStep<E, ?>> options() {
         return List.of();
     }

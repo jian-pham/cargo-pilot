@@ -84,6 +84,8 @@ class DemoOrderSteps implements SaveSteps<String, String, DemoOrder> {
 
     /** What a company chose, by the name of the option. */
     static class Chosen extends HashMap<String, String> implements CompanyLogic {
+        List<String> order = List.of();
+
         @Override
         public <T> T get(LogicOption<T> option) {
             String value = get(option.name());
@@ -93,6 +95,11 @@ class DemoOrderSteps implements SaveSteps<String, String, DemoOrder> {
         @Override
         public Map<String, String> chosen(String tenant) {
             return this;
+        }
+
+        @Override
+        public List<String> orderOf(String record) {
+            return record.equals("test order") ? order : List.of();
         }
 
         @Override
