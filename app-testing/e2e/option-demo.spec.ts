@@ -105,6 +105,18 @@ test('option-demo a new order needs an amount, and the backend says so at the li
   await expect(shown(page).getByText(`Demo order ${number}`)).toBeVisible();
 });
 
+test('option-demo what an option requires is still required when Save is pressed again', async ({ page }) => {
+  await start(page, 'globex', 'ACC_OPR_DFM');
+  const number = uniqueNumber();
+  await fill(page, { number, customer: number, taxNumber: 'AAA010101AAA', 'lines[0].description': 'Freight', 'lines[0].amount': '10', 'lines[0].vatPercent': '' });
+  for (let press = 0; press < 3; press++) {
+    await save(page);
+    await expect(field(page, 'lines[0].vatPercent')).toHaveAccessibleDescription('Required');
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  }
+  await expect(shown(page).getByText(`Demo order ${number}`)).toHaveCount(0);
+});
+
 test('option-demo AC-9 an option keeps an order from being deleted', async ({ page }) => {
   await start(page, 'globex', 'ACC_OPR_DFM');
   await choose(page, 'demo.delete', 'Only one without tax');

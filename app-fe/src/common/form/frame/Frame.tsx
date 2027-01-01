@@ -45,6 +45,8 @@ export function Frame({ refusal, confirm, children, ...props }: Omit<ComponentPr
       await form.validateAllFields('submit');
       // Both, so that all that is wrong is said at once.
       if (!findMissing() && form.state.isFieldsValid) return setAsked({ ...complete(typeof confirm === 'function' ? confirm() : confirm), open: true });
+      // Not `handleSubmit`: it checks again from the second time on, without the options, and would save.
+      return form.options.onSubmitInvalid?.({ value: form.state.values, formApi: form, meta: undefined as never });
     }
     await form.handleSubmit();
   }

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { tabName } from './address';
 import { useNavigate } from './links';
 import { type Tab, useTabs } from './tabs';
-import { useIsShown } from './useIsShown';
+import { useIsInSight, useIsShown } from './useIsShown';
 
 /**
  * Gives the tab of a record its title. What it returns is called when a new record was saved, and gives the tab the address of that
@@ -11,6 +11,7 @@ import { useIsShown } from './useIsShown';
 export function useRecordTab(program: string, tabKey: string, title: string) {
   const nav = useNavigate();
   const isShown = useIsShown();
+  const isInSight = useIsInSight();
   const change = (next: Partial<Tab>) => {
     const { tabs, set } = useTabs.getState();
     set(tabs.map((tab) => (tab.key === tabKey ? { ...tab, ...next } : tab)));
@@ -22,6 +23,7 @@ export function useRecordTab(program: string, tabKey: string, title: string) {
     if (!isShown()) return;
     const path = tabName(program, id);
     change({ title: newTitle, path, search: '' });
-    nav.replace(path);
+    // The address is that of another tab when the user went there meanwhile.
+    if (isInSight()) nav.replace(path);
   };
 }
