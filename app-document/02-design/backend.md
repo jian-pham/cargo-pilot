@@ -49,11 +49,11 @@ flowchart LR
 
   ```text
   service/
-    demo/             DemoOrderServiceImpl, which the controller calls through its port, and DemoOrderAnswers: what it tells about orders
+    demo/             only DemoOrderServiceImpl: what the controller calls, through its port
       save/           DemoOrderSave: how a record is made, changed and checked, and which steps run
       step/           one class for each option, and what only a step saves, such as DemoTaskSave
       action/         confirm, issue and cancel
-      util/           helpers that decide nothing for a save, such as DemoChoices
+      util/           helpers that decide nothing for a save, such as DemoOrderAnswers
     logic/            logic of options that several records or steps share: CreditLimit
   ```
 
@@ -67,7 +67,7 @@ flowchart LR
 | Package | What is there | A module |
 | --- | --- | --- |
 | `saving` | `RecordGate` | calls it |
-| `saving.step` | `SaveSteps`, `OptStep`, `ViewStep`, `RecordAction`, `SystemStep`, and `Saving`, which they are given | implements them |
+| `saving.step` | `SaveSteps`, `OptStep`, `ViewStep`, `RecordAction`, `SystemStep`, `Answers`, and `Saving`, which they are given | implements them |
 | `saving.table` | The same for a whole table: `TableSteps`, `TableChanges` | implements and sends them |
 | `saving.internal` | How `RecordGate` works | never uses it; `HexagonalTest` looks |
 
@@ -121,8 +121,8 @@ Each method shows its order from top to bottom. `LocationSave` is the example.
 6. When `check` or `after` must know what was stored, `remember` answers it and `saving.stored(…)` reads it. By then the record has its new values, and a query for its kind finds them too.
 
 ```java
-gate.create(steps, body);
-gate.update(steps, id, body.version(), body);
+gate.create(steps, body, mapper::toResponse);
+gate.update(steps, id, body.version(), body, mapper::toResponse);
 gate.delete(steps, id, version);
 ```
 
@@ -269,11 +269,11 @@ class NoteStep implements OptStep<DemoOrder, DemoNote>, ViewStep<DemoOrder, Demo
     }
 }
 
-gate.view(steps, order, answer);                                               // one
-gate.view(steps, page.getContent(), order -> answer(order, counted));          // the rows of a list, for PageResult.of(query, page, rows)
+gate.view(steps, order, answers);                // one
+gate.view(steps, page.getContent(), answers);    // the rows of a list, for PageResult.of(query, page, rows)
 ```
 
-- The service calls `gate.view` wherever it answers with the record, also after a save. `RecordGate` does not do it by itself.
+- After a save the gate does it by itself when it is given the answers: `gate.create(steps, body, answers)`. Without them it gives the record back, for a step that saves another one.
 - It never changes the record and makes no query: the service loads what it needs once for the whole list.
 - `when` is asked here too. `saving.stored(…)` is null then.
 - **A field that is hidden comes back empty from the form.** The `before` of the same step must put the stored value back, or saving deletes it. Test that. Such an option is kept, not `.asOfToday()`: a form that was opened before the company chose otherwise would delete the value.

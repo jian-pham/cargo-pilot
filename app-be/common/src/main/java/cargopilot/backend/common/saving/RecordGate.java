@@ -14,16 +14,18 @@ import cargopilot.backend.common.saving.internal.SavingRecord;
 import cargopilot.backend.common.saving.internal.SystemSteps;
 import cargopilot.backend.common.saving.internal.TableRows;
 import cargopilot.backend.common.saving.port.AcceptedWarnings;
+import cargopilot.backend.common.saving.step.Answers;
 import cargopilot.backend.common.saving.step.RecordAction;
 import cargopilot.backend.common.saving.step.SaveSteps;
 import cargopilot.backend.common.saving.step.SystemStep;
+import cargopilot.backend.common.saving.step.ViewStep;
 import cargopilot.backend.common.saving.table.StoredRow;
 import cargopilot.backend.common.saving.table.TableChanges;
 import cargopilot.backend.common.saving.table.TableSteps;
 import cargopilot.backend.common.settings.CompanySettings;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -148,22 +150,32 @@ public class RecordGate {
         }
     }
 
-    /**
-     * What the {@link ViewStep}s of the options make of an answer, for one record. The service has loaded the record and made the answer. Reads nothing.
-     *
-     * @param <R> one type for each kind of record, that of its view steps
-     */
-    public <E extends BaseEntity, R> R view(SaveSteps<?, ?, E> steps, E record, R answer) {
-        return options.view(steps, record, answer);
+    /** As {@link #create(SaveSteps, Object)}, and answers the caller. So do the next ones: whoever answers a user takes these, and no option is forgotten. */
+    public <N, E extends BaseEntity, R> R create(SaveSteps<N, ?, E> steps, N body, Answers<E, R> answers) {
+        return view(steps, create(steps, body), answers);
     }
 
-    /**
-     * The same for each row of a list, in its order.
-     *
-     * @param answer makes one, from what was loaded once for the whole list
-     */
-    public <E extends BaseEntity, R> List<R> view(SaveSteps<?, ?, E> steps, List<E> records, Function<? super E, ? extends R> answer) {
-        return records.stream().<R>map(record -> options.view(steps, record, answer.apply(record))).toList();
+    public <C, E extends BaseEntity, R> R update(SaveSteps<?, C, E> steps, long id, int version, C body, Answers<E, R> answers) {
+        return view(steps, update(steps, id, version, body), answers);
+    }
+
+    public <N, C extends StoredRow, E extends BaseEntity, R> List<R> saveTable(TableSteps<N, C, E> steps, TableChanges<N, C> sent, Answers<E, R> answers) {
+        return view(steps, saveTable(steps, sent), answers);
+    }
+
+    public <E extends BaseEntity, R> R run(RecordAction<E> action, long id, int version, Answers<E, R> answers) {
+        return view(action.steps(), run(action, id, version), answers);
+    }
+
+    /** Answers with a stored record, which the service has loaded. What the options hide is taken out, by their {@link ViewStep}s. */
+    public <E extends BaseEntity, R> R view(SaveSteps<?, ?, E> steps, E record, Answers<E, R> answers) {
+        return view(steps, List.of(record), answers).getFirst();
+    }
+
+    /** The same for the rows of a list, in its order. */
+    public <E extends BaseEntity, R> List<R> view(SaveSteps<?, ?, E> steps, List<E> records, Answers<E, R> answers) {
+        var made = answers.all(records);
+        return IntStream.range(0, records.size()).<R>mapToObj(i -> options.view(steps, records.get(i), made.get(i))).toList();
     }
 
     private static <E extends BaseEntity> E find(SaveSteps<?, ?, E> steps, long id, int version) {

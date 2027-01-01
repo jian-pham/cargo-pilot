@@ -21,6 +21,7 @@ import cargopilot.backend.common.saving.DemoOrderSteps.Chosen;
 import cargopilot.backend.common.saving.DemoOrderSteps.Step;
 import cargopilot.backend.common.saving.DemoOrderSteps.Way;
 import cargopilot.backend.common.saving.port.AcceptedWarnings;
+import cargopilot.backend.common.saving.step.Answers;
 import cargopilot.backend.common.saving.step.OptStep;
 import cargopilot.backend.common.saving.step.RecordAction;
 import cargopilot.backend.common.saving.step.SaveSteps;
@@ -187,6 +188,11 @@ class RecordGateOptionsTest extends RunningApplication {
         assertThat(ran).contains("test.tax before FAST");
     }
 
+    private String shown(DemoOrder order) {
+        Answers<DemoOrder, String> answers = any -> "one";
+        return gate.view(steps, order, answers);
+    }
+
     /** A record can be given one for an option of today too, to try it. Its steps and what is said of the save afterwards have the same. */
     @Test
     void aChoiceOfTodayThatIsTriedCountsForItsRecordAndIsNamedAfterwards() {
@@ -196,7 +202,7 @@ class RecordGateOptionsTest extends RunningApplication {
         delete(change(order, "tried"));
         assertThat(ran).contains("test.limit check FAST", "test.limit check delete FAST").noneMatch(step -> step.endsWith("SLOW"));
         assertThat(seen).filteredOn(line -> line.startsWith("after")).hasSize(3).allMatch(line -> line.contains("name=test.limit, choice=FAST, ran=true"));
-        assertThat(gate.view(steps, order, "one")).isEqualTo("one+FAST");
+        assertThat(shown(order)).isEqualTo("one+FAST");
     }
 
     @Test
@@ -258,10 +264,11 @@ class RecordGateOptionsTest extends RunningApplication {
         var second = made();
         chosen.put("test.tax", "SLOW");
         chosen.put("test.limit", "FAST");
-        assertThat(gate.view(steps, first, "one")).isEqualTo("one+FAST+FAST");
+        assertThat(shown(first)).isEqualTo("one+FAST+FAST");
         tax.when = saving -> saving.record() == second && !saving.added();
         var found = new PageImpl<>(List.of(first, second));
-        var page = PageResult.of(new PageQuery(null, null, null), found, gate.view(steps, found.getContent(), order -> order == first ? "one" : "two"));
+        Answers<DemoOrder, String> answers = order -> order == first ? "one" : "two";
+        var page = PageResult.of(new PageQuery(null, null, null), found, gate.view(steps, found.getContent(), answers));
         assertThat(page.items()).containsExactly("one+FAST", "two+FAST+FAST");
         assertThat(page.total()).isEqualTo(2);
     }

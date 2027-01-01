@@ -13,9 +13,9 @@ import cargopilot.backend.trial.application.port.out.DemoOrderStore;
 import cargopilot.backend.trial.application.service.demo.action.CancelOrder;
 import cargopilot.backend.trial.application.service.demo.action.ConfirmOrder;
 import cargopilot.backend.trial.application.service.demo.action.IssueOrder;
-import cargopilot.backend.trial.application.service.demo.action.OrderAction;
 import cargopilot.backend.trial.application.service.demo.save.DemoOrderSave;
 import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
+import cargopilot.backend.trial.application.service.demo.util.DemoOrderAnswers;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.Sort;
@@ -52,19 +52,19 @@ class DemoOrderServiceImpl implements DemoOrderService {
     @Override
     public PageResult<DemoOrderResponse> list(PageQuery query) {
         var page = orders.search(query.like(), query.toPageable(NEWEST_FIRST));
-        return PageResult.of(query, page, answers.all(page.getContent()));
+        return PageResult.of(query, page, gate.view(steps, page.getContent(), answers));
     }
 
     @Override
     @Transactional
     public DemoOrderResponse create(DemoOrderRequest body) {
-        return answers.one(gate.create(steps, body));
+        return gate.create(steps, body, answers);
     }
 
     @Override
     @Transactional
     public DemoOrderResponse update(long id, DemoOrderRequest body) {
-        return answers.one(gate.update(steps, id, body.version(), body));
+        return gate.update(steps, id, body.version(), body, answers);
     }
 
     @Override
@@ -76,33 +76,29 @@ class DemoOrderServiceImpl implements DemoOrderService {
     @Override
     @Transactional
     public DemoOrderResponse confirm(long id, int version) {
-        return run(confirm, id, version);
+        return gate.run(confirm, id, version, answers);
     }
 
     @Override
     @Transactional
     public DemoOrderResponse issue(long id, int version) {
-        return run(issue, id, version);
+        return gate.run(issue, id, version, answers);
     }
 
     @Override
     @Transactional
     public DemoOrderResponse cancel(long id, int version) {
-        return run(cancel, id, version);
+        return gate.run(cancel, id, version, answers);
     }
 
     @Override
     @Transactional
     public List<DemoOrderResponse> save(DemoOrderChanges body) {
-        return answers.all(gate.saveTable(steps, new TableChanges<>(List.of(), body.changed())));
+        return gate.saveTable(steps, new TableChanges<>(List.of(), body.changed()), answers);
     }
 
     @Override
     public List<LogicOptionView> options(Locale locale) {
         return choices.toTry(locale);
-    }
-
-    private DemoOrderResponse run(OrderAction action, long id, int version) {
-        return answers.one(gate.run(action, id, version));
     }
 }
