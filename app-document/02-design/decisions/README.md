@@ -46,5 +46,6 @@ The file of a decision has its exact status. This table is the overview.
 | [0037](0037-ports-and-adapters.md) | The backend is built of ports and adapters | Yes | Yes |
 | [0038](0038-options-act-everywhere.md) | An option can act anywhere: on screens, before a save and after it | Yes | Yes, with a demo |
 | [0039](0039-one-readable-crud.md) | One readable class for create, update, delete and view, and steps with a condition | Yes | Yes, with the demo orders and the credit limit of the trial bill |
+| [0040](0040-options-on-screens.md) | The screens follow what the backend decides about an option | No | No |
 | [0041](0041-order-of-options.md) | The code declares the steps of options, and their order is set for a company | No | Backend only, at the request of the owner |
 | [0042](0042-logic-of-one-call.md) | A method of a service can add logic to a save | No | Backend only, at the request of the owner |
