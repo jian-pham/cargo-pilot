@@ -295,7 +295,7 @@ after    the saved record in the form, a message, after of the sheet
 3. What depends on other values is a step, one file for each option in `steps/`: `afterLoad`, `change` of a field, `beforeSubmit`. Each gets the values and gives back those that change. It calls nothing and works out no amount.
 4. Fields are `form.AppField`, tables `LineTable` with `useLineCheck`, tabs `GateTabs`, buttons that ask `GateButton`. All follow by their name. The columns of a `LineTable` follow only `hide` and `label`.
 
-A `LineTable` by itself has the columns that `lines` of the gate names, "Add line" and "Remove line". What a screen can give it more, as the three tables of freight in `bl/components/freight` do:
+A `LineTable` by itself has the columns that `lines` of the gate names, "Add line" and "Remove line". What a screen can give it more, as the three tables of freight in `bl/freight` do:
 
 | | |
 | --- | --- |

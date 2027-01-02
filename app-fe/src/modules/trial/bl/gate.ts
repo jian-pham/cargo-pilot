@@ -1,11 +1,11 @@
 import { type LineColumn } from '@/common/gate/lines';
 import { screenGate } from '@/common/gate/spec';
 import type { OpenGate } from '@/common/gate/useScreenGate';
-import { BL_OPTS } from './opts';
+import { BL_OPTS } from './options/opts';
 import { blChargesQuery } from './queries';
-import { partiesStep } from './steps/parties';
+import { partiesStep } from './options/steps/parties';
 import type { Bl, BlInput } from './types';
-import { type BlValues, inputOf, LINE_COLUMNS, valuesOf } from './values';
+import { type BlValues, inputOf, LINE_COLUMNS, valuesOf } from './form/values';
 
 /** The screen of a bill of lading. What companies do differently is in the sheet and the steps, and nowhere else. */
 export const blGate = screenGate<Bl, BlValues, BlInput>({

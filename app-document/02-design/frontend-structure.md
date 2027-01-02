@@ -36,6 +36,20 @@ src/
   A large feature is divided in the same way: `system/programs` has `buttons/` and `rules/`, each with its own `components/`.
 - A part used by two features of a module moves up to the module; one used by two modules moves to `api/` of its owner. Only what
   knows no business goes to `common`.
+- **A large feature goes by what it is about, and not by what kind of file it has**, chosen by the owner on 2027-01-03 over the ports and adapters of the backend
+  ([ADR 0037](decisions/0037-ports-and-adapters.md)): the rules are in the backend, so a domain here would be nearly empty. **Built** for `trial/bl` only; the others stay as above until they are moved.
+
+  ```text
+  bl/
+    index.ts  gate.ts  types.ts  queries.ts  hooks.ts
+    options/    opts.ts, steps/: what options do on the screen
+    list/       the list and its columns
+    form/       the form, its tabs, values.ts
+    freight/    the tab of freight: its tables, their buttons, and what fills in a line
+    demo/       only to try options and to break the gate
+  ```
+
+  What calculates or fills in stays in files without React, and a component calls the backend only through `hooks.ts`.
 - `pnpm run boundaries:check` refuses a wrong import today. It will also refuse a file in the wrong place.
 
 ## The account, in one place

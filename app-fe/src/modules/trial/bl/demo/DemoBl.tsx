@@ -1,14 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { ScreenGate } from '@/common/gate/ScreenGate';
 import type { ScreenProps } from '@/common/navigation/page';
 import { useTried } from '../../order/useTried';
-import { BlBreaks } from '../components/BlBreaks';
-import { BlFields } from '../components/BlFields';
-import { BlSwitches } from '../components/BlSwitches';
-import { breakGate, type Fault } from '../faults';
+import { BlForm } from '../form/BlForm';
 import { blGate, type OpenBl } from '../gate';
-import { type End, endOf, type Try } from '../hooks';
+import { BlBreaks } from './BlBreaks';
+import { BlSwitches } from './BlSwitches';
+import { breakGate, type Fault } from './faults';
+import { type End, endOf, type Try } from './hooks';
 
 /** Tells the demo above the form how a save ended. */
 function SaveEnd({ save: { isSuccess, isError, error, variables, submittedAt }, onTried }: Pick<OpenBl, 'save'> & { onTried: (end: End) => void }) {
@@ -17,7 +16,8 @@ function SaveEnd({ save: { isSuccess, isError, error, variables, submittedAt }, 
   return null;
 }
 
-export function BlForm(screen: ScreenProps) {
+/** The form of a bill with what is there to try it: options to switch, and ways to break its gate. */
+export function DemoBl(screen: ScreenProps) {
   const { tried } = useTried();
   // Another gate opens the screen anew. It is this tab's alone.
   const [{ fault, gate, round }, setGate] = useState({ fault: 'none' as Fault, gate: blGate, round: 0 });
@@ -28,7 +28,7 @@ export function BlForm(screen: ScreenProps) {
       <BlSwitches>
         <BlBreaks fault={fault} onBreak={(next) => setGate({ fault: next, gate: breakGate(next), round: round + 1 })} tried={last} onTried={onTried} canWrite={screen.can(blGate.write)} />
       </BlSwitches>
-      <ScreenGate key={round} of={gate} screen={screen} tried={tried}>{(open, rests) => <><SaveEnd save={open.save} onTried={onTried} /><BlFields open={open} disabled={rests} /></>}</ScreenGate>
+      <BlForm key={round} screen={screen} gate={gate} tried={tried} beside={({ save }) => <SaveEnd save={save} onTried={onTried} />} />
     </div>
   );
 }

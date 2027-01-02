@@ -2,9 +2,9 @@ import { useTranslations } from 'next-intl';
 import type { RefObject } from 'react';
 import { type Cells, type Line, textOf } from '@/common/gate/lines';
 import type { LineHandle } from '@/common/gate/LineTable';
-import type { Around } from '../../freight/fill';
-import { copiedLines, feeLines, usualLines } from '../../freight/make';
-import type { BlFee, FreightSide, FreightTable } from '../../types';
+import type { Around } from './fill';
+import { copiedLines, feeLines, usualLines } from './make';
+import type { BlFee, FreightSide, FreightTable } from '../types';
 
 export type FreightHandles = Record<FreightTable, RefObject<LineHandle | null>>;
 /** Who can be billed by "Default by TP", by the name of the box. */

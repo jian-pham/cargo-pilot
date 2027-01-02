@@ -1,6 +1,6 @@
 import { readAmount } from '@/common/form/amount';
 import { type Line, type LineColumn, linesOf, textOf } from '@/common/gate/lines';
-import type { Bl, BlInput, BlKind, BlTerm, BlText, FreightInput, FreightTable } from './types';
+import type { Bl, BlInput, BlKind, BlTerm, BlText, FreightInput, FreightTable } from '../types';
 
 /** The columns of one table of freight. Their headings are in `freight` of `demoBl`, because `term` is a box of the form too. */
 function freight(table: FreightTable): LineColumn[] {

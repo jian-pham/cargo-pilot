@@ -6,8 +6,8 @@ import type { OwnButtons } from '@/common/gate/LineTable';
 import { Button } from '@/common/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/common/ui/dropdown-menu';
 import { Separator } from '@/common/ui/separator';
-import type { Around } from '../../freight/fill';
-import type { BlFee, FreightTable } from '../../types';
+import type { Around } from './fill';
+import type { BlFee, FreightTable } from '../types';
 import { type BilledParty, type FreightHandles, useFreightActions } from './useFreightActions';
 
 type Invoicing = 'createReceivable' | 'createNote' | 'createPayable' | 'viewInvoice';

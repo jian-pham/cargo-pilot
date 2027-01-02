@@ -1,5 +1,5 @@
 import { type Changes, screenStep } from '@/common/gate/spec';
-import type { BlValues } from '../values';
+import type { BlValues } from '../../form/values';
 
 type Fill = (bl: BlValues) => Changes<BlValues>;
 const empty: Fill = (bl) => ({ shipper: bl.shipper || bl.customer, notifyParty: bl.notifyParty || bl.consignee });

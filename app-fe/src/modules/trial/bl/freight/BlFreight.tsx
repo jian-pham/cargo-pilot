@@ -9,7 +9,7 @@ import { Opt } from '@/common/logic/opts';
 import type { OpenBl } from '../gate';
 import { useBlCharges } from '../hooks';
 import type { FreightTable as TableName } from '../types';
-import { FreightTable } from './freight/FreightTable';
+import { FreightTable } from './FreightTable';
 
 const TABLES: TableName[] = ['charges', 'agentCharges', 'costs'];
 

@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/common/ui/card';
 import type { OpenBl } from '../gate';
 import { BlBooking } from './BlBooking';
 import { BlContainers } from './BlContainers';
-import { BlFreight } from './BlFreight';
+import { BlFreight } from '../freight/BlFreight';
 import { BlMarks } from './BlMarks';
 
 /** Every field that any company has, and not one word about options. */

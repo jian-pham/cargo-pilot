@@ -1,7 +1,6 @@
 import { isAmount, readAmount } from '@/common/form/amount';
 import { type Line, textOf } from '@/common/gate/lines';
 import type { FreightUnit } from '../types';
-import type { BlValues } from '../values';
 
 /** What the lines of freight take from the rest of the bill. Weight and volume are empty while nobody knows them. */
 export type BillFacts = { customer: string; consignee: string; agent: string; carrier: string; weightKg: string; volumeCbm: string; containers: Line[] };
@@ -24,7 +23,7 @@ function sum(lines: Line[], field: string): string {
 }
 
 /** Names without the spaces around them, because lines are compared with them. `summed`: weight and volume are those of the containers, because the bill has no boxes for them. */
-export const factsOf = ({ customer, consignee, agent, carrier, weightKg, volumeCbm, containers }: BlValues, summed: boolean): BillFacts => ({
+export const factsOf = ({ customer, consignee, agent, carrier, weightKg, volumeCbm, containers }: BillFacts, summed: boolean): BillFacts => ({
   customer: customer.trim(), consignee: consignee.trim(), agent: agent.trim(), carrier: carrier.trim(), containers,
   weightKg: summed ? sum(containers, 'weightKg') : weightKg, volumeCbm: summed ? sum(containers, 'volumeCbm') : volumeCbm,
 });

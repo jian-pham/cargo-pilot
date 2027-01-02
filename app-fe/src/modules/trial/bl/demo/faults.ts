@@ -1,8 +1,8 @@
 import { ApiFailure } from '@/common/api/failure';
 import type { Envelope } from '@/common/api/types';
 import type { Chosen } from '@/common/gate/spec';
-import { blGate } from './gate';
-import type { Bl } from './types';
+import { blGate } from '../gate';
+import type { Bl } from '../types';
 
 /** Ways to break the gate of a bill on purpose, to see that nothing is saved then (02-design/demo-bill-of-lading.md, "Break the gate"). */
 export const FAULTS = ['none', 'settings', 'option', 'charges', 'old'] as const;

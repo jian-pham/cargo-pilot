@@ -57,7 +57,7 @@ Asked for by the owner on 2027-01-02: to see that a screen without its settings 
 | The list of charges does not load | The same |
 | The screen has old settings | The form allows twice as many packages as the company. Save is refused with `settingsChanged`. "Load the new settings" gets those that count, and then it is saved. Delete is refused the same way |
 
-- Only the answer of a query of the gate is changed, in `bl/faults.ts`. What deals with it is the real screen and the real backend, and the gate itself knows nothing of this.
+- Only the answer of a query of the gate is changed, in `bl/demo/faults.ts`. What deals with it is the real screen and the real backend, and the gate itself knows nothing of this.
 - "Save past the screen" sends a valid bill without `Seen-Choices`, and shows the answer: `settingsMissing`.
 - Below it stands how many bills the database has, and how many before the last try. It is asked after every save of this screen, also a refused one. What the save did is told by its answer, and the number is compared with that: when it does not
   fit, somebody else may have saved or deleted, and the line says so. Without an answer, or with a 5xx, it says that the bill may have been saved. The number says nothing of a stored bill that was changed: that a refused one stays as it was is a

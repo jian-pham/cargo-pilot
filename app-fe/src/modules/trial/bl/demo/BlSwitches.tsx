@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/common/ui/collapsible';
 import { DemoSwitches } from '../../order/components/DemoSwitches';
-import { useBlOptions } from '../hooks';
+import { useBlOptions } from './hooks';
 
 /** The options to try, folded away above the page: it needs the whole width. */
 export function BlSwitches({ children }: { children: ReactNode }) {

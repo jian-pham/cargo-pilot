@@ -4,7 +4,7 @@ import cargopilot.backend.common.logic.LogicOption;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Options for a large screen, made like that of a bill of lading (ADR 0038). What they do on the screen is in the frontend, in bl/opts.ts and bl/steps. */
+/** Options for a large screen, made like that of a bill of lading (ADR 0038). What they do on the screen is in the frontend, in bl/options. */
 public final class DemoBlLogic {
     private static final String SCREEN = "ACC_OPR_DBL";
 

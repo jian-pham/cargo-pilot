@@ -11,9 +11,9 @@ import { useNavigate } from '@/common/navigation/links';
 import type { ScreenProps } from '@/common/navigation/page';
 import { freeNewRecord } from '@/common/navigation/tabs';
 import { useTried } from '../../order/useTried';
-import { useBlColumns } from '../columns';
+import { useBlColumns } from './columns';
 import { useBls } from '../hooks';
-import { BL_OPTS } from '../opts';
+import { BL_OPTS } from '../options/opts';
 import type { Bl } from '../types';
 
 /** One opens in a tab of its own (ADR 0026): it is too large to stand beside its list. */

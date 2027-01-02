@@ -8,8 +8,8 @@ import { Section } from '@/common/components/record/Section';
 import { Button } from '@/common/ui/button';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/common/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/common/ui/radio-group';
-import { type Fault, FAULTS } from '../faults';
-import { type End, type Try, useBlCount, useSavePast } from '../hooks';
+import { type Fault, FAULTS } from './faults';
+import { type End, type Try, useBlCount, useSavePast } from './hooks';
 
 type Props = { fault: Fault; onBreak: (fault: Fault) => void; /** The last one. */ tried: Try; onTried: (end: End) => void; canWrite: boolean };
 
