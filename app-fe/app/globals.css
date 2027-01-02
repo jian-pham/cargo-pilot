@@ -121,10 +121,23 @@
   position: absolute;
 }
 
+/* The thin line that runs while a table loads: of the grid itself, and of the box that stands in its place until the grid is there. */
+@utility cp-loading-bar {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent) no-repeat;
+  background-size: 40% 100%;
+  animation: cp-loading-bar 1.1s linear infinite;
+}
+.gn-root.cp-grid .gn-loading::before { @apply cp-loading-bar; }
+@keyframes cp-loading-bar {
+  from { background-position-x: -67%; }
+  to { background-position-x: 167%; }
+}
+
 /* For users who switched animations off. Asked of the page, because popups stand beside the frame. What says that something is loading goes on. */
 html:has([data-animations='off']) {
   & *, & ::before, & ::after { transition: none !important; }
-  & :not(.animate-spin, .animate-pulse, .gn-loading-spinner, .gn-cell-validating, .gn-skeleton) { animation: none !important; }
+  & :not(.animate-spin, .animate-pulse, .gn-loading-spinner, .gn-cell-validating, .gn-skeleton, .cp-loading-bar) { animation: none !important; }
 }
 
 /* Toasts come in from the right and leave there. Sonner knows only up and down, so this sets the place it moves them from and to. */
