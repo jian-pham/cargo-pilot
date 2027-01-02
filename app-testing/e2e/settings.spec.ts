@@ -22,10 +22,11 @@ test('ac3 a user arranges the columns of a list, finds them again, and goes back
   await page.keyboard.press('Escape');
   await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Email', 'Status']);
 
-  // Without a row there is no grid. The one that comes back is as the user left it.
+  // Without a row the headings stay, as the user left them.
   await page.getByTestId('search').fill('nothing has this name');
   await page.keyboard.press('Enter');
-  await expect(headings(page)).toHaveCount(0);
+  await expect(page.getByRole('gridcell')).toHaveCount(0);
+  await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Email', 'Status']);
   await page.getByTestId('search').fill('');
   await page.keyboard.press('Enter');
   await expect(headings(page)).toHaveText(['Code', 'Name', 'Partner group', 'Email', 'Status']);

@@ -1,5 +1,6 @@
 'use client';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { PageMeta } from '@/common/api/types';
@@ -55,7 +56,8 @@ export function Pager({ meta: { page, size, total }, onPage, sizes = false, hint
           )}
           <span className="text-muted-foreground">{t('total', { total })}</span>
         </div>
-        <nav aria-label={t('pages')} className="flex items-center gap-1 @max-sm:gap-0.5">
+        {/* Without a record there is no page to go to. The place stays, so what stands at the right does not move. */}
+        <nav aria-label={t('pages')} className={cn('flex items-center gap-1 @max-sm:gap-0.5', count === 0 && 'invisible')}>
           <Button variant="outline" size="icon" data-testid="action-previous" aria-label={t('previous')} disabled={page === 0} onClick={() => onPage({ page: page - 1 })}>
             <ChevronLeftIcon aria-hidden />
           </Button>

@@ -46,6 +46,9 @@
   --gn-note-border: var(--color-warning);
 }
 
+/* The words for a table without rows were painted under its body, and nobody saw them. */
+.gn-root.cp-grid .gn-overlay { z-index: 1; }
+
 /* Loading covers the whole table, headings too: gridnova places it over the rows only, with its own style on the element. */
 .gn-root.cp-grid .gn-loading {
   top: 0 !important;

@@ -7,8 +7,6 @@ import { ColumnMenu } from '@/common/settings/ColumnMenu';
 import { useColumnSettings } from '@/common/settings/hooks';
 import { useSetup } from '@/common/settings/setup';
 import { Button } from '@/common/ui/button';
-import { Card } from '@/common/ui/card';
-import { Empty, EmptyDescription } from '@/common/ui/empty';
 import { Notice } from '@/common/components/feedback/Notice';
 import { Pager } from '@/common/components/record/Pager';
 import { FailureNotice } from '@/common/components/feedback/SaveFailure';
@@ -65,8 +63,8 @@ export function CargoListGrid<T>({ columns: all, query, rowKey, empty, actions, 
   const lines = resting ?? present;
   useEndOfPress(resting !== null, setResting);
 
-  // One whose cells are edited stays also without a row, so that a new one appears in it.
-  const drawsGrid = setup !== null || (!data || table !== undefined || present.length !== 0) && (data !== undefined || error == null);
+  // Also without a row: the headings stay, and the words that say so stand where the rows would.
+  const drawsGrid = setup !== null || data !== undefined || error == null;
   const { gridColumns, startWith } = useGridColumns({
     columns, arrangement: settings?.columns, ready, drawsGrid, moves: onMove !== undefined, canEdit: table !== undefined, editorOf: cells.editorOf,
   });
@@ -98,9 +96,9 @@ export function CargoListGrid<T>({ columns: all, query, rowKey, empty, actions, 
     } };
 
   const hiddenColumns = new Set(settings?.columns.filter(({ hidden }) => hidden).map(({ name }) => name));
-  const paged = !setup && onPage && data?.meta && data.meta.total > 0 ? data.meta : null;
+  const paged = !setup && onPage && data?.meta ? data.meta : null;
   // Nothing on a row shows what a right click does, and the owner wants no button there.
-  const hint = !setup && actions && <p className="text-xs text-muted-foreground @max-lg:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
+  const hint = !setup && actions && rows.length > 0 && <p className="text-xs text-muted-foreground @max-lg:hidden">{t(table ? 'tableHint' : 'menuHint')}</p>;
   return (
     <>
       {/* What is shown stays: the rows from before, or the columns that are being set up. Without either there is only the failure. */}
@@ -110,10 +108,9 @@ export function CargoListGrid<T>({ columns: all, query, rowKey, empty, actions, 
       {failed && <Notice tone="error">{t(failed === 'load' ? 'columnsNotLoaded' : 'columnsNotSaved')}</Notice>}
       {table && <TableNotices table={table} headers={new Map(columns.map((column) => [fieldOf(column), column.header]))}
         marked={new Set(columns.filter(({ key }) => !hiddenColumns.has(key)).map(fieldOf))} onReload={() => { table.dropStale(); void refetch(); }} />}
-      {data && !drawsGrid && <Card className="py-0"><Empty><EmptyDescription>{empty}</EmptyDescription></Empty></Card>}
       {drawsGrid && (
         <ListCells shared={shared}><div ref={box} data-list data-table={table ? true : undefined} {...(table && cells.watch)} onPointerDownCapture={() => setResting(lines)} onKeyDownCapture={(e) => { if (table) cells.watch.onKeyDownCapture(e); if (!e.defaultPrevented) flipWithKey(e); }}>
-          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={table ? height.full : height.fitting(lines.map(keyOf))} empty={(table || setup) ? empty : undefined}
+          <CargoDataGrid<Line<T>> ref={hold} columns={gridColumns} rowData={lines} getRowId={getRowId} loading={loading} height={table ? height.full : height.fitting(lines.map(keyOf))} empty={empty}
               rowHeight={ROW} headerHeight={ROW} rowSelection="none" headerMenu={false} defaultColumn={arrangeable && !open ? FIXED : FREE}
               validationMode={table ? 'highlight' : undefined} fillHandle={fillHandle} onCellValuesChanged={table ? cells.onCellValuesChanged : undefined}
               onEditStart={table && (() => table.setTyping(true))} onEditStop={table && (() => table.setTyping(false))}
