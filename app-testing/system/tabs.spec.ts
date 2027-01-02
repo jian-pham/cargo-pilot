@@ -31,6 +31,16 @@ test('each page opens in a tab that keeps its search and its text, also over a r
   await expect(page).toHaveURL('/system/en/tenants');
 });
 
+test('every tab has one width, and its title is shown under the mouse', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await page.getByTestId('menu-starting-roles').click();
+  await tabShown(page, 'starting-roles');
+  const widths = await page.getByRole('tab').evaluateAll((tabs) => tabs.map((one) => one.parentElement!.getBoundingClientRect().width));
+  expect(widths).toEqual([192, 192]);
+  await page.getByTestId('tab-customers').hover();
+  await expect(page.locator('[data-slot=tooltip-content]')).toHaveText('Customers');
+});
+
 test('a refresh drops a search that is not drawn yet', async ({ page }) => {
   await open(page, '/system/en/customers');
   await expect(shown(page).getByRole('gridcell').first()).toBeVisible();

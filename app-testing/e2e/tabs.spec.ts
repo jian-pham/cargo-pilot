@@ -20,6 +20,31 @@ test.beforeEach(async ({ page }) => {
   await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new', 'ADM_ORG_ROL_new?i=2']);
 });
 
+test('every tab has one width, and a long title is cut and shown whole under the mouse', async ({ page }) => {
+  const long = 'Roles of every office and of every department of the company';
+  await page.route('**/api/context', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const program of body.data.programs) if (program.code === 'ADM_ORG_ROL') program.name = long;
+    await route.fulfill({ response, json: body });
+  });
+  const tab = page.getByTestId('tab-ADM_ORG_ROL');
+  await choose(page, 'ADM_ORG_ROL', 'refresh');
+  await expect(tab).toHaveText(long);
+  const widths = await page.getByRole('tab').evaluateAll((tabs) => tabs.map((one) => one.parentElement!.getBoundingClientRect().width));
+  expect(new Set(widths)).toEqual(new Set([192]));
+  expect(await tab.evaluate((one) => one.scrollWidth > one.clientWidth && getComputedStyle(one).textOverflow)).toBe('ellipsis');
+  const tip = page.locator('[data-slot=tooltip-content]');
+  await expect(tip).toHaveCount(0);
+  await tab.hover();
+  await expect(tip).toHaveText(long);
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  // The menu of the tab takes its place.
+  await tab.click({ button: 'right' });
+  await expect(page.getByTestId('action-close')).toBeVisible();
+  await expect(tip).toHaveCount(0);
+});
+
 test('tabs are closed to the left, to the right, and all together', async ({ page }) => {
   await choose(page, 'ADM_ORG_ROL', 'close-left');
   await expect.poll(() => names(page)).toEqual(['ADM_ORG_ROL', 'ADM_ORG_ROL_new', 'ADM_ORG_ROL_new?i=2']);
