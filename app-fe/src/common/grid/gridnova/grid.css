@@ -71,6 +71,11 @@
 .gn-root.cp-grid :is(.gn-editor-combo, .gn-editor-date) { overflow: clip; }
 
 /* A table that is saved as a whole: the rows that wait, and the cells that the backend refused (ADR 0030). */
+/* gridnova marks a changed row too, but compares how it is kept and not its values, so a row that is as it was again would stay marked. Only `data-draft` says what waits. */
+[data-table] .gn-root.cp-grid .gn-row-changed {
+  background-color: transparent;
+  box-shadow: none;
+}
 .gn-root.cp-grid [role='row']:has([data-draft='added']) {
   background-color: var(--gn-added-bg);
   box-shadow: inset 3px 0 0 var(--gn-added);

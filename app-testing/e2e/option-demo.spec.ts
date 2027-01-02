@@ -227,6 +227,32 @@ test('a line of an order keeps its id in the form with a table and in the list',
   expect(inTable).toEqual(changed);
 });
 
+test('a row of a table that gets its old value back waits no longer, and looks so', async ({ page }) => {
+  await start(page, 'acme', 'ACC_OPR_DFM');
+  const number = uniqueNumber();
+  await fill(page, { number, customer: number, 'lines[0].description': 'Freight', 'lines[0].amount': '10' });
+  await save(page);
+  await confirmSave(page);
+  await expect(shown(page).getByText(`Demo order ${number}`)).toBeVisible();
+  await openScreen(page, 'ACC_OPR_DGR', 'ACC');
+  const row = shown(page).getByRole('row').filter({ hasText: number });
+  const saveTable = shown(page).getByTestId('action-table-save');
+  const type = async (text: string) => {
+    await row.locator('[role=gridcell][data-col-id="customer"]').dblclick();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  };
+  await type(`${number}3`);
+  await expect(saveTable).toHaveText('Save (1)');
+  await expect(row).not.toHaveCSS('box-shadow', 'none');
+  await type(number);
+  await expect(saveTable).toHaveText('Save');
+  await expect(saveTable).toBeDisabled();
+  await expect(row).toHaveCSS('box-shadow', 'none');
+  await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
 test('option-demo AC-6, AC-7, AC-8 a table: columns follow the options, cells the choices of their order', async ({ page }) => {
   await start(page, 'acme', 'ACC_OPR_DFM');
   const [city, port] = [uniqueNumber(), uniqueNumber()];
