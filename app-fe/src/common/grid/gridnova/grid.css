@@ -56,6 +56,10 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
 }
 
+/* The box inside these editors is a pixel too tall. The browser moved it by that pixel when it got the keyboard, which gridnova takes for a scroll of the page, and then it closes the
+   list or the calendar that it has just opened. */
+.gn-root.cp-grid :is(.gn-editor-combo, .gn-editor-date) { overflow: clip; }
+
 /* A table that is saved as a whole: the rows that wait, and the cells that the backend refused (ADR 0030). */
 .gn-root.cp-grid [role='row']:has([data-draft='added']) {
   background-color: var(--gn-added-bg);

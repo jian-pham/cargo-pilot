@@ -6,13 +6,14 @@ import 'gridnova/style.css';
 import './grid.css';
 import { dialogEditor } from './dialogEditor';
 import { namesEditor } from './namesEditor';
-import { suggestEditor } from './suggestEditor';
+import { codeEditor, suggestEditor } from './suggestEditor';
 import { treeEditor } from './treeEditor';
 
 const PLUGINS: GridPlugin<never>[] = [{ name: 'cargo-editors', init: (grid) => {
   grid.registerEditor('treeselect', treeEditor as unknown as EditorFactory<never>);
   grid.registerEditor('names', namesEditor as unknown as EditorFactory<never>);
   grid.registerEditor('suggest', suggestEditor as unknown as EditorFactory<never>);
+  grid.registerEditor('code', codeEditor as unknown as EditorFactory<never>);
   grid.registerEditor('dialog', dialogEditor as unknown as EditorFactory<never>);
 } }];
 
