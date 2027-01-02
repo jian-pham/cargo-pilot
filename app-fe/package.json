@@ -43,6 +43,7 @@
     "@storybook/addon-docs": "^11.1.0",
     "@storybook/nextjs-vite": "^11.1.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-query-devtools": "~5.108.11",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

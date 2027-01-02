@@ -1,5 +1,6 @@
 'use client';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { type ReactNode, useState } from 'react';
 import { ApiFailure } from './failure';
 
@@ -25,5 +26,11 @@ export function Providers({ children }: { children: ReactNode }) {
     });
     return made;
   });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      {children}
+      {/* Shows what is cached and removes it. Nothing of it is in a production build. */}
+      <ReactQueryDevtools buttonPosition="bottom-right" />
+    </QueryClientProvider>
+  );
 }
