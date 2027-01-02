@@ -46,6 +46,27 @@
   --gn-note-border: var(--color-warning);
 }
 
+/* Loading covers the whole table, headings too: gridnova places it over the rows only, with its own style on the element. */
+.gn-root.cp-grid .gn-loading {
+  top: 0 !important;
+  height: 100% !important;
+}
+/* And a thin line that runs right below the headings. */
+.gn-root.cp-grid .gn-loading::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: var(--gn-header-total);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gn-accent), transparent) no-repeat;
+  background-size: 40% 100%;
+  animation: cp-grid-loading 1.1s linear infinite;
+}
+@keyframes cp-grid-loading {
+  from { background-position-x: -67%; }
+  to { background-position-x: 167%; }
+}
+
 /* The headings go on over the scrollbar to the edge, so the last one ends without a line. The rows keep theirs, beside the scrollbar. */
 .gn-root.cp-grid:not(.gn-has-right) .gn-header .gn-pane-center .gn-header-leaf:last-child,
 .gn-root.cp-grid .gn-header .gn-pane-right .gn-header-leaf:last-child { border-right-color: transparent; }
