@@ -72,7 +72,7 @@ function Part({ last, children }: { last?: ReactNode; children: ReactNode }) {
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   return (
     <>
-      <div className="@container grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5"><PanelFooter value={footer}>{children}</PanelFooter></div>
+      <div className="@container grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5 has-[>[data-loading]:only-child]:content-stretch"><PanelFooter value={footer}>{children}</PanelFooter></div>
       <footer data-testid="panel-buttons" className="
         flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-5 py-3
         not-has-[button]:hidden
