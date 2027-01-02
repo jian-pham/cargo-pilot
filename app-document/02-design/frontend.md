@@ -294,6 +294,20 @@ after    the saved record in the form, a message, after of the sheet
 3. What depends on other values is a step, one file for each option in `steps/`: `afterLoad`, `change` of a field, `beforeSubmit`. Each gets the values and gives back those that change. It calls nothing and works out no amount.
 4. Fields are `form.AppField`, tables `LineTable` with `useLineCheck`, tabs `GateTabs`, buttons that ask `GateButton`. All follow by their name. The columns of a `LineTable` follow only `hide` and `label`.
 
+A `LineTable` by itself has the columns that `lines` of the gate names, "Add line" and "Remove line". What a screen can give it more, as the three tables of freight in `bl/components/freight` do:
+
+| | |
+| --- | --- |
+| `choices` | What a column offers: of a `choice` it must be one of them, for a `text` they are suggestions. Keep the same object, and give it to `useLineCheck` too |
+| `start` | What a new line has, by the lines above it |
+| `fillIn` | What else changes in a line when cells of it are typed, pasted or filled. It is written in the same step, so one undo takes back all of it, and it is not asked on undo and redo |
+| `worked: true` of a column | The backend works it out. It is only read, and empty from the moment when its line changes until the next save |
+| `dependsOn` of a column | The cells that it can be wrong because of. What the backend refused there is taken back when one of them changes |
+| `buttons`, `ticks`, `handle` | Buttons of the screen beside Add and Remove, lines that can be ticked, and how a button reads and adds lines, also of another table |
+| `inSight` | A fixed number of lines in sight. Without it the table grows with its lines |
+
+Keep what these work out in functions without React, as in `bl/freight`. The lines that make room for a paste are a step of undo of their own.
+
 Settings that change while a form is open are not taken over by themselves. The save tells by which ones the form was drawn and is refused when others count by now; "Load the new settings" draws it again with what was typed.
 
 ## Data grid

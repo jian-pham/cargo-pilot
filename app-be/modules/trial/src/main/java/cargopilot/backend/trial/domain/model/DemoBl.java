@@ -13,6 +13,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -59,13 +61,16 @@ public class DemoBl extends BaseEntity implements KeepsChoices {
     @JdbcTypeCode(SqlTypes.JSON)
     private List<DemoBlContainer> containers;
     @JdbcTypeCode(SqlTypes.JSON)
-    private List<DemoBlCharge> charges;
+    private List<DemoBlFreight> charges;
     @JdbcTypeCode(SqlTypes.JSON)
-    private List<DemoBlCost> costs;
+    private List<DemoBlFreight> agentCharges;
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<DemoBlFreight> costs;
 
     // Worked out at each save, in the currency of the company.
     private BigDecimal receivable;
     private BigDecimal tax;
+    private BigDecimal agentBalance;
     private BigDecimal payable;
     private BigDecimal profit;
 
@@ -76,12 +81,40 @@ public class DemoBl extends BaseEntity implements KeepsChoices {
         this.choices = Map.copyOf(choices);
     }
 
-    /** What the customer is charged and what is owed, both before tax. Tax is no profit. */
+    public List<DemoBlFreight> freight(DemoBlTable table) {
+        return switch (table) {
+            case CHARGES -> charges;
+            case AGENT_CHARGES -> agentCharges;
+            case COSTS -> costs;
+        };
+    }
+
+    /** Puts another line in the place of each one, in all three tables. */
+    public void changeFreight(UnaryOperator<DemoBlFreight> change) {
+        charges = charges.stream().map(change).toList();
+        agentCharges = agentCharges.stream().map(change).toList();
+        costs = costs.stream().map(change).toList();
+    }
+
+    /** A side is only in Debit/Credit, and a tax only on what the customer is charged. */
+    public void tidyFreight() {
+        charges = charges.stream().map(line -> line.in(DemoBlTable.CHARGES)).toList();
+        agentCharges = agentCharges.stream().map(line -> line.in(DemoBlTable.AGENT_CHARGES)).toList();
+        costs = costs.stream().map(line -> line.in(DemoBlTable.COSTS)).toList();
+    }
+
+    /** False while a line has no amount, because its currency or exchange rate is missing or wrong. */
+    public boolean canAddUp() {
+        return Stream.of(charges, agentCharges, costs).flatMap(List::stream).allMatch(line -> line.localAmount() != null);
+    }
+
+    /** What the customer is charged, what the agent owes and what is owed, all before tax. Tax is no profit. Only for one that {@link #canAddUp}. */
     public void addUp(BigDecimal tax) {
         this.tax = tax;
-        receivable = Amounts.sum(charges, DemoBlCharge::amount);
-        payable = Amounts.sum(costs, DemoBlCost::amount);
-        profit = receivable.subtract(payable);
+        receivable = Amounts.sum(charges, DemoBlFreight::localAmount);
+        agentBalance = Amounts.sum(agentCharges, DemoBlFreight::balance);
+        payable = Amounts.sum(costs, DemoBlFreight::localAmount);
+        profit = receivable.add(agentBalance).subtract(payable);
     }
 
     @Override
@@ -332,19 +365,27 @@ public class DemoBl extends BaseEntity implements KeepsChoices {
         this.containers = containers;
     }
 
-    public List<DemoBlCharge> getCharges() {
+    public List<DemoBlFreight> getCharges() {
         return charges;
     }
 
-    public void setCharges(List<DemoBlCharge> charges) {
+    public void setCharges(List<DemoBlFreight> charges) {
         this.charges = charges;
     }
 
-    public List<DemoBlCost> getCosts() {
+    public List<DemoBlFreight> getAgentCharges() {
+        return agentCharges;
+    }
+
+    public void setAgentCharges(List<DemoBlFreight> agentCharges) {
+        this.agentCharges = agentCharges;
+    }
+
+    public List<DemoBlFreight> getCosts() {
         return costs;
     }
 
-    public void setCosts(List<DemoBlCost> costs) {
+    public void setCosts(List<DemoBlFreight> costs) {
         this.costs = costs;
     }
 
@@ -354,6 +395,10 @@ public class DemoBl extends BaseEntity implements KeepsChoices {
 
     public BigDecimal getTax() {
         return tax;
+    }
+
+    public BigDecimal getAgentBalance() {
+        return agentBalance;
     }
 
     public BigDecimal getPayable() {

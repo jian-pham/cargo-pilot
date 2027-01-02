@@ -4,16 +4,21 @@ import cargopilot.backend.common.logic.LogicOptionView;
 import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.paging.PageResult;
 import cargopilot.backend.common.saving.RecordGate;
+import cargopilot.backend.trial.application.dto.DemoBlChargeChoice;
 import cargopilot.backend.trial.application.dto.DemoBlRequest;
 import cargopilot.backend.trial.application.dto.DemoBlResponse;
+import cargopilot.backend.trial.application.mapper.DemoBlMapper;
 import cargopilot.backend.trial.application.port.in.DemoBlService;
 import cargopilot.backend.trial.application.port.out.DemoBlStore;
 import cargopilot.backend.trial.application.service.bl.save.DemoBlSave;
 import cargopilot.backend.trial.application.service.bl.util.DemoBlAnswers;
 import cargopilot.backend.trial.application.service.demo.util.DemoChoices;
+import cargopilot.backend.trial.domain.model.DemoBlChargeCode;
 import cargopilot.backend.trial.domain.model.DemoBlLogic;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,13 +33,17 @@ class DemoBlServiceImpl implements DemoBlService {
     private final DemoChoices choices;
     private final RecordGate gate;
     private final DemoBlSave steps;
+    private final DemoBlMapper mapper;
+    private final MessageSource texts;
 
-    DemoBlServiceImpl(DemoBlStore bls, DemoBlAnswers answers, DemoChoices choices, RecordGate gate, DemoBlSave steps) {
+    DemoBlServiceImpl(DemoBlStore bls, DemoBlAnswers answers, DemoChoices choices, RecordGate gate, DemoBlSave steps, DemoBlMapper mapper, MessageSource texts) {
         this.bls = bls;
         this.answers = answers;
         this.choices = choices;
         this.gate = gate;
         this.steps = steps;
+        this.mapper = mapper;
+        this.texts = texts;
     }
 
     @Override
@@ -69,5 +78,10 @@ class DemoBlServiceImpl implements DemoBlService {
     @Override
     public List<LogicOptionView> options(Locale locale) {
         return choices.toTry(DemoBlLogic.ALL, locale);
+    }
+
+    @Override
+    public List<DemoBlChargeChoice> charges(Locale locale) {
+        return Stream.of(DemoBlChargeCode.values()).map(charge -> mapper.toChoice(charge, texts.getMessage("charge.bl." + charge, null, locale))).toList();
     }
 }

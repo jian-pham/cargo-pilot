@@ -5,6 +5,8 @@
   "hasErrors": "Có chỗ cần sửa ở đây",
   "addLine": "Thêm dòng",
   "removeLine": "Xóa dòng",
+  "add": "Thêm",
+  "remove": "Xóa",
   "noLines": "Chưa có dòng nào.",
   "tooMany": "Tối đa {most} dòng.",
   "wrongCell": "Dòng {line}, {field}: {message}"

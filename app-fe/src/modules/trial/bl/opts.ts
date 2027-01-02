@@ -11,6 +11,8 @@ export const BL_OPTS: OptSheet = {
   'bl.totals': { TYPED: { hide: ['cargoSums'] }, CONTAINERS: { hide: ['form.packages', 'form.weightKg', 'form.volumeCbm'] } },
   'bl.most-packages': { '*': { most: ['packages'] } },
   'bl.tax': { NONE: { hide: ['vatPercent', 'tax'] } },
+  'bl.currencies': { OWN: { hide: ['currency', 'exchangeRate', 'exchangeDay', 'localAmount'] } },
+  'bl.fees': { NONE: { hide: ['button.portFee', 'button.truckFee'] }, PORT: { hide: ['button.truckFee'] } },
   'bl.kind': { NO_ORIGINAL: { offer: { kind: ['SURRENDERED', 'SEAWAY'] }, start: { kind: 'SEAWAY' } } },
   'bl.delete': { WARNED: { question: { delete: 'demoBl.deleteWarning' } }, NEVER: { hide: ['button.delete'] } },
   'bl.next': { NEW: { after: 'new' }, LIST: { after: 'list' } },

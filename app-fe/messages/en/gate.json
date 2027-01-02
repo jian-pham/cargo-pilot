@@ -5,6 +5,8 @@
   "hasErrors": "Something here must be corrected",
   "addLine": "Add line",
   "removeLine": "Remove line",
+  "add": "Add",
+  "remove": "Remove",
   "noLines": "No lines yet.",
   "tooMany": "At most {most} lines.",
   "wrongCell": "Line {line}, {field}: {message}"

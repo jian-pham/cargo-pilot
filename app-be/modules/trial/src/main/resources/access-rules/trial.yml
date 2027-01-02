@@ -21,6 +21,7 @@ rules:
   # A large screen, made like that of a bill of lading.
   - { method: GET, path: "/api/demo-bls", access: ["demo-bl:read"], program: ACC_OPR_DBL }
   - { method: GET, path: "/api/demo-bls/options", access: ["demo-bl:read"], program: ACC_OPR_DBL }
+  - { method: GET, path: "/api/demo-bls/charges", access: ["demo-bl:read"], program: ACC_OPR_DBL }
   - { method: GET, path: "/api/demo-bls/{id}", access: ["demo-bl:read"], program: ACC_OPR_DBL }
   - { method: POST, path: "/api/demo-bls", access: ["demo-bl:write"], program: ACC_OPR_DBL }
   - { method: PUT, path: "/api/demo-bls/{id}", access: ["demo-bl:write"], program: ACC_OPR_DBL }

@@ -54,14 +54,21 @@ export const withOpts = <P extends { label: string }>(Input: ComponentType<P>) =
   );
 };
 
-/** The columns that are left, with their names. `nameOf` must stay the same function. */
-export function useOptColumns<C extends { header?: unknown }>(columns: C[], nameOf: (column: C) => string | undefined): C[] {
+/** The columns that are left, with their names. A heading over several goes with the last of them. `nameOf` must stay the same function. */
+export function useOptColumns<C extends { header?: unknown; children?: C[] }>(columns: C[], nameOf: (column: C) => string | undefined): C[] {
   const t = useTranslations();
   const opts = useOpts();
-  return useMemo(() => (opts === NO_OPTS ? columns : columns.flatMap((column) => {
-    const name = nameOf(column);
-    if (name === undefined) return [column];
-    const label = opts.label(name, 'grid');
-    return opts.shows(name, 'grid') ? [label ? { ...column, header: t(label) } : column] : [];
-  })), [columns, nameOf, opts, t]);
+  return useMemo(() => {
+    const left = (all: C[]): C[] => all.flatMap((column) => {
+      if (column.children) {
+        const children = left(column.children);
+        return children.length ? [{ ...column, children }] : [];
+      }
+      const name = nameOf(column);
+      if (name === undefined) return [column];
+      const label = opts.label(name, 'grid');
+      return opts.shows(name, 'grid') ? [label ? { ...column, header: t(label) } : column] : [];
+    });
+    return opts === NO_OPTS ? columns : left(columns);
+  }, [columns, nameOf, opts, t]);
 }

@@ -65,7 +65,10 @@ function Retry({ onRetry }: Pick<FailureProps, 'onRetry'>) {
       setBusy(false);
     }
   };
-  return <Button data-testid="action-retry" disabled={busy} onClick={() => void run()}>{t(busy ? 'loading' : 'retry')}</Button>;
+  // No native button: inside a form that one rests with the fields, and who may only read could not ask again.
+  return <Button nativeButton={false} render={<div />} data-testid="action-retry" disabled={busy} className="
+    aria-disabled:pointer-events-none aria-disabled:opacity-50
+  " onClick={() => void run()}>{t(busy ? 'loading' : 'retry')}</Button>;
 }
 
 /**

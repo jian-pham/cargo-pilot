@@ -200,7 +200,7 @@ class SaveCount implements SystemStep {
 }
 ```
 
-- `check` may refuse with `wrong` or ask with `warn`. `id()` is still null there for a new record.
+- `check` may refuse with `wrong` or ask with `warn`. The question shows only the text, without the field, so a text about a line names the line. `id()` is still null there for a new record.
 - It gets no way to the record, cannot use `RecordGate`, and must be quick. What the catalog saves for `/system` does not come here.
 - `SaveLog` is the first one: one line for each saved record after the commit, in the logger `cargopilot.save`. It holds no value of the record, and an option that is a number is named without its number. An option whose `when` was false is `skipped`:
 

@@ -12,7 +12,7 @@ export const blGate = screenGate<Bl, BlValues, BlInput>({
   sheet: BL_OPTS, steps: [partiesStep],
   titleOf: ({ number }) => number ?? '', valuesOf, inputOf,
   lines: LINE_COLUMNS satisfies Record<string, LineColumn[]>,
-  parts: [{ key: 'booking' }, { key: 'containers', fields: ['containers'] }, { key: 'marks', fields: ['marks', 'goods'] }, { key: 'freight', fields: ['charges', 'costs'] }],
+  parts: [{ key: 'booking' }, { key: 'containers', fields: ['containers'] }, { key: 'marks', fields: ['marks', 'goods'] }, { key: 'freight', fields: ['charges', 'agentCharges', 'costs'] }],
   above: ['number', 'masterNumber', 'bookingNumber', 'salesPerson'],
 });
 /** An open one, for the parts of its page. */

@@ -5,6 +5,7 @@ import cargopilot.backend.common.paging.PageQuery;
 import cargopilot.backend.common.repeat.Once;
 import cargopilot.backend.common.web.Envelope;
 import cargopilot.backend.common.web.RequestContext;
+import cargopilot.backend.trial.application.dto.DemoBlChargeChoice;
 import cargopilot.backend.trial.application.dto.DemoBlRequest;
 import cargopilot.backend.trial.application.dto.DemoBlResponse;
 import cargopilot.backend.trial.application.port.in.DemoBlService;
@@ -40,6 +41,11 @@ class DemoBlController {
     @GetMapping("/options")
     public Envelope<List<LogicOptionView>> options(RequestContext caller) {
         return Envelope.of(bls.options(caller.locale()));
+    }
+
+    @GetMapping("/charges")
+    public Envelope<List<DemoBlChargeChoice>> charges(RequestContext caller) {
+        return Envelope.of(bls.charges(caller.locale()));
     }
 
     @GetMapping("/{id}")

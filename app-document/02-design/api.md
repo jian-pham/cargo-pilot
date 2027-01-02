@@ -57,8 +57,9 @@ or names another access than the `access-rules` files.
 | POST | `/api/demo-orders/{id}/cancel` | `demo-form:cancel-order`, `demo-lines:cancel-order` | `?version=0`, no body | 200 `DemoOrder`, CANCELLED, from any other state. It stays, and nothing can be done with it | The same |
 | GET | `/api/demo-bls` | `demo-bl:read` | `?q=&page=0&size=50` | 200, one page of `DemoBl`, the newest first. [Only to try options on a large screen](demo-bill-of-lading.md) | |
 | GET | `/api/demo-bls/options` | `demo-bl:read` | | 200 `[LogicOption]`, those of this screen | |
+| GET | `/api/demo-bls/charges` | `demo-bl:read` | | 200 `[{code, name, containerUnit, looseUnit, sellRate, agentRate, buyRate, vatPercent, tables, usual, fee}]`, [what can be charged](demo-bill-of-lading.md#charges), with the name in the language of the caller and rates as text | |
 | GET | `/api/demo-bls/{id}` | `demo-bl:read` | | 200 `DemoBl` | 404 `notFound` |
-| POST | `/api/demo-bls` | `demo-bl:write` | `{number, customer, …, containers, charges, costs, tried, version}`, amounts, weights and volumes as text. `tried` takes the place of what the company chose | 201 `DemoBl` | 400 `validation`, 409 `warningsToAccept`, `settingsChanged` |
+| POST | `/api/demo-bls` | `demo-bl:write` | `{number, customer, …, containers, charges, agentCharges, costs, tried, version}`, rates, weights and volumes as text. [The lines of the three tables](demo-bill-of-lading.md#freight) are alike and sent without amounts, which the answer has. `tried` takes the place of what the company chose | 201 `DemoBl` | 400 `validation`, 409 `warningsToAccept`, `settingsChanged` |
 | PUT | `/api/demo-bls/{id}` | `demo-bl:write` | As a new one | 200 `DemoBl`, saved with the choices it was made with | The same, 404 `notFound`, 409 `staleVersion` |
 | DELETE | `/api/demo-bls/{id}` | `demo-bl:write` | `?version=0` | 204 | 404 `notFound`, 409 `staleVersion` |
 | DELETE | `/api/demo-orders/{id}` | `demo-form:write`, `demo-lines:write` | `?version=0` | 204, its tasks go too | 400 `validation`, also when it is issued or cancelled, 404 `notFound`, 409 `staleVersion` |
