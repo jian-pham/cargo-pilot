@@ -10,6 +10,7 @@ import { MAX_TABS, moveTab, type Tab } from '@/common/navigation/tabs';
 import { LeaveQuestion } from './LeaveQuestion';
 import { Renewal } from './Renewal';
 import type { TabSite } from './site';
+import { TabBody } from './TabBody';
 import { TabBoundary } from './TabBoundary';
 import { TabPanel } from './TabPanel';
 import { TabStrip } from './TabStrip';
@@ -56,7 +57,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
       {panels.map((tab) => (
         <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>
           {old?.key === tab.key && <div className="mb-4"><FailureNotice error={old.error} before={failures('notRefreshed')} /></div>}
-          {isRenewing(tab) ? <Loading /> : <TabBoundary path={tab.path} onCrash={() => noteCrash(tab.key)} onAgain={() => openAgain(tab.key)}>{site.draw(tab)}</TabBoundary>}
+          {isRenewing(tab) ? <Loading /> : <TabBoundary path={tab.path} onCrash={() => noteCrash(tab.key)} onAgain={() => openAgain(tab.key)}><TabBody tab={tab} draw={site.draw} /></TabBoundary>}
           <LeaveQuestion asking={asking.find(({ host }) => host === tab.key)} onCancel={() => forget(tab.key)} onConfirm={agree} />
         </TabPanel>
       ))}

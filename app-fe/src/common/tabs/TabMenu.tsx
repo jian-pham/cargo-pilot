@@ -1,18 +1,22 @@
 'use client';
 import { ArrowLeftToLineIcon, ArrowRightToLineIcon, CopyPlusIcon, CopyXIcon, RefreshCwIcon, SquareXIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Tab } from '@/common/navigation/tabs';
+import { type Tab, useTabs } from '@/common/navigation/tabs';
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '@/common/ui/context-menu';
 
-type Props = { tab: Tab; all: Tab[]; onCopy: () => void; onAct: (action: 'close' | 'refresh', tabs: Tab[]) => void };
+type Props = { tab: Tab; onCopy: () => void; onAct: (action: 'close' | 'refresh', tabs: Tab[]) => void };
 
-/** What the right button on a tab offers. `all` are the open ones, in their order. */
-export function TabMenu({ tab, all, onCopy, onAct }: Props) {
+/** What the right button on a tab offers. */
+export const TabMenu = (props: Props) => <ContextMenuContent className="w-56"><Entries {...props} /></ContextMenuContent>;
+
+/** Drawn only while the menu is open, so a closed one does not follow the list of tabs. */
+function Entries({ tab, onCopy, onAct }: Props) {
   const t = useTranslations('tabs');
-  const index = all.indexOf(tab);
-  const others = all.filter((other) => other !== tab);
+  const all = useTabs(({ tabs }) => tabs);
+  const index = all.findIndex(({ key }) => key === tab.key);
+  const others = all.filter(({ key }) => key !== tab.key);
   return (
-    <ContextMenuContent className="w-56">
+    <>
       <ContextMenuItem data-testid="action-refresh" onClick={() => onAct('refresh', [tab])}><RefreshCwIcon aria-hidden />{t('refresh')}</ContextMenuItem>
       <ContextMenuItem data-testid="action-duplicate" onClick={onCopy}><CopyPlusIcon aria-hidden />{t('duplicate')}</ContextMenuItem>
       <ContextMenuSeparator />
@@ -25,6 +29,6 @@ export function TabMenu({ tab, all, onCopy, onAct }: Props) {
         <ArrowRightToLineIcon aria-hidden />{t('closeRight')}
       </ContextMenuItem>
       <ContextMenuItem data-testid="action-close-all" onClick={() => onAct('close', all)}><SquareXIcon aria-hidden />{t('closeAll')}</ContextMenuItem>
-    </ContextMenuContent>
+    </>
   );
 }

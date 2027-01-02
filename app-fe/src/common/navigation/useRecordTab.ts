@@ -16,9 +16,9 @@ export function useRecordTab(program: string, tabKey: string, title: string) {
     const { tabs, set } = useTabs.getState();
     set(tabs.map((tab) => (tab.key === tabKey ? { ...tab, ...next } : tab)));
   };
-  useEffect(() => {
-    if (useTabs.getState().tabs.some((tab) => tab.key === tabKey && tab.title !== title)) change({ title });
-  });
+  // Followed in the list itself: after a page load the tab gets into it only after this screen was drawn.
+  const isBehind = useTabs(({ tabs }) => tabs.some((tab) => tab.key === tabKey && tab.title !== title));
+  useEffect(() => { if (isBehind) change({ title }); });
   return (id: number, newTitle: string) => {
     if (!isShown()) return;
     const path = tabName(program, id);

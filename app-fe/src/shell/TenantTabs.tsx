@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback } from 'react';
 import { api } from '@/common/api/client';
 import { parseTab } from '@/common/navigation/address';
+import type { Tab } from '@/common/navigation/tabs';
 import { CanSetUpProvider } from '@/common/settings/setup';
 import { TabHost, type TabSite } from '@/common/tabs/TabHost';
 import { contextQuery } from '@/modules/platform/queries';
@@ -25,6 +26,7 @@ export function TenantTabs({ context, ...address }: { context: AppContext; path:
   const t = useTranslations('shell');
   const { programs } = context;
   const mayBeSetUp = useCallback((code: string) => canSetUp(code, programs), [programs]);
+  const draw = useCallback((tab: Tab) => <TabScreen tab={tab} programs={programs} />, [programs]);
   const programOf = (code: string | undefined) => context.programs.find((p) => p.code === code);
   const site: TabSite = {
     owner: `${context.tenant}/${context.loginId}`,
@@ -40,7 +42,7 @@ export function TenantTabs({ context, ...address }: { context: AppContext; path:
     },
     screen: (path) => parseTab(path)?.code ?? null,
     around: AROUND,
-    draw: (tab) => <TabScreen tab={tab} programs={context.programs} />,
+    draw,
   };
   return <CanSetUpProvider value={mayBeSetUp}><TabHost site={site} forbidden={<ForbiddenScreen />} {...address} /></CanSetUpProvider>;
 }

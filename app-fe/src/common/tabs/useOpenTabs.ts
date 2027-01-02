@@ -60,7 +60,7 @@ export function useOpenTabs(site: TabSite, { path, search, allowed }: { path: st
     }
   }, [path, search, here, tabs, ready, allowed, set, nav]);
 
-  // The address is ahead of the list for a moment.
-  const shown = (ready ? tabs : allowed ? [first] : []).map((tab) => (isHere(tab) ? { ...tab, search } : tab));
+  // The address is ahead of the list for a moment. A tab that stays as it was stays the same object, so that its screen is not drawn again (TabBody).
+  const shown = (ready ? tabs : allowed ? [first] : []).map((tab) => (isHere(tab) && tab.search !== search ? { ...tab, search } : tab));
   return { tabs, set, shown, isHere, limitHit, setLimitHit };
 }

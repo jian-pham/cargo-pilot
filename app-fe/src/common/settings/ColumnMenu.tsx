@@ -3,7 +3,7 @@ import { Columns3Icon, SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { withSetup } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import { useTab } from '@/common/navigation/tab-context';
+import { useTabPlace } from '@/common/navigation/tab-context';
 import { Button } from '@/common/ui/button';
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -17,7 +17,7 @@ type Props = { settings: Arrangement; headers: Map<string, string>; onShow: (nam
 export function ColumnMenu({ settings, headers, onShow, onForget }: Props) {
   const t = useTranslations('common');
   const nav = useNavigate();
-  const tab = useTab();
+  const tab = useTabPlace();
   const canSetUp = useCanSetUp()(tab?.screen ?? '');
   const locked = settings.columnsLocked;
   return (

@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useId } from 'react';
 import { create } from 'zustand';
-import { useTab } from './tab-context';
+import { useTabPlace } from './tab-context';
 
 /** Where something waits to be saved: its tab, and whether it stands in the side panel, where another record would take its place. */
 type Place = { tab: string; inPanel: boolean };
@@ -27,7 +27,7 @@ export const InPanelContext = createContext(false);
 /** Every form of a tab reports itself through its `Frame`. The sign-in form is in no tab, so it never asks. */
 export function useReportUnsaved(changed: boolean) {
   const form = useId();
-  const tab = useTab()?.key;
+  const tab = useTabPlace()?.key;
   const inPanel = useContext(InPanelContext);
   const mark = useUnsaved((state) => state.mark);
   useEffect(() => {

@@ -2,7 +2,7 @@
 import { useLocale } from 'next-intl';
 import { type ComponentProps, createContext, type MouseEvent, useContext } from 'react';
 import { formatAddress, formatSystem, fromTab, parseAddress, parseLanguage, urlOfTab } from './address';
-import { useTab } from './tab-context';
+import { useTabPlace } from './tab-context';
 import { useUrls } from './urls';
 
 /** Whose addresses these are: those of an account, by its number in this browser, or those of system administration. */
@@ -43,7 +43,7 @@ const isPlainClick = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey |
  */
 export function useNavigate() {
   const site = useContext(SiteContext);
-  const from = useTab();
+  const from = useTabPlace();
   const programs = useUrls();
   const language = parseLanguage(useLocale());
   const href = (target: string) => {

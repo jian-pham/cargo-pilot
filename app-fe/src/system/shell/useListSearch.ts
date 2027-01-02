@@ -1,14 +1,14 @@
 'use client';
 import { formatFilters, type ListSearch, parseListSearch } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import { useTab } from '@/common/navigation/tab-context';
+import { useTabPlace } from '@/common/navigation/tab-context';
 
 /**
  * What the list of this tab shows, kept in the address: `q`, `page`, `size` and the filters named here. A new search or filter starts at the
  * first page. An empty filter is left out. The record that is open stays open.
  */
 export function useListSearch<F extends string = never>(...filters: F[]) {
-  const tab = useTab();
+  const tab = useTabPlace();
   const nav = useNavigate();
   const params = new URLSearchParams(tab?.search);
   const search = {

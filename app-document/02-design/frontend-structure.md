@@ -83,6 +83,16 @@ The same on both sites: `common/tabs/TabHost.tsx`, which gets the screens from `
 | The screen of a tab fades in within 200 ms when it is shown, and the line above its name grows ([Animations](#animations)) | Built |
 | Two new records of one kind at once: `ADM_ORG_ROL_new?i=2`. "New" leads back to an open new record as long as nothing is typed in it | Built |
 
+### Going to another tab stays quick
+
+**Built**, on both sites. Going to another tab draws the strip's two tabs that change, and no screen: with nine tabs open all nine were drawn again, which took most of a second on the
+development server. What keeps it so:
+
+- `TabBody` draws a screen again only when its own tab changed. So `draw` of a `TabSite` stays the same function, and a tab that did not change the same object. A screen must not count on being
+  drawn again when the address changes; what it needs from outside, it follows with a hook.
+- `useTabPlace()` says in which tab a component stands and stays the same. `useTab()` adds `active`, and whatever calls it is drawn again at each change of tab: only for what looks different or
+  loads something then, never in a button or a field. Whoever needs it only at the moment of a key or an answer asks `isActive()`.
+
 ### Animations
 
 **Built**, on both sites. They are `tw-animate-css` and transitions of CSS; there is no library for them in JavaScript.

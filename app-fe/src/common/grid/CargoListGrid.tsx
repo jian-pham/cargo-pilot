@@ -2,7 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useOptColumns } from '@/common/logic/opts';
-import { useTab } from '@/common/navigation/tab-context';
+import { useTabPlace } from '@/common/navigation/tab-context';
 import { ColumnMenu } from '@/common/settings/ColumnMenu';
 import { useColumnSettings } from '@/common/settings/hooks';
 import { useSetup } from '@/common/settings/setup';
@@ -49,7 +49,7 @@ export function CargoListGrid<T>({ columns: all, query, rowKey, empty, actions, 
   const { data, error, isPlaceholderData, refetch } = query;
   const rows = data?.data ?? NONE;
   const setup = useSetup();
-  const screen = useTab()?.screen ?? null;
+  const screen = useTabPlace()?.screen ?? null;
   const { settings, ready, failed, arrange, forget } = useColumnSettings(arrangeable ? screen : null);
   const [drawnGrid, setDrawnGrid] = useState<GridApi<Line<T>> | null>(null);
   const loading = !(setup && error != null) && (!data || isPlaceholderData || !ready);

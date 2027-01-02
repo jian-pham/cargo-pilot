@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { parseOpen, withOpen } from './address';
 import { pushAddress, replaceAddress, useNavigate } from './links';
-import { useTab } from './tab-context';
+import { useTabPlace } from './tab-context';
 import { useIsShown } from './useIsShown';
 import { useUnsaved } from './unsaved';
 
@@ -33,7 +33,7 @@ export function useRecordPanel(list: string, search: string, form?: RegExp): Pan
   const isShown = useIsShown();
   const href = (id: string | number) => nav.href(list + withOpen(search, id));
   const wanted = parseOpen(search, form);
-  const tab = useTab()?.key;
+  const tab = useTabPlace()?.key;
   // Only its own form is given up for another record. What waits in the cells of the list stays there.
   const unsaved = useUnsaved(({ forms }) => Object.values(forms).some((place) => place.inPanel && place.tab === tab));
   const [view, show] = useState('details');

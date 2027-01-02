@@ -4,7 +4,7 @@ import { SaveFailure } from '@/common/components/feedback/SaveFailure';
 import { useAppForm } from '@/common/form';
 import { withOpen } from '@/common/navigation/address';
 import { useNavigate } from '@/common/navigation/links';
-import { useTab } from '@/common/navigation/tab-context';
+import { useTabPlace } from '@/common/navigation/tab-context';
 import { useTabs } from '@/common/navigation/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/common/ui/card';
 import { Page } from '../../shell/Page';
@@ -20,7 +20,7 @@ export function NewTenant() {
   const t = useTranslations('tenants');
   const common = useTranslations('common');
   const nav = useNavigate();
-  const tab = useTab();
+  const tab = useTabPlace();
   const create = useCreateTenant();
   const form = useAppForm({
     defaultValues: EMPTY,

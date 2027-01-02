@@ -20,5 +20,6 @@ export type TabSite = {
    * it again too. What a screen loads itself needs no line here: that is found out.
    */
   around: QueryKey[];
+  /** The screen of a tab. The same function until something around the tabs changes: another one draws the screens of all of them again. */
   draw: (tab: Tab) => ReactNode;
 };

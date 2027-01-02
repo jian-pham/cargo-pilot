@@ -2,10 +2,10 @@
 
 import type { Dialog } from "@base-ui/react/dialog"
 
-import { useTab } from "@/common/navigation/tab-context"
+import { useTab, useTabPlace } from "@/common/navigation/tab-context"
 
 /** For the Portal of every popup: the tab it was opened in, or the page. Our only change to the files of shadcn/ui. */
-export const usePopups = () => useTab()?.popups ?? undefined
+export const usePopups = () => useTabPlace()?.popups ?? undefined
 
 /**
  * For the Root of a dialog, a sheet or a question. Outside a tab it covers the page. Inside a tab it covers that tab only: the user can go to another one and come
