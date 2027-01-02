@@ -44,5 +44,12 @@ tasks.named('test') {
     inputs.file('../../app-document/02-design/api.md')
     def gateway = configurations.gatewayJar
     inputs.files(gateway)
+    // Each process has an application, a PostgreSQL and a Redis of its own, about 1.5 GB. Two where there are processors and memory for
+    // it; a runner of CI has one. `-PtestForks=1` or `2` decides instead.
+    def freeGb = java.lang.management.ManagementFactory.operatingSystemMXBean.freeMemorySize / 1024**3
+    maxParallelForks = (findProperty('testForks') ?: (Runtime.runtime.availableProcessors() >= 8 && freeGb >= 4 ? 2 : 1)) as int
+    // The name of the log has the number of the process, which grows with every run.
+    def logs = fileTree('build/tmp') { include 'app-under-test-*.log*' }
+    doFirst { logs.files.each { it.delete() } }
     jvmArgumentProviders.add({ ["-Dgateway.jar=${gateway.singleFile}".toString()] } as CommandLineArgumentProvider)
 }

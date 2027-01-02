@@ -41,7 +41,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The application over real HTTP with one real PostgreSQL, and one real Redis, started once for all classes that extend this. Keep every
+ * The application over real HTTP with one real PostgreSQL, and one real Redis, started once in each test process. Keep every
  * property here: a class with its own would start a second application. The broker is absent on purpose.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -55,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
     "cargopilot.languages.supported[0].code=en", "cargopilot.languages.supported[0].name=English",
     "cargopilot.languages.supported[1].code=vi", "cargopilot.languages.supported[1].name=Tiếng Việt",
     "cargopilot.languages.supported[2].code=ja", "cargopilot.languages.supported[2].name=日本語",
-    "logging.file.name=build/tmp/app-under-test.log",
+    "logging.file.name=build/tmp/app-under-test-${org.gradle.test.worker:0}.log",
     "logging.level.com.zaxxer.hikari=DEBUG",
     "logging.level.org.flywaydb=DEBUG"
 })
@@ -67,8 +67,8 @@ public abstract class RunningApplication {
 
     public static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
 
-    /** The log of this run, from the first line of the start. */
-    protected static final Path LOG = Path.of("build/tmp/app-under-test.log");
+    /** The log of this process, from the first line of the start. Several processes run tests at once. */
+    protected static final Path LOG = Path.of("build/tmp/app-under-test-" + System.getProperty("org.gradle.test.worker", "0") + ".log");
 
     private static final Path KEYS = newDirectory();
 
