@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 # Documents, screens and tests agree. Takes a second.
 spec() { node scripts/spec-check.mjs; }
 backend() { cd app-be && ./gradlew test --console=plain; }
+# Beside the backend, which takes longer anyway, lint and types run one after the other, to save memory.
+case " $* " in *" backend "*) export pnpm_config_workspace_concurrency=1 ;; esac
 frontend() { cd app-fe && pnpm run check; }
 
 logs=$(mktemp -d)
