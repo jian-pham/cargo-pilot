@@ -66,6 +66,8 @@ and state of each feature.
   `messages/vi/`. Words shared by screens go in `common.json`. Screen names come from the backend.
 - Never edit an applied migration; add one.
 - The pre-commit hook runs `scripts/check.sh`; never bypass it. Run E2E yourself for a user-visible change.
+- While you work, run only what the change can break: `./gradlew :app:test --tests '*DemoBlTest'`, `pnpm exec eslint <files>`, `pnpm run types`, `pnpm exec playwright test demo-bl`.
+  Leave the whole of `check.sh` to the hook, once, at the commit; run all of E2E once, when the work is finished. Of several agents, only the last one runs a whole suite.
 - Never credit an AI in a commit or PR: no co-author, "Generated with" line or session link. The owner is the only author.
 - Commit each finished task. Report what ran and its result, and what was not checked.
 
