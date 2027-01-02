@@ -1,6 +1,6 @@
 # Cargo Pilot
 
-The rules for every AI tool. This file is the only copy: `CLAUDE.md` and `.gemini/settings.json` point here, and Codex,
+The rules for every AI tool. This file is the only copy: `CLAUDE.md` points here, and Codex,
 Cursor and Copilot read it by themselves. Change a rule here only.
 
 One git repository (ADR 0001). Read `README.md` for the layout and `app-document/README.md` for the stages, commands
