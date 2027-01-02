@@ -29,8 +29,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
-      {/* Shows what is cached and removes it. Nothing of it is in a production build. */}
-      <ReactQueryDevtools buttonPosition="bottom-right" />
+      {/* Shows what is cached and removes it, on a dev server started with NEXT_PUBLIC_QUERY_DEVTOOLS=1. Asked for, because its button
+          lies over the page, in the way of the browser tests. Nothing of it is in a production build. It stands at the left, above the
+          button that collapses the menu: at the right it covered the buttons of a side panel. */}
+      {process.env.NEXT_PUBLIC_QUERY_DEVTOOLS && <div className="fixed bottom-16 left-4 z-50"><ReactQueryDevtools buttonPosition="relative" /></div>}
     </QueryClientProvider>
   );
 }
