@@ -6,7 +6,7 @@ import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/record/DetailList';
 import { Loading } from '@/common/components/feedback/Loading';
 import { Notice } from '@/common/components/feedback/Notice';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { StatusLabel } from '@/common/components/record/StatusLabel';
 import { usePlaceNames } from '@/common/form/places';
@@ -33,7 +33,7 @@ export function LocationPanel({ panel, can, buttons }: { panel: PanelState } & P
     );
   }
   const location = data?.data;
-  if (!location) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
+  if (!location) return <RecordPanel panel={panel} title={t('one')} views={error ? [] : waiting({ history: common('history') })}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={location.code} failure={error} note={location.name} onEdit={canWrite && !editing ? () => { setAdded(false); edit(); } : undefined}
       views={[{ key: 'history', name: common('history'), content: <RecordHistory path={`/locations/${location.id}/history`} /> }]}

@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 import { Loading } from '@/common/components/feedback/Loading';
 import { Notice } from '@/common/components/feedback/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/account/OneTimeLink';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { StatusLabel } from '@/common/components/record/StatusLabel';
@@ -43,7 +43,7 @@ export function UserPanel({ panel, can, buttons }: { panel: PanelState } & Pick<
     );
   }
   const user = data?.data;
-  if (!user) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
+  if (!user) return <RecordPanel panel={panel} title={t('one')} views={error ? [] : waiting({ history })}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const makeLink = () => {
     setAsking(false);
     newLink.mutate({ id: user.id, own }, { onSuccess: ({ data: made }) => setLink({ made, name: user.displayName }) });

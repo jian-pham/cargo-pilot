@@ -1,7 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { DetailList } from '@/common/components/record/DetailList';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { NotLoaded } from '../../shell/Failures';
 import { StateLabel } from '../../shell/StateLabel';
@@ -15,7 +15,7 @@ export function CustomerPanel({ panel }: { panel: PanelState }) {
   const tenants = useTranslations('system')('tenants');
   const { data, error, refetch } = useCustomer(panel.id);
   const customer = data?.data;
-  if (!customer) return <RecordPanel panel={panel} title={t('one')}><NotLoaded error={error} onRetry={refetch} /></RecordPanel>;
+  if (!customer) return <RecordPanel panel={panel} title={t('one')} views={error ? [] : waiting({ tenants })}><NotLoaded error={error} onRetry={refetch} /></RecordPanel>;
   return (
     <RecordPanel panel={panel} title={customer.code} failure={error} note={customer.name} status={<StateLabel state={customer.state} />}
       views={[{ key: 'tenants', name: tenants, content: <CustomerTenants customer={customer.code} /> }]}>

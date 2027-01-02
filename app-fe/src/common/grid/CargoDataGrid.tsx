@@ -23,12 +23,11 @@ type CargoDataGridProps<T> = Omit<GridNovaProps<T>, 'className' | 'style' | 'the
 type Loaded = <T>(props: Omit<CargoDataGridProps<T>, 'className' | 'height'> & { locale: string }) => ReactElement;
 
 // Loaded when a grid is first drawn, never on the server. Only Vietnamese needs texts: gridnova's own are English.
-// Stands where the grid will be, and looks like one that loads: a band for the headings, the line below it, and the sign.
+// Stands where the grid will be, and looks like one that loads: a band for the headings, and below it the line and the sign.
 const loading = () => (
   <div aria-busy="true" className="flex h-full flex-col overflow-hidden rounded-md border border-border">
     <div className="h-9 shrink-0 bg-sunken" />
-    <div className="cp-loading-bar shrink-0" />
-    <div className="min-h-0 flex-1 overflow-hidden"><Loading /></div>
+    <div className="relative min-h-0 flex-1 overflow-hidden"><Loading /></div>
   </div>
 );
 const English = dynamic(() => import('./gridnova/Grid').then((m) => m.Grid), { ssr: false, loading }) as unknown as Loaded;

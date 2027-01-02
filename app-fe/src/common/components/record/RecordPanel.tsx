@@ -2,6 +2,7 @@
 import { PencilIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { Loading } from '@/common/components/feedback/Loading';
 import { PanelFooter } from '@/common/components/record/PanelButtons';
 import { FailureNotice } from '@/common/components/feedback/SaveFailure';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
@@ -12,6 +13,9 @@ export { ListWithPanel } from './ListWithPanel';
 
 /** One more part of a record, such as its history. It is loaded when it is opened. `keep` it while it holds a form, so that a look at another part loses nothing. */
 export type View = { key: string; name: string; content: ReactNode; keep?: boolean };
+/** The tabs of a record that is not there yet, so that they stand above the loading sign from the start. */
+export const waiting = (tabs: Record<string, string>): View[] => Object.entries(tabs).map(([key, name]) => ({ key, name, content: <Loading /> }));
+
 type Props = {
   panel: PanelState;
   title: string;
@@ -72,7 +76,10 @@ function Part({ last, children }: { last?: ReactNode; children: ReactNode }) {
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   return (
     <>
-      <div className="@container grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5 has-[>[data-loading]:only-child]:content-stretch"><PanelFooter value={footer}>{children}</PanelFooter></div>
+      <div className="
+        @container relative grid min-h-0 flex-1 content-start gap-4 overflow-auto p-5
+        has-[>[data-loading]:only-child]:content-stretch
+      "><PanelFooter value={footer}>{children}</PanelFooter></div>
       <footer data-testid="panel-buttons" className="
         flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-5 py-3
         not-has-[button]:hidden

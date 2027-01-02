@@ -5,7 +5,7 @@ import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/record/DetailList';
 import { Loading } from '@/common/components/feedback/Loading';
 import { Notice } from '@/common/components/feedback/Notice';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { StatusLabel } from '@/common/components/record/StatusLabel';
 import type { ScreenProps } from '@/common/navigation/page';
@@ -32,7 +32,7 @@ export function PartnerPanel({ panel, can, buttons }: { panel: PanelState } & Pi
     );
   }
   const partner = data?.data;
-  if (!partner) return <RecordPanel panel={panel} title={t('partner.one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
+  if (!partner) return <RecordPanel panel={panel} title={t('partner.one')} views={error ? [] : waiting({ history: t('history.title') })}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const group = partner.partnerGroup && choiceName(fields.choices('partnerGroup'), partner.partnerGroup);
   // The form starts from what the backend holds now, not from what was read when the panel was opened.
   const edit = () => void refetch().then(() => { setSaved(false); setEditing(true); });

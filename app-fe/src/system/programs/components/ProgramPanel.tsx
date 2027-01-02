@@ -1,6 +1,6 @@
 'use client';
 import { useTranslations } from 'next-intl';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import type { MenuNode } from '@/common/menu/types';
 import { shownCode } from '@/common/navigation/address';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
@@ -21,7 +21,7 @@ export function ProgramPanel({ panel, nodes, waits }: { panel: PanelState; nodes
   const program = data?.data.find(({ code }) => code === panel.id);
   if (!program) {
     return (
-      <RecordPanel panel={panel} title={panel.id}>
+      <RecordPanel panel={panel} title={panel.id} views={data || error ? [] : waiting({ buttons: t('controls'), rules: t('rules') })}>
         {data && !error ? <RecordMissing /> : <NotLoaded error={error} onRetry={refetch} />}
       </RecordPanel>
     );

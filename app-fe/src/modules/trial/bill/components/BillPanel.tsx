@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { PageButtons } from '@/common/buttons/PageButtons';
 import { Loading } from '@/common/components/feedback/Loading';
 import { Notice } from '@/common/components/feedback/Notice';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { useEditing } from '@/common/form/useEditing';
 import type { ScreenProps } from '@/common/navigation/page';
@@ -23,7 +23,7 @@ export function BillPanel({ panel, can, buttons }: Props) {
   const canWrite = can('trial-bill:write');
   if (panel.id === 'new') return <RecordPanel panel={panel} title={t('trialBill.newTitle')}><NewBill canWrite={canWrite} onSaved={({ id }) => { panel.saved(id); form.done(); }} /></RecordPanel>;
   const bill = data?.data;
-  if (!bill) return <RecordPanel panel={panel} title={t('trialBill.one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
+  if (!bill) return <RecordPanel panel={panel} title={t('trialBill.one')} views={error ? [] : waiting({ history: t('history.title') })}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   return (
     <RecordPanel panel={panel} title={bill.number} failure={error} note={bill.customerName ?? undefined} onEdit={canWrite && !form.editing ? form.edit : undefined}
       views={[{ key: 'history', name: t('history.title'), content: <RecordHistory path={`/trial-bills/${bill.id}/history`} /> }]}>

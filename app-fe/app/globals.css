@@ -121,7 +121,7 @@
   position: absolute;
 }
 
-/* The thin line that runs while a table loads: of the grid itself, and of the box that stands in its place until the grid is there. */
+/* The thin line that runs while something loads: of `Loading`, and of the grid, which draws its own sign. */
 @utility cp-loading-bar {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--color-primary), transparent) no-repeat;

@@ -5,7 +5,7 @@ import { PageButtons } from '@/common/buttons/PageButtons';
 import { DetailList } from '@/common/components/record/DetailList';
 import { Loading } from '@/common/components/feedback/Loading';
 import { Notice } from '@/common/components/feedback/Notice';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import { RecordFailure } from '@/common/components/feedback/StatePage';
 import { StatusLabel } from '@/common/components/record/StatusLabel';
 import { useEditing } from '@/common/form/useEditing';
@@ -36,7 +36,7 @@ export function OfficePanel({ panel, can, buttons }: { panel: PanelState } & Pic
     );
   }
   const office = data?.data;
-  if (!office) return <RecordPanel panel={panel} title={t('one')}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
+  if (!office) return <RecordPanel panel={panel} title={t('one')} views={error ? [] : waiting({ ...(seesUsers && { users: t('people') }), history })}>{error ? <RecordFailure error={error} onRetry={refetch} /> : <Loading />}</RecordPanel>;
   const views = [
     ...(seesUsers ? [{ key: 'users', name: t('people'), content: <OfficeUsers office={office.code} /> }] : []),
     { key: 'history', name: history, content: <RecordHistory path={`/offices/${office.id}/history`} /> },

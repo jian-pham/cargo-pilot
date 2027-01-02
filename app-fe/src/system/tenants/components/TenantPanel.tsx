@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Notice } from '@/common/components/feedback/Notice';
 import { type MadeLink, OneTimeLink } from '@/common/components/account/OneTimeLink';
-import { RecordPanel } from '@/common/components/record/RecordPanel';
+import { RecordPanel, waiting } from '@/common/components/record/RecordPanel';
 import { useEditing } from '@/common/form/useEditing';
 import type { PanelState } from '@/common/navigation/useRecordPanel';
 import { NotLoaded } from '../../shell/Failures';
@@ -30,7 +30,7 @@ export function TenantPanel({ panel }: { panel: PanelState }) {
   const [link, setLink] = useState<{ made: MadeLink; name: string } | null>(null);
   const busy = [details, connection, subscription, logic, administrator].some(({ editing }) => editing);
   const tenant = data?.data;
-  if (!tenant) return <RecordPanel panel={panel} title={panel.id}><NotLoaded error={error} onRetry={refetch} /></RecordPanel>;
+  if (!tenant) return <RecordPanel panel={panel} title={panel.id} views={error ? [] : waiting({ connection: t('connection'), subscriptions: t('subscriptions'), logic: t('logic') })}><NotLoaded error={error} onRetry={refetch} /></RecordPanel>;
   return (
     <RecordPanel panel={panel} title={tenant.code} failure={error} note={tenant.name} status={<StateLabel state={tenant.state} />} onEdit={busy ? undefined : details.edit} views={[
       { key: 'connection', name: t('connection'), keep: connection.editing, content: <ConnectionPart tenant={tenant} form={connection} busy={busy} /> },
