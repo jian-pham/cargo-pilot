@@ -134,12 +134,6 @@
   to { background-position-x: 167%; }
 }
 
-/* For users who switched animations off. Asked of the page, because popups stand beside the frame. What says that something is loading goes on. */
-html:has([data-animations='off']) {
-  & *, & ::before, & ::after { transition: none !important; }
-  & :not(.animate-spin, .animate-pulse, .gn-loading-spinner, .gn-cell-validating, .gn-skeleton, .cp-loading-bar) { animation: none !important; }
-}
-
 /* Toasts come in from the right and leave there. Sonner knows only up and down, so this sets the place it moves them from and to. */
 [data-sonner-toast][data-x-position='right'][data-y-position='top'] {
   &[data-mounted='false'], &[data-removed='true'][data-front='true'][data-swipe-out='false'] { --y: translateX(calc(100% + 1rem)); }

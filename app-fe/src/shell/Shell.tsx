@@ -9,6 +9,7 @@ import { ReadFailure } from '@/common/components/feedback/StatePage';
 import { useHydrated } from '@/common/components/useHydrated';
 import { SessionEnded } from '@/common/components/account/SessionEnded';
 import { WarningQuestion } from '@/common/components/feedback/WarningQuestion';
+import { NoAnimations } from '@/common/components/preferences/NoAnimations';
 import type { Theme } from '@/common/components/preferences/theme';
 import { signIn } from '@/common/auth/accounts';
 import { reportAs } from '@/common/failures/report';
@@ -54,9 +55,8 @@ export function Shell({ slot, theme, wideMenu, children }: { slot: number; theme
 
   return (
     <SiteProvider value={slot}><UrlProvider value={urls}>
-      <div data-ready={useHydrated()} data-animations={context?.animations === false ? 'off' : undefined} className="
-        grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]
-      ">
+      {context?.animations === false && <NoAnimations />}
+      <div data-ready={useHydrated()} className="grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]">
         <header className="col-span-2 flex items-center justify-between gap-2 border-b border-border px-4">
           <strong className="flex min-w-0 items-center gap-2 text-base font-semibold"><BrandMark /><span className="truncate">{t('app.name')}</span></strong>
           {context && <AccountMenu slot={slot} theme={theme} user={context} />}

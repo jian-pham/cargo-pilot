@@ -326,6 +326,7 @@ that is edited or totalled. ESLint refuses a raw `table` and the shadcn one.
 - **The row that the user is on is marked** in every grid, by `grid.css`: a screen does nothing for it.
   `--grid-current-row` changes the colour: on `:root` for all grids, on an element around a grid for that one, such as
   `className="[--grid-current-row:var(--color-warning-subtle)]"`.
+- **Never ask something of a whole grid, or of the page, with `:has`** in CSS: every key and every scroll then works out the style of all cells anew. What `grid.css` must know of the grid, `markState.ts` writes on it as a class. `:has` of one row or one cell is fine.
 - The grid scrolls inside a box of fixed height, `h-96` unless `className` says otherwise. `CargoListGrid` gives a list to read the height of its rows, at most 15, and a `table` always that of 15.
 - A scrollbar stands in a grid only while the rows or columns do not fit. It stands beside the rows, below the headings (at full height in Firefox and Safari), and takes its room from the columns, which get a little narrower. No room is kept for it: that looked like an empty column. In a narrow window, where the columns scroll sideways, `CargoListGrid` is higher by that scrollbar, so it brings no vertical one.
 - Below every list with pages stands the same `Pager`: on the left the rows on a page (20, 50, 100 or 200) and the number of records, in the middle the numbers of the pages, at most seven

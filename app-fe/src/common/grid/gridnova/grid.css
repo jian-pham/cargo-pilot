@@ -66,12 +66,6 @@
 .gn-root.cp-grid:not(.gn-has-right) .gn-header .gn-pane-center .gn-header-leaf:last-child,
 .gn-root.cp-grid .gn-header .gn-pane-right .gn-header-leaf:last-child { border-right-color: transparent; }
 
-/* gridnova marks the refused editor but not the ring drawn around it, so a refused value looked accepted. */
-.gn-root.cp-grid:has(.gn-editor-invalid) .gn-editor-ring {
-  border-color: var(--gn-invalid);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gn-invalid) 25%, var(--gn-bg));
-}
-
 /* The box inside these editors is a pixel too tall. The browser moved it by that pixel when it got the keyboard, which gridnova takes for a scroll of the page, and then it closes the
    list or the calendar that it has just opened. */
 .gn-root.cp-grid :is(.gn-editor-combo, .gn-editor-date) { overflow: clip; }
@@ -115,10 +109,11 @@
  * The row that the user is on, in every grid: pressed, or reached with the arrow keys. Until there is one, it is the row of the record
  * that is open beside its list, whose cells say so (CargoListGrid). So one row at most is marked. While several cells are selected no row
  * is, as with gridnova's own rows: two fills over each other hide which cells are in the selection.
+ * The grid says itself whether it has such a row or such cells (markState.ts): never ask that with `:has` of the whole grid, which made every key slow.
  * `--grid-current-row` on `:root` changes the colour everywhere, and on an element around a grid for that grid alone.
  */
-.gn-root.cp-grid:not(:has(.gn-cell-range)) .gn-row-focused,
-.gn-root.cp-grid:not(:has(.gn-cell-range, .gn-row-focused)) [role='row']:has([data-open]) {
+.gn-root.cp-grid:not(.cp-has-range) .gn-row-focused,
+.gn-root.cp-grid:not(.cp-has-range, .cp-has-row) [role='row']:has([data-open]) {
   background-color: var(--grid-current-row, color-mix(in srgb, var(--color-primary) 19%, transparent));
 }
 

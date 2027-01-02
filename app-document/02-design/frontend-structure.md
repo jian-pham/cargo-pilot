@@ -76,7 +76,7 @@ The same on both sites: `common/tabs/TabHost.tsx`, which gets the screens from `
 - **Each user switches them off for themselves**, with "Animations" in the menu of the account, and for a company's user also in `PROFILE`. It works at once and is
   [kept with the account](settings.md#what-users-set-for-the-whole-application).
 - Off means all of them: tabs, panels, dialogs, menus and the tables. What says that something is still loading goes on turning.
-- One rule in `globals.css` does it, by `data-animations="off"` on the frame. A component does nothing for it.
+- `NoAnimations`, which the frame of each site draws only for those users, does it with one rule for the whole page. A component does nothing for it.
 - Where the device asks for less motion, the tabs, the record panel and the tables do not move either, whatever the user chose.
 
 ### Popups stay in their tab

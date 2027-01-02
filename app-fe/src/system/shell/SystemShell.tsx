@@ -7,6 +7,7 @@ import { useKeepOwn } from '@/common/api/useKeepOwn';
 import { BrandMark } from '@/common/art/SignInArt';
 import { ConfirmDialog } from '@/common/components/feedback/ConfirmDialog';
 import { SessionEnded } from '@/common/components/account/SessionEnded';
+import { NoAnimations } from '@/common/components/preferences/NoAnimations';
 import type { Theme } from '@/common/components/preferences/theme';
 import { reportAs } from '@/common/failures/report';
 import { parseSystem } from '@/common/navigation/address';
@@ -50,9 +51,8 @@ export function SystemShell({ theme, wideMenu, children }: { theme: Theme; wideM
   useInsertionEffect(() => { if (loginId) reportAs({ user: loginId }); }, [loginId]);
   return (
     <SiteProvider value="system">
-    <div data-animations={user?.animations === false ? 'off' : undefined} className="
-      grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]
-    ">
+    {user?.animations === false && <NoAnimations />}
+    <div className="grid h-screen grid-cols-[auto_1fr] grid-rows-[3rem_1fr]">
       <header className="col-span-2 flex items-center justify-between gap-2 border-b border-border px-4">
         <strong className="flex min-w-0 items-center gap-2 text-base font-semibold"><BrandMark /><span className="truncate">{t('name')}</span></strong>
         {user && <SystemAccountMenu user={user} theme={theme} keepAnimations={keepAnimations} onSignOut={() => (anyUnsaved() ? setAsking(true) : leave())} />}
