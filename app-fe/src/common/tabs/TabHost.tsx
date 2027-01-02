@@ -42,6 +42,8 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
   const open = useOpenTabs(site, { path, search, allowed });
   const { tabs, set, shown, isHere } = open;
   const { title, act, agree, forget, asking, duplicate, isRenewing, renewing, old, drawAgain, noteCrash, openAgain } = useTabActions(site, open);
+  // In an order of their own: a screen that changed its place in the page with its tab would fade in again and lose how far it was scrolled.
+  const panels = shown.toSorted((a, b) => (a.key < b.key ? -1 : 1));
   const kept = (tab: Tab) => tabs.find(({ key }) => key === tab.key) ?? tab;
   return (
     <HomeContext value={site.home}>
@@ -51,7 +53,7 @@ export function TabHost({ site, path, search, missing, forbidden }: Props) {
       {missing && <div className="min-h-0 flex-1 overflow-auto p-6">{missing}</div>}
       {known && !allowed && !shown.some(isHere) && <div className="min-h-0 flex-1 overflow-auto p-6">{forbidden}</div>}
       {renewing.map((one) => <Renewal key={one.key} renewing={one} waits={one.left === path + search} around={site.around} onDone={(error) => drawAgain(one.key, error)} />)}
-      {shown.map((tab) => (
+      {panels.map((tab) => (
         <TabPanel key={tab.key} place={{ key: tab.key, path: tab.path, search: tab.search, active: isHere(tab), screen: site.screen(tab.path) }}>
           {old?.key === tab.key && <div className="mb-4"><FailureNotice error={old.error} before={failures('notRefreshed')} /></div>}
           {isRenewing(tab) ? <Loading /> : <TabBoundary path={tab.path} onCrash={() => noteCrash(tab.key)} onAgain={() => openAgain(tab.key)}>{site.draw(tab)}</TabBoundary>}

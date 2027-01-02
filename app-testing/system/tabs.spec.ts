@@ -41,6 +41,41 @@ test('every tab has one width, and its title is shown under the mouse', async ({
   await expect(page.locator('[data-slot=tooltip-content]')).toHaveText('Customers');
 });
 
+test('a dragged tab moves only when it is dropped, and a line shows where to', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await page.getByTestId('menu-starting-roles').click();
+  await tabShown(page, 'starting-roles');
+  // Held over another tab, only a line shows where it will stand.
+  await page.getByTestId('tab-customers').hover();
+  await page.mouse.down();
+  const last = (await page.getByTestId('tab-starting-roles').boundingBox())!;
+  await page.mouse.move(last.x + 130, last.y + 10, { steps: 5 });
+  await expect(page.locator('[data-drop]')).toHaveCount(1);
+  await expect(page.locator('[data-drop=after]').getByRole('tab')).toHaveAttribute('data-testid', 'tab-starting-roles');
+  expect(await names(page)).toEqual(['customers', 'starting-roles']);
+  await page.mouse.up();
+  await expect.poll(() => names(page)).toEqual(['starting-roles', 'customers']);
+  await expect(page.locator('[data-drop]')).toHaveCount(0);
+});
+
+test('moving a tab leaves the screens where they are', async ({ page }) => {
+  await open(page, '/system/en/customers');
+  await page.getByTestId('menu-starting-roles').click();
+  await tabShown(page, 'starting-roles');
+  await page.evaluate(() => {
+    const moved: string[] = [];
+    (window as unknown as { moved: string[] }).moved = moved;
+    const panels = document.querySelector('[role=tabpanel]')!.parentElement!;
+    new MutationObserver((changes) => changes.forEach(({ addedNodes }) => addedNodes.forEach((node) => moved.push((node as HTMLElement).role ?? node.nodeName)))).observe(panels, { childList: true });
+  });
+  await page.getByTestId('tab-starting-roles').dragTo(page.getByTestId('tab-customers'), { targetPosition: { x: 4, y: 10 } });
+  await expect.poll(() => names(page)).toEqual(['starting-roles', 'customers']);
+  await page.getByTestId('tab-starting-roles').focus();
+  await page.keyboard.press('Control+Shift+ArrowRight');
+  await expect.poll(() => names(page)).toEqual(['customers', 'starting-roles']);
+  expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([]);
+});
+
 test('a refresh drops a search that is not drawn yet', async ({ page }) => {
   await open(page, '/system/en/customers');
   await expect(shown(page).getByRole('gridcell').first()).toBeVisible();

@@ -116,6 +116,47 @@ test('a tab is dragged to another place, which a reload keeps', async ({ page })
   await expect.poll(() => names(page)).toEqual(['ADM_ORG_ROL_new?i=2', 'ADM_ORG_ROL', 'HOME', 'ADM_ORG_ROL_new']);
 });
 
+test('a dragged tab moves only when it is dropped, and a line shows where to', async ({ page }) => {
+  const before = ['HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new', 'ADM_ORG_ROL_new?i=2'];
+  // Held over another tab, only a line shows where it will stand.
+  await page.getByTestId('tab-HOME').hover();
+  await page.mouse.down();
+  const last = (await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').boundingBox())!;
+  await page.mouse.move(last.x + 130, last.y + 10, { steps: 5 });
+  await expect(page.locator('[data-drop]')).toHaveCount(1);
+  await expect(page.locator('[data-drop=after]').getByRole('tab')).toHaveAttribute('data-testid', 'tab-ADM_ORG_ROL_new?i=2');
+  expect(await names(page)).toEqual(before);
+  // Let go outside the strip, nothing moves.
+  await page.mouse.move(last.x, last.y + 300, { steps: 5 });
+  await expect(page.locator('[data-drop]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(await names(page)).toEqual(before);
+
+  await page.getByTestId('tab-HOME').hover();
+  await page.mouse.down();
+  await page.mouse.move(last.x + 10, last.y + 10, { steps: 5 });
+  await expect(page.locator('[data-drop=before]').getByRole('tab')).toHaveAttribute('data-testid', 'tab-ADM_ORG_ROL_new?i=2');
+  await page.mouse.up();
+  await expect.poll(() => names(page)).toEqual(['ADM_ORG_ROL', 'ADM_ORG_ROL_new', 'HOME', 'ADM_ORG_ROL_new?i=2']);
+  await expect(page.locator('[data-drop]')).toHaveCount(0);
+});
+
+test('moving a tab leaves the screens where they are', async ({ page }) => {
+  await page.evaluate(() => {
+    const moved: string[] = [];
+    (window as unknown as { moved: string[] }).moved = moved;
+    const panels = document.querySelector('[role=tabpanel]')!.parentElement!;
+    new MutationObserver((changes) => changes.forEach(({ addedNodes }) => addedNodes.forEach((node) => moved.push((node as HTMLElement).role ?? node.nodeName)))).observe(panels, { childList: true });
+  });
+  // To the left and back to the right, as either way another screen could be the one that moves.
+  await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').dragTo(page.getByTestId('tab-HOME'), { targetPosition: { x: 4, y: 10 } });
+  await expect.poll(() => names(page)).toEqual(['ADM_ORG_ROL_new?i=2', 'HOME', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new']);
+  await page.getByTestId('tab-ADM_ORG_ROL_new?i=2').focus();
+  await page.keyboard.press('Control+Shift+ArrowRight');
+  await expect.poll(() => names(page)).toEqual(['HOME', 'ADM_ORG_ROL_new?i=2', 'ADM_ORG_ROL', 'ADM_ORG_ROL_new']);
+  expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([]);
+});
+
 test('refreshing loads one tab again and leaves the others alone', async ({ page }) => {
   await goToTab(page, 'ADM_ORG_ROL');
   const calls: string[] = [];
