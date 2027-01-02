@@ -233,8 +233,12 @@ Only when no other home fits: the table in [ADR 0036](decisions/0036-logic-optio
 
 What the option changes on the screens is in the sheet of the frontend module, `opts.ts`. One that changes nothing else is made `.onScreen()` and has no class. A number that a screen follows as a limit is made `.shown()`; any other number is told to nobody.
 
-The answer about a record whose screen is a `ScreenGate` has `gate.choicesOf(steps, record)` as its `choices`: every choice that counts for it, kept or of today. The screen sends them back with the save, and
+The answer about a record whose screen is a `ScreenGate` has `gate.choicesOf(steps, record)` as its `choices`: every choice that counts for it, kept or of today. The screen sends them back with the save and the deletion, and
 `RecordGate` refuses it with `settingsChanged` when one of them counts no more.
+
+The `{Record}Save` of such a record also answers `needsSeenChoices()` with true. Creating, changing or deleting one is then refused with `settingsMissing` unless the call names **every** choice of `choicesOf`, before anything is changed or written: a screen whose
+settings did not load cannot save. Deleting is asked too, because a choice may be a warning that only the screen shows. Without the method, a call that names none is not asked, as from the older screens. A save inside another one is never asked, and neither are an action or a whole table: they are not
+compared with what the screen saw today either, and their steps check by the choice that counts. Every option that a step or `keeps()` names must then be told to the screens: a number only is when it is `.shown()`.
 
 ### A step of a save
 

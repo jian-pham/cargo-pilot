@@ -56,7 +56,7 @@ export function SaveFailure({ error, text, notDrawn = [], onReload, onSettings }
   const [asking, setAsking] = useState(false);
   const code = error instanceof ApiFailure ? error.error.code : null;
   const action = onReload && code === 'staleVersion' ? <Button variant="outline" size="xs" data-testid="action-reload" onClick={() => setAsking(true)}>{t('loadNewVersion')}</Button>
-    : onSettings && code === 'settingsChanged' ? <Button variant="outline" size="xs" data-testid="action-load-settings" onClick={onSettings}>{t('loadNewSettings')}</Button> : undefined;
+    : onSettings && (code === 'settingsChanged' || code === 'settingsMissing') ? <Button variant="outline" size="xs" data-testid="action-load-settings" onClick={onSettings}>{t('loadNewSettings')}</Button> : undefined;
   const refused = notDrawn.map((field) => ({ ...field, why: errorText.field(error, field.name) })).filter(({ why }) => why);
   // Whoever saves a long form with the keyboard may be far from its end. A table goes to the cell that was refused.
   const inForm = useContext(RefusalContext) != null;

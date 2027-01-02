@@ -47,7 +47,7 @@ export function GateForm<R extends GateRecord, V extends object, I extends objec
           )}
         </header>
         {!canWrite && <Notice tone="info">{common('readOnly')}</Notice>}
-        {remove.isError && <SaveFailure error={remove.error} notDrawn={named(remove.error, () => true)} />}
+        {remove.isError && <SaveFailure error={remove.error} notDrawn={named(remove.error, () => true)} onSettings={() => renew.mutate()} />}
         {save.isError && (
           <SaveFailure error={save.error} notDrawn={named(save.error, (name) => hidden(fieldOf(name)))} onReload={saved ? () => void reload(saved.id) : undefined} onSettings={() => renew.mutate()} />
         )}

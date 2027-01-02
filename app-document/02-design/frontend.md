@@ -56,7 +56,7 @@ The names and shapes are the backend's, in `src/common/api/types.ts`.
 | A screen, a list or a record that cannot be read | A page in the tab: the status, what happened, what to do, and a way home; with "Try again" where that may help. A list that is shown keeps its rows, with a message |
 | Look of a refusal | 401, 403 and 409 are a warning, because the user or an administrator can solve them; every other status is an error. The status is shown |
 | 409 `staleVersion` | `SaveFailure`: the message, and a button that loads the new version after a question |
-| 409 `settingsChanged` | The same, with a button that loads the new settings. Nothing that was typed goes |
+| 409 `settingsChanged`, `settingsMissing` | The same, with a button that loads the new settings. Nothing that was typed goes |
 | A refusal of a field | The backend's `message` of that field, beside it |
 | No answer | A read is tried twice more, then our own `errors.noAnswer`. A write is not repeated |
 | An answer that is not the backend's, such as a proxy's | `errors.unknown` |
@@ -271,7 +271,7 @@ Never ask for an option in a screen, but where a sheet cannot reach: `useOpts` t
 `ScreenGate` in `src/common/gate` is the way into the screen of one record, as `RecordGate` is the way to save it ([ADR 0040](decisions/0040-options-on-screens.md), point 7). **Built**, and used by `src/modules/trial/bl` only; the other screens still have `OptScreen` or `FormSettings`.
 
 ```text
-open     settings and record are loaded, or there is a page with "Try again" and no form
+open     settings, record and what else it needs are loaded, or there is a page with "Try again" and no form
          first values:  start of the sheet, then afterLoad of the steps
 type     change of the steps
 Save     hidden fields go back, beforeSubmit of the steps, then require, most, least, the checks of the fields, the question
@@ -280,6 +280,7 @@ after    the saved record in the form, a message, after of the sheet
 ```
 
 1. `gate.ts`: `screenGate({ … })` with the program, the path of the calls, the sheet, the steps, and how a record becomes values and back. `<ScreenGate of={gate} screen={props}>` around the fields, and `gate.queries` in `index.ts`.
+   What else the screen cannot work without, such as what can be charged, goes into `needs`: its queries are loaded with the page, and without a new answer to each of them there is no form either. A part inside then asks that query as usual and draws no failure of its own.
 2. What can be said in data stands in the sheet, `opts.ts`. In a gate it can also say:
 
    | | |
@@ -308,7 +309,7 @@ A `LineTable` by itself has the columns that `lines` of the gate names, "Add lin
 
 Keep what these work out in functions without React, as in `bl/freight`. The lines that make room for a paste are a step of undo of their own.
 
-Settings that change while a form is open are not taken over by themselves. The save tells by which ones the form was drawn and is refused when others count by now; "Load the new settings" draws it again with what was typed.
+Settings that change while a form is open are not taken over by themselves. The save and the deletion tell by which ones the form was drawn, and are refused when others count by now, or when one is not named ([Backend](backend.md#add-a-logic-option)); "Load the new settings" draws it again with what was typed.
 
 ## Data grid
 

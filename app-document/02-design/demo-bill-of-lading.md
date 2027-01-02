@@ -17,7 +17,7 @@ The list opens each bill in a tab of its own ([ADR 0026](decisions/0026-where-a-
 | Marks & description | Two long texts |
 | Freight | Three tables, one below the other, and the sums of the last save: see [Freight](#freight) |
 
-All tabs are saved together. A tab with something wrong in it has a red dot, and a save that is refused opens the first such tab. Without the choices of the company there is no form, only a page with "Try again".
+All tabs are saved together. A tab with something wrong in it has a red dot, and a save that is refused opens the first such tab. Without the choices of the company, or without the list of charges, there is no form, only a page with "Try again".
 
 It is the first screen with a `ScreenGate` ([ADR 0040](decisions/0040-options-on-screens.md), point 7; [how it works](frontend.md#a-gate-around-the-screen-of-a-record)).
 
@@ -44,6 +44,24 @@ Tried for one bill, as on the other screens of the demo. A saved one keeps its c
 | `bl.parts`: all, short. Screen only | Hides a tab, a table and two sums | |
 
 A number cannot be tried on the screen. The system administrator sets it for the company, in its tab "Logic".
+
+## Break the gate
+
+Asked for by the owner on 2027-01-02: to see that a screen without its settings fails, instead of saving something wrong that somebody must look for by hand. It stands below the options to try, and belongs to one tab.
+
+| Chosen | What must happen |
+| --- | --- |
+| Works | The form opens and saves |
+| The settings do not load | A page with "Try again", no form, no Save |
+| An option is missing from the settings (`bl.tax`) | The same |
+| The list of charges does not load | The same |
+| The screen has old settings | The form allows twice as many packages as the company. Save is refused with `settingsChanged`. "Load the new settings" gets those that count, and then it is saved. Delete is refused the same way |
+
+- Only the answer of a query of the gate is changed, in `bl/faults.ts`. What deals with it is the real screen and the real backend, and the gate itself knows nothing of this.
+- "Save past the screen" sends a valid bill without `Seen-Choices`, and shows the answer: `settingsMissing`.
+- Below it stands how many bills the database has, and how many before the last try. It is asked after every save of this screen, also a refused one. What the save did is told by its answer, and the number is compared with that: when it does not
+  fit, somebody else may have saved or deleted, and the line says so. Without an answer, or with a 5xx, it says that the bill may have been saved. The number says nothing of a stored bill that was changed: that a refused one stays as it was is a
+  test of the backend. Another fault starts the line anew, and none can be chosen while something is being saved.
 
 ## Freight
 

@@ -108,6 +108,7 @@ public class RecordGate {
         try (var open = OpenSave.enter(steps, Set.of(id))) {
             E record = find(steps, id, version);
             var saving = SavingRecord.opened(null, SavingRecord.DELETE, record, steps.fields(), steps.remember(record));
+            requireSeen(open, steps, saving);
             checkDelete(steps, saving);
             checks.refuse(steps, List.of(), List.of(saving), List.of(), Demands.NONE);
             SaveWriter.write(steps, List.of(), List.of(saving));

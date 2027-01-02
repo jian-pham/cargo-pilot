@@ -71,6 +71,14 @@ public interface SaveSteps<N, C, E extends BaseEntity> {
         return List.of();
     }
 
+    /**
+     * Whether creating, changing and deleting one is refused unless the caller names every choice that counts ({@link cargopilot.backend.common.saving.port.SeenChoices}). True for a record whose screen
+     * is a {@code ScreenGate}: that has no form without the settings, so a save without them comes from a screen that is broken. An import or a job that saves one would be refused too: there is none yet.
+     */
+    default boolean needsSeenChoices() {
+        return false;
+    }
+
     /** What needs the id of a new record, such as the link of a new user. Lines such as containers are filled in before, and written with the record (ADR 0043). */
     default void writeLines(Saving<E> saving) {}
 

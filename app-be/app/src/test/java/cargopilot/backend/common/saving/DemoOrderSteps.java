@@ -27,6 +27,7 @@ class DemoOrderSteps implements SaveSteps<String, String, DemoOrder> {
     final List<OptStep<DemoOrder, ?>> options = new ArrayList<>();
     final List<LogicOption<?>> keeps = new ArrayList<>();
     Map<String, String> given = Map.of();
+    boolean needsSeenChoices;
     RecordFields<DemoOrder> fields = RecordFields.none();
     Consumer<Saving<DemoOrder>> after = saving -> {};
 
@@ -79,6 +80,11 @@ class DemoOrderSteps implements SaveSteps<String, String, DemoOrder> {
     @Override
     public List<LogicOption<?>> keeps() {
         return keeps;
+    }
+
+    @Override
+    public boolean needsSeenChoices() {
+        return needsSeenChoices;
     }
 
     @Override

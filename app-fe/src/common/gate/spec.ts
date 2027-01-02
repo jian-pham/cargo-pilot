@@ -30,6 +30,8 @@ export type ScreenStep<V> = { option: string; choices: Record<string, Stages<V>>
 /** One option of a form, in a file of its own, as an `OptStep` is in the backend. A choice that does nothing to the values is left out. */
 export const screenStep = <V>(option: string, choices: ScreenStep<V>['choices']): ScreenStep<V> => ({ option, choices });
 
+export type GateQuery = { queryKey: string[]; queryFn: () => Promise<Envelope<unknown>> };
+
 /** A tab inside the page. The one without `fields` has every field that stands in no other place. */
 export type GatePart = { key: string; fields?: string[] };
 type Spec<R, V, I> = {
@@ -47,6 +49,8 @@ type Spec<R, V, I> = {
   /** What stands in the form, of a stored record or of a new one. */
   valuesOf: (record: R | null) => V;
   inputOf: (values: V) => I;
+  /** What else the screen cannot work without, such as what can be charged. Without one of them there is no form, as without the settings. Inside, the query is asked as usual, and has its answer. */
+  needs?: (get: Fetcher) => GateQuery[];
   /** The columns of each field that is a table. */
   lines?: Record<string, LineColumn[]>;
   parts?: GatePart[];
@@ -58,16 +62,16 @@ type Spec<R, V, I> = {
  * The gate around the screen of one kind of record, as `{Record}Save` is the one of saving it. It says where the record comes from and goes to, and what options do on the way;
  * `ScreenGate` keeps the order.
  */
-export function screenGate<R extends GateRecord, V extends object, I extends object>({ steps = [], lines = {}, parts = [], above = [], ...spec }: Spec<R, V, I>) {
+export function screenGate<R extends GateRecord, V extends object, I extends object>({ steps = [], lines = {}, parts = [], above = [], needs = () => [], ...spec }: Spec<R, V, I>) {
   const twice = steps.find(({ option }, at) => steps.findIndex((step) => step.option === option) !== at);
   if (twice) throw new Error(`${spec.program}: two steps for ${twice.option}`);
   const key = [spec.path.slice(1)];
   const one = (get: Fetcher, id: string) => ({ queryKey: [...key, 'one', id], queryFn: () => get<R>(`${spec.path}/${id}`) });
   const settings = (get: Fetcher) => choicesQuery(get, spec.program);
   return {
-    ...spec, steps, lines, parts, above, key, one, settings,
+    ...spec, steps, lines, parts, above, needs, key, one, settings,
     /** What the server loads first, for the `index.ts` of the page. */
-    queries: (get: Fetcher, id: string): { queryKey: string[]; queryFn: () => Promise<Envelope<unknown>> }[] => [settings(get), ...(id === 'new' ? [] : [one(get, id)])],
+    queries: (get: Fetcher, id: string): GateQuery[] => [settings(get), ...(id === 'new' ? [] : [one(get, id)]), ...needs(get)],
   };
 }
 export type Gate<R extends GateRecord, V extends object, I extends object> = ReturnType<typeof screenGate<R, V, I>>;

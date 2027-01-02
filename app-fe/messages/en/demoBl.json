@@ -1,5 +1,40 @@
 {
   "tryOptions": "Try options on this screen",
+  "breaks": {
+    "title": "Break the gate",
+    "text": "One answer that this screen needs is broken on purpose. All that deals with it is the real screen and the real backend. Choosing one opens the screen anew, without what was typed.",
+    "none": {
+      "name": "Works",
+      "text": "The form opens, and a bill is saved as usual."
+    },
+    "settings": {
+      "name": "The settings do not load",
+      "text": "No form and no Save button, only a page with “Try again”."
+    },
+    "option": {
+      "name": "An option is missing from the settings",
+      "text": "The same: the screen cannot know what this option decides."
+    },
+    "charges": {
+      "name": "The list of charges does not load",
+      "text": "The same: the lines of freight could not be filled in."
+    },
+    "old": {
+      "name": "The screen has old settings",
+      "text": "The form opens, and allows twice as many packages as your company. Save is refused, until you load the new settings there."
+    },
+    "past": "Save past the screen",
+    "pastText": "Sends a valid bill to the backend without saying by which settings it was made. It must be refused.",
+    "pastSaved": "The backend saved it. It should have refused it.",
+    "count": "Bills in the database: {now, number}.",
+    "before": "Before this try: {before, number}.",
+    "nothing": "Nothing was saved.",
+    "added": "A bill was added.",
+    "changed": "The bill was changed, and none was added.",
+    "unsure": "There was no clear answer, so it may have been saved. Look at it in the list.",
+    "others": "The number does not fit the answer. Look at the list: somebody else may have saved or deleted a bill.",
+    "notCounted": "The bills could not be counted."
+  },
   "newTitle": "New bill of lading",
   "deleteText": "It is deleted for good, with its containers and charges.",
   "deleteWarning": "The carrier may have it already. Nothing brings it back.",

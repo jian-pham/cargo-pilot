@@ -316,15 +316,6 @@ export const RefusedAndCorrectedElsewhere: Story = {
     await expect(cell(0, 'name')).toHaveClass('gn-cell-invalid');
   },
 };
-export const ChargesNotLoaded: Story = {
-  parameters: { backend: { ...BACKEND, 'GET /demo-bls/charges': refusal(500, 'unexpected', 'Something went wrong. Please try again.') } },
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByTestId('part-freight'));
-    await waitFor(() => expect(canvas.getByTestId('action-retry')).toBeVisible());
-    await expect(canvas.queryByTestId('field-charges')).toBeNull();
-    await expect(canvas.getByTestId('action-submit')).toBeEnabled();
-  },
-};
 /** Who may only read still opens every tab. */
 export const OnlyToRead: Story = {
   parameters: { backend: { ...BACKEND, 'GET /context': () => ok(contextOf('read')) } },
@@ -353,24 +344,146 @@ export const PastedWhereOnlyRead: Story = {
     await expect(box.querySelector('[data-r="2"]')).toBeNull();
   },
 };
-let chargesFail = true;
-/** Who may only read can ask again too, though everything that can be typed rests. */
+/** No form, no table and nothing to save, whatever the answer was that did not come. */
+async function noForm(canvas: Canvas) {
+  await waitFor(() => expect(canvas.getByTestId('read-failed')).toBeVisible());
+  for (const gone of ['action-submit', 'field-customer', 'part-freight']) await expect(canvas.queryByTestId(gone), gone).toBeNull();
+}
+/** Of the story that is open: it starts with a backend that fails, and one that works is asked by "Try again". */
+let fails = true;
+const until = (answer: ReturnType<typeof ok>) => () => (fails ? refusal(500, 'unexpected', 'Something went wrong. Please try again.') : answer);
+const askedAgain: Story['play'] = async ({ canvas }) => {
+  fails = true;
+  await noForm(canvas);
+  fails = false;
+  await userEvent.click(canvas.getByTestId('action-retry'));
+  await waitFor(() => expect(canvas.getByTestId('field-customer')).toBeVisible());
+};
+/** A screen needs the charges as it needs the settings. Who may only read can ask again too. */
 export const ChargesAskedAgain: Story = {
-  parameters: {
-    backend: {
-      ...BACKEND, 'GET /context': () => ok(contextOf('read')),
-      'GET /demo-bls/charges': () => (chargesFail ? refusal(500, 'unexpected', 'Something went wrong. Please try again.') : ok(CHARGES)),
-    },
-  },
+  parameters: { backend: { ...BACKEND, 'GET /context': () => ok(contextOf('read')), 'GET /demo-bls/charges': until(ok(CHARGES)) } },
+  beforeEach: () => { fails = true; }, play: askedAgain,
+};
+export const SettingsAskedAgain: Story = { parameters: { backend: { ...BACKEND, 'GET /options/choices': until(ok(CHOICES)) } }, beforeEach: () => { fails = true; }, play: askedAgain };
+
+/** The demo of a gate that is broken on purpose. */
+async function broken(canvas: Canvas, fault: string) {
+  await userEvent.click(await canvas.findByTestId('action-options'));
+  await userEvent.click(await canvas.findByTestId(`break-${fault}`));
+}
+const brokenGate = (fault: string, address = 'ACC_OPR_DBL_new'): Story => ({
+  parameters: at(address),
   play: async ({ canvas }) => {
-    chargesFail = true;
-    (await canvas.findByTestId('part-freight')).click();
-    await waitFor(() => expect(canvas.getByTestId('action-retry')).toBeVisible());
-    chargesFail = false;
-    canvas.getByTestId('action-retry').click();
-    await waitFor(() => expect(canvas.getAllByText('Ocean freight')[0]).toBeVisible(), { timeout: 5000 });
+    await canvas.findByTestId('field-customer');
+    await broken(canvas, fault);
+    await noForm(canvas);
+    await userEvent.click(canvas.getByTestId('action-retry'));
+    await noForm(canvas);
+    await userEvent.click(canvas.getByTestId('break-none'));
+    await waitFor(() => expect(canvas.getByTestId('field-customer')).toBeVisible());
+    await expect(canvas.getByTestId('action-submit')).toBeEnabled();
+  },
+});
+export const BrokenSettings: Story = brokenGate('settings');
+export const BrokenOption: Story = brokenGate('option');
+export const BrokenCharges: Story = brokenGate('charges', 'ACC_OPR_DBL_1');
+/** The header of the save as the backend would read it is for E2E. Here: the form is drawn by the old limit, a refusal is counted, and the new settings are taken. */
+export const BrokenOldSettings: Story = {
+  parameters: { backend: { ...BACKEND, 'PUT /demo-bls/1': refusal(409, 'settingsChanged', 'The settings of your company changed while this was open.') } },
+  play: async ({ canvas }) => {
+    await broken(canvas, 'old');
+    const packages = await canvas.findByTestId('field-packages');
+    await userEvent.clear(packages);
+    await userEvent.type(packages, '1500');
+    await userEvent.click(canvas.getByTestId('action-submit'));
+    await userEvent.click(await screen.findByTestId('action-confirm'));
+    await waitFor(() => expect(canvas.getByTestId('bl-count')).toHaveTextContent('Bills in the database: 2. Before this try: 2. Nothing was saved.'));
+    await userEvent.click(await canvas.findByTestId('action-load-settings'));
+    await waitFor(() => expect(canvas.getByText(/The new settings of your company are loaded/)).toBeVisible());
+    await userEvent.click(canvas.getByTestId('action-submit'));
+    await waitFor(() => expect(canvas.getByTestId('field-packages')).toHaveAccessibleDescription('Must be at most 1,000.'));
   },
 };
+const NOW = Date.now;
+/** The charges that an earlier form loaded are six minutes old, and asking for them again fails: they are no answer to a form that opens now. */
+export const ChargesTooOld: Story = {
+  parameters: { backend: { ...BACKEND, 'GET /demo-bls/charges': () => (fails ? refusal(500, 'unexpected', 'Something went wrong. Please try again.') : ok(CHARGES)) } },
+  beforeEach: () => { fails = false; return () => { Date.now = NOW; }; },
+  play: async ({ canvas }) => {
+    await canvas.findByTestId('field-customer');
+    await broken(canvas, 'settings');
+    await noForm(canvas);
+    fails = true;
+    // No `spyOn`: Storybook notes each call of a spy, with the time.
+    Date.now = () => NOW() + 6 * 60_000;
+    await userEvent.click(canvas.getByTestId('break-none'));
+    await noForm(canvas);
+    fails = false;
+    await userEvent.click(canvas.getByTestId('action-retry'));
+    await waitFor(() => expect(canvas.getByTestId('field-customer')).toBeVisible());
+  },
+};
+/** What the backend answers to a save that no screen made. */
+export const SavedPastTheScreen: Story = {
+  parameters: { backend: { ...BACKEND, 'POST /demo-bls': refusal(409, 'settingsMissing', 'Nothing was saved: the settings of this screen were not loaded. Open it again.') } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('action-options'));
+    await waitFor(() => expect(canvas.getByTestId('bl-count')).toHaveTextContent('Bills in the database: 2.'));
+    await userEvent.click(canvas.getByTestId('action-save-past'));
+    await waitFor(() => expect(canvas.getByTestId('past-answer')).toHaveTextContent('409Nothing was saved'));
+    await waitFor(() => expect(canvas.getByTestId('bl-count')).toHaveTextContent('Before this try: 2. Nothing was saved.'));
+  },
+};
+/** How many bills the backend of the story counts, or that it never says. */
+let counted = 2;
+const COUNTING = { ...BACKEND, 'GET /demo-bls': () => (counted < 0 ? 'never' as const : ok([], { page: 0, size: 1, total: counted })) };
+const counting = (backend: typeof BACKEND, play: (canvas: Canvas, says: (text: string) => Promise<void>) => Promise<void>, address = 'ACC_OPR_DBL_1'): Story => ({
+  parameters: { ...at(address), backend: { ...COUNTING, ...backend } },
+  beforeEach: () => { counted = 2; },
+  play: async ({ canvas }) => {
+    const says = (text: string) => waitFor(() => expect(canvas.getByTestId('bl-count').textContent).toBe(text));
+    await canvas.findByTestId('field-customer');
+    await userEvent.click(canvas.getByTestId('action-options'));
+    await says('Bills in the database: 2.');
+    await play(canvas, says);
+  },
+});
+async function saveChange(canvas: Canvas) {
+  await userEvent.type(canvas.getByTestId('field-agent'), ' Ltd');
+  await userEvent.click(canvas.getByTestId('action-submit'));
+  await userEvent.click(await screen.findByTestId('action-confirm'));
+}
+/** The change may have been written, and the number of bills cannot tell. */
+export const CountedWithoutAnswer: Story = counting({ 'PUT /demo-bls/1': 'offline' }, async (canvas, says) => {
+  await saveChange(canvas);
+  await says('Bills in the database: 2. Before this try: 2. There was no clear answer, so it may have been saved. Look at it in the list.');
+});
+/** Somebody else added one meanwhile. This screen only changed one, and does not take it for its own. Another fault then starts the line anew. */
+export const CountedWithThoseOfOthers: Story = counting({ 'PUT /demo-bls/1': ok(bl(1, 'Delta Freight', { version: 1 })) }, async (canvas, says) => {
+  counted = 3;
+  await saveChange(canvas);
+  await says('Bills in the database: 3. Before this try: 2. The number does not fit the answer. Look at the list: somebody else may have saved or deleted a bill.');
+  await saveChange(canvas);
+  await says('Bills in the database: 3. Before this try: 3. The bill was changed, and none was added.');
+  await userEvent.click(canvas.getByTestId('break-settings'));
+  await says('Bills in the database: 3.');
+});
+/** Until the new number is there, that of the try before says nothing. */
+export const CountedSlowly: Story = counting({ 'POST /demo-bls': refusal(409, 'settingsMissing', 'Nothing was saved.') }, async (canvas, says) => {
+  await userEvent.click(canvas.getByTestId('action-save-past'));
+  await says('Bills in the database: 2. Before this try: 2. Nothing was saved.');
+  counted = -1;
+  await userEvent.click(canvas.getByTestId('action-save-past'));
+  await says('');
+});
+/** The form that waits for its answer stays, or nobody would hear of the bill that was saved. */
+export const NoOtherFaultWhileSaving: Story = counting({ 'PUT /demo-bls/1': 'never' }, async (canvas) => {
+  await saveChange(canvas);
+  await waitFor(() => expect(canvas.getByTestId('break-settings')).toHaveAttribute('aria-disabled', 'true'));
+  await expect(canvas.getByTestId('action-save-past')).toBeDisabled();
+  await userEvent.click(canvas.getByTestId('break-settings'), { pointerEventsCheck: 0 });
+  await expect(canvas.getByTestId('field-customer')).toBeVisible();
+});
 export const New: Story = { parameters: at('ACC_OPR_DBL_new') };
 export const NothingFilledIn: Story = {
   parameters: at('ACC_OPR_DBL_new'),
@@ -382,10 +495,6 @@ export const OfAnotherCompany: Story = {
     await waitFor(() => expect(canvas.getByTestId('cargo-sums')).toBeVisible());
     for (const gone of ['field-number', 'field-packages', 'part-marks']) await expect(canvas.queryByTestId(gone)).toBeNull();
   },
-};
-export const ChoicesNotLoaded: Story = {
-  parameters: { ...at('ACC_OPR_DBL_new'), backend: { ...BACKEND, 'GET /options/choices': refusal(500, 'unexpected', 'Something went wrong. Please try again.') } },
-  play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByTestId('read-failed')).toBeVisible()); await expect(canvas.queryByTestId('action-submit')).toBeNull(); },
 };
 export const Refused: Story = {
   parameters: { backend: { ...BACKEND, 'PUT /demo-bls/1': refusal(400, 'validation', 'Some fields are not valid.', [{ name: 'containers[0].weightKg', code: 'invalid', message: 'This is too heavy.' }]) } },
@@ -417,6 +526,18 @@ export const NeverDeleted: Story = {
 export const OptionNotKnown: Story = {
   parameters: { ...at('ACC_OPR_DBL_new'), backend: { ...BACKEND, 'GET /options/choices': () => ok({ 'bl.tax': 'VAT' }) } },
   play: async ({ canvas }) => { await waitFor(() => expect(canvas.getByTestId('read-failed')).toBeVisible()); await expect(canvas.queryByTestId('action-submit')).toBeNull(); },
+};
+/** The user may not have been warned. Once the new settings are there, it can be deleted. */
+export const DeletionRefused: Story = {
+  parameters: { backend: { ...BACKEND, 'DELETE /demo-bls/1?version=0': refusal(409, 'settingsChanged', 'The settings of your company changed while this was open.') } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByTestId('action-delete'));
+    await userEvent.click(await screen.findByTestId('action-confirm'));
+    await userEvent.click(await canvas.findByTestId('action-load-settings'));
+    await waitFor(() => expect(canvas.getByText(/The new settings of your company are loaded/)).toBeVisible());
+    await expect(canvas.queryByText('The settings of your company changed while this was open.')).toBeNull();
+    await expect(canvas.getByTestId('action-delete')).toBeEnabled();
+  },
 };
 export const SettingsChanged: Story = {
   parameters: { backend: { ...BACKEND, 'PUT /demo-bls/1': refusal(409, 'settingsChanged', 'The settings of your company changed while this was open.') } },

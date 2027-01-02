@@ -248,6 +248,47 @@ class RecordGateOptionsTest extends RunningApplication {
         change(changed, "two");
     }
 
+    /** For a record whose screen cannot open without the settings. Any other goes on as before: see the end of the test above. */
+    @Test
+    void aSaveIsRefusedWhenTheStepsAskForEveryChoiceAndOneIsNotNamed() {
+        steps.options.addAll(List.of(tax, limit));
+        steps.keeps.add(LogicOption.choice("test.action", Way.SLOW));
+        var order = made();
+        steps.needsSeenChoices = true;
+        long before = inTransaction(orders::count);
+        ran.clear();
+        for (var some : List.of(Map.<String, String>of(), Map.of("test.tax", "SLOW", "test.limit", "SLOW"), Map.of("test.tax", "FAST"))) {
+            sent = some;
+            assertThatThrownBy(this::made).isInstanceOf(Problem.class).hasMessageContaining("test.action");
+            assertThatThrownBy(() -> change(order, "one")).isInstanceOf(Problem.class).hasMessageContaining("test.action");
+            assertThatThrownBy(() -> delete(order)).isInstanceOf(Problem.class).hasMessageContaining("test.action");
+            // Logic that a caller adds does not take the question away.
+            assertThatThrownBy(() -> inTransaction(() -> gate.with(steps).check(saving -> {}).create("T-" + NEXT.incrementAndGet()))).isInstanceOf(Problem.class);
+        }
+        assertThat(ran).isEmpty();
+        assertThat(inTransaction(orders::count)).isEqualTo(before);
+        assertThat(inTransaction(() -> steps.find(order.getId())).getNote()).isNull();
+
+        sent = Map.of("test.tax", "SLOW", "test.limit", "SLOW", "test.action", "SLOW");
+        made();
+        delete(order);
+    }
+
+    /** The screen may warn by a choice, and only that one knows whether the user was warned. */
+    @Test
+    void aDeletionIsRefusedWhenTheUserSawAnotherChoice() {
+        steps.options.add(limit);
+        var order = made();
+        sent = Map.of("test.limit", "SLOW");
+        chosen.put("test.limit", "FAST");
+        ran.clear();
+        assertThatThrownBy(() -> delete(order)).isInstanceOf(Problem.class).hasMessage("test.limit was SLOW and is FAST");
+        assertThat(ran).isEmpty();
+        // A caller without such a screen is not asked, as for a save.
+        sent = Map.of();
+        delete(order);
+    }
+
     /** What a step saves beside it is on no screen, and its record may have been made with other choices. */
     @Test
     void aSaveInsideAnotherOneIsNotAskedWhatTheUserSaw() {
@@ -261,6 +302,7 @@ class RecordGateOptionsTest extends RunningApplication {
             }
         };
         sent = Map.of("test.tax", "FAST");
+        steps.needsSeenChoices = true;
         change(outer, "outside");
         assertThat(ran).contains("test.tax after SLOW");
         assertThatThrownBy(() -> change(inner, "alone")).isInstanceOf(Problem.class);

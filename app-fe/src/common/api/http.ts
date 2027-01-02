@@ -39,7 +39,7 @@ const prepare = (session: Session) => async (config: InternalAxiosRequestConfig)
   return config;
 };
 
-/** By which choices of the company the screen was drawn. The backend refuses a save for which others count by now (ADR 0040). */
+/** By which choices of the company the screen was drawn. The backend refuses a save or a deletion for which others count by now (ADR 0040). */
 const seenHeader = (seen?: Record<string, string>) => (seen ? { 'Seen-Choices': Object.entries(seen).map(([name, choice]) => `${name}=${choice}`).join(',') } : {});
 
 /** Sends a refused call again where that helps: with a new token, or with the warnings that the user passes over. Otherwise it throws. */
@@ -94,6 +94,6 @@ export function createApi(baseURL: string, session: Session) {
     },
     put: async <T>(path: string, body: object, seen?: Record<string, string>) => (await http.put<Envelope<T>>(path, body, { headers: seenHeader(seen) })).data,
     /** Answers nothing. */
-    delete: async (path: string) => { await http.delete(path); },
+    delete: async (path: string, seen?: Record<string, string>) => { await http.delete(path, { headers: seenHeader(seen) }); },
   };
 }

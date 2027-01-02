@@ -8,7 +8,10 @@ import cargopilot.backend.platform.CompanyTest;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
@@ -24,6 +27,7 @@ import tools.jackson.databind.JsonNode;
 /** The large screen of the option demo: a bill of lading with containers and freight. Every option is tried for one record, so the companies stay as they are. */
 class DemoBlTest extends CompanyTest {
     private static final String BLS = "/api/demo-bls";
+    private static final String SEEN = "Seen-Choices";
     private static final AtomicInteger NEXT = new AtomicInteger();
 
     @Autowired
@@ -34,6 +38,35 @@ class DemoBlTest extends CompanyTest {
     @BeforeEach
     void signIn() throws Exception {
         acme = token("acme", "admin");
+    }
+
+    /** As the screen does: a save and a deletion say by which choices it was drawn. A test that is about them gives its own. */
+    @Override
+    protected Reply callAt(int port, String method, String path, String token, String body, Map<String, String> headers) throws Exception {
+        if (!path.startsWith(BLS) || method.equals("GET") || headers.containsKey(SEEN)) {
+            return super.callAt(port, method, path, token, body, headers);
+        }
+        var saying = new HashMap<>(headers);
+        saying.put(SEEN, header(seen(method, path, token, body)));
+        return super.callAt(port, method, path, token, body, saying);
+    }
+
+    /** What the company chose, then what is tried for a new one, or what a stored one is told to have. */
+    private Map<String, String> seen(String method, String path, String token, String body) throws Exception {
+        var seen = new TreeMap<String, String>();
+        var own = method.equals("POST") ? json.readTree(body).path("tried") : done("GET", path.replaceFirst("[?].*", ""), token, null).path("choices");
+        for (var choices : List.of(done("GET", "/api/options/choices?program=ACC_OPR_DBL", token, null), own)) {
+            choices.propertyNames().forEach(name -> seen.put(name, choices.path(name).asString()));
+        }
+        return seen;
+    }
+
+    private static String header(Map<String, String> seen) {
+        return seen.entrySet().stream().map(one -> one.getKey() + "=" + one.getValue()).collect(Collectors.joining(","));
+    }
+
+    private int bills() throws Exception {
+        return call("GET", BLS + "?size=1", acme, null).body().path("meta").path("total").asInt();
     }
 
     /** @param more fields beside the usual ones, such as {@code "consignee":"Echo"} */
@@ -153,10 +186,58 @@ class DemoBlTest extends CompanyTest {
     /** ADR 0040, point 7: the screen says by which choices it was drawn. */
     @Test
     void aSaveThatSawOtherSettingsIsRefused() throws Exception {
-        assertThat(callAt(port, "POST", BLS, acme, bl(""), Map.of("Seen-Choices", "bl.tax=VAT")).body().path("code").asString()).isEqualTo("settingsChanged");
-        var seen = Map.of("Seen-Choices", "bl.tax=VAT,bl.totals=TYPED,bl.parts=SHORT,bl.days=7,bl.most-packages=1000");
-        assertThat(callAt(port, "POST", BLS, acme, bl(tried("\"bl.tax\":\"VAT\"")), seen).status()).isEqualTo(201);
-        assertThat(callAt(port, "POST", BLS, acme, bl(tried("\"bl.tax\":\"VAT\"")), Map.of("Seen-Choices", "bl.most-packages=900")).status()).isEqualTo(409);
+        String body = bl(tried("\"bl.tax\":\"VAT\""));
+        var seen = seen("POST", BLS, acme, body);
+        seen.putAll(Map.of("bl.parts", "SHORT", "bl.days", "7"));
+        assertThat(callAt(port, "POST", BLS, acme, body, Map.of(SEEN, header(seen))).status()).isEqualTo(201);
+        int before = bills();
+        for (var other : Map.of("bl.tax", "NONE", "bl.most-packages", "900").entrySet()) {
+            var old = new TreeMap<>(seen);
+            old.put(other.getKey(), other.getValue());
+            assertThat(callAt(port, "POST", BLS, acme, body, Map.of(SEEN, header(old))).body().path("code").asString()).as(other.getKey()).isEqualTo("settingsChanged");
+        }
+        assertThat(bills()).isEqualTo(before);
+    }
+
+    /** A screen whose settings did not load has nothing to say, and one that lost some says too little. */
+    @Test
+    void aSaveOrDeletionThatDoesNotSayEveryChoiceIsRefusedAndNothingIsWritten() throws Exception {
+        var made = done("POST", BLS, acme, bl(""));
+        String path = BLS + "/" + made.path("id").asLong();
+        int before = bills();
+        for (String sent : List.of("", "bl.tax=NONE,bl.totals=TYPED")) {
+            for (var save : List.of(List.of("POST", BLS), List.of("PUT", path))) {
+                var reply = callAt(port, save.getFirst(), save.getLast(), acme, bl("").replace("Delta", "Golf"), Map.of(SEEN, sent));
+                assertThat(reply.status() + " " + reply.body().path("code").asString()).as(save + " " + sent).isEqualTo("409 settingsMissing");
+                assertThat(reply.body().path("message").asString()).isEqualTo("Nothing was saved: the settings of this screen were not loaded. Open it again.");
+                assertThat(reply.body().path("detail").asString()).contains("bl.number").doesNotContain("bl.parts");
+            }
+            assertThat(callAt(port, "DELETE", path + "?version=0", acme, null, Map.of(SEEN, sent)).body().path("code").asString()).as("DELETE " + sent).isEqualTo("settingsMissing");
+        }
+        assertThat(super.callAt(port, "POST", BLS, acme, bl(""), Map.of()).status()).as("no header at all").isEqualTo(409);
+        assertThat(bills()).isEqualTo(before);
+        assertThat(done("GET", path, acme, null)).isEqualTo(made);
+    }
+
+    /** Whether the user was warned is known to the screen alone, so one that was drawn before the company asked for the warning deletes nothing. */
+    @Test
+    void oneIsNotDeletedByAScreenThatCouldNotWarn() throws Exception {
+        String path = BLS + "/" + done("POST", BLS, acme, bl(tried("\"bl.delete\":\"WARNED\""))).path("id").asLong();
+        var seen = seen("DELETE", path, acme, null);
+        seen.put("bl.delete", "ALLOWED");
+        assertThat(callAt(port, "DELETE", path + "?version=0", acme, null, Map.of(SEEN, header(seen))).body().path("code").asString()).isEqualTo("settingsChanged");
+        assertThat(call("GET", path, acme, null).status()).isEqualTo(200);
+        assertThat(call("DELETE", path + "?version=0", acme, null).status()).isEqualTo(204);
+    }
+
+    /** Else no save of the screen could ever go through: it says what the program tells, for a new bill and a stored one. */
+    @Test
+    void theProgramTellsEveryChoiceThatASaveAsksFor() throws Exception {
+        var ofProgram = done("GET", "/api/options/choices?program=ACC_OPR_DBL", acme, null).propertyNames();
+        String every = tried("\"bl.tax\":\"VAT\",\"bl.totals\":\"CONTAINERS\",\"bl.zero-lines\":\"WARN\",\"bl.delete\":\"WARNED\"");
+        for (String more : List.of("", every)) {
+            assertThat(ofProgram).containsAll(done("POST", BLS, acme, bl(more)).path("choices").propertyNames());
+        }
     }
 
     @Test

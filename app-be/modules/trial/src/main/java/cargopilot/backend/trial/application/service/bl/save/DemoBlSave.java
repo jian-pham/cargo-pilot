@@ -110,4 +110,10 @@ public class DemoBlSave implements SaveSteps<DemoBlRequest, DemoBlRequest, DemoB
     public List<OptStep<DemoBl, ?>> options() {
         return options;
     }
+
+    /** Its screen has no form without them. */
+    @Override
+    public boolean needsSeenChoices() {
+        return true;
+    }
 }

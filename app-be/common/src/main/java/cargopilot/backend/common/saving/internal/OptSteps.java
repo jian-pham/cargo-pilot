@@ -48,15 +48,20 @@ public class OptSteps {
     }
 
     /**
-     * Refuses a save whose screen was drawn with another choice than the one that counts.
+     * Refuses a save whose screen was drawn with another choice than the one that counts, or without one where the steps ask for all.
      *
-     * @param seen by the user. An option that is not in it is not asked about
+     * @param seen by the user. An option that is not in it is not compared
      */
     public <E extends BaseEntity> void requireSeen(SaveSteps<?, ?, E> steps, E record, Map<String, String> seen) {
-        if (seen.isEmpty()) {
+        if (seen.isEmpty() && !steps.needsSeenChoices()) {
             return;
         }
-        var changed = choicesOf(steps, record).entrySet().stream().filter(one -> seen.containsKey(one.getKey()) && !one.getValue().equals(seen.get(one.getKey())))
+        var counting = choicesOf(steps, record);
+        var missing = counting.keySet().stream().filter(name -> !seen.containsKey(name)).toList();
+        if (steps.needsSeenChoices() && !missing.isEmpty()) {
+            throw Problem.of(CommonError.SETTINGS_MISSING, "the screen did not say what it saw of " + String.join(", ", missing));
+        }
+        var changed = counting.entrySet().stream().filter(one -> seen.containsKey(one.getKey()) && !one.getValue().equals(seen.get(one.getKey())))
                 .map(one -> one.getKey() + " was " + seen.get(one.getKey()) + " and is " + one.getValue()).toList();
         if (!changed.isEmpty()) {
             throw Problem.of(CommonError.SETTINGS_CHANGED, String.join(", ", changed));

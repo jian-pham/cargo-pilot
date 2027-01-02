@@ -1,5 +1,40 @@
 {
   "tryOptions": "Thử các opt trên màn này",
+  "breaks": {
+    "title": "Làm hỏng cổng",
+    "text": "Một câu trả lời mà màn hình này cần bị cố ý làm hỏng. Mọi thứ xử lý nó đều là màn hình thật và backend thật. Chọn một mục sẽ mở lại màn hình, nội dung đã nhập sẽ mất.",
+    "none": {
+      "name": "Hoạt động bình thường",
+      "text": "Form mở ra và lưu vận đơn như thường lệ."
+    },
+    "settings": {
+      "name": "Không tải được cài đặt",
+      "text": "Không có form, không có nút Lưu, chỉ có trang với nút “Thử lại”."
+    },
+    "option": {
+      "name": "Cài đặt thiếu một opt",
+      "text": "Cũng như vậy: màn hình không thể biết opt này quyết định gì."
+    },
+    "charges": {
+      "name": "Không tải được danh sách loại phí",
+      "text": "Cũng như vậy: không thể điền các dòng cước phí."
+    },
+    "old": {
+      "name": "Màn hình dùng cài đặt cũ",
+      "text": "Form vẫn mở, và cho phép số kiện gấp đôi mức của công ty. Lưu sẽ bị từ chối cho đến khi bạn tải cài đặt mới ngay tại đó."
+    },
+    "past": "Lưu bỏ qua màn hình",
+    "pastText": "Gửi một vận đơn hợp lệ tới backend mà không nói nó được làm theo cài đặt nào. Phải bị từ chối.",
+    "pastSaved": "Backend đã lưu. Đúng ra phải từ chối.",
+    "count": "Số vận đơn trong database: {now, number}.",
+    "before": "Trước lần thử này: {before, number}.",
+    "nothing": "Không có gì được lưu.",
+    "added": "Đã thêm một vận đơn.",
+    "changed": "Vận đơn đã được sửa, không thêm vận đơn nào.",
+    "unsure": "Không có câu trả lời rõ ràng, nên có thể đã lưu rồi. Hãy xem lại trong danh sách.",
+    "others": "Con số không khớp với câu trả lời. Hãy xem danh sách: có thể người khác vừa lưu hoặc xóa vận đơn.",
+    "notCounted": "Không đếm được số vận đơn."
+  },
   "newTitle": "Vận đơn mới",
   "deleteText": "Vận đơn sẽ bị xóa hẳn, cùng container và cước phí của nó.",
   "deleteWarning": "Hãng tàu có thể đã nhận vận đơn này. Xóa rồi thì không lấy lại được.",

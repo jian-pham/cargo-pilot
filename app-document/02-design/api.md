@@ -258,8 +258,9 @@ again for 24 hours, and nothing runs twice ([ADR 0023](decisions/0023-saving-twi
 
 ## By which settings a form was drawn
 
-A form that follows options sends the choices by which it was drawn, such as `Seen-Choices: bl.tax=VAT,bl.number=TYPED`. When another one counts by now the save is refused with 409 `settingsChanged`. A call without the
-header is not asked, and an option that the save does not read is not compared ([ADR 0040](decisions/0040-options-on-screens.md), point 7).
+A form that follows options sends the choices by which it was drawn, such as `Seen-Choices: bl.tax=VAT,bl.number=TYPED`. When another one counts by now the save, or the deletion, is refused with 409 `settingsChanged`. An option that the save does not read is not
+compared. A call without the header is not asked, except for a record whose screen cannot open without the settings: so far the demo bills of lading, `POST`, `PUT` and `DELETE /api/demo-bls`. There every choice that the answer about a
+record has in `choices` must be named, or nothing is saved or deleted and the answer is 409 `settingsMissing` ([ADR 0040](decisions/0040-options-on-screens.md), point 7).
 
 ## General refusals
 
@@ -273,7 +274,8 @@ header is not asked, and an option that the save does not read is not compared (
 | 403 | `subscriptionReadOnly` | The subscription ended at most 14 days ago: reading works, saving does not |
 | 403 | `subscriptionEnded` | The subscription ended longer ago |
 | 403 | `forbidden` | The permission is missing, or the address is not in the list |
-| 409 | `settingsChanged` | The header `Seen-Choices` names another choice of an option than the one that counts for the record. Only creating and changing one record looks at it |
+| 409 | `settingsChanged` | The header `Seen-Choices` names another choice of an option than the one that counts for the record. Only creating, changing and deleting one record looks at it |
+| 409 | `settingsMissing` | `Seen-Choices` is missing, or does not name every choice that counts, for a record that asks for them. The same three calls |
 | 409 | `savedBefore` | The key was used already, with another body: the earlier save went through |
 | 405, 413, 415 | `methodNotAllowed`, `tooLarge`, `unsupportedMediaType` | |
 | 500 | `internal` | A fault of ours. The log has it under the `X-Trace-Id` of the answer |

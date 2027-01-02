@@ -52,7 +52,7 @@ export function useScreenGate<R extends GateRecord, V extends object, I extends 
   const title = saved ? gate.titleOf(saved) : text('newTitle') + (nth > 1 ? ` ${nth}` : '');
   const isInSight = useIsInSight();
   const becomes = useRecordTab(gate.program, tabKey, title);
-  const save = useGateSave(gate, saved?.id ?? null);
+  const save = useGateSave(gate);
   const remove = useGateDelete(gate);
   const latest = useGateLatest(gate);
   const renew = useMutation({ mutationFn: loadSettings });
@@ -75,7 +75,7 @@ export function useScreenGate<R extends GateRecord, V extends object, I extends 
     onSubmit: async ({ value }) => {
       for (const call of [latest, remove, renew]) call.reset();
       try {
-        const { data } = await save.mutateAsync({ body: { ...gate.inputOf(withoutHiddenColumns(gate, opts, value, start)), ...(!saved && tried && { tried }), version: saved?.version ?? 0 }, seen: chosen });
+        const { data } = await save.mutateAsync({ id: saved?.id ?? null, body: { ...gate.inputOf(withoutHiddenColumns(gate, opts, value, start)), ...(!saved && tried && { tried }), version: saved?.version ?? 0 }, seen: chosen });
         afterSubmit(data);
       } catch (error) {
         const hidden = isHidden(gate, opts);
@@ -138,6 +138,7 @@ export function useScreenGate<R extends GateRecord, V extends object, I extends 
     const [now] = await Promise.all([saved && latest.mutateAsync(saved.id), load()]);
     if (now) setChoices(now.data.choices);
     save.reset();
+    remove.reset();
   }
 
   /** Somebody else was faster: the form starts over from what they saved. */
@@ -148,9 +149,10 @@ export function useScreenGate<R extends GateRecord, V extends object, I extends 
     } catch { /* shown above the fields */ }
   }
 
-  async function deleteRecord(one: R) {
+  async function deleteRecord(record: R) {
+    for (const call of [save, latest, renew]) call.reset();
     try {
-      await remove.mutateAsync(one);
+      await remove.mutateAsync({ record, seen: chosen });
       const { tabs, set } = useTabs.getState();
       if (isInSight()) nav.push(tabName(gate.program));
       set(tabs.filter((tab) => tab.key !== tabKey));

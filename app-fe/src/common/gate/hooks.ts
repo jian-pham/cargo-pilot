@@ -1,5 +1,5 @@
 'use client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/common/api/client';
 import { ApiFailure } from '@/common/api/failure';
@@ -14,6 +14,10 @@ function unknownOption({ program, sheet, steps }: { program: string; sheet: OptS
   return name === undefined ? null : new ApiFailure({ status: 500, code: 'unknown', message: '', detail: `${program} has no option ${name}`, fields: [] });
 }
 
+type Loaded = { data: unknown; error: unknown; isFetchedAfterMount: boolean; isStale: boolean };
+/** Whether a screen can open with it. What the server loaded with the page is new, whatever the clock of this computer says. An old answer is none while it is asked again, or when that failed. */
+const isNew = ({ data, error, isFetchedAfterMount, isStale }: Loaded, hydrated: boolean) => data !== undefined && !error && (!hydrated || isFetchedAfterMount || !isStale);
+
 /**
  * What the company chose, as it is when the screen opens. It stays so while the screen is open: nothing may become hidden or required while somebody types. `company` is null
  * until it is there, and there is no screen before that.
@@ -23,8 +27,7 @@ export function useGateSettings<R extends GateRecord, V extends object, I extend
   const { data, error, refetch, isFetchedAfterMount, isStale } = useQuery(gate.settings(api.get));
   const [company, setCompany] = useState<Chosen | null>(null);
   const failed = error ?? unknownOption(gate, data?.data);
-  // What the server loaded with the page is new, whatever the clock of this computer says.
-  if (!company && data && !failed && (!hydrated || isFetchedAfterMount || !isStale)) setCompany(data.data);
+  if (!company && data && isNew({ data, error: failed, isFetchedAfterMount, isStale }, hydrated)) setCompany(data.data);
   /** Takes what counts now instead. */
   async function load() {
     const next = await refetch();
@@ -47,12 +50,22 @@ export function useGateRecord<R extends GateRecord, V extends object, I extends 
   return { first, error, refetch };
 }
 
-/** Creates when `id` is null, otherwise changes that one. The choices by which the form was drawn go with it. */
-export function useGateSave<R extends GateRecord, V extends object, I extends object>(gate: Gate<R, V, I>, id: number | null) {
+/** What else the screen needs, as new as the settings when it opens. After that it is there: a form that is open does not go when it is asked again and that fails. */
+export function useGateNeeds<R extends GateRecord, V extends object, I extends object>(gate: Gate<R, V, I>) {
+  const hydrated = useHydrated();
+  const answers = useQueries({ queries: gate.needs(api.get) });
+  const [complete, setComplete] = useState(false);
+  if (!complete && answers.every((answer) => isNew(answer, hydrated))) setComplete(true);
+  const refused = answers.filter(({ error }) => error);
+  return { complete, error: refused[0]?.error, refetch: () => Promise.all(refused.map(({ refetch }) => refetch())) };
+}
+
+type Save<I> = { /** Of the one to change, or null to create one. */ id: number | null; body: I & { version: number }; /** The choices by which the form was drawn. */ seen: Chosen };
+export function useGateSave<R extends GateRecord, V extends object, I extends object>(gate: Gate<R, V, I>) {
   const client = useQueryClient();
   const key = useSaveKey();
   return useMutation({
-    mutationFn: ({ body, seen }: { body: I & { version: number }; seen: Chosen }) => (id === null ? api.create<R>(gate.path, body, key, seen) : api.put<R>(`${gate.path}/${id}`, body, seen)),
+    mutationFn: ({ id, body, seen }: Save<I>) => (id === null ? api.create<R>(gate.path, body, key, seen) : api.put<R>(`${gate.path}/${id}`, body, seen)),
     onSuccess: () => { void client.invalidateQueries({ queryKey: [...gate.key, 'list'] }); },
   });
 }
@@ -66,7 +79,7 @@ export function useGateLatest<R extends GateRecord, V extends object, I extends 
 export function useGateDelete<R extends GateRecord, V extends object, I extends object>(gate: Gate<R, V, I>) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, version }: R) => api.delete(`${gate.path}/${id}?version=${version}`),
+    mutationFn: ({ record: { id, version }, seen }: { record: R; seen: Chosen }) => api.delete(`${gate.path}/${id}?version=${version}`, seen),
     onSuccess: () => { void client.invalidateQueries({ queryKey: [...gate.key, 'list'] }); },
   });
 }

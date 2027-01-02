@@ -154,11 +154,102 @@ test('without the choices of the company there is no form, and nothing can be sa
   await page.route('**/options/choices*', refuse);
   await openScreen(page, 'ACC_OPR_DBL', 'ACC');
   await shown(page).getByTestId('action-new').click();
+  // The list has a page like that too.
+  await expect(page.getByTestId('tab-ACC_OPR_DBL_new')).toHaveAttribute('aria-selected', 'true');
   await expect(shown(page).getByTestId('read-failed')).toBeVisible();
   await expect(shown(page).getByTestId('action-submit')).toHaveCount(0);
   await page.unroute('**/options/choices*', refuse);
   await shown(page).getByTestId('action-retry').click();
   await expect(field(page, 'customer')).toBeVisible();
+});
+
+/** In a company where no other test saves bills, because they are counted. What is broken is broken by the screen itself; the backend is the real one. */
+test('a gate that is broken saves nothing, and one that works saves one', async ({ page }) => {
+  await start(page, 'globex');
+  const sent: string[] = [];
+  page.on('request', (request) => { if (['POST', 'PUT', 'DELETE'].includes(request.method()) && request.url().includes('/demo-bls')) sent.push(request.headers()['seen-choices'] ?? 'none'); });
+  await shown(page).getByTestId('action-options').click();
+  const count = shown(page).getByTestId('bl-count');
+  const onlyNumber = /^Bills in the database: [\d,]+\.$/;
+  await expect(count).toHaveText(onlyNumber);
+  const bills = Number((await count.innerText()).replace(/\D/g, ''));
+  const says = (now: number, before: number, result: string) => expect(count)
+    .toHaveText(`Bills in the database: ${now.toLocaleString('en')}. Before this try: ${before.toLocaleString('en')}. ${result}`);
+  const past = shown(page).getByTestId('past-answer');
+
+  for (const fault of ['settings', 'option', 'charges']) {
+    await shown(page).getByTestId(`break-${fault}`).click();
+    await expect(count, 'nothing of a try before').toHaveText(onlyNumber);
+    for (let time = 0; time < 2; time++) {
+      await expect(shown(page).getByTestId('read-failed'), fault).toBeVisible();
+      for (const gone of ['action-submit', 'field-customer', 'part-freight']) await expect(shown(page).getByTestId(gone), `${gone}, ${fault}`).toHaveCount(0);
+      if (time === 0) await shown(page).getByTestId('action-retry').click();
+    }
+  }
+  expect(sent).toEqual([]);
+  await shown(page).getByTestId('action-save-past').click();
+  await expect(past).toContainText('409Nothing was saved: the settings of this screen were not loaded.');
+  await says(bills, bills, 'Nothing was saved.');
+  expect(sent).toEqual(['none']);
+
+  await shown(page).getByTestId('break-old').click();
+  await expect(count).toHaveText(onlyNumber);
+  await expect(past).toHaveCount(0);
+  const number = uniqueNumber();
+  const fill = async (packages: string) => { for (const [name, text] of Object.entries({ number, customer: 'Delta', packages })) await field(page, name).fill(text); };
+  await fill('1500');
+  await save(page);
+  await expect(shown(page).getByText('The settings of your company changed while this was open.')).toBeVisible();
+  await says(bills, bills, 'Nothing was saved.');
+
+  await shown(page).getByTestId('break-none').click();
+  await expect(field(page, 'customer')).toHaveValue('');
+  await fill('3');
+  await save(page);
+  await expect(shown(page).getByRole('heading', { name: number })).toBeVisible();
+  await says(bills + 1, bills, 'A bill was added.');
+
+  // A stored one is asked by which settings it was drawn too, and takes the new ones without losing what was typed.
+  await shown(page).getByTestId('break-old').click();
+  await expect(field(page, 'agent')).toHaveValue('');
+  await field(page, 'agent').fill('Foxtrot');
+  await save(page);
+  await says(bills + 1, bills + 1, 'Nothing was saved.');
+  // Nor is it deleted by such a screen, which might have had to warn.
+  const remove = async () => { await shown(page).getByTestId('action-delete').click(); await page.getByRole('alertdialog').getByTestId('action-confirm').click(); };
+  await remove();
+  await expect(shown(page).getByText('The settings of your company changed while this was open.')).toBeVisible();
+  await shown(page).getByTestId('action-load-settings').click();
+  await expect(shown(page).getByText('The new settings of your company are loaded')).toBeVisible();
+  await save(page);
+  await says(bills + 1, bills + 1, 'The bill was changed, and none was added.');
+  await expect(field(page, 'agent')).toHaveValue('Foxtrot');
+  await remove();
+  await expect(page.getByRole('tab', { name: number })).toHaveCount(0);
+});
+
+/** The change is in the database by then, and the number of bills does not show it. */
+test('a save whose answer is lost is not said to have saved nothing', async ({ page }) => {
+  await start(page);
+  const number = uniqueNumber();
+  for (const [name, text] of Object.entries({ number, customer: 'Delta' })) await field(page, name).fill(text);
+  await save(page);
+  await expect(shown(page).getByRole('heading', { name: number })).toBeVisible();
+  await shown(page).getByTestId('action-options').click();
+  await expect(shown(page).getByTestId('bl-count')).toContainText('Bills in the database');
+  await page.route('**/api/demo-bls/*', async (route) => { if (route.request().method() !== 'PUT') return route.fallback(); await route.fetch(); await route.abort(); });
+  await field(page, 'customer').fill('Golf');
+  await save(page);
+  await expect(shown(page).getByTestId('bl-count')).toContainText('There was no clear answer, so it may have been saved.');
+  await expect(shown(page).getByTestId('bl-count')).not.toContainText('Nothing was saved');
+});
+
+test('the demo of a broken gate fits a narrow window', async ({ page }) => {
+  await start(page);
+  await shown(page).getByTestId('action-options').click();
+  await shown(page).getByTestId('action-save-past').click();
+  await expect(shown(page).getByTestId('past-answer')).toBeVisible();
+  await expectToFit(page, 'bill of lading, broken gate');
 });
 
 test('options fill, lock, limit and offer while somebody types', async ({ page }) => {

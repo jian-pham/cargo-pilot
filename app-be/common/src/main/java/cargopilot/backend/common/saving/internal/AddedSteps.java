@@ -77,6 +77,11 @@ public class AddedSteps<N, C, E extends BaseEntity> implements SaveSteps<N, C, E
     }
 
     @Override
+    public boolean needsSeenChoices() {
+        return steps.needsSeenChoices();
+    }
+
+    @Override
     public void writeLines(Saving<E> saving) {
         steps.writeLines(saving);
     }
