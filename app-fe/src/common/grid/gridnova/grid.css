@@ -51,6 +51,11 @@
   top: 0 !important;
   height: 100% !important;
 }
+/* What stands around a list, its search, buttons and pages, fades and rests with it: as pale as the table under its 70% veil. */
+:has(> [data-list] .gn-loading:not([hidden])) > :not([data-list]) {
+  opacity: 0.3;
+  pointer-events: none;
+}
 /* And a thin line that runs right below the headings. */
 .gn-root.cp-grid .gn-loading::before {
   content: '';
